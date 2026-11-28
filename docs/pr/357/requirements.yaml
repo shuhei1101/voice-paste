@@ -1,0 +1,9 @@
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 最上位の notes の補足「画面の起動」の表に外の端末の文字起こしの画面（SCR-6）の行を追加し、作業 PR の worktree の常駐アプリを一時フォルダの設定の配置先と別のポートで起動して http://127.0.0.1:{ポート}/web/ を開く手順と止め方を記載する
+    status: todo
+scope_out:
+  - item: Linux（検証環境の VM）での SCR-6 の起動の手順
+    reason: 常駐サービスが Linux で動いているときは /web/ の下のルートを登録しない（IF-6 の制約）ため、Linux では SCR-6 を開けない
+    plan: none

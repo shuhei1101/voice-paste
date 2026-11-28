@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T22:03:44.992586+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/test-procedure/TP-1.yaml の補足「画面の起動」に SCR-6 の行と起動の手順を追加する。記載した手順で起動して画面が開くことを確認する
+    updated_by: planner
+    updated_at: '2026-11-28T22:23:37.183386+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを変えない

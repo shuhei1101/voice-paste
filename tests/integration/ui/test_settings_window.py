@@ -174,7 +174,7 @@ def _preset_field(window: QWidget, kind: str, number: int, attribute: str, cls: 
 
 
 def _add_preset(window: QWidget, kind: str, title: str, url: str) -> int:
-    """種類のタブの「プリセットを追加」を押し、追加した行にタイトルと URL を入れて、その行の番号を返す。"""
+    """種類のタブの「プリセット追加」を押し、追加した行にタイトルと URL を入れて、その行の番号を返す。"""
     QTest.mouseClick(find(window, QPushButton, f"add_preset_button_{kind}"), Qt.MouseButton.LeftButton)
     number = len(_panel(window, kind).findChildren(QLineEdit, QRegularExpression("^preset_title_"))) - 1
     _preset_field(window, kind, number, "title", QLineEdit).setText(title)
@@ -1192,10 +1192,11 @@ def test_preset_authorization_field(open_window: Callable[..., Opened]) -> None:
 
 
 def test_add_preset_button_action(open_window: Callable[..., Opened]) -> None:
-    """「プリセットを追加」は、そのタブの一覧の末尾に空のプリセット（有効、ブラウザ添付は Enter まで送信がオン）を追加し、タイトルの欄へフォーカスを移す。"""
+    """「プリセット追加」は、そのタブの一覧の末尾に空のプリセット（有効、ブラウザ添付は Enter まで送信がオン）を追加し、タイトルの欄へフォーカスを移す。"""
     # 準備
     window = open_window(_settings_with_presets()).window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
+    assert find(window, QPushButton, "add_preset_button_browser").text() == "プリセット追加"
 
     # 実行
     _click(window, "add_preset_button_browser")
@@ -3081,7 +3082,7 @@ def test_glossary_preset_active_action(open_window: Callable[..., Opened], tmp_p
     assert find(opened.window, QRadioButton, "glossary_preset_active_1").isChecked()
     assert find(opened.window, QPushButton, "glossary_preset_remove_0").toolTip() == ""
     remove_active = find(opened.window, QPushButton, "glossary_preset_remove_1")
-    assert remove_active.toolTip() == "補正に使うプリセットは消せません"
+    assert remove_active.toolTip() == "補正に使うプリセットは削除できません"
     _click(opened.window, "save_button")
     assert _saved(opened)[0].active_glossary_preset == "会議"
 
@@ -3221,7 +3222,7 @@ def test_glossary_preset_remove_when_active(
     assert _preset_names(opened.window) == ["既定", "会議"]
     assert button.isEnabled()
     assert button.focusPolicy() != Qt.FocusPolicy.NoFocus
-    assert button.toolTip() == "補正に使うプリセットは消せません"
+    assert button.toolTip() == "補正に使うプリセットは削除できません"
     assert button.graphicsEffect() is not None
 
 
@@ -3793,7 +3794,7 @@ def test_glossary_remove_when_cancelled(open_window: Callable[..., Opened], tmp_
 
 
 def test_glossary_remove_when_last(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """最後の 1 件の用語集の削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップ「最後の用語集は消せません」を出す。"""
+    """最後の 1 件の用語集の削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップ「最後の用語集は削除できません」を出す。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS})
     button = find(opened.window, QPushButton, "glossary_remove_0")
@@ -3805,7 +3806,7 @@ def test_glossary_remove_when_last(open_window: Callable[..., Opened], tmp_path:
     assert _glossary_names(opened.window) == ["yogo"]
     assert button.isEnabled()
     assert button.focusPolicy() != Qt.FocusPolicy.NoFocus
-    assert button.toolTip() == "最後の用語集は消せません"
+    assert button.toolTip() == "最後の用語集は削除できません"
     assert button.graphicsEffect() is not None
 
 
@@ -3822,7 +3823,7 @@ def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: 
     assert [button.graphicsEffect() is None for button in buttons] == [True, True]
     _click(opened.window, "glossary_remove_0")
     assert _glossary_names(opened.window) == ["会議用"]
-    assert find(opened.window, QPushButton, "glossary_remove_0").toolTip() == "最後の用語集は消せません"
+    assert find(opened.window, QPushButton, "glossary_remove_0").toolTip() == "最後の用語集は削除できません"
 
 
 def test_glossary_remove_when_shown(open_window: Callable[..., Opened], tmp_path: Path) -> None:
@@ -4294,6 +4295,8 @@ def test_glossary_entry_remove_action(open_window: Callable[..., Opened], tmp_pa
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     assert find(opened.window, QPushButton, "glossary_entry_remove_0").accessibleName() == "1 行目を削除"
+    assert find(opened.window, QPushButton, "glossary_entry_remove_0").toolTip() == "1 行目を削除"
+    assert find(opened.window, QPushButton, "glossary_entry_remove_0").text() == ""
 
     # 実行
     _click(opened.window, "glossary_entry_remove_0")
@@ -4762,7 +4765,7 @@ def _hint_words(window: QWidget) -> list[str]:
 
 def _hint_over_message(length: int) -> str:
     """上限を超えたときの欄の下の文言（保存を押した後）。"""
-    return f"有効なヒントが長すぎます（{length} / {HINT_LIMIT_BYTES} バイト）。語を減らすか、プリセットを無効にしてください。"
+    return f"有効なヒントが長すぎます（{length} / {HINT_LIMIT_BYTES} バイト）。単語を減らすか、プリセットを無効にしてください。"
 
 
 # === hint_intro・hint_notes・hint_preset_add ===
@@ -4778,12 +4781,12 @@ def test_hint_group_when_visible(open_window: Callable[..., Opened]) -> None:
     find(opened.window, QListWidget, "group_menu").setCurrentRow(HINT_GROUP_ROW)
     assert find(opened.window, QLabel, "hint_intro").isVisible()
     assert find(opened.window, QLabel, "hint_intro").text() == (
-        "間違えやすい語の正しい表記を並べる。文字起こしへの指示としては効かない。\n"
+        "間違えやすい単語の正しい表記を並べる。文字起こしへの指示としては効かない。\n"
         "読みは、文字起こしのエンジンが Haas（WSL）のときに使う。"
-        "読みが無い語は、認識の手がかりがほとんど効かない。"
+        "読みが無い単語は、認識の手がかりがほとんど効かない。"
     )
     assert find(opened.window, QWidget, "hint_length").isVisible()
-    assert find(opened.window, QPushButton, "hint_preset_add").text() == "プリセットを追加"
+    assert find(opened.window, QPushButton, "hint_preset_add").text() == "プリセット追加"
     notes = find(opened.window, QLabel, "hint_notes")
     assert notes.isVisible()
     assert "句読点が付く・改行がまとまる・口癖が一部消える" in notes.text()
@@ -4827,7 +4830,7 @@ def test_hint_preset_list_initial_value(open_window: Callable[..., Opened]) -> N
     assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["開発", "会議"]
     assert _hint_words(window) == ["voice-paste", "Whisper", "議事録"]
     assert [box.isChecked() for box in _widgets(window, QCheckBox, "hint_preset_enabled_")] == [True, False]
-    assert find(window, QLineEdit, "hint_word_0_1").accessibleName() == "2 つ目の語"
+    assert find(window, QLineEdit, "hint_word_0_1").accessibleName() == "2 つ目の単語"
 
 
 def test_hint_preset_list_when_not_in_settings(open_window: Callable[..., Opened]) -> None:
@@ -4899,7 +4902,7 @@ def test_hint_length_when_words_changed(open_window: Callable[..., Opened]) -> N
     window = opened.window
     assert "3 / 222 バイト" in _hint_length_texts(window)
 
-    # 実行・検証（語を追加して「de」を入れると「abc、de」の 8 バイト。読点は 3 バイト）
+    # 実行・検証（単語を追加して「de」を入れると「abc、de」の 8 バイト。読点は 3 バイト）
     _click(window, "hint_word_add_0")
     find(window, QLineEdit, "hint_word_0_1").setText("de")
     assert "8 / 222 バイト" in _hint_length_texts(window)
@@ -4964,12 +4967,12 @@ def test_hint_preset_size_initial_value(open_window: Callable[..., Opened]) -> N
     opened = _open_hints(open_window, ("開発", ["abc", "de"], True), ("会議", ["議事録"], False))
 
     # 検証
-    assert find(opened.window, QLabel, "hint_preset_size_0").text() == "2 語・8 バイト"
-    assert find(opened.window, QLabel, "hint_preset_size_1").text() == "1 語・9 バイト"
+    assert find(opened.window, QLabel, "hint_preset_size_0").text() == "2 単語・8 バイト"
+    assert find(opened.window, QLabel, "hint_preset_size_1").text() == "1 単語・9 バイト"
 
 
 def test_hint_preset_size_action(open_window: Callable[..., Opened]) -> None:
-    """語を追加する・書き換える・削除するたびに数え直す。語の前後の空白は除いて数える。"""
+    """単語を追加する・書き換える・削除するたびに数え直す。単語の前後の空白は除いて数える。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True))
     window = opened.window
@@ -4977,9 +4980,9 @@ def test_hint_preset_size_action(open_window: Callable[..., Opened]) -> None:
     # 実行・検証
     _click(window, "hint_word_add_0")
     find(window, QLineEdit, "hint_word_0_1").setText("  de  ")
-    assert find(window, QLabel, "hint_preset_size_0").text() == "2 語・8 バイト"
+    assert find(window, QLabel, "hint_preset_size_0").text() == "2 単語・8 バイト"
     _click(window, "hint_word_remove_0_0")
-    assert find(window, QLabel, "hint_preset_size_0").text() == "1 語・2 バイト"
+    assert find(window, QLabel, "hint_preset_size_0").text() == "1 単語・2 バイト"
 
 
 # === hint_preset_name_{n} ===
@@ -4996,6 +4999,9 @@ def test_hint_preset_name_action(open_window: Callable[..., Opened]) -> None:
     name_edit.setText("会議")
     assert find(window, QCheckBox, "hint_preset_enabled_0").accessibleName() == "会議を有効にする"
     assert find(window, QPushButton, "hint_preset_remove_0").accessibleName() == "会議を削除"
+    assert find(window, QPushButton, "hint_preset_remove_0").toolTip() == "会議を削除"
+    assert find(window, QPushButton, "hint_preset_up_0").toolTip() == "会議を上へ"
+    assert find(window, QPushButton, "hint_preset_down_0").toolTip() == "会議を下へ"
     assert "会議" in [label.text() for label in window.findChildren(QLabel)]
     name_edit.setText("")
     assert "（名前未入力）" in [label.text() for label in window.findChildren(QLabel)]
@@ -5043,7 +5049,7 @@ def test_hint_preset_remove_action(open_window: Callable[..., Opened]) -> None:
     assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["会議"]
     assert "2 / 222 バイト" in _hint_length_texts(window)
     opened.deps.save_settings.assert_not_called()
-    assert find(window, QLabel, "hint_preset_size_0").text() == "1 語・2 バイト"
+    assert find(window, QLabel, "hint_preset_size_0").text() == "1 単語・2 バイト"
 
 
 def test_hint_preset_remove_when_last(open_window: Callable[..., Opened]) -> None:
@@ -5103,13 +5109,13 @@ def test_hint_preset_add_when_saved(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_words_empty_when_no_words(open_window: Callable[..., Opened]) -> None:
-    """語が 1 つも無いプリセットは、語の欄の代わりに語が無いことを伝える。語を追加すると消える。"""
+    """単語が 1 つも無いプリセットは、単語の欄の代わりに単語が無いことを伝える。単語を追加すると消える。"""
     # 準備
     opened = _open_hints(open_window, ("開発", [], True))
     window = opened.window
     empty = find(window, QLabel, "hint_words_empty_0")
     assert empty.isVisible()
-    assert empty.text() == "このプリセットにはまだ語がありません。"
+    assert empty.text() == "このプリセットにはまだ単語がありません。"
 
     # 実行
     _click(window, "hint_word_add_0")
@@ -5120,9 +5126,10 @@ def test_hint_words_empty_when_no_words(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_word_add_action(open_window: Callable[..., Opened]) -> None:
-    """空の語の欄をそのプリセットの語の末尾に追加し、その欄へフォーカスを移す。"""
+    """「単語追加」は、空の単語の欄をそのプリセットの単語の末尾に追加し、その欄へフォーカスを移す。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
+    assert find(opened.window, QPushButton, "hint_word_add_1").text() == "単語追加"
 
     # 実行
     _click(opened.window, "hint_word_add_1")
@@ -5133,10 +5140,12 @@ def test_hint_word_add_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_word_remove_action(open_window: Callable[..., Opened]) -> None:
-    """語を 1 つ削除する。読み上げの名前は「{何つ目か} つ目の語を削除」。"""
+    """単語を 1 つ削除する。読み上げの名前とツールチップは「{何つ目か} つ目の単語を削除」。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b", "c"], True))
-    assert find(opened.window, QPushButton, "hint_word_remove_0_1").accessibleName() == "2 つ目の語を削除"
+    assert find(opened.window, QPushButton, "hint_word_remove_0_1").accessibleName() == "2 つ目の単語を削除"
+    assert find(opened.window, QPushButton, "hint_word_remove_0_1").toolTip() == "2 つ目の単語を削除"
+    assert find(opened.window, QPushButton, "hint_word_remove_0_1").text() == ""
 
     # 実行
     _click(opened.window, "hint_word_remove_0_1")
@@ -5184,7 +5193,7 @@ def _open_readings(open_window: Callable[..., Opened]) -> Opened:
 
 
 def test_hint_reading_initial_value(open_window: Callable[..., Opened]) -> None:
-    """語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い語は空。読み上げの名前は「{何つ目か} つ目の語の読み」。"""
+    """語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い語は空。読み上げの名前は「{何つ目か} つ目の単語の読み」。"""
     # 実行
     window = _open_readings(open_window).window
 
@@ -5192,22 +5201,22 @@ def test_hint_reading_initial_value(open_window: Callable[..., Opened]) -> None:
     first = find(window, QLineEdit, "hint_reading_0_0")
     assert first.isVisible()
     assert first.text() == "とつごう"
-    assert first.accessibleName() == "1 つ目の語の読み"
+    assert first.accessibleName() == "1 つ目の単語の読み"
     assert find(window, QLineEdit, "hint_reading_0_1").text() == ""
 
 
 def test_hint_words_head_when_words_exist(open_window: Callable[..., Opened]) -> None:
-    """語があるプリセットに、語と読みの列の見出しを出し、左端を欄に合わせる。"""
+    """単語があるプリセットに、単語と読みの列の見出しを出し、左端を欄に合わせる。"""
     # 実行
     window = _open_readings(open_window).window
 
     # 検証
     head = find(window, QWidget, "hint_words_head_0")
     assert head.isVisible()
-    assert head.accessibleName() == "語と読み"
+    assert head.accessibleName() == "単語と読み"
     titles = {label.text(): label for label in head.findChildren(QLabel)}
-    assert set(titles) == {"語", "読み"}
-    for title, edit_name in (("語", "hint_word_0_0"), ("読み", "hint_reading_0_0")):
+    assert set(titles) == {"単語", "読み"}
+    for title, edit_name in (("単語", "hint_word_0_0"), ("読み", "hint_reading_0_0")):
         assert _left_of(titles[title], window) == _left_of(find(window, QLineEdit, edit_name), window)
 
 
@@ -5261,7 +5270,7 @@ def test_hint_reading_when_word_removed(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_reading_when_word_added(open_window: Callable[..., Opened]) -> None:
-    """語を追加すると、読みの欄も空で増える。"""
+    """単語を追加すると、読みの欄も空で増える。"""
     # 準備
     opened = _open_readings(open_window)
 
@@ -5287,7 +5296,7 @@ def test_input_check_when_hint_reading_not_kana(open_window: Callable[..., Opene
     # 検証
     message = "読みはひらがなかカタカナで入れてください。"
     assert message in _field_errors(opened.window)
-    assert f"プリセット 1 件目の 2 つ目の語の読み: {message}" in _error_rows(opened.window)
+    assert f"プリセット 1 件目の 2 つ目の単語の読み: {message}" in _error_rows(opened.window)
     assert find(opened.window, QLineEdit, "hint_reading_0_1").property("invalid")
     opened.deps.save_settings.assert_not_called()
 
@@ -5313,7 +5322,7 @@ def test_error_summary_row_action_when_hint_reading(open_window: Callable[..., O
 
 
 def test_input_check_when_hint_reading_conflict(open_window: Callable[..., Opened]) -> None:
-    """同じ語に違う読み: 後ろの語の読みの欄の下とエラーの一覧に出す。"""
+    """同じ単語に違う読み: 後ろの単語の読みの欄の下とエラーの一覧に出す。"""
     from voice_paste.shared.settings import HintPresetSettings
 
     # 準備
@@ -5325,9 +5334,9 @@ def test_input_check_when_hint_reading_conflict(open_window: Callable[..., Opene
     _click(opened.window, "save_button")
 
     # 検証
-    message = "同じ語に違う読みが入っています。読みを揃えるか、語を削除してください。"
+    message = "同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。"
     assert message in _field_errors(opened.window)
-    assert f"プリセット 1 件目の 2 つ目の語の読み: {message}" in _error_rows(opened.window)
+    assert f"プリセット 1 件目の 2 つ目の単語の読み: {message}" in _error_rows(opened.window)
     opened.deps.save_settings.assert_not_called()
 
 
@@ -5363,7 +5372,7 @@ def test_input_check_when_hint_too_long_in_disabled_preset(open_window: Callable
 
 
 def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) -> None:
-    """空の語（前後の空白を除いて）: 「語を入れるか、この欄を削除してください。」をその欄の下とエラーの一覧に出す。無効のプリセットの語も確かめる。"""
+    """空の単語（前後の空白を除いて）: 「単語を入れるか、この欄を削除してください。」をその欄の下とエラーの一覧に出す。無効のプリセットの単語も確かめる。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b"], False))
     find(opened.window, QLineEdit, "hint_word_0_1").setText("  ")
@@ -5372,15 +5381,15 @@ def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) ->
     _click(opened.window, "save_button")
 
     # 検証
-    message = "語を入れるか、この欄を削除してください。"
+    message = "単語を入れるか、この欄を削除してください。"
     assert message in _field_errors(opened.window)
-    assert f"プリセット 1 件目の 2 つ目の語: {message}" in _error_rows(opened.window)
+    assert f"プリセット 1 件目の 2 つ目の単語: {message}" in _error_rows(opened.window)
     opened.deps.save_settings.assert_not_called()
 
 
 @pytest.mark.parametrize("word", ["A、B", "C。", "D\nE"])
 def test_input_check_when_hint_word_has_separator(open_window: Callable[..., Opened], word: str) -> None:
-    """読点（、）・句点（。）・改行を含む語: 「読点（、）・句点（。）・改行は入れられません。語を分けて追加してください。」を出す。"""
+    """読点（、）・句点（。）・改行を含む単語: 「読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。」を出す。"""
     # 準備（改行は 1 行の欄に入れられないため、欄の文字を直接差し替える）
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText(word)
@@ -5389,9 +5398,9 @@ def test_input_check_when_hint_word_has_separator(open_window: Callable[..., Ope
     _click(opened.window, "save_button")
 
     # 検証
-    message = "読点（、）・句点（。）・改行は入れられません。語を分けて追加してください。"
+    message = "読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。"
     assert message in _field_errors(opened.window)
-    assert f"プリセット 1 件目の 1 つ目の語: {message}" in _error_rows(opened.window)
+    assert f"プリセット 1 件目の 1 つ目の単語: {message}" in _error_rows(opened.window)
     opened.deps.save_settings.assert_not_called()
 
 
@@ -5744,7 +5753,7 @@ def _alt_key(window: QWidget, number: int, key_code: Qt.Key) -> None:
 
 
 def test_edge_phrase_group_when_visible(open_window: Callable[..., Opened]) -> None:
-    """ハルシネーションのまとまりを選ぶと、説明・凡例・行を追加ボタンが出る。ほかのまとまりを選ぶと出ない。"""
+    """ハルシネーションのまとまりを選ぶと、説明・凡例・行追加ボタンが出る。ほかのまとまりを選ぶと出ない。"""
     # 準備
     opened = open_window()
 
@@ -5758,7 +5767,7 @@ def test_edge_phrase_group_when_visible(open_window: Callable[..., Opened]) -> N
         "上の行から順に当てる。* は任意の文字列に一致する。行は左端を掴むか、Alt+↑ / Alt+↓ で動かす。"
     )
     assert find(opened.window, QLabel, "edge_phrase_legend").isVisible()
-    assert find(opened.window, QPushButton, "add_edge_phrase_button").text() == "行を追加"
+    assert find(opened.window, QPushButton, "add_edge_phrase_button").text() == "行追加"
     find(opened.window, QListWidget, "group_menu").setCurrentRow(1)
     assert not find(opened.window, QLabel, "edge_phrase_intro").isVisible()
 
@@ -6021,6 +6030,8 @@ def test_edge_phrase_remove_action(open_window: Callable[..., Opened]) -> None:
     assert _edge_positions(window) == ["文頭", "両方"]
     opened.deps.save_settings.assert_not_called()
     assert find(window, QPushButton, "edge_phrase_remove_0").accessibleName() == "1 行目を削除"
+    assert find(window, QPushButton, "edge_phrase_remove_0").toolTip() == "1 行目を削除"
+    assert find(window, QPushButton, "edge_phrase_remove_0").text() == ""
 
 
 def test_edge_phrase_remove_when_cancelled(open_window: Callable[..., Opened]) -> None:

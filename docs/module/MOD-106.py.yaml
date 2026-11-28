@@ -137,6 +137,12 @@ constants:
     usecase: 設定を変える
     summary: アイコンのボタンに描く線の太さ
     value: '1.6'
+  - name: ICON_GLYPH_HALF_PX
+    title: アイコンを描く範囲の半分の長さ
+    container: ui/windows/window_parts.py
+    usecase: 設定を変える
+    summary: アイコンのボタンの中心から、アイコンを描く正方形の端までの長さ
+    value: '6.0'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

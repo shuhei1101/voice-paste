@@ -3080,7 +3080,7 @@ def test_glossary_preset_active_action(open_window: Callable[..., Opened], tmp_p
     # 検証
     assert not find(opened.window, QRadioButton, "glossary_preset_active_0").isChecked()
     assert find(opened.window, QRadioButton, "glossary_preset_active_1").isChecked()
-    assert find(opened.window, QPushButton, "glossary_preset_remove_0").toolTip() == ""
+    assert find(opened.window, QPushButton, "glossary_preset_remove_0").toolTip() == "既定を削除"
     remove_active = find(opened.window, QPushButton, "glossary_preset_remove_1")
     assert remove_active.toolTip() == "補正に使うプリセットは削除できません"
     _click(opened.window, "save_button")
@@ -3223,7 +3223,7 @@ def test_glossary_preset_remove_when_active(
     assert button.isEnabled()
     assert button.focusPolicy() != Qt.FocusPolicy.NoFocus
     assert button.toolTip() == "補正に使うプリセットは削除できません"
-    assert button.graphicsEffect() is not None
+    assert button.property("inactive") is True
 
 
 def test_glossary_preset_remove_when_shown(
@@ -3807,7 +3807,7 @@ def test_glossary_remove_when_last(open_window: Callable[..., Opened], tmp_path:
     assert button.isEnabled()
     assert button.focusPolicy() != Qt.FocusPolicy.NoFocus
     assert button.toolTip() == "最後の用語集は削除できません"
-    assert button.graphicsEffect() is not None
+    assert button.property("inactive") is True
 
 
 def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: Path) -> None:
@@ -3819,8 +3819,8 @@ def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: 
     buttons = _widgets(opened.window, QPushButton, "glossary_remove_")
 
     # 検証
-    assert [button.toolTip() for button in buttons] == ["", ""]
-    assert [button.graphicsEffect() is None for button in buttons] == [True, True]
+    assert [button.toolTip() for button in buttons] == ["yogoを削除", "会議用を削除"]
+    assert [button.property("inactive") for button in buttons] == [False, False]
     _click(opened.window, "glossary_remove_0")
     assert _glossary_names(opened.window) == ["会議用"]
     assert find(opened.window, QPushButton, "glossary_remove_0").toolTip() == "最後の用語集は削除できません"

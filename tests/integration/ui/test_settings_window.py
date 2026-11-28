@@ -5193,7 +5193,7 @@ def _open_readings(open_window: Callable[..., Opened]) -> Opened:
 
 
 def test_hint_reading_initial_value(open_window: Callable[..., Opened]) -> None:
-    """語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い語は空。読み上げの名前は「{何つ目か} つ目の単語の読み」。"""
+    """単語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い単語は空。読み上げの名前は「{何つ目か} つ目の単語の読み」。"""
     # 実行
     window = _open_readings(open_window).window
 

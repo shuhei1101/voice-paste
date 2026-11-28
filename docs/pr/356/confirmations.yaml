@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: af2edd4
     thread: https://github.com/shuhei1101/voice-paste/pull/356#discussion_r4727622807
+  - topic: スキーマを v12 に上げた後の開発ドキュメントの画面
+    decision: タブ・サイドバーの構成を変えず、設計書のスキーマの参照だけを design-schemas/v12.0.0 へ上げた画面で進める（推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 9b8d7f6
+    thread: https://github.com/shuhei1101/voice-paste/pull/356#discussion_r4728637610

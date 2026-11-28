@@ -193,6 +193,7 @@ notes:
     | 画面 | 起動 | 止め方 |
     | --- | --- | --- |
     | 開発ドキュメントサーバー（project-index と dev-docs） | 下の手順で、作業 PR の worktree の `project-index.yaml` の `nav` と `documents` を重ねた設定で、project-index をポート 18786、dev-docs をポート 18787 で起動し、`http://127.0.0.1:18787/voice-input/{文書のパス}?rev={作業ブランチ}` を開く | `ss -ltnp` で 18786・18787 を待ち受ける PID を確認してから、その PID だけへ `kill` で `SIGTERM` を送信し、手順 1 の一時フォルダを削除する。利用者の端末の 8781・8786 のサーバーは止めない |
+    | 外の端末の文字起こしの画面（SCR-6） | 下の手順で、作業 PR の worktree の常駐アプリを Windows の Python で、一時フォルダの設定の配置先（`--data-dir`）とポート 27923 で起動し、`http://127.0.0.1:27923/web/` を開く | 下の手順 4 で、コマンドラインに手順 2 の一時フォルダを持つ `python.exe` の PID を確認してから、その PID だけを `taskkill.exe /F` で止め、一時フォルダを削除する。利用者の端末の常駐アプリは止めない |
 
     開発ドキュメントサーバーの起動の手順:
 
@@ -242,3 +243,60 @@ notes:
 
     起動した後に `overlay.yaml` を書き換えても、project-index には反映されない。`nav`・`documents` を修正した後は、止めてから手順 1 から再実行する。
     作業ブランチで削除した `documents[]` の行は、develop の行が残って配信される。
+
+    外の端末の文字起こしの画面の起動の手順:
+
+    `/web/` の下のルートは常駐サービスが Windows で動いているときだけ登録されるため、WSL から Windows の Python で起動する。
+
+    1. 作業 PR の worktree の直下で、Windows の uv で `.venv/` を作り（`local-whisper` の extra は含めない）、WSL から実行できるよう `.exe` に実行の権限を付ける
+
+    ```bash
+    uv.exe sync --frozen
+    chmod +x .venv/Scripts/*.exe
+    ```
+
+    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）
+
+    ```bash
+    W="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\vp-web"
+    D=$(wslpath "$W")
+    mkdir -p "$D/secrets"
+    printf dummy > "$D/secrets/openai_api_key"
+    cat > "$D/settings.yaml" <<'EOF'
+    transcription:
+      engine: openai
+      openai:
+        base_url: http://127.0.0.1:9/v1
+    api:
+      port: 27923
+    hotkeys:
+      start: <ctrl>+<alt>+<shift>+<f9>
+      pause: <ctrl>+<alt>+<shift>+<f10>
+      cancel: <ctrl>+<alt>+<shift>+<f11>
+    outputs:
+      - id: paste_and_send
+        enabled: false
+        hotkey: <ctrl>+<alt>+<shift>+<f5>
+      - id: paste_only
+        enabled: false
+        hotkey: <ctrl>+<alt>+<shift>+<f6>
+      - id: copy_only
+        enabled: true
+        hotkey: <ctrl>+<alt>+<shift>+<f12>
+    EOF
+    ```
+
+    3. 裏で起動し、待ち受けるまで待つ。待ち受けないときは `$D/log/` のログの `ERROR` の行を確認する
+
+    ```bash
+    setsid nohup .venv/Scripts/python.exe -m voice_paste --data-dir "$W" > "$D/stdout.log" 2>&1 < /dev/null &
+    until curl -s -m 5 -o /dev/null http://127.0.0.1:27923/web/; do sleep 2; done
+    ```
+
+    4. 止めるときは、一時フォルダを指す PID を確認してから、出た PID だけを止め、一時フォルダを削除する
+
+    ```bash
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -like '*\\vp-web*' } | ForEach-Object { '{0} {1}' -f \$_.ProcessId, \$_.CommandLine }"
+    taskkill.exe /PID {PID} /PID {PID} /F
+    rm -rf "$D"
+    ```

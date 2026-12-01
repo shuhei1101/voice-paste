@@ -1125,6 +1125,11 @@ entries:
             contents: 1 つの作業 PR の目次・要件・タスク一覧・確認ログ・テスト結果・反映作業
             content_types:
               - pr_doc
+          - type: file
+            name: files.yml
+            contents: docs/pr/ の Markdown の行（project-index の配信元の PR ドキュメントの Markdown）
+            content_types:
+              - doc_index
       - type: folder
         name: generated
         contents: AI Monitor の generate が YAML の設計書から生成した Markdown

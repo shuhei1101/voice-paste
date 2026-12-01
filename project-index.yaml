@@ -278,6 +278,23 @@ documents:
     body_file: path
     metadata:
       visibility: visibility
+  - id: files_pr
+    title: PR ドキュメントの Markdown
+    paths: ["docs/pr/files.yml"]
+    exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png", "*.tsv", "*.txt"]
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v12.0.0
+    records: files
+    body_file: path
+  - id: pr_tasks
+    title: PR ドキュメントのタスク一覧
+    paths: ["docs/pr/*/tasks.yaml"]
+    schema:
+      source: ai-monitor
+      path: schemas/pr-tasks.schema.yaml
+      ref: 35f31504bee41fd940b50014314c205b091d910d
   - id: files_guide
     title: 公開ドキュメントの Markdown
     paths: ["docs/guide/files.yml"]

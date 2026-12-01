@@ -5,9 +5,9 @@
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: 配信元の設定の再読み込み/疎通確認.py
+  実行: 配信元の設定の再読み込み/実行.py
+  確認: 配信元の設定の再読み込み/確認.py
   切り戻し: null
   失敗時: reload を 1 回やり直し、2 回連続で失敗したら依頼元へ返す
   確認方法: project-index の search_docs を source voice-input・filter kind eq pr_tasks・view count で呼ぶと 1 件以上が返る

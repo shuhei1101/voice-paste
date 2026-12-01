@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T11:57:10.186943+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/layout/LAY-1.yaml
+    updated_by: planner
+    updated_at: '2026-12-01T12:02:39.056459+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: アプリのコードは変わらない。配信元の設定は project-index の配信元の検査で確かめる

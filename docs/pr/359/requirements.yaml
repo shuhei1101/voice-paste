@@ -5,6 +5,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-01T12:01:08.039491+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 補足「画面の起動」の開発ドキュメントサーバーの手順で、重ねる配信元に pr_tasks のスキーマを参照する ai-monitor を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:18:28.833021+00:00'
 scope_out:
   - item: PR ドキュメントの Markdown・タスク一覧のほかのファイル（requirements.yaml・confirmations.yaml・反映作業・テスト結果のログ）の配信
     reason: 要望は PR 本文の PR ドキュメントと進捗のリンクを dev-docs の画面で開くことで、リンク先は目次の Markdown とタスク一覧だけ。手本の ai-monitor も配信していない

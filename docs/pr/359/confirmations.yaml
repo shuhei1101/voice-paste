@@ -1,0 +1,7 @@
+confirmations:
+  - topic: PR ドキュメント・タスク一覧を配信した後の dev-docs の画面
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/359#discussion_r4754016171

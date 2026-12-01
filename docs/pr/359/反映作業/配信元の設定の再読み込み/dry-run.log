@@ -1,0 +1,3 @@
+前提確認: failed
+grep -n 'id: pr_tasks\|id: files_pr' /home/shuhei2441/repo/voice-paste/.claude/worktrees/develop/project-index.yaml
+develop の worktree の配信元の設定に files_pr・pr_tasks の行がありません（作業 PR のマージの後に実行する）

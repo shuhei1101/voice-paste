@@ -1,0 +1,14 @@
+配信元の設定の再読み込み:
+  説明: マージで develop に入った配信元の設定（project-index.yaml の files_pr・pr_tasks の行）を、develop の worktree の設定を読む稼働中の project-index へ、管理の MCP の reload で読み込ませる
+  タグ: [再読み込み]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: reload を 1 回やり直し、2 回連続で失敗したら依頼元へ返す
+  確認方法: project-index の search_docs を source voice-input・filter kind eq pr_tasks・view count で呼ぶと 1 件以上が返る
+  状態: skipped

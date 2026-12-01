@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T11:57:10.186943+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: project-index.yaml の行の追加と docs/pr/files.yml の新規作成
+    updated_by: planner
+    updated_at: '2026-12-01T12:08:55.168306+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: アプリのコードは変わらない

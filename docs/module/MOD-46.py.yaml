@@ -151,3 +151,6 @@ tags:
     main: true
   - name: topic:画面
   - name: topic:フォーム
+aliases:
+  - set_nested
+  - value_at

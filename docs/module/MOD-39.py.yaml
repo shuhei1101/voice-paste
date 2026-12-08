@@ -227,6 +227,7 @@ classes:
     status: implemented
 aliases:
   - HintPresetPanel
+  - HintPresetValues
 lead: 設定画面の表記のヒントのプリセットと単語の編集、長さの数え直しを受け持ち、表記のヒントの編集の操作を変えるときに参照する。
 tags:
   - name: topic:ヒント

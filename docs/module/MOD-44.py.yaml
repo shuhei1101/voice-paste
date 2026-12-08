@@ -291,3 +291,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | Tokens | tokens・token・theme・デザイントークン | なし（tokens.toml を読み込む型は無く、各モジュールが load_tokens の dict を添字で参照している） | 別に新規作成する |
+aliases:
+  - load_tokens
+  - Tokens

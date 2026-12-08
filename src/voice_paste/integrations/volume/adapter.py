@@ -78,7 +78,7 @@ def _read_master_volume() -> float:
             return float(_open_endpoint_volume().GetMasterVolumeLevelScalar())
         finally:
             comtypes.CoUninitialize()
-    except Exception as error:
+    except Exception as error:  # pycaw・COM が送出する例外の型はバージョンで変わる
         raise VolumeControlError(f"音量を読めませんでした: {error}") from error
 
 
@@ -90,7 +90,7 @@ def _write_master_volume(volume: float) -> None:
             _open_endpoint_volume().SetMasterVolumeLevelScalar(volume, None)
         finally:
             comtypes.CoUninitialize()
-    except Exception as error:
+    except Exception as error:  # pycaw・COM が送出する例外の型はバージョンで変わる
         raise VolumeControlError(f"音量を書けませんでした: {error}") from error
 
 
@@ -138,6 +138,7 @@ def _run_fade(target: float, fade_sec: float, stop: threading.Event) -> None:
             )
             # 次のステップまで待つ（打ち切られたらすぐ起きる）
             stop.wait(step_sec)
+    # スレッドの最上位。pycaw・COM が送出する例外の型はバージョンで変わる
     except Exception as error:
         logger.exception(f"音量を変えられなかった（{error}）")
     finally:

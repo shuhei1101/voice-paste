@@ -43,7 +43,7 @@ def show_busy_dialog(reason: str | None) -> None:
 
     モーダルを open で開いてすぐ戻る（exec でメインスレッドを止めない）。
     """
-    global _open_dialog
+    global _open_dialog  # 二重に出さないため、出ているダイアログを 1 つだけ持つ
 
     body = {BUSY_REASON_FINISHING: BODY_FINISHING, BUSY_REASON_AUDIO_FILE: BODY_AUDIO_FILE}.get(
         reason or BUSY_REASON_API, BODY
@@ -75,5 +75,5 @@ def show_busy_dialog(reason: str | None) -> None:
 
 def _forget_dialog() -> None:
     """ダイアログが閉じたら、持っているダイアログを手放す。"""
-    global _open_dialog
+    global _open_dialog  # 出ているダイアログを手放す
     _open_dialog = None

@@ -193,7 +193,7 @@ class WebJobQueue:
             self._fail(job_id, str(error), str(error))
         except OSError as error:
             self._fail(job_id, STORE_FAILED_MESSAGE, str(error))
-        except Exception:
+        except Exception:  # ワーカースレッドを止めない。中身は error に載せずログに書く
             logger.exception(f"想定していない例外（{job_id}）")
             self._update(job_id, state=JobState.FAILED, error=UNEXPECTED_ERROR_MESSAGE)
 

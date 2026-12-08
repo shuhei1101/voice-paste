@@ -93,7 +93,7 @@ class Recorder:
         # 4. マイクの入力を開く。開けなければ下げた音量を戻す
         try:
             self._stream = self._open_input(self._on_frames)
-        except Exception as error:
+        except Exception as error:  # sounddevice が送出する例外の型は決まっていない
             logger.exception(f"マイクを開けなかった（{error}）")
             self._restore_volume_once()
             self._release_display_once()
@@ -139,7 +139,7 @@ class Recorder:
         # 4. マイクの入力を開く。開けなければ区切りのスレッドを flush せずに止め、下げた音量を戻す
         try:
             self._stream = self._open_input(self._on_frames)
-        except Exception as error:
+        except Exception as error:  # sounddevice が送出する例外の型は決まっていない
             logger.exception(f"マイクを開けなかった（{error}）")
             self._stop_segment_thread(flush=False)
             self._restore_volume_once()
@@ -313,7 +313,7 @@ class Recorder:
                     segmenter.flush()
                     return
                 segmenter.feed(block)
-        except Exception as error:
+        except Exception as error:  # 区切りの失敗はどの例外でも録音を止めて知らせる
             logger.exception("連続録音の区切りに失敗したため録音を止めた")
             self._abort_continuous(blocks)
             on_failed(str(error))

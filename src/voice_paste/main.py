@@ -836,7 +836,7 @@ def start_local_session(
     except MicrophoneUnavailableError:
         # マイクを開けない: トレイの通知で知らせる
         notify("microphone_unavailable", None)
-    except Exception:
+    except Exception:  # pynput・画面のスレッドへ例外を漏らさないため
         logger.exception("録音を始められなかった")
 
 
@@ -858,7 +858,7 @@ def start_audio_file_session(
     except AudioUnreadableError:
         # 読めない形式: ファイル名を添えてトレイの通知で知らせる
         notify("audio_file_unsupported", audio_path.name)
-    except Exception:
+    except Exception:  # 画面のスレッドへ例外を漏らさないため
         logger.exception("音声ファイルから始められなかった")
 
 

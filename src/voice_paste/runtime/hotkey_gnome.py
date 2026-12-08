@@ -130,7 +130,7 @@ def _guard(handler: Callable[[], None]) -> Callable[[], None]:
         """包んだ関数を呼び、想定外の例外はログに書いて握る。"""
         try:
             handler()
-        except Exception:
+        except Exception:  # 待つスレッドから漏らすと受付が止まるため
             logger.exception("ホットキーの処理で想定外の例外")
 
     return _guarded

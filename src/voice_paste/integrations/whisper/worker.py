@@ -111,7 +111,7 @@ def _serve(
         except (ValidationError, ValueError) as error:
             logger.warning(f"読めない行を断った（{error}）")
             _send(stdout, "error", message=f"{type(error).__name__}: {error}")
-        except Exception as error:
+        except Exception as error:  # 最上位で受け、常駐側へ error として返す
             logger.exception("文字起こしに失敗した")
             _send(stdout, "error", message=f"{type(error).__name__}: {error}")
 
@@ -139,7 +139,7 @@ def run_worker(
         try:
             try:
                 model = load_model(config)
-            except Exception as error:
+            except Exception as error:  # モデルを読めない理由は何でも error として返す
                 logger.exception("モデルを読めなかった")
                 _send(stdout, "error", message=f"{type(error).__name__}: {error}")
                 return EXIT_STARTUP_FAILED

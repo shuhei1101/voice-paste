@@ -73,8 +73,8 @@ def parse_args(argv: list[str]) -> ServerArgs:
 
 def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
-    import haas_asr
-    import torch
+    import haas_asr  # Windows の環境とテストでは入っていないため、ここでだけ読む
+    import torch  # 同上
 
     started = time.perf_counter()
     # auto 以外は torch の dtype（torch.bfloat16 など）を名前で引く
@@ -147,7 +147,7 @@ def main(argv: list[str]) -> None:
     # 読み込みの間は待ち受けない（/health の応答が準備できたことを表す）
     try:
         engine = load_engine(args)
-    except Exception:
+    except Exception:  # 標準エラーは常駐アプリが受けないため、種類を問わずログへ残す
         logger.exception("モデルの読み込みに失敗した")
         raise SystemExit(1) from None
     holder: dict[str, uvicorn.Server] = {}

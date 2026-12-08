@@ -273,7 +273,7 @@ class SessionManager:
         try:
             recording = self._stopped_recording(session)
             audio_path = self._deps.save_recording(session.id, recording, None)
-        except Exception as error:
+        except Exception as error:  # どの経路でも録音セッションを空にして待機中へ戻すため
             self._fail_confirm(session, error)
             raise
         confirmed = replace(
@@ -520,7 +520,7 @@ class SessionManager:
         )
         try:
             self._deps.deliver(session, outcome)
-        except Exception:
+        except Exception:  # 届けられなくても待機中へ戻すため
             logger.exception(f"打ち切りを届けられなかった（{session.id}）")
         finally:
             self._finish(session, audio_path)
@@ -535,7 +535,7 @@ class SessionManager:
             )
             try:
                 self._deps.deliver(session, outcome)
-            except Exception:
+            except Exception:  # 失敗の返送の失敗でワーカースレッドを落とさないため
                 logger.exception(f"失敗を届けられなかった（{session.id}）")
         elif session.entry == Entry.AUDIO_FILE:
             # audio_file: 指定した音声ファイルの種類で、文字起こしの前か後かを分ける
@@ -589,7 +589,7 @@ class SessionManager:
         # 2. ロックを離して連続録音を止める（戻るまでに最後の区間が _on_segment へ渡る）。止められなくても、そこまでの区間と終わりは返す
         try:
             self._deps.stop_continuous_recording()
-        except Exception:
+        except Exception:  # 止められなくても区切った区間と終わりは返すため
             logger.exception(f"連続録音を止められなかった（{session_id}）")
 
         # 3. 最後の区間の後ろに終わりのマーカーを積む
@@ -681,7 +681,7 @@ class SessionManager:
         )
         try:
             self._deps.deliver(session, outcome)
-        except Exception:
+        except Exception:  # 終わりを届けられなくても待機中へ戻すため
             logger.exception(f"連続録音の終わりを届けられなかった（{session.id}）")
 
     def _process_segment(self, session: Session, number: int, segment: Segment) -> None:
@@ -703,7 +703,7 @@ class SessionManager:
                     started_at=segment.started_at,
                     ended_at=segment.ended_at,
                 )
-            except Exception as error:
+            except Exception as error:  # どの失敗もこの区間の failed として返し、次の区間へ進むため
                 logger.exception(f"区間の文字起こしに失敗した（{session.id}・{number}）")
                 outcome = TranscriptionOutcome(
                     session_id=session.id,
@@ -718,7 +718,7 @@ class SessionManager:
             # 4. 届ける（結果が空でも届ける。届けられなければログに書いて次の区間へ進む）
             try:
                 self._deps.deliver(session, outcome)
-            except Exception:
+            except Exception:  # 区間を届けられなくても次の区間へ進むため
                 logger.exception(f"区間を届けられなかった（{session.id}・{number}）")
         finally:
             # 5. どの経路でも、保存した区間が一時の音声なら削除する
@@ -740,7 +740,7 @@ class SessionManager:
         if session.state != SessionState.STOPPED:
             try:
                 self._deps.discard_recording()
-            except Exception:
+            except Exception:  # 失敗の片付けの中の失敗で元の失敗を隠さないため
                 logger.warning(f"録音を捨てられなかった（{session.id}）", exc_info=True)
 
         # 2. 録音セッションを空にする

@@ -273,7 +273,7 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
             with model_lock:
                 built = engine.build_vocabulary(words, options.alpha) if words else None
                 text = transcribe(samples, built, options)
-        except Exception as error:
+        except Exception as error:  # モデルの例外の種類を定めず、500 の理由にして次の要求を受ける
             logger.exception("文字起こしに失敗した")
             return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
 

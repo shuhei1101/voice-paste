@@ -151,6 +151,8 @@ tags:
     main: true
   - name: topic:画面
   - name: topic:フォーム
+  - name: action:読み取り
+  - name: action:書き込み
 aliases:
   - set_nested
   - value_at

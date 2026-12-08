@@ -43,7 +43,7 @@ docs:
     updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-37.py.yaml
     new: false
-    change: PresetListPanel.collect の戻り値の型を list[dict[str, str | bool]] にし、種類ごとに欄が違うためキーを固定しない理由を記載する
+    change: PresetValues（固定の欄と PEP 728 の extra_items で種類ごとの欄を受ける TypedDict）を data_models に追加し、PresetListPanel.collect の戻り値にする
     status: done
     updated_by: planner
     updated_at: '2026-12-08T13:11:58.765454+00:00'

@@ -261,6 +261,8 @@ tags:
   - name: topic:テーマ
   - name: topic:デザイントークン
   - name: tool:qt
+  - name: action:読み込み
+  - name: tool:toml
 data_models:
   - name: Tokens
     title: デザイントークン
@@ -293,4 +295,3 @@ notes:
     | Tokens | tokens・token・theme・デザイントークン | なし（tokens.toml を読み込む型は無く、各モジュールが load_tokens の dict を添字で参照している） | 別に新規作成する |
 aliases:
   - load_tokens
-  - Tokens

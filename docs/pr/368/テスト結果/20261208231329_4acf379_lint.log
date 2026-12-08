@@ -1,0 +1,45 @@
+実行した commit: 4acf379
+実行したコマンド: テスト実行方法（TP-1）の lint（TL-5）の全件実行（WSL の作業 PR の worktree）
+exit=0
+
+Resolved 82 packages in 2ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 133 files, 315 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (1 ignored import)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> lint
+> eslint src/voice_paste/server/web
+
+
+> build
+> tsc -p tsconfig.build.json
+
+458 files already formatted
+All checks passed!
+0 errors, 0 warnings, 0 notes
+0 errors, 0 warnings, 0 notes

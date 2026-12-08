@@ -47,8 +47,9 @@ used_in:
   - docs/test-procedure/TP-1.yaml
 upstream: astral-sh/ruff
 verification:
-  state: 未確認
-  detail: 実装の工程で、設定を適用した `ruff check`・`ruff format --check` が既存の違反を `per-file-ignores` で許可した状態で終了コード 0 になり、許可していないファイルに違反を入れると終了コード 1 になることを確認する
+  state: 済
+  detail: PR [#368](https://github.com/shuhei1101/voice-paste/pull/368) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で、既存の違反を `per-file-ignores` で許可した状態の `ruff check .`・`ruff format --check .` が終了コード 0 で終わり、許可していないファイルに `Any` の引数（ANN401）を入れると `ruff check` が、整形していない行を入れると `ruff format --check` が終了コード 1 で終わることを確認した。`haas_server/` に `haas_server/pyproject.toml` の設定（target py311）を適用することも確認した
+  date: '2026-12-08'
 license: MIT（商用利用可）
 official_url: https://github.com/astral-sh/ruff
 docs_url: https://docs.astral.sh/ruff/

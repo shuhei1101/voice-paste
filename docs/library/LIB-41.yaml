@@ -30,7 +30,7 @@ catalogs:
       - name: '[tool.pyright]'
         kind: 設定
         purpose: 厳しさ・対象の Python のバージョン・検査するパス・明示の Any の扱い
-        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
+        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`pythonPlatform = "All"`（検査する OS でベースラインが変わらないよう、`sys.platform` の分岐を全て検査する）。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
 purl: pkg:pypi/basedpyright
 dependency_scope: 開発のみ
 adoption: 採用
@@ -40,8 +40,9 @@ used_in:
   - docs/test-procedure/TP-1.yaml
 upstream: DetachHead/basedpyright
 verification:
-  state: 未確認
-  detail: 実装の工程で、ベースラインを記録した状態の `basedpyright` が終了コード 0 になり、ベースラインに無い違反を入れると終了コード 1 になることを確認する
+  state: 済
+  detail: PR [#368](https://github.com/shuhei1101/voice-paste/pull/368) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で、ベースラインを記録した状態の `basedpyright`・`basedpyright -p haas_server` が終了コード 0 で終わり、ベースラインに無い明示の `Any`（reportExplicitAny）を入れると終了コード 1 で終わることを確認した
+  date: '2026-12-08'
 license: MIT（商用利用可）
 official_url: https://github.com/DetachHead/basedpyright
 docs_url: https://docs.basedpyright.com/

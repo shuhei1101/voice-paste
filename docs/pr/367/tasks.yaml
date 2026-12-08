@@ -80,7 +80,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T09:38:06.205591+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:11:12.884036+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/config/CFG-1.yaml・docs/nonfunctional/NFR-1.yaml

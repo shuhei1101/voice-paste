@@ -168,6 +168,22 @@ def test_write_arrow_image(tokens: dict[str, dict[str, dict[str, str]]], tmp_pat
     assert light_muted in light_image.read_text(encoding="utf-8").lower()
 
 
+# === load_tokens ===
+
+
+def test_load_tokens() -> None:
+    """tokens.toml を表ごとの型で読み込む（正常系）。"""
+    from voice_paste.ui.style import Tokens, load_tokens
+
+    # 実行
+    result = load_tokens()
+
+    # 検証
+    assert isinstance(result, Tokens)
+    assert result.shape["choice_gap"] == 20
+    assert result.color["light"].keys() == result.color["dark"].keys()
+
+
 # === resolve_dark ===
 
 

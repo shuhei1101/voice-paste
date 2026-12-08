@@ -1325,6 +1325,54 @@ def test_selected_radio_when_labels(qapp: QApplication) -> None:
     assert result == "dark"
 
 
+# === set_nested ===
+
+
+def test_set_nested_when_index() -> None:
+    """添字を含むキーで途中の list と dict を作る（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import set_nested
+
+    # 準備
+    data: dict[str, object] = {}
+
+    # 実行
+    set_nested(data, "outputs[0].enter_delay_sec", 0.5)
+
+    # 検証
+    assert data == {"outputs": [{"enter_delay_sec": 0.5}]}
+
+
+def test_set_nested_when_existing() -> None:
+    """既にある dict を辿って追加する（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import set_nested
+
+    # 準備
+    data: dict[str, object] = {"ui": {"theme": "light"}}
+
+    # 実行
+    set_nested(data, "ui.font_size", 14)
+
+    # 検証
+    assert data == {"ui": {"theme": "light", "font_size": 14}}
+
+
+# === value_at ===
+
+
+def test_value_at_when_index(make_settings: MakeSettings) -> None:
+    """添字を含むキーの値を参照する（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import value_at
+
+    # 準備: outputs の 1 件目の enter_delay_sec が 0.5 の設定
+    settings = make_settings({"outputs": [{"id": "paste_and_send", "enter_delay_sec": 0.5}]})
+
+    # 実行
+    result = value_at(settings, "outputs[0].enter_delay_sec")
+
+    # 検証
+    assert result == 0.5
+
+
 # === group_menu_width ===
 
 LONG_ITEM = "エンドポイントへ送信" * 4

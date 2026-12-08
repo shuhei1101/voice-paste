@@ -270,7 +270,7 @@ entries:
                     contents: show_busy_dialog
                   - type: file
                     name: settings_window.py
-                    contents: SettingsWindow・confirm_discard・confirm_reset・PRESET_KIND_NAMES
+                    contents: SettingsWindow・confirm_discard・confirm_reset
                   - type: file
                     name: settings_fields.py
                     contents: make_radio_group・selected_radio など設定画面の欄の部品
@@ -528,10 +528,26 @@ entries:
                     contents: transcribe の公開
                   - type: file
                     name: types.py
-                    contents: エンジンの関数型とエンジンの種類
+                    contents: エンジンの関数型と定義（EngineSpec）、起動に指定するもの（EngineDeps）
+                  - type: file
+                    name: registry.py
+                    contents: ENGINES・find_engine（エンジンの一覧。追加するときはここに 1 行追加する）
                   - type: file
                     name: service.py
                     contents: transcribe（エンジンの選択と失敗の変換）
+                  - type: folder
+                    name: engines
+                    contents: 未記載
+                    children:
+                      - type: file
+                        name: local_whisper.py
+                        contents: start_local_whisper（ローカルの Whisper の起動）
+                      - type: file
+                        name: openai.py
+                        contents: start_openai（OpenAI API の起動）
+                      - type: file
+                        name: haas.py
+                        contents: start_haas（Haas のサーバーの起動と、設定との違いの通知）
               - type: folder
                 name: correction
                 contents: 未記載
@@ -650,15 +666,21 @@ entries:
                     contents: 未記載
                     children:
                       - type: file
+                        name: settings.py
+                        contents: BrowserPreset・BrowserPresetOptions（ブラウザ添付のプリセットとオプションの設定のモデル）
+                      - type: file
                         name: service.py
-                        contents: send_to_browser（ブラウザ添付の種類のプリセット。Edge のアプリの画面）
+                        contents: send_to_browser・inject_browser（ブラウザ添付の種類のプリセット。Edge のアプリの画面）
                   - type: folder
                     name: endpoint
                     contents: 未記載
                     children:
                       - type: file
+                        name: settings.py
+                        contents: EndpointPreset・EndpointPresetOptions（エンドポイントへ送信のプリセットとオプションの設定のモデル）
+                      - type: file
                         name: service.py
-                        contents: deliver_to_endpoint（エンドポイントへ送信の種類のプリセット）
+                        contents: deliver_to_endpoint・inject_endpoint（エンドポイントへ送信の種類のプリセット）
                   - type: folder
                     name: callback
                     contents: 未記載
@@ -725,7 +747,7 @@ entries:
                 contents: 未記載
               - type: file
                 name: settings.py
-                contents: 設定のモデル（pydantic）と出力先の設定の共通の親・設定のモデルの組み立て、3 レイヤーの読み込みと環境の値の書き戻し・settings.toml からの移行
+                contents: 設定のモデル（pydantic）と出力先の設定・プリセットの共通の親・設定のモデルの組み立て、3 レイヤーの読み込みと環境の値の書き戻し・settings.toml からの移行
               - type: file
                 name: logger.py
                 contents: 標準の logging の設定。日付ごとのファイルと保持期間での削除

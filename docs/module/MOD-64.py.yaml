@@ -57,7 +57,7 @@ functions:
         type: Callable[[], float]
         required: true
         passing: injected
-        description: 貼り付けてから Enter を送信するまでの秒数を返却する（呼ぶたびに設定の outputs[paste_and_send].enter_delay_sec を読み込む）
+        description: 貼り付けてから Enter を送信するまでの秒数を返却する（OutputDeps.get_enter_delay_sec）
     returns:
       type: None
       description: なし
@@ -96,6 +96,31 @@ functions:
         type: requires
         when: "『Microsoft Edge』の使い方と制約を確認するとき。"
     status: implemented
+  - name: inject_browser
+    title: ブラウザ添付の注入
+    kind: 関数
+    container: features/outputs/browser/service.py
+    usecase: 起こした文字を届ける
+    scope: public
+    inherits: InjectFn
+    summary: send_to_browser に部分適用する copy・open_window・paste・send_enter・sleep・get_open_delay_sec・get_enter_delay_sec を返却する
+    args:
+      - name: deps
+        type: OutputDeps
+        required: true
+        passing: positional
+        description: 外部連携の関数と今の設定
+    returns:
+      type: Mapping[str, object]
+      description: deps の copy・open_window・paste・send_enter・sleep・get_enter_delay_sec と、呼ぶたびに deps.get_settings() の preset_options の browser の open_delay_sec を返却する get_open_delay_sec
+    unit_tests:
+      - name: test_inject_browser
+        case: 正常
+        summary: ブラウザ添付が使用するものだけを引き渡し、開いてから貼り付けるまでの秒数を呼ぶたびに設定から読み込む
+        condition: preset_options.browser.open_delay_sec が 1.5 の設定を返却し、呼んだ後に 2.5 の設定に差し替える get_settings を持つ OutputDeps
+        mock: OutputDeps の全関数
+        expected: キーが copy・open_window・paste・send_enter・sleep・get_open_delay_sec・get_enter_delay_sec だけで、get_open_delay_sec が 1.5、差し替えた後は 2.5 を返却する
+    status: planned
 lead: ブラウザ添付のプリセットの URL を Edge のアプリの画面で開いて貼り付ける処理を受け持ち、ブラウザ添付のプリセットの動きを変えるときに参照する。
 tags:
   - name: topic:プリセット

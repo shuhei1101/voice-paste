@@ -84,6 +84,31 @@ functions:
         type: requires
         when: "『非機能要件』の要件「エンドポイントへ送信するときのタイムアウト」の決定値を確認するとき。"
     status: implemented
+  - name: inject_endpoint
+    title: エンドポイントへ送信の注入
+    kind: 関数
+    container: features/outputs/endpoint/service.py
+    usecase: 起こした文字を届ける
+    scope: public
+    inherits: InjectFn
+    summary: deliver_to_endpoint に部分適用する post・get_timeout_sec を返却する
+    args:
+      - name: deps
+        type: OutputDeps
+        required: true
+        passing: positional
+        description: 外部連携の関数と今の設定
+    returns:
+      type: Mapping[str, object]
+      description: deps の post と、呼ぶたびに deps.get_settings() の preset_options の endpoint の timeout_sec を返却する get_timeout_sec
+    unit_tests:
+      - name: test_inject_endpoint
+        case: 正常
+        summary: post と、タイムアウトを呼ぶたびに設定から読み込む関数を引き渡す
+        condition: preset_options.endpoint.timeout_sec が 2.0 の設定を返却し、呼んだ後に 5.0 の設定に差し替える get_settings を持つ OutputDeps
+        mock: OutputDeps の全関数
+        expected: キーが post・get_timeout_sec だけで、get_timeout_sec が 2.0、差し替えた後は 5.0 を返却する
+    status: planned
 lead: エンドポイントへ送信のプリセットの URL へ結果を 1 回 POST する処理を受け持ち、エンドポイントへの送信の動きを変えるときに参照する。
 tags:
   - name: topic:エンドポイント

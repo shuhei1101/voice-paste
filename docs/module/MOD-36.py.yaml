@@ -17,11 +17,11 @@ classes:
       出力先は outputs[] の 1 件ごとに、名前を UiDeps.output_titles から取得して「オン」と「ホットキー」の欄を配置し、その出力先のモデルが id・enabled・hotkey のほかに持つ項目（貼り付けて送信の enter_delay_sec など）を型から決めた部品で並べる。その項目の `json_schema_extra` に note があれば欄の下に出す（出力先の ID ごとの分け方を持たない）。
       リテラルの列挙の一覧（貼り付けて送信の enter_modifiers など）は、列挙の値ごとのチェックボックスを欄の名前の下の行に横に並べ、オンにした値を列挙の並びで一覧にする。チェックボックスの名前はその項目の `json_schema_extra` の choice_labels（無ければ値そのまま）、objectName は `field_{キー}_{値}`。
       リテラルの列挙の 1 つを選ぶ欄（ui.position・ui.theme など）は make_radio_group にその項目の choice_labels を引き渡してラジオボタンの名前にし、保存では selected_radio が返却する値を設定に入れる。COMBO_KEYS の欄（transcription.engine など）は、選択肢の名前をその項目の choice_labels（無ければ値そのまま）にし、保存では選んだ項目の値を設定に入れる。出力先のほかの欄も、その項目の `json_schema_extra` に note があれば欄の下に出す（transcription.openai.model の API キーの配置先の補助文）。
-      カスタムプリセットは、PRESET_KIND_NAMES の種類ごとにまとまり（「出力先」のすぐ下のタブ）を 1 つ作り、その中に PresetListPanel とその種類の preset_options の欄を配置する。Authorization の欄は `QLineEdit.EchoMode.Password` にする。
+      カスタムプリセットは、UiDeps.preset_kind_titles の種類ごとにまとまり（「出力先」のすぐ下のタブ。名前はその title、並びは preset_kind_titles の並び）を 1 つ作り、その中に PresetListPanel とその種類の preset_options の欄（設定のモデルの preset_options のその種類の項目のモデルの項目）を配置する（種類ごとの分け方を持たない）。Authorization の欄は `QLineEdit.EchoMode.Password` にする。
       変えた欄の数えには、種類ごとの PresetListPanel.change_values のキーごとの変更を 1 件として含める。追加・削除した・有効かタイトルか URL かホットキーか種類ごとの欄を変えたプリセット 1 つが 1 件（1 つのプリセットで何度変えても 1 件）、種類のタブごとに、開いたとき・保存したときからあって今も残っているプリセットどうしの順が変わったら並べ替えが 1 件になる（追加・削除だけでは並べ替えに数えない）。
       「ショートカット」のまとまりは GROUP_NAMES の先頭に置き、ShortcutPanel を配置する。ShortcutPanel へは GlossaryPanel.presets_changed で画面の今の用語集のプリセットの一覧を引き渡し、補正に使用するプリセットの選択を行の追加の初期値に使う。変えた欄の数えには ShortcutPanel.change_count を含める。エラーの一覧のショートカットの行は、失敗の場所 `glossary_preset_hotkeys[{n}].hotkey` を「ショートカット {n+1} 行目のキーの組み合わせ」にし、押すと「ショートカット」のまとまりへ切り替えて ShortcutPanel.focus_field で欄へフォーカスを移す。
       ホットキーの欄（ShortcutPanel のキーの欄を含む）が入力待ちに入る・出るたびに hotkey_capturing を emit する。
-      エラーの一覧の表記のヒントの行は、失敗の場所 `hint_presets[{n}].readings[{m}]` を「プリセット {n+1} 件目の {m+1} つ目の単語の読み」にし、押すと HintPresetPanel.focus_field で読みの欄へフォーカスを移す（HINT_KEY_PATTERN に readings を加える）。「文字起こし」のまとまりは、`transcription.engine` の欄の下に ENGINE_TAB_LAYOUT のエンジンごとのタブ（_add_engine_tabs）を配置し、エンジンの欄はそのエンジンのタブの中に並べる。欄の名前と補助文は画面設計が持つ。欄は hidden_setting_keys にある OS では出さない。transcription.engine の選択欄は、`transcription.haas.port` が hidden_setting_keys にあるとき選択肢「Haas（WSL）」を出さない（今の値が haas のときだけ出す）。
+      エラーの一覧の表記のヒントの行は、失敗の場所 `hint_presets[{n}].readings[{m}]` を「プリセット {n+1} 件目の {m+1} つ目の単語の読み」にし、押すと HintPresetPanel.focus_field で読みの欄へフォーカスを移す（HINT_KEY_PATTERN に readings を加える）。「文字起こし」のまとまりは、`transcription.engine` の欄の下に、その項目の choice_labels のエンジンごとのタブ（_add_engine_tabs）を配置し、エンジンの欄はそのエンジンのタブの中に並べる。欄の名前と補助文は画面設計が持つ。欄は hidden_setting_keys にある OS では出さない。transcription.engine の選択欄は、タブを配置しないエンジンの選択肢を出さない（今の値のエンジンだけは出す）。
       エラーの一覧の文字起こしのエンジンの欄の行は、押すと「文字起こし」のまとまりとその欄のエンジンのタブへ切り替えて欄へフォーカスを移す（_focus_field）。エラーの一覧を出すときは、エンジンのタブごとにそのタブの欄のエラーの件数を「エラー {件数} 件」のラベル（`engine_error_count_{エンジン}`）に出し、_clear_errors で隠す。
       エラーの一覧のプリセットの行は、失敗の場所 `presets[{n}].{項目}` を「プリセット「{タイトル}」の{欄の名前}」（タイトルが空なら「プリセット {そのタブの中の何件目か} 件目の{欄の名前}」）にし、押すとそのタブへ切り替えて PresetListPanel.focus_field で欄へフォーカスを移す。
       ホットキーの欄は押したキーを format_hotkey の形式で出し、parse_hotkey で pynput の書式に戻す。
@@ -360,7 +360,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. ENGINE_TAB_LAYOUT のエンジンごとに、欄のキーが全て hidden_setting_keys にあるエンジンを飛ばし、残りのエンジンのタブを並びのとおり追加する。タブの名前は `transcription.engine` の項目の choice_labels（ENGINE_LABELS）
+          1. `transcription.engine` の項目の choice_labels のエンジンごとに（並びは choice_labels の並び）、そのエンジンの欄のキー（設定のモデルの transcription のエンジンの名前の項目のモデルの項目に `transcription.{エンジン}.` を付けたキー。並びはモデルの項目の並び）が全て hidden_setting_keys にあるエンジンを飛ばし、残りのエンジンのタブを追加する。タブの名前は choice_labels のそのエンジンの名前
           2. タブごとに、エンジンの欄を _add_model_field で並べ（hidden_setting_keys のキーは配置しない）、欄のキー → タブの番号を記録する（_focus_field とエラーの件数が参照する）
           3. タブの名前の右（QTabBar.setTabButton の右側）に、「使用中」のラベル（`engine_in_use_{エンジン}`）と「エラー {件数} 件」のラベル（`engine_error_count_{エンジン}`、隠したまま）を配置する
           4. 設定の `transcription.engine` のタブを選んでおき（そのタブが無ければ先頭）、_refresh_engine_in_use で「使用中」を出し、`transcription.engine` の選択の欄の変更を _refresh_engine_in_use へつなぐ（出しているタブは替えない）
@@ -461,23 +461,6 @@ constants:
     usecase: 設定を変える
     summary: FIELD_LAYOUT「文字起こし」の並びで、エンジンのタブを配置する位置を示す名前（_populate が _add_engine_tabs を呼ぶ）。FIELD_LAYOUT「文字起こし」は (ENGINE_KEY, ENGINE_TABS_FIELD_NAME) になる
     value: "'engine_tabs'"
-    status: planned
-  - name: ENGINE_TAB_LAYOUT
-    title: エンジンのタブごとの欄の並び
-    container: ui/windows/settings_window.py
-    usecase: 設定を変える
-    summary: エンジンの値 → そのタブに並べる欄のキー。並びがタブの並びになる。画面設計の補足「まとまりと欄」のタブの行を写す
-    entries:
-      - key: local_whisper
-        value: model・device・compute_type・language・cpu_threads・num_workers・beam_size・best_of・temperature・no_speech_threshold・vad_filter・vad_threshold・vad_min_speech_ms・vad_min_silence_ms・condition_on_previous_text（各 `transcription.local_whisper.` を頭に付けたキー。今の FIELD_LAYOUT「文字起こし」の並び）
-      - key: openai
-        value: '`transcription.openai.model`・`transcription.openai.language`・`transcription.openai.base_url`'
-      - key: haas
-        value: '`transcription.haas.distribution`・`transcription.haas.port`・`transcription.haas.model`・`transcription.haas.dtype`・`transcription.haas.device`・`transcription.haas.alpha`・`transcription.haas.guard`・`transcription.haas.short_audio_limit_sec`・`transcription.haas.chunk_sec`・`transcription.haas.search_sec`・`transcription.haas.window_sec`・`transcription.haas.separator`・`transcription.haas.batch_size`'
-    refs:
-      - to: SCR-9
-        type: requires
-        when: "『設定画面』の表示と振る舞いを確認するとき。"
     status: planned
   - name: ENGINE_KEY
     title: 文字起こしのエンジンの設定のキー

@@ -32,7 +32,7 @@ data_models:
         default: None
         description: API の録音を止めた後、完了まで録音セッションが持つ貯めた音
       - name: output_preset
-        type: Preset | None
+        type: PresetBase | None
         description: ホットキー・トレイから始めた録音で、確定の操作で選んだカスタムプリセット（確定したときの設定のコピー）。固定の出力先を選んだときと API のときは None
       - name: continuous
         type: bool

@@ -102,6 +102,12 @@ data_models:
       - name: history_dir
         type: Path
         description: 「履歴フォルダを開く」で開くフォルダと、音声ファイルを選ぶダイアログで最初に開くフォルダ
+      - name: output_hints
+        type: Mapping[str, str]
+        description: 文字起こし中の画面に出す出力先ごとの案内（出力先の ID → OUTPUTS の hint。output_titles と同じ出力先）。TranscribingIndicator が取得する
+      - name: preset_kind_titles
+        type: Mapping[str, str]
+        description: カスタムプリセットの種類の名前（種類 → PRESET_KINDS の title。PRESET_KINDS の並び）。設定画面の種類のまとまりと、録音の画面のプリセットのボタンの並びが取得する
     status: implemented
 classes:
   - name: UiController

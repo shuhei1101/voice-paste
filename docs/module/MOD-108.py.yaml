@@ -1,0 +1,68 @@
+id: MOD-108
+visibility: internal
+title: 常駐アプリ / 文字起こし / local_whisper.py
+lead: ローカルの Whisper のエンジンを文字起こしワーカーの子プロセスで準備する処理を受け持ち、ローカルの Whisper の起動を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/transcription/engines/test_local_whisper.py
+constants:
+  - name: WORKER_READY_TIMEOUT_SEC
+    title: ワーカーの準備を待つ秒数
+    container: features/transcription/engines/local_whisper.py
+    usecase: 常駐アプリを起動する
+    summary: 文字起こしワーカーの ready を待つ上限（main.py から移す。値は変えない）
+    value: '27.0'
+    status: implemented
+  - name: WORKER_STOP_TIMEOUT_SEC
+    title: ワーカーの終了を待つ秒数
+    container: features/transcription/engines/local_whisper.py
+    usecase: 常駐アプリを起動する
+    summary: 文字起こしワーカーを止めるときに終了を待つ秒数（main.py から移す。値は変えない。main.py の STARTUP_CANCEL_TIMEOUT_SEC の根拠）
+    value: '2.0'
+    status: implemented
+functions:
+  - name: start_local_whisper
+    title: ローカルの Whisper の起動
+    kind: 関数
+    container: features/transcription/engines/local_whisper.py
+    usecase: 常駐アプリを起動する
+    scope: public
+    summary: 依存が入っているかを確認し、文字起こしワーカーを作って起動する（EngineStartFn）
+    args:
+      - name: deps
+        type: EngineDeps
+        required: true
+        passing: positional
+        description: 起動時の設定・配置先・ワーカーのフラグ・止める関数を受け取る関数
+    returns:
+      type: tuple[EngineFn, Callable[[], None]]
+      description: WhisperWorkerClient の transcribe と stop
+    process: |-
+      1. ensure_local_whisper_installed で依存を確認する（StartupError はそのまま送出する）
+      2. deps.settings.transcription.local_whisper・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags で WhisperWorkerClient を作る
+      3. ready を待つ間に止められるよう、起動する前に deps.on_engine_created へ stop を引き渡す
+      4. start で起動する（EngineError はそのまま送出し、_build_engine が StartupError にする）
+    exceptions:
+      - name: StartupError
+        condition: ローカルの Whisper の依存が入っていない
+      - name: EngineError
+        condition: ワーカーが ready にならない
+    unit_tests:
+      - name: test_start_local_whisper
+        case: 正常
+        summary: 止める関数を引き渡してからワーカーを起動する
+        condition: start_local_whisper(deps)
+        mock: ensure_local_whisper_installed・WhisperWorkerClient・on_engine_created
+        expected: on_engine_created に WhisperWorkerClient.stop が start より先に渡り、返却値が (transcribe, stop)
+      - name: test_start_local_whisper_when_worker_failed
+        case: 異常
+        summary: ワーカーが立たなければ EngineError を送出する
+        condition: WhisperWorkerClient.start が EngineError を送出する
+        mock: ensure_local_whisper_installed・WhisperWorkerClient
+        expected: EngineError
+        exception: ワーカーが立たない
+    status: planned
+tags:
+  - name: topic:文字起こし
+  - name: topic:エンジン
+  - name: tool:faster-whisper
+  - name: action:起動

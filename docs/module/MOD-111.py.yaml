@@ -1,0 +1,57 @@
+id: MOD-111
+visibility: internal
+title: 常駐アプリ / 出力先 / settings.py
+lead: プリセットの種類「ブラウザ添付」のプリセットとオプションの設定のモデルを受け持ち、その種類の設定のキーを変えるときに参照する。
+data_models:
+  - name: BrowserPreset
+    title: ブラウザ添付のプリセット
+    container: features/outputs/browser/settings.py
+    usecase: 起こした文字を届ける
+    role: 設定のモデル
+    summary: ブラウザ添付の種類のプリセット 1 件
+    inherits: PresetBase
+    properties:
+      - name: kind
+        type: Literal["browser"]
+        default: browser
+        description: プリセットの種類（設定の presets[] の判別子）
+      - name: url
+        type: str
+        description: Microsoft Edge の `--app` で開く URL（`^https?://`）
+      - name: send_enter
+        type: bool
+        default: 'True'
+        description: 貼り付けた後に Enter まで送信するか
+    refs:
+      - to: CFG-1
+        item: settings[presets[].kind]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「presets[].kind」の既定値と意味を確認するとき。'
+    status: planned
+  - name: BrowserPresetOptions
+    title: ブラウザ添付のオプション
+    container: features/outputs/browser/settings.py
+    usecase: 起こした文字を届ける
+    role: 設定のモデル
+    summary: ブラウザ添付の全てのプリセットで使用する、開いてから貼り付けるまでの間
+    inherits: pydantic.BaseModel
+    properties:
+      - name: open_delay_sec
+        type: float
+        default: '3.0'
+        description: 画面を開いてから貼り付けるまで待つ秒数（0 以上）
+    refs:
+      - to: CFG-1
+        item: settings[preset_options.browser.open_delay_sec]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「preset_options.browser.open_delay_sec」の既定値と意味を確認するとき。'
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | BrowserPreset・BrowserPresetOptions | browser・preset・options・ブラウザ添付 | shared/settings.py の BrowserPreset・BrowserPresetOptions | 既存を移す。項目は変えず、共通の項目を PresetBase へ分けて、種類の知識を出力先のフォルダに持たせる |
+tags:
+  - name: topic:プリセット
+  - name: topic:ブラウザ
+  - name: topic:設定

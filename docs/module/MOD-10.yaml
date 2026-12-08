@@ -6,3 +6,5 @@ tags:
   - name: topic:文字起こし
     main: true
   - name: topic:エンジン
+notes:
+  ディレクトリ構成: エンジンを 1 つ追加するときは、`features/transcription/engines/{エンジン}.py` に起動する関数（EngineStartFn）を配置し、TranscriptionSettings にエンジンの名前の項目で設定のモデルを追加して、ENGINES に 1 件登録する。設定の transcription.engine の選択肢・設定画面のエンジンのタブ・起動と切り戻し・進みを通知するかは ENGINES から組み立てるため、既存のモジュールは変えない。

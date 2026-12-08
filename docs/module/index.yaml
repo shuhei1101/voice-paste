@@ -6,6 +6,8 @@ items:
     summary: 確定した録音と起こした文字を `%LOCALAPPDATA%\voice-paste\history\`（Linux は `~/.local/share/voice-paste/history/`）に残し、保持期間を過ぎたものを削除する。文字起こしの成否より先に録音を残す。
   - page: MOD-64.py.yaml
     summary: 常駐アプリ / 出力先 / service.py
+  - page: MOD-111.py.yaml
+    summary: 常駐アプリ / 出力先 / settings.py
   - page: MOD-59.py.yaml
     summary: 常駐アプリ / 出力先 / service.py
   - page: MOD-63.py.yaml
@@ -14,6 +16,8 @@ items:
     summary: 常駐アプリ / 出力先 / settings.py
   - page: MOD-65.py.yaml
     summary: 常駐アプリ / 出力先 / service.py
+  - page: MOD-112.py.yaml
+    summary: 常駐アプリ / 出力先 / settings.py
   - page: MOD-61.py.yaml
     summary: 常駐アプリ / 出力先 / service.py
   - page: MOD-55.py.yaml
@@ -44,6 +48,14 @@ items:
     summary: 常駐アプリ / 録音セッション / service.py
   - page: MOD-22.py.yaml
     summary: 常駐アプリ / 録音セッション / types.py
+  - page: MOD-108.py.yaml
+    summary: 常駐アプリ / 文字起こし / local_whisper.py
+  - page: MOD-109.py.yaml
+    summary: 常駐アプリ / 文字起こし / openai.py
+  - page: MOD-110.py.yaml
+    summary: 常駐アプリ / 文字起こし / haas.py
+  - page: MOD-107.py.yaml
+    summary: 常駐アプリ / 文字起こし / registry.py
   - page: MOD-83.py.yaml
     summary: 常駐アプリ / 文字起こし / service.py
   - page: MOD-82.py.yaml

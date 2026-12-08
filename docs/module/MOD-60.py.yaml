@@ -25,7 +25,7 @@ functions:
         passing: positional
         description: 確定の操作で選んだ固定の出力先の ID（プリセットを選んだときと API のときは None）
       - name: preset
-        type: Preset | None
+        type: PresetBase | None
         required: true
         passing: positional
         description: 確定の操作で選んだカスタムプリセット（固定の出力先を選んだときと API のときは None）

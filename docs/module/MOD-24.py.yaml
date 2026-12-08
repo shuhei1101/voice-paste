@@ -275,7 +275,7 @@ classes:
             default: None
             description: 確定の操作で選んだ出力先の ID（ホットキー・トレイのとき）
           - name: preset
-            type: Preset | None
+            type: PresetBase | None
             required: false
             default: None
             description: 確定の操作で選んだカスタムプリセット（ホットキー・トレイのとき。output_id とはどちらか 1 つだけを引き渡す）

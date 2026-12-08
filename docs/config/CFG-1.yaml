@@ -8,7 +8,7 @@ files:
     notes: 列は `誤変換`・`正しい表記` と、行のオン・オフの `使う`（`0` がオフ。列が無い行はオン）。録音を確定するたびに読み直す。既定の配置先は settings.yaml と同じフォルダで、`glossary_path` で変えられる。見本はリポジトリの `config/yogo.sample.csv`。設定画面で追加した用語集は `glossaries[].path` の CSV に同じ列で持つ（列の定義は ER 図『常駐アプリのファイル』の用語集の CSV）。
   - file: config/defaults.yaml
     manages: エンジンの設定とプリセットの種類のオプションを除く設定のキーの既定値と、OS ごとの既定値の上書き（`os_overrides.{windows|linux}`）
-    notes: git で管理する。3 レイヤーの 1 つ目で、エンジンの設定（`transcription.{エンジン}`）とプリセットの種類のオプション（`preset_options.{種類}`）を除く全てのキーを持つ（欠けていれば起動時に設定を読み込めない扱い）。エンジンの設定の既定値は `src/voice_paste/integrations/{エンジン}/settings.py`、オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py` の設定のモデルが持ち、どのレイヤーにも無いキーを補う。`os_overrides` の中は動いている OS の分だけを共通の既定値に重ねる（表はキーごと、一覧は丸ごと）。
+    notes: git で管理する。3 レイヤーの 1 つ目で、エンジンの設定（`transcription.{エンジン}`）とプリセットの種類のオプション（`preset_options.{種類}`）を除く全てのキーを持つ（欠けていれば起動時に設定を読み込めない扱い）。エンジンの設定の既定値は `src/voice_paste/integrations/{エンジン}/settings.py`、オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py` の設定のモデルが持ち、どのレイヤーにも無いキーを補う。OS ごとに違う既定値は、エンジンの設定のキーでも `os_overrides` に持つ（`transcription.local_whisper.device`・`compute_type`）。`os_overrides` の中は動いている OS の分だけを共通の既定値に重ねる（表はキーごと、一覧は丸ごと）。
   - file: settings.yaml
     manages: 環境の値（この端末で既定値から変えたキー）
     notes: git の管理外。3 レイヤーの 2 つ目。既定は `%APPDATA%\voice-paste\settings.yaml`（Linux は `~/.config/voice-paste/settings.yaml`）、`--data-dir` を引き渡したときはその下。起動では作らない（`settings.toml` だけがあるときに移すのを除く）。設定画面の保存は、変えたキーのうち既定値と違うものを書き込み、既定値と同じにしたキーは除外する（コメントは保つ）。「既定に戻す」は全てのキーを除外する。

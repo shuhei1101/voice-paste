@@ -662,7 +662,7 @@ functions:
 
          | エラー | 文言 |
          | --- | --- |
-         | float_parsing・int_parsing・int_from_float | 「数値を入れてください（例: {既定の値}）。」。既定の値は、項目が既定値を持てば（一覧の要素のモデル）その値、持たなければ defaults の同じキーの値 |
+         | float_parsing・int_parsing・int_from_float | 「数値を入れてください（例: {既定の値}）。」。既定の値は、項目が既定値を持てば（一覧の要素のモデル・エンジンの設定のモデル）その値、持たなければ defaults の同じキーの値 |
          | greater_than_equal・less_than_equal・greater_than | 「{最小}〜{最大} の値を入れてください。」（上限が無ければ「{最小} 以上の値を入れてください。」） |
          | string_too_short（プリセットのタイトル） | 「タイトルを入れてください。」 |
          | string_too_short（表記のヒントのプリセットの名前） | 「名前を入れてください。」 |
@@ -675,10 +675,6 @@ functions:
          | hint_reading_not_kana | 「読みはひらがなかカタカナで入れてください。」 |
          | hint_reading_conflict | 「同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。」 |
          | hint_readings_length | 「読みの数が単語の数と合いません。settings.yaml の readings を修正してください。」 |
-         | haas_port_overlap | 「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」 |
-         | haas_model_empty | 「モデルの名前かパスを入れてください。」 |
-         | haas_device_form | 「cuda・cuda:0 のような番号つきの cuda・cpu のどれかを入れてください。」 |
-         | haas_separator_too_long | 「16 文字以内で入れてください。」 |
          | hint_preset_name_overlap（find_hint_preset_name_overlaps） | 「プリセット「{名前}」と同じ名前です。別の名前にしてください。」 |
          | WEB_ORIGIN_FORM_ERROR_TYPE（ApiSettings._origins_must_be_origin_form） | 「形式の違うオリジンがあります（{ctx の invalid を読点でつないだもの}）。https://example.com のように、http:// か https:// で始め、末尾の / とパスを付けずに入れてください。」 |
          | それ以外 | pydantic の msg をそのまま出す |
@@ -692,9 +688,9 @@ functions:
       - name: test_to_field_message_when_not_number_in_table
         case: 正常
         summary: 表のまとまりの項目の数値の例は、既定の設定の値から取得する
-        condition: transcription.local_whisper.beam_size に abc を入れた SETTINGS_MODEL.model_validate の失敗を、model=SETTINGS_MODEL・defaults=beam_size を 7 にした既定の設定で引き渡す
+        condition: api.port に abc を入れた SETTINGS_MODEL.model_validate の失敗を、model=SETTINGS_MODEL・defaults=api.port を 50000 にした既定の設定で引き渡す
         mock: なし
-        expected: '数値を入れてください（例: 7）。'
+        expected: '数値を入れてください（例: 50000）。'
       - name: test_to_field_message_when_out_of_range
         case: 正常
         summary: 範囲の外

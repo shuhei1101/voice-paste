@@ -38,7 +38,7 @@ functions:
       description: WhisperWorkerClient の transcribe と stop
     process: |-
       1. ensure_local_whisper_installed で依存を確認する（StartupError はそのまま送出する）
-      2. deps.settings.transcription.local_whisper・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags で WhisperWorkerClient を作る
+      2. get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings)・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags で WhisperWorkerClient を作る
       3. ready を待つ間に止められるよう、起動する前に deps.on_engine_created へ stop を引き渡す
       4. start で起動する（EngineError はそのまま送出し、_build_engine が StartupError にする）
     exceptions:

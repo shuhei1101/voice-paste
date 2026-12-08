@@ -1,0 +1,238 @@
+visibility: internal
+title: 常駐アプリ / 外部連携 / settings.py
+lead: Haas の文字起こしのエンジンの設定のモデルと項目の確認を受け持ち、そのエンジンの設定のキーを変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/integrations/haas/test_settings.py
+data_models:
+  - name: HaasSettings
+    title: Haas の文字起こしのサーバーの設定
+    container: integrations/haas/settings.py
+    usecase: 常駐アプリを起動する
+    role: 設定のモデル
+    summary: Haas の文字起こしのサーバーを動かす WSL のディストリビューション・待ち受けのポートと、認識の調整の値
+    inherits: EngineSettingsBase
+    description: |-
+      項目の並びは設定画面の Haas のタブの欄の並びにする。反映は distribution・port・model・dtype・device が restart（サーバーの起動時に決定する）、ほかは immediate（送信するたびに読み込む）。設定画面は `json_schema_extra` の note で、欄ごとの補助文（画面設計『設定画面』の補足『まとまりと欄』）を欄の下に出し、dtype は choice_labels（HAAS_DTYPE_LABELS）でラジオボタンの名前を出す。
+      `field_validator` が、model を _check_model、device を _check_device、separator を _check_separator で確認する。数値の範囲は `Field` の ge・le で断る。
+      範囲はインターフェース定義『音声を文字に起こす』『準備できたかを返す』の制約と同じにする（サーバーは別のサブシステムで import できないため、値は両方に持つ）。
+    properties:
+      - name: distribution
+        type: str
+        default: "''"
+        description: '`wsl.exe -d` に引き渡すディストリビューションの名前。空なら `-d` を付けない。restart'
+      - name: port
+        type: int
+        default: '47824'
+        description: サーバーが待ち受けるポート。`ge=1024`・`le=65535`。restart
+      - name: model
+        type: str
+        default: third-intelligence/Haas-ja-v1.0
+        description: サーバーが読み込むモデル（Hugging Face Hub の名前か WSL の中の .nemo のパス）。restart
+      - name: dtype
+        type: Literal["auto", "bfloat16", "float16", "float32"]
+        default: auto
+        description: 計算の精度。restart
+      - name: device
+        type: str
+        default: cuda
+        description: 装置（cuda・cuda:{番号}・cpu）。restart
+      - name: alpha
+        type: float
+        default: '2.0'
+        description: 手がかりの強さ。`ge=0.0`・`le=10.0`
+      - name: guard
+        type: bool
+        default: 'True'
+        description: 手がかりの採否の守り
+      - name: short_audio_limit_sec
+        type: float
+        default: '30.0'
+        description: 一度に起こす音声の長さの上限。`ge=1.0`・`le=60.0`
+      - name: chunk_sec
+        type: float
+        default: '30.0'
+        description: 長い音声を区切る長さ。`ge=1.0`・`le=60.0`
+      - name: search_sec
+        type: float
+        default: '2.0'
+        description: 静かな箇所を探す幅。`ge=0.0`・`le=10.0`
+      - name: window_sec
+        type: float
+        default: '0.1'
+        description: 静かさを測る窓。`ge=0.01`・`le=1.0`
+      - name: separator
+        type: str
+        default: "''"
+        description: 区切って起こした文字をつなぐ文字
+      - name: batch_size
+        type: int
+        default: '64'
+        description: まとめて起こす区切りの数。`ge=1`・`le=256`
+      - name: port_field
+        type: ClassVar[str | None]
+        default: '"port"'
+        description: 待ち受けのポートを持つ項目の名前（EngineSettingsBase.port_field を上書きする）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）の既定値と意味を確認するとき。'
+    status: planned
+constants:
+  - name: HAAS_DEVICE_PATTERN
+    title: Haas の装置の形式
+    container: integrations/haas/settings.py
+    usecase: 常駐アプリを起動する
+    summary: transcription.haas.device に許可する形式（cuda・cuda:{番号}・cpu）
+    value: r"\A(cuda(:\d+)?|cpu)\Z"
+    refs:
+      - to: IF-13
+        item: constraints[起動の引数]
+        type: requires
+        when: 『準備できたかを返す』の制約「起動の引数」と突き合わせるとき。
+    status: planned
+  - name: HAAS_SEPARATOR_MAX_LENGTH
+    title: Haas の区切りをつなぐ文字の長さの上限
+    container: integrations/haas/settings.py
+    usecase: 録音を文字に起こす
+    summary: transcription.haas.separator の文字数の上限
+    value: '16'
+    refs:
+      - to: IF-12
+        item: request[separator]
+        type: requires
+        when: 『音声を文字に起こす』の要求「separator」と突き合わせるとき。
+    status: planned
+  - name: HAAS_DTYPE_LABELS
+    title: Haas の計算の精度の名前
+    container: integrations/haas/settings.py
+    usecase: 常駐アプリを起動する
+    summary: 設定画面の計算の精度のラジオボタンの名前（choice_labels）
+    entries:
+      - key: auto
+        value: 自動
+      - key: bfloat16
+        value: bfloat16
+      - key: float16
+        value: float16
+      - key: float32
+        value: float32
+    refs:
+      - to: SCR-9
+        type: requires
+        when: 『設定画面』の表示と振る舞いを確認するとき。
+    status: planned
+functions:
+  - name: _check_model
+    title: モデルの確認
+    kind: 関数
+    container: integrations/haas/settings.py
+    usecase: 設定を変える
+    scope: internal
+    summary: 前後の空白を除いて空のモデルを断る（HaasSettings の model の field_validator）
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 入れたモデル
+    returns:
+      type: str
+      description: 入れたモデル（そのまま）
+    exceptions:
+      - name: PydanticCustomError
+        condition: 前後の空白を除いて空（type `haas_model_empty`、message は「モデルの名前かパスを入れてください。」。設定画面は message をそのまま欄の下に出す）
+    unit_tests:
+      - name: test_settings_when_haas_model_empty
+        case: 異常
+        summary: Haas のモデルが空
+        condition: model が空白だけの HaasSettings を model_validate する
+        mock: なし
+        expected: ValidationError。type が haas_model_empty、失敗の場所が model、msg が「モデルの名前かパスを入れてください。」
+        exception: モデルが空
+    status: planned
+  - name: _check_device
+    title: 装置の確認
+    kind: 関数
+    container: integrations/haas/settings.py
+    usecase: 設定を変える
+    scope: internal
+    summary: HAAS_DEVICE_PATTERN に合わない装置を断る（HaasSettings の device の field_validator）
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 入れた装置
+    returns:
+      type: str
+      description: 入れた装置（そのまま）
+    exceptions:
+      - name: PydanticCustomError
+        condition: HAAS_DEVICE_PATTERN に合わない（type `haas_device_form`、message は「cuda・cuda:0 のような番号つきの cuda・cpu のどれかを入れてください。」）
+    unit_tests:
+      - name: test_settings_when_haas_device_invalid
+        case: 異常
+        summary: Haas の装置の形式が違う
+        condition: device が gpu の HaasSettings を model_validate する
+        mock: なし
+        expected: ValidationError。type が haas_device_form、失敗の場所が device
+        exception: 装置の形式が違う
+      - name: test_settings_when_haas_device_numbered
+        case: 正常
+        summary: 番号つきの cuda は通る
+        condition: device が cuda:1 の HaasSettings を model_validate する
+        mock: なし
+        expected: 検証を通り、device が cuda:1
+    status: planned
+  - name: _check_separator
+    title: 区切りをつなぐ文字の確認
+    kind: 関数
+    container: integrations/haas/settings.py
+    usecase: 設定を変える
+    scope: internal
+    summary: HAAS_SEPARATOR_MAX_LENGTH 文字を超える区切りをつなぐ文字を断る（HaasSettings の separator の field_validator）
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 入れた区切りをつなぐ文字
+    returns:
+      type: str
+      description: 入れた文字（そのまま）
+    exceptions:
+      - name: PydanticCustomError
+        condition: HAAS_SEPARATOR_MAX_LENGTH 文字を超える（type `haas_separator_too_long`、message は「{HAAS_SEPARATOR_MAX_LENGTH} 文字以内で入れてください。」）
+    unit_tests:
+      - name: test_settings_when_haas_separator_too_long
+        case: 異常
+        summary: Haas の区切りをつなぐ文字が長い
+        condition: separator が 17 文字の HaasSettings を model_validate する
+        mock: なし
+        expected: ValidationError。type が haas_separator_too_long、失敗の場所が separator、msg が「16 文字以内で入れてください。」
+        exception: 区切りをつなぐ文字が長い
+      - name: test_settings_when_haas_out_of_range
+        case: 異常
+        summary: Haas の数値が範囲の外
+        condition: chunk_sec が 0.5 の HaasSettings を model_validate する
+        mock: なし
+        expected: ValidationError。失敗の場所が chunk_sec
+        exception: 範囲の外
+      - name: test_haas_settings_defaults
+        case: 正常
+        summary: 項目を省いても既定値で補う
+        condition: 空の dict で HaasSettings を model_validate する
+        mock: なし
+        expected: port が 47824、model が third-intelligence/Haas-ja-v1.0、separator が空文字
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | HaasSettings・HAAS_DEVICE_PATTERN・HAAS_SEPARATOR_MAX_LENGTH・HAAS_DTYPE_LABELS | haas・settings・device・separator・dtype・Haas の設定 | shared/settings.py の HaasSettings と同じ名前の定数 | 既存を移す。項目・範囲・文言は変えず、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
+    | _check_model・_check_device・_check_separator | check・validate・haas・model・device・separator | HaasSettings の field_validator（_model_must_not_be_empty など）・_check_hint_word | 既存を広げる。field_validator の中身をモジュールの関数に分け、失敗の文を message に持たせて、設定画面が Haas の失敗の種類を知らずに出せるようにする |
+tags:
+  - name: topic:文字起こし
+  - name: topic:設定
+  - name: tool:haas-asr
+id: MOD-115

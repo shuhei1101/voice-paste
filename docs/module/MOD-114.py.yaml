@@ -1,0 +1,40 @@
+visibility: internal
+title: 常駐アプリ / 外部連携 / settings.py
+lead: OpenAI API の文字起こしのエンジンの設定のモデルを受け持ち、そのエンジンの設定のキーを変えるときに参照する。
+data_models:
+  - name: OpenAISettings
+    title: OpenAI API の設定
+    container: integrations/openai/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: OpenAI API の文字起こしへ引き渡すモデル・言語・送信先のベース URL。API キーは持たない
+    inherits: EngineSettingsBase
+    description: API キーは設定のファイルに配置せず、起動の配線が外部連携の read_openai_api_key で環境変数か秘匿のファイルから読み込む。反映は全て restart。
+    properties:
+      - name: model
+        type: str
+        default: gpt-transcribe
+        description: 文字起こしに使用するモデル。設定画面は `json_schema_extra` の note で、まとまりの補助文（「文字起こしのエンジンが OpenAI API のときに使う。API キーはここでは入れず、環境変数 OPENAI_API_KEY か、settings.toml と同じフォルダの secrets/openai_api_key に置く。」）を欄の下に出す
+      - name: language
+        type: str
+        default: ja
+        description: 文字起こしの言語（ISO-639-1）
+      - name: base_url
+        type: str
+        default: https://api.openai.com/v1
+        description: 送信先のベース URL。`pattern=URL_PATTERN`（http:// か https:// で始まる）。テストでは 127.0.0.1 のテスト用のエンドポイントへ向ける
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』の transcription.openai の設定の既定値と意味を確認するとき。'
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | OpenAISettings | openai・settings・OpenAI API の設定 | shared/settings.py の OpenAISettings | 既存を移す。項目は変えず、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
+tags:
+  - name: topic:文字起こし
+  - name: topic:設定
+  - name: tool:openai
+id: MOD-114

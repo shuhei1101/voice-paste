@@ -76,6 +76,12 @@ items:
     summary: Haas の文字起こしのサーバー / サーバー / main.py
   - page: MOD-79.py.yaml
     summary: 常駐アプリ / 外部連携 / probe.py
+  - page: MOD-113.py.yaml
+    summary: 常駐アプリ / 外部連携 / settings.py
+  - page: MOD-114.py.yaml
+    summary: 常駐アプリ / 外部連携 / settings.py
+  - page: MOD-115.py.yaml
+    summary: 常駐アプリ / 外部連携 / settings.py
   - page: MOD-73.py.yaml
     summary: 常駐アプリ / 外部連携 / opener.py
   - page: MOD-74.py.yaml

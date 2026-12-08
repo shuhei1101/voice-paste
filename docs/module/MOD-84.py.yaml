@@ -293,7 +293,7 @@ constants:
     container: main.py
     usecase: 常駐アプリを起動する
     summary: OUTPUTS のうち settings_model を持つ出力先のモデルを OUTPUTS の並びで build_settings_model に引き渡して組み立てた設定のモデル。load_settings と既定の設定はこれを使用する
-    value: 'build_settings_model([spec.settings_model for spec in OUTPUTS if spec.settings_model is not None], preset_models=[spec.settings_model for spec in PRESET_KINDS], preset_option_models={spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None}, engines=[EngineChoice(spec.name, spec.title) for spec in ENGINES])'
+    value: 'build_settings_model([spec.settings_model for spec in OUTPUTS if spec.settings_model is not None], preset_models=[spec.settings_model for spec in PRESET_KINDS], preset_option_models={spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None}, engines=[EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES])'
     status: planned
   - name: GLOSSARIES_DIR_NAME
     title: 追加した用語集の CSV を置くフォルダの名前

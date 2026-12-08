@@ -421,6 +421,9 @@ entries:
                 contents: 未記載
                 children:
                   - type: file
+                    name: settings.py
+                    contents: LocalWhisperSettings（ローカルの Whisperの設定のモデル。既定値を持つ）
+                  - type: file
                     name: worker.py
                     contents: 子プロセスの入口（python -m voice_paste.integrations.whisper.worker） / 子プロセスの本体（文字起こしワーカーのサブシステム）
                   - type: file
@@ -434,6 +437,9 @@ entries:
                 contents: 未記載
                 children:
                   - type: file
+                    name: settings.py
+                    contents: OpenAISettings（OpenAI APIの設定のモデル。既定値を持つ）
+                  - type: file
                     name: credentials.py
                     contents: read_openai_api_key（環境変数か秘匿のファイルから API キーを読み込む）
                   - type: file
@@ -443,6 +449,9 @@ entries:
                 name: haas
                 contents: 未記載
                 children:
+                  - type: file
+                    name: settings.py
+                    contents: HaasSettings（Haas の文字起こしのサーバーの設定のモデル。既定値を持つ）・HAAS_DEVICE_PATTERN などの項目の確認
                   - type: file
                     name: server.py
                     contents: HaasServer（WSL のサーバーの起動・応答の確認・停止）

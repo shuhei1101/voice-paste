@@ -1,0 +1,88 @@
+visibility: internal
+title: 常駐アプリ / 外部連携 / settings.py
+lead: ローカルの Whisper のエンジンの設定のモデルを受け持ち、そのエンジンの設定のキーを変えるときに参照する。
+data_models:
+  - name: LocalWhisperSettings
+    title: ローカルの Whisper の設定
+    container: integrations/whisper/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 文字起こしワーカーへ引き渡すモデル・デバイス・量子化・言語・ビーム幅・温度・VAD
+    inherits: EngineSettingsBase
+    description: 項目の並びは設定画面のローカルの Whisper のタブの欄の並び（model・device・compute_type・language・cpu_threads・num_workers・beam_size・best_of・temperature・no_speech_threshold・vad_filter・vad_threshold・vad_min_speech_ms・vad_min_silence_ms・condition_on_previous_text）にする（設定画面はモデルの項目の並びで欄を並べる）。反映は全て restart。
+    properties:
+      - name: model
+        type: str
+        default: large-v3
+        description: faster-whisper のモデル
+      - name: device
+        type: Literal["cuda", "cpu"]
+        default: cuda（Linux は cpu。config/defaults.yaml の os_overrides）
+        description: 動かすデバイス
+      - name: compute_type
+        type: Literal["float16", "int8", "float32"]
+        default: float16（Linux は int8。config/defaults.yaml の os_overrides）
+        description: 計算の精度
+      - name: language
+        type: str
+        default: ja
+        description: 認識する言語
+      - name: cpu_threads
+        type: int
+        default: '0'
+        description: CPU のスレッド数（0 は自動）
+      - name: num_workers
+        type: int
+        default: '1'
+        description: 並列のデコードの数
+      - name: beam_size
+        type: int
+        default: '10'
+        description: ビームサーチの幅
+      - name: best_of
+        type: int
+        default: '5'
+        description: サンプリングの候補の数
+      - name: temperature
+        type: float
+        default: '0.0'
+        description: サンプリングの温度
+      - name: no_speech_threshold
+        type: float
+        default: '0.6'
+        description: 区間を無音とみなす確信度の閾値
+      - name: vad_filter
+        type: bool
+        default: 'True'
+        description: 無音の区間を除くか
+      - name: vad_threshold
+        type: float
+        default: '0.5'
+        description: 音声とみなす確信度の閾値
+      - name: vad_min_speech_ms
+        type: int
+        default: '250'
+        description: これより短い音を雑音として除く（ミリ秒）
+      - name: vad_min_silence_ms
+        type: int
+        default: '2000'
+        description: これ以上の無音で区間を区切る（ミリ秒）
+      - name: condition_on_previous_text
+        type: bool
+        default: 'False'
+        description: 前の区間の文字を次の区間の文脈に使用するか
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』の transcription.local_whisper の設定の既定値と意味を確認するとき。'
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | LocalWhisperSettings | local_whisper・whisper・settings・ローカルの Whisper の設定 | shared/settings.py の LocalWhisperSettings | 既存を移す。項目は変えず、並びを設定画面の並びにそろえ、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
+tags:
+  - name: topic:文字起こし
+  - name: topic:設定
+  - name: tool:faster-whisper
+id: MOD-113

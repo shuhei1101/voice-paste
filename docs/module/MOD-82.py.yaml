@@ -61,7 +61,7 @@ data_models:
     usecase: 録音を文字に起こす
     role: DTO
     summary: エンジンの名前・画面の名前・起動する関数・進みを通知するか・使用できないときに切り戻す先の組。エンジンを追加するときに既存のモジュールが要る知識はここに全て持たせる
-    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。エンジンの設定のモデルは、名前と同じ `transcription` の項目（TranscriptionSettings の項目）が持つ。外部連携がそのモデルを import するため、モデルは shared が持つ。'
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。エンジンの設定のモデルは外部連携が持ち、settings_model に指定する（build_settings_model が、名前と同じ `transcription` の項目にする）。'
     properties:
       - name: name
         type: str
@@ -71,6 +71,10 @@ data_models:
         type: str
         description: 画面に出す名前（設定画面の transcription.engine の選択肢とエンジンのタブの名前）
         example: ローカルの Whisper
+      - name: settings_model
+        type: type[EngineSettingsBase]
+        description: エンジンの設定のモデル（`integrations/{エンジン}/settings.py`）。設定の transcription のエンジンの名前の項目の型と既定値になる
+        example: LocalWhisperSettings
       - name: start
         type: EngineStartFn
         description: エンジンを準備して、起こす関数と止める関数を返却する
@@ -92,7 +96,7 @@ data_models:
     properties:
       - name: settings
         type: Settings
-        description: 起動時の設定（エンジンの設定は settings.transcription の、エンジンの名前の項目）
+        description: 起動時の設定（エンジンの設定は get_engine_settings で取得する）
       - name: get_settings
         type: Callable[[], Settings]
         description: 今の設定を返却する（SettingsStore.get。起こすたびに設定を参照するエンジンが使用する）

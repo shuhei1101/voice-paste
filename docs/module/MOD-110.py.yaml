@@ -58,12 +58,12 @@ functions:
       type: tuple[EngineFn, Callable[[], None]]
       description: HaasTranscriber の transcribe と HaasServer.stop
     process: |-
-      1. deps.settings.transcription.haas で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
+      1. get_engine_settings(deps.settings, "haas", HaasSettings) で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
       2. deps.unavailable に Feature.HAAS_ENGINE があれば EngineError（この OS では使用できない）、無ければ ensure_started を呼ぶ
          - EngineError の場合、deps.notify（engine_fallback）で HAAS_FALLBACK_MESSAGE を通知し、EngineError を送出する（_build_engine が EngineSpec.fallback のエンジンを起動する）
            - `[WARNING]` Haas のサーバーへ接続できないためローカルの Whisper で起こす（理由）
       3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
-      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の transcription.haas を返却する関数）を作り、transcribe と HaasServer.stop を返却する
+      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作り、transcribe と HaasServer.stop を返却する
     exceptions:
       - name: EngineError
         condition: この OS で使用できない・サーバーへ接続できない

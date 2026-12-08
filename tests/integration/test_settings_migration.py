@@ -102,8 +102,9 @@ def test_normal_when_only_settings_toml(tmp_path: Path) -> None:
         for preset in settings.presets
     ] == EXPECTED_PRESETS
     assert settings.preset_options.browser.open_delay_sec == 2.0
+    assert [output.id for output in settings.outputs] == EXPECTED_OUTPUT_IDS
+    assert "ai_chat" not in paths.settings_file.read_text(encoding="utf-8")
     written = read_yaml_mapping(paths.settings_file)
-    assert [output["id"] for output in written["outputs"]] == EXPECTED_OUTPUT_IDS
     assert [
         (p["kind"], p["title"], p["url"], p["hotkey"], p["enabled"]) for p in written["presets"]
     ] == EXPECTED_PRESETS

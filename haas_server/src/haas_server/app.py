@@ -60,7 +60,7 @@ class TranscribeFn(Protocol):
     """16 kHz モノラルの音声を起こす関数（haas_asr の transcribe・transcribe_longform）。"""
 
     def __call__(
-        self, samples: np.ndarray, vocabulary: Any | None, options: TranscribeOptions
+        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
     ) -> str:
         """音声と Vocabulary（無ければ None）と調整の値を受け、起こした文字を返す。"""
         ...
@@ -69,8 +69,8 @@ class TranscribeFn(Protocol):
 class BuildVocabularyFn(Protocol):
     """表記 → 読みの一覧の対応と手がかりの強さから Vocabulary を作る関数（haas_asr.Vocabulary）。"""
 
-    def __call__(self, words: dict[str, list[str]], alpha: float) -> Any:
-        """読みが無い語は空の一覧で受ける。"""
+    def __call__(self, words: dict[str, list[str]], alpha: float) -> object:
+        """読みが無い語は空の一覧で受ける（Vocabulary は haas_asr の型で、transcribe へそのまま渡す）。"""
         ...
 
 
@@ -149,6 +149,7 @@ def _parse_float(field: str, raw: str) -> float:
 
 def parse_tuning(fields: Mapping[str, str | None]) -> TranscribeOptions:
     """multipart の項目の文字列から調整の値を読み、範囲を確かめて TranscribeOptions にする。無い項目は既定値。"""
+    # TranscribeOptions の項目ごとに型が違う値を、項目名をキーに集めて渡す
     values: dict[str, Any] = {}
     for field in TUNING_FLOAT_RANGES:
         raw = fields.get(field)
@@ -200,7 +201,7 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
         return await call_next(request)
 
     @app.get("/health")
-    def health() -> dict[str, Any]:
+    def health() -> dict[str, bool | str]:
         """モデルを読み込み終え、要求を受けられることを返す。"""
         return {
             "ok": True,

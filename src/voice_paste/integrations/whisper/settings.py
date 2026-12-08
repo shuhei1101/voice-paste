@@ -9,7 +9,7 @@ from pydantic import Field
 from voice_paste.shared.settings import RELOAD_RESTART, EngineSettingsBase
 
 
-def _restart_field(default: Any, description: str, **constraints: Any) -> Any:
+def _restart_field(default: Any, description: str, **constraints: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """既定値・説明・再起動が要るマーカー・範囲を持つ項目を作る。"""
     return Field(
         default,

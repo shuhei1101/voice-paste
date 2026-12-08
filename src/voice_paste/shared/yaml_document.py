@@ -1,4 +1,7 @@
-"""コメントを保った YAML の読み書き（ruamel.yaml）と、キーの追加・削除でのコメントの付け替え・レイヤーの重ね合わせ。"""
+"""コメントを保った YAML の読み書き（ruamel.yaml）と、キーの追加・削除でのコメントの付け替え・レイヤーの重ね合わせ。
+
+YAML の生の文書（CommentedMap・CommentedSeq と素の値）は、読むまで値の型が決まらないため Any で扱う。
+"""
 
 from __future__ import annotations
 
@@ -39,7 +42,7 @@ def _is_ambiguous(value: str) -> bool:
         return True
 
 
-def _represent_str(representer: Any, value: str) -> Any:
+def _represent_str(representer: Any, value: str) -> Any:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """YAML 1.1 で文字列でなくなる値（yes・on・数・`*` で始まる値など）は単引用符で囲んで書く。"""
     style = "'" if _is_ambiguous(value) else None
     return representer.represent_scalar("tag:yaml.org,2002:str", value, style=style)
@@ -97,7 +100,7 @@ def read_yaml_mapping(path: Path) -> dict[str, Any]:
     return _to_plain(read_yaml_document(path))
 
 
-def _to_plain(value: Any) -> Any:
+def _to_plain(value: Any) -> Any:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """ruamel.yaml の表・一覧・値を、素の dict・list・値へ再帰で変える。"""
     if isinstance(value, Mapping):
         return {str(key): _to_plain(item) for key, item in value.items()}
@@ -141,7 +144,7 @@ def write_yaml_document(path: Path, document: Mapping[str, Any]) -> None:
         raise
 
 
-def _to_commented(value: Any) -> Any:
+def _to_commented(value: Any) -> Any:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """素の dict・list を、コメントを持てる CommentedMap・CommentedSeq へ再帰で変える（既にそうならそのまま）。"""
     if isinstance(value, CommentedMap | CommentedSeq):
         return value
@@ -189,7 +192,7 @@ def _attach_following(slot: list[Any], index: int, following: str) -> None:
         token.value += following
 
 
-def _take_following(node: Any) -> str | None:
+def _take_following(node: Any) -> str | None:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """表・一覧の一番奥の最後の要素から、後ろのコメントの続く行を取り外して返す。"""
     # 表: 最後のキーの値が中身のある表・一覧なら奥へ、そうでなければそのキーの後ろのコメント
     if isinstance(node, CommentedMap) and node:
@@ -208,7 +211,7 @@ def _take_following(node: Any) -> str | None:
     return None
 
 
-def _give_following(node: Any, following: str) -> None:
+def _give_following(node: Any, following: str) -> None:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """表・一覧の一番奥の最後の要素の後ろのコメントへ、続く行をつなぐ。"""
     # 表: 最後のキーの値が中身のある表・一覧なら奥へ、そうでなければそのキーの後ろのコメントへ
     if isinstance(node, CommentedMap) and node:
@@ -228,7 +231,7 @@ def _give_following(node: Any, following: str) -> None:
         _attach_following(slot, SEQ_TRAILING_SLOT, following)
 
 
-def _has_items(value: Any) -> bool:
+def _has_items(value: Any) -> bool:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """中身のある表か一覧か。"""
     return isinstance(value, CommentedMap | CommentedSeq) and bool(value)
 
@@ -253,7 +256,7 @@ def _give_key_following(mapping: CommentedMap, key: str, following: str) -> None
 # === キーの書き込みと削除 ===
 
 
-def set_key(document: CommentedMap, key: tuple[str, ...], value: Any) -> None:
+def set_key(document: CommentedMap, key: tuple[str, ...], value: Any) -> None:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """キーの値を文書に書く。無い表は作り、新しく追加するキーは次のキーの前のコメントより前に置く。"""
     # 1. 途中の表をたどり、無い表は作って追加する
     mapping = document
@@ -267,7 +270,7 @@ def set_key(document: CommentedMap, key: tuple[str, ...], value: Any) -> None:
     _put(mapping, key[-1], _to_commented(copy.deepcopy(value)))
 
 
-def _put(mapping: CommentedMap, name: str, value: Any) -> None:
+def _put(mapping: CommentedMap, name: str, value: Any) -> None:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """表のキーに値を置く。既にあれば値だけを替え、無ければ末尾へ追加して、それまでの最後のキーの後ろのコメントを移す。"""
     # 既にあるキー: 古い値の奥が持っていた後ろのコメントを、新しい値の奥へ付け直して替える（行末のコメントは残る）
     if name in mapping:

@@ -11,9 +11,9 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import IO
+from typing import IO, cast
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
@@ -224,9 +224,14 @@ class WhisperWorkerClient:
                 raise _WorkerExitedError
             if message.type == "progress":
                 if on_progress is not None:
-                    on_progress(message.payload["end"], message.payload["duration"])
+                    # progress の end・duration は秒の数
+                    on_progress(
+                        cast("float", message.payload["end"]),
+                        cast("float", message.payload["duration"]),
+                    )
             elif message.type == "result":
-                return list(message.payload["segments"])
+                # result の segments は区間ごとの文字の一覧
+                return list(cast("list[str]", message.payload["segments"]))
             elif message.type == "error":
                 # ワーカーがエラーを返した: 起動し直さずに知らせる
                 raise EngineError(
@@ -302,7 +307,7 @@ class WhisperWorkerClient:
 
     # === 子プロセスとのやり取り ===
 
-    def _send(self, message_type: str, **payload: object) -> None:
+    def _send(self, message_type: str, **payload: JsonValue) -> None:
         """子プロセスの標準入力へメッセージを 1 行書く。書けなければ _WorkerExitedError を送出する。"""
         process = self._process
         # 子プロセスが無い・終わっている
@@ -320,7 +325,7 @@ class WhisperWorkerClient:
         process: subprocess.Popen[str], messages: queue.Queue[WorkerMessage | None]
     ) -> None:
         """標準出力を 1 行ずつメッセージにしてキューへ入れる。終わったら None を入れる。"""
-        stdout: IO[str] = process.stdout  # type: ignore[assignment]
+        stdout: IO[str] = process.stdout  # pyright: ignore[reportAssignmentType] stdout=PIPE で開いたため None にならない
         for line in iter(stdout.readline, ""):
             try:
                 messages.put(WorkerMessage.from_line(line))
@@ -334,7 +339,7 @@ class WhisperWorkerClient:
     @staticmethod
     def _forward_stderr(process: subprocess.Popen[str]) -> None:
         """標準エラーの行をロガーへ流す。"""
-        stderr: IO[str] = process.stderr  # type: ignore[assignment]
+        stderr: IO[str] = process.stderr  # pyright: ignore[reportAssignmentType] stderr=PIPE で開いたため None にならない
         for line in stderr:
             if line.strip():
                 logger.info(f"[ワーカー] {line.rstrip()}")

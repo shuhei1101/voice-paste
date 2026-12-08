@@ -91,7 +91,7 @@ class _DailyFileHandler(logging.Handler):
             self._opened_date = None
 
 
-class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
+class _StderrHandler(logging.StreamHandler):  # pyright: ignore[reportMissingTypeArgument] 実行時に型引数を付けられない基底クラス
     """sys.stderr へ書くハンドラ（setup_logging が付けたものと見分けるための型）。"""
 
 

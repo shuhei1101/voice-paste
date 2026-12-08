@@ -1724,7 +1724,7 @@ def test_to_field_message_when_web_origin_not_form(
 
 
 def _field_message(
-    settings_model: type[Settings], default_settings: Settings, overrides: dict[str, Any]
+    settings_model: type[Settings], default_settings: Settings, overrides: dict[str, object]
 ) -> tuple[str, tuple[str | int, ...]]:
     """overrides の検証の失敗を文言にして、文言と失敗の場所を返す。"""
     from pydantic import ValidationError

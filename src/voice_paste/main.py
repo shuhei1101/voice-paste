@@ -553,7 +553,7 @@ def _pin_settings_while_recording(
     # 待機中に戻った・取り消しの猶予にした: 固定を解く（猶予の間は利用者に待機中と見せる）
     elif event == "state_changed" and detail in (IDLE_DETAIL, SessionState.CANCEL_PENDING):
         store.unpin()
-    notify(event, detail)  # type: ignore[arg-type]
+    notify(event, detail)  # pyright: ignore[reportArgumentType] event は UiBridge が受ける知らせの種類の文字
 
 
 def _ignore_engine_stop(_stop: Callable[[], None]) -> None:

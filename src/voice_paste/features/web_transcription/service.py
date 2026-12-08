@@ -158,7 +158,7 @@ class WebJobQueue:
     def _update(self, job_id: str, **changes: object) -> WebJob:
         """ジョブの項目を差し替えて、差し替えた後のジョブを返す。"""
         with self._lock:
-            job = replace(self._jobs[job_id], **changes)  # type: ignore[arg-type] 項目名は呼び出し側が決める
+            job = replace(self._jobs[job_id], **changes)
             self._jobs[job_id] = job
         return job
 

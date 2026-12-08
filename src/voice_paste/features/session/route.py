@@ -20,7 +20,7 @@ router = APIRouter()
 
 def get_session_api_deps(request: Request) -> SessionApiDeps:
     """app.state.session_api に置かれた録音セッションの API の依存を返す。"""
-    return request.app.state.session_api  # type: ignore[no-any-return]
+    return request.app.state.session_api
 
 
 @router.post("/sessions", status_code=HTTPStatus.ACCEPTED)

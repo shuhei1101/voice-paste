@@ -40,7 +40,7 @@ def open_app_window(url: str) -> None:
         if edge is not None:
             subprocess.Popen([edge, f"--app={url}"])
         else:
-            os.startfile(url)  # type: ignore[attr-defined] # Windows にだけある
+            os.startfile(url)
     except OSError as error:
         raise DeliveryError(
             f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"

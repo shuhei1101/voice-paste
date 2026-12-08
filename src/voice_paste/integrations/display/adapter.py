@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 import threading
 from ctypes import wintypes
-from typing import Any
 
 from voice_paste.shared.errors import DisplayInhibitError
 
@@ -37,7 +36,7 @@ _lock = threading.Lock()
 # 持っている電源要求のハンドル。抑止していなければ None（inhibit_display と release_display だけが触る）
 _handle: int | None = None
 # 型を設定した kernel32（_kernel32 が初回に作る）
-_kernel32_dll: Any = None
+_kernel32_dll: ctypes.WinDLL | None = None
 
 
 def inhibit_display() -> None:
@@ -94,7 +93,7 @@ def release_display() -> None:
             raise DisplayInhibitError(f"電源要求を解けなかった（{'・'.join(failures)}）")
 
 
-def _kernel32() -> Any:
+def _kernel32() -> ctypes.WinDLL:
     """電源要求の関数の型を設定した kernel32 を返す（初回だけ作る）。"""
     global _kernel32_dll
     if _kernel32_dll is None:

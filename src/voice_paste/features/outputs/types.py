@@ -145,7 +145,7 @@ class CallbackPayload(ResultPayload):
     設定のエンドポイントへ送信する内容（ResultPayload）は変えないため、呼び出し元へ返すときだけこの子を使う。
     """
 
-    result: Literal["transcribed", "failed", "truncated", "completed"]  # type: ignore[assignment] 親より結果の種類が 1 つ多い（completed は連続録音だけ）
+    result: Literal["transcribed", "failed", "truncated", "completed"]  # pyright: ignore[reportIncompatibleVariableOverride] 親より結果の種類が 1 つ多い（completed は連続録音だけ）
     """結果の種類。"""
 
     segment_number: int | None

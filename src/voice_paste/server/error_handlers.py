@@ -88,7 +88,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(GlossaryPresetNotFoundError, _handler_for(HTTPStatus.BAD_REQUEST))
     app.add_exception_handler(
         RequestValidationError,
-        _handle_validation_error,  # type: ignore[arg-type] 受ける例外の型を絞った関数
+        _handle_validation_error,  # pyright: ignore[reportArgumentType] 受ける例外の型を絞った関数
     )
     app.add_exception_handler(SessionNotFoundError, _handler_for(HTTPStatus.NOT_FOUND))
     app.add_exception_handler(WebJobNotFoundError, _handler_for(HTTPStatus.NOT_FOUND))
@@ -105,7 +105,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     # StaticFiles の 404 などの HTTPException を、そのステータスの problem+json にする
     app.add_exception_handler(
         StarletteHTTPException,
-        _handle_http_exception,  # type: ignore[arg-type] 受ける例外の型を絞った関数
+        _handle_http_exception,  # pyright: ignore[reportArgumentType] 受ける例外の型を絞った関数
     )
 
     # 2. それ以外の例外は 500 にする

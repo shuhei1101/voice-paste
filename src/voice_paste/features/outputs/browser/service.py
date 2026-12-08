@@ -56,7 +56,7 @@ def inject_browser(deps: OutputDeps) -> Mapping[str, object]:
 
     def get_open_delay_sec() -> float:
         """呼ぶたびに今の設定のブラウザ添付の、開いてから貼り付けるまでの秒数を返却する。"""
-        options: BrowserPresetOptions = deps.get_settings().preset_options.browser  # type: ignore[attr-defined] 種類のオプションは組み立てたモデルが持つ
+        options: BrowserPresetOptions = deps.get_settings().preset_options.browser  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType] 種類のオプションは組み立てたモデルが持つ
         return options.open_delay_sec
 
     return {

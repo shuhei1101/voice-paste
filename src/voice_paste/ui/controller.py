@@ -203,13 +203,13 @@ class UiController(QObject):
         if event == "state_changed":
             self._apply_session()
         elif event == "output_changed":
-            self._indicator.set_output(detail)  # type: ignore[arg-type]
+            self._indicator.set_output(detail)  # pyright: ignore[reportArgumentType] output_changed の detail は出力先の ID
         elif event == "busy":
             show_busy_dialog(detail)
         elif event == "show_recording_window":
             self.show_recording()
         elif event in FAILURE_EVENTS:
-            self._tray.show_failure(event, detail)  # type: ignore[arg-type]
+            self._tray.show_failure(event, detail)  # pyright: ignore[reportArgumentType] FAILURE_EVENTS で絞った失敗の種類
         else:
             logger.warning(f"知らない知らせを受けた（{event}）")
 

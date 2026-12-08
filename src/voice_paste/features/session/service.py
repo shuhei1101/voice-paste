@@ -11,7 +11,7 @@ from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from voice_paste.features.session.types import ContinuousEnd, Session, SessionDeps, SessionState
 from voice_paste.shared.errors import (
@@ -769,6 +769,6 @@ class SessionManager:
                 return session
             return self._change_state(current, SessionState.DELIVERING)
 
-    def _start_worker(self, target: Callable[..., Any], *args: object) -> None:
+    def _start_worker(self, target: Callable[..., object], *args: object) -> None:
         """target をワーカースレッドで始める。"""
         threading.Thread(target=target, args=args, name=WORKER_THREAD_NAME, daemon=True).start()

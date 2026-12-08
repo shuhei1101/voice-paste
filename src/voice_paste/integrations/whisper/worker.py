@@ -7,9 +7,9 @@ import logging
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, TextIO, cast
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
 
@@ -28,7 +28,7 @@ EXIT_STARTUP_FAILED: int = 1
 """config を受けられない・モデルを読めずに終わった。"""
 
 
-def load_faster_whisper_model(config: dict[str, Any]) -> Any:  # noqa: ANN401 faster-whisper を遅延 import するため型を持てない
+def load_faster_whisper_model(config: dict[str, JsonValue]) -> Any:  # noqa: ANN401 faster-whisper を遅延 import するため型を持てない
     """config のモデル・デバイス・量子化で faster-whisper のモデルを読む。"""
     from faster_whisper import WhisperModel
 
@@ -41,13 +41,13 @@ def load_faster_whisper_model(config: dict[str, Any]) -> Any:  # noqa: ANN401 fa
     )
 
 
-def _send(stdout: TextIO, message_type: str, **payload: Any) -> None:  # noqa: ANN401 種類ごとに中身が違う
+def _send(stdout: TextIO, message_type: str, **payload: JsonValue) -> None:
     """標準出力へメッセージを 1 行書く。"""
     stdout.write(WorkerMessage(type=message_type, payload=payload).to_line())
     stdout.flush()
 
 
-def _build_vad_parameters(request: dict[str, Any]) -> dict[str, Any] | None:
+def _build_vad_parameters(request: dict[str, JsonValue]) -> dict[str, JsonValue] | None:
     """VAD がオンなら faster-whisper に渡す VAD の引数を作る。オフなら None を返す。"""
     if not request["vad_filter"]:
         return None
@@ -58,7 +58,7 @@ def _build_vad_parameters(request: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def _transcribe(model: Any, request: dict[str, Any], stdout: TextIO) -> None:  # noqa: ANN401 faster-whisper のモデル
+def _transcribe(model: Any, request: dict[str, JsonValue], stdout: TextIO) -> None:  # noqa: ANN401 faster-whisper のモデル
     """1 件の録音を起こし、区間ごとに progress、最後に result を書く。"""
     segments, info = model.transcribe(
         request["audio_path"],
@@ -81,11 +81,11 @@ def _transcribe(model: Any, request: dict[str, Any], stdout: TextIO) -> None:  #
         if text:
             texts.append(text)
         _send(stdout, "progress", end=segment.end, duration=info.duration)
-    _send(stdout, "result", segments=texts)
+    _send(stdout, "result", segments=[*texts])
     logger.info(f"文字に起こした（区間 {len(texts)}・{sum(len(text) for text in texts)} 文字）")
 
 
-def _read_config(stdin: TextIO) -> dict[str, Any]:
+def _read_config(stdin: TextIO) -> dict[str, JsonValue]:
     """最初の 1 行を config として読む。config でなければ ValueError を送出する。"""
     message = WorkerMessage.from_line(stdin.readline())
     if message.type != "config":
@@ -119,13 +119,15 @@ def _serve(
 def run_worker(
     stdin: TextIO,
     stdout: TextIO,
-    load_model: Callable[[dict[str, Any]], Any],
+    # faster-whisper を遅延 import するため、読んだモデルは型を持てない
+    load_model: Callable[[dict[str, JsonValue]], Any],
 ) -> int:
     """config を受けてモデルを読み、ready を返してから transcribe を 1 件ずつ処理する。終了コードを返す。"""
     # 1. config を読み、クラッシュの記録を向けてからモデルを読む
     try:
         config = _read_config(stdin)
-        log_dir = Path(config["log_dir"])
+        # config の log_dir はフォルダのパスの文字
+        log_dir = Path(cast("str", config["log_dir"]))
         log_dir.mkdir(parents=True, exist_ok=True)
         crash_log = (log_dir / CRASH_LOG_NAME).open("a", encoding=STDIO_ENCODING)
     except (ValidationError, ValueError, KeyError, OSError) as error:
@@ -152,8 +154,8 @@ def run_worker(
 
 def main() -> int:
     """標準入出力を UTF-8 にし、ログを標準エラーへ向けてワーカーを動かす。"""
-    sys.stdin.reconfigure(encoding=STDIO_ENCODING)  # type: ignore[attr-defined]
-    sys.stdout.reconfigure(encoding=STDIO_ENCODING)  # type: ignore[attr-defined]
+    sys.stdin.reconfigure(encoding=STDIO_ENCODING)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType] 標準入力は TextIOWrapper
+    sys.stdout.reconfigure(encoding=STDIO_ENCODING)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType] 標準出力は TextIOWrapper
     # 標準出力にはメッセージだけを書くため、ログは標準エラーへ書く
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     return run_worker(sys.stdin, sys.stdout, load_faster_whisper_model)

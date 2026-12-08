@@ -28,6 +28,7 @@ def render_prompt(prompt_id: str, values: Mapping[str, object]) -> str:
 
     # 2. 素の dict として読む（読めないものは PromptError に変える）
     try:
+        # プロンプトファイルは YAML の生の文書で、検証せずにキーを引く
         prompt: dict[str, Any] = read_yaml_mapping(path)
     except (SettingsError, OSError) as error:
         raise PromptError(f"プロンプトファイルを読めない（{prompt_id}）") from error

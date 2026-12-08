@@ -38,7 +38,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
     OutputSpec(
         id="paste_and_send",
         title="貼り付けて送信",
-        handler=paste_and_send,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        handler=paste_and_send,  # pyright: ignore[reportArgumentType] 注入する関数は main.py が部分適用する
         settings_model=PasteAndSendSettings,
         inject=inject_paste_and_send,
         hint=PASTE_HINT_TEXT,
@@ -46,7 +46,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
     OutputSpec(
         id="paste_only",
         title="貼り付けのみ",
-        handler=paste_only,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        handler=paste_only,  # pyright: ignore[reportArgumentType] 注入する関数は main.py が部分適用する
         settings_model=PasteOnlySettings,
         inject=inject_paste_only,
         hint=PASTE_HINT_TEXT,
@@ -54,7 +54,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
     OutputSpec(
         id="copy_only",
         title="コピーのみ",
-        handler=copy_only,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        handler=copy_only,  # pyright: ignore[reportArgumentType] 注入する関数は main.py が部分適用する
         settings_model=CopyOnlySettings,
         inject=inject_copy_only,
         hint=COPY_HINT_TEXT,
@@ -62,7 +62,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
     OutputSpec(
         id=CALLBACK_OUTPUT_ID,
         title="呼び出し元へ返す",
-        handler=deliver_to_caller,  # type: ignore[arg-type] 再送の関数などは main.py が部分適用する
+        handler=deliver_to_caller,  # pyright: ignore[reportArgumentType] 再送の関数などは main.py が部分適用する
         inject=inject_callback,
         api_only=True,
     ),
@@ -74,7 +74,7 @@ PRESET_KINDS: tuple[PresetKindSpec, ...] = (
     PresetKindSpec(
         kind="browser",
         title="ブラウザ添付",
-        handler=send_to_browser,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        handler=send_to_browser,  # pyright: ignore[reportArgumentType] 注入する関数は main.py が部分適用する
         settings_model=BrowserPreset,
         options_model=BrowserPresetOptions,
         inject=inject_browser,
@@ -82,7 +82,7 @@ PRESET_KINDS: tuple[PresetKindSpec, ...] = (
     PresetKindSpec(
         kind="endpoint",
         title="エンドポイントへ送信",
-        handler=deliver_to_endpoint,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        handler=deliver_to_endpoint,  # pyright: ignore[reportArgumentType] 注入する関数は main.py が部分適用する
         settings_model=EndpointPreset,
         options_model=EndpointPresetOptions,
         inject=inject_endpoint,

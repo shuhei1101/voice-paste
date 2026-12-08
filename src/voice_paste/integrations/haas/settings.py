@@ -42,8 +42,13 @@ HAAS_DTYPE_LABELS: dict[str, str] = {
 
 
 def _haas_field(
-    default: Any, description: str, note: str | None, *, reload: str, **constraints: Any
-) -> Any:
+    default: Any,  # noqa: ANN401 pydantic の Field と同じく、既定値は項目の型で決まる
+    description: str,
+    note: str | None,
+    *,
+    reload: str,
+    **constraints: Any,  # noqa: ANN401 pydantic の Field と同じく、既定値と制限は項目の型で決まる
+) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """既定値・説明・補助文・再起動が要るかのマーカー・範囲を持つ Haas の設定の項目を作る。"""
     extra: dict[str, Any] = {"reload": reload}
     # 補助文があれば欄の下に出す

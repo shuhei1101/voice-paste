@@ -179,12 +179,12 @@ PRESET_OPTIONS_FIELD_NAME: str = "preset_options"
 type _Location = tuple[int | str, ...]
 
 
-def _required(description: str, *, reload: str, **constraints: Any) -> Any:
+def _required(description: str, *, reload: str, **constraints: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """説明・再起動が要るかのマーカー・範囲を持つ、既定値の無い設定の項目を作る（既定値は config/defaults.yaml が持つ）。"""
     return Field(description=description, json_schema_extra={"reload": reload}, **constraints)
 
 
-def _item(default: Any, description: str, *, reload: str, **constraints: Any) -> Any:
+def _item(default: Any, description: str, *, reload: str, **constraints: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """説明・再起動が要るかのマーカー・範囲と既定値を持つ、一覧の要素の設定の項目を作る。"""
     return Field(
         default,
@@ -194,7 +194,7 @@ def _item(default: Any, description: str, *, reload: str, **constraints: Any) ->
     )
 
 
-def _group(description: str) -> Any:
+def _group(description: str) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """入れ子の設定のまとまりの項目を作る（既定値は持たない）。"""
     return Field(description=description)
 
@@ -848,13 +848,13 @@ def _duplicates(values: Sequence[str]) -> list[str]:
     return sorted({value for value in values if values.count(value) > 1})
 
 
-def _discriminated_list(models: Sequence[type[BaseModel]], discriminator: str) -> Any:
+def _discriminated_list(models: Sequence[type[BaseModel]], discriminator: str) -> Any:  # noqa: ANN401 型の注釈に使う型の式を返す
     """モデルの判別共用体の一覧の型を返却する（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる）。"""
     union = reduce(operator.or_, models)
     return list[Annotated[union, Field(discriminator=discriminator)]]
 
 
-def _inherited_field(name: str, **kwargs: Any) -> Any:
+def _inherited_field(name: str, **kwargs: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """Settings の項目の説明・反映のマーカーを引き継いだ項目を作る。"""
     base_field = Settings.model_fields[name]
     return Field(
@@ -872,6 +872,7 @@ def _build_preset_options_model(
     # 登録していない種類のオプションは登録の誤り
     if unknown:
         raise ValueError(f"オプションの種類がプリセットの種類に無い（{', '.join(unknown)}）")
+    # create_model の項目の定義（型と FieldInfo の組）は、pydantic が Any で受ける
     fields: dict[str, Any] = {
         kind: (
             option_model,
@@ -907,6 +908,7 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
             "choice_labels": {engine.name: engine.title for engine in engines},
         },
     )
+    # create_model の項目の定義（型と FieldInfo の組）は、pydantic が Any で受ける
     fields: dict[str, Any] = {
         engine.name: (
             engine.settings_model,
@@ -1147,6 +1149,7 @@ def list_validation_failures(error: ValidationError) -> list[tuple[str, str]]:
 
 
 # === 古い AI チャットの設定の読み替え ===
+# この節から後ろは、検証の前の YAML の生の文書（キーごとに値の型が違う）を dict[str, Any] で扱う
 
 
 def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
@@ -1276,7 +1279,7 @@ def _dump_settings(settings: Settings, settings_dir: Path) -> dict[str, Any]:
     return data
 
 
-def _value_at(data: Mapping[str, Any], key: tuple[str, ...]) -> Any:
+def _value_at(data: Mapping[str, Any], key: tuple[str, ...]) -> Any:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
     """入れ子の dict から key の値を返す。途中に無ければ None。"""
     value: Any = data
     for name in key:

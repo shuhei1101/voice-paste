@@ -1,0 +1,36 @@
+id: LIB-42
+visibility: internal
+title: typing_extensions
+kind: ライブラリ
+lead: 標準の typing にまだ入っていない型の機能を、旧バージョンの Python でも使用できるようにするライブラリ。
+version:
+  current: 4.16.0
+  checked_on: '2026-12-08'
+  source: uv.lock のバージョン
+  pinning: PEP 728 の extra_items を持つ 4.13 以上
+catalogs:
+  - name: API
+    version: 4.16.0
+    entries:
+      - name: TypedDict
+        kind: クラス
+        purpose: PEP 728 の extra_items で、固定のキーに加えてキーを固定しない欄の値の型を決めた TypedDict を作る。使用するのはこの用途だけにする
+purl: pkg:pypi/typing-extensions
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - src/voice_paste/ui/windows/settings_presets.py
+upstream: python/typing_extensions
+verification:
+  state: 未確認
+  detail: 実装の工程で、使用箇所の単体テストと basedpyright の型検査で確認する
+license: PSF-2.0（商用利用可）
+official_url: https://github.com/python/typing_extensions
+docs_url: https://typing-extensions.readthedocs.io/
+notes:
+  依存から外す条件: 標準の typing の TypedDict が extra_items を持つ Python（PEP 728 の対象の 3.15）へ上げたら、import を typing へ移し、依存から外す。
+  依存から除外する条件: 標準の typing の TypedDict が extra_items を持つ Python（PEP 728 の対象の 3.15）へ上げたら、import を typing へ移し、依存から除外する。
+tags:
+  - name: tool:typing-extensions
+    main: true
+  - name: topic:型

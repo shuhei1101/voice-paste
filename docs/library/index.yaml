@@ -78,3 +78,5 @@ items:
     summary: ランナーでの全件実行で、テスト 1 件の上限の時間を設ける
   - page: LIB-39.yaml
     summary: プロンプトファイルの部品の本文に変数を入れて描く
+  - page: LIB-42.yaml
+    summary: 設定画面のプリセットの値の型で、種類ごとに違う欄を extra_items で受ける

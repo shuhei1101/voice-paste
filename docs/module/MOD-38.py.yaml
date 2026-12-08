@@ -87,7 +87,7 @@ classes:
         scope: public
         summary: 今の並びの用語集を 設定と同じ構造の dict（name・path）の並びにする（name は前後の空白を除く）
         returns:
-          type: list[dict[str, Any]]
+          type: list[GlossaryValues]
           description: 用語集の一覧
         unit_tests:
           - name: test_glossary_panel_collect
@@ -301,7 +301,7 @@ classes:
         summary: 今の並びの用語集のプリセットを 設定と同じ構造の dict（name・glossaries）の並びにする（name は前後の空白を除き、glossaries は使用する用語集の今の名前を表の順に並べる）
         status: planned
         returns:
-          type: list[dict[str, Any]]
+          type: list[GlossaryPresetValues]
           description: 用語集のプリセットの一覧
         unit_tests:
           - name: test_glossary_panel_collect_presets
@@ -444,3 +444,38 @@ tags:
   - name: topic:プリセット
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | GlossaryValues | glossary・values・用語集 | shared/settings.py の GlossarySettings・このファイルの _GlossaryState | 別に新規作成する。GlossarySettings は検証した後の設定、_GlossaryState は画面の中の行と状態を持つ内部の型で、collect は検証の前の欄の値を返却する |
+    | GlossaryPresetValues | glossary_preset・preset・values・用語集のプリセット | shared/settings.py の GlossaryPresetSettings・このファイルの _PresetState | 別に新規作成する。理由は GlossaryValues と同じ |
+data_models:
+  - name: GlossaryValues
+    title: 用語集の値
+    container: ui/windows/settings_glossaries.py
+    usecase: 設定を変える
+    role: DTO
+    summary: 一覧の 1 件の用語集の、設定の検証の前の値（glossaries[] の 1 件と同じ構造）
+    inherits: TypedDict
+    properties:
+      - name: name
+        type: str
+        description: 名前の欄の値（前後の空白を除く）
+      - name: path
+        type: Path
+        description: 用語集の CSV の場所
+  - name: GlossaryPresetValues
+    title: 用語集のプリセットの値
+    container: ui/windows/settings_glossaries.py
+    usecase: 設定を変える
+    role: DTO
+    summary: 一覧の 1 件の用語集のプリセットの、設定の検証の前の値（glossary_presets[] の 1 件と同じ構造）
+    inherits: TypedDict
+    properties:
+      - name: name
+        type: str
+        description: 名前の欄の値（前後の空白を除く）
+      - name: glossaries
+        type: list[str]
+        description: 使用する用語集の今の名前（前後の空白を除く）を表の順に

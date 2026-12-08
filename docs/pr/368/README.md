@@ -2,7 +2,7 @@
 
 ## 概要
 
-voice-paste の Python（`src/`・`haas_server/`）に ruff と pyright を入れて新規の違反を止め、既存の `Any`・`dict[str, Any]` を理由のコメントか型へ置き換えて除外を減らす。
+voice-paste の Python（`src/`・`haas_server/`）に ruff と basedpyright を入れて新規の違反を止め、既存の `Any`・`dict[str, Any]` を理由のコメントか型へ置き換えて除外を減らす。
 
 ## 背景
 

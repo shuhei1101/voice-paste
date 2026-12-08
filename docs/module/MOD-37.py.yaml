@@ -50,8 +50,8 @@ classes:
         scope: public
         summary: 今の並びのプリセットを 設定と同じ構造の dict の並びにする（kind を含める。ホットキーは parse_hotkey で pynput の書式に戻し、空は空文字）
         returns:
-          type: list[dict[str, Any]]
-          description: この種類のプリセットの並び
+          type: list[dict[str, str | bool]]
+          description: この種類のプリセットの並び。種類ごとに違う欄（その種類の設定のモデルの PresetBase に無い項目）を持つため、キーを固定しない dict にする。値は文字の欄が str、チェックボックスが bool
         unit_tests:
           - name: test_preset_list_panel_collect
             case: 正常

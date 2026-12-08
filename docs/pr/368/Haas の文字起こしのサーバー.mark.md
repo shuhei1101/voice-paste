@@ -12,7 +12,7 @@
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| 検査の設定 | `haas_server/pyproject.toml` に ruff・pyright の設定を記載し、lint 層で検査する | haas_asr・NeMo は単体テストと同じく無い環境で検査する。型の無い import の扱いは pyright の設定で決める |
+| 検査の設定 | `haas_server/pyproject.toml` に ruff・basedpyright の設定を記載し、lint 層で検査する | haas_asr・NeMo は単体テストと同じく無い環境で検査する。型の無い import の扱いは basedpyright の設定で決める |
 | `Any` | haas_asr のモデルなど型の無い外部ライブラリの値は理由のコメントを付け、それ以外は型に置き換える | 挙動は変えない |
 
 ## テスト結果

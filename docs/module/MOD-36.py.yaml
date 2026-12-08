@@ -57,7 +57,7 @@ classes:
         kind: メソッド
         scope: internal
         returns:
-          type: dict[str, Any]
+          type: dict[str, object]
           description: Settings.model_validate へ引き渡す値。presets はブラウザ添付のタブの並び → エンドポイントへ送信のタブの並びの順（各 PresetListPanel.collect をつなぐ）。glossaries は GlossaryPanel.collect、glossary_presets は GlossaryPanel.collect_presets、active_glossary_preset は GlossaryPanel.active_preset_name、glossary_preset_hotkeys は ShortcutPanel.collect。hint_presets は HintPresetPanel.collect。edge_phrases は EdgePhrasePanel.collect。glossary_path と active_glossary は None を入れる（表のモデルの項目は必須のため。None は既定値と同じで、保存でキーが除外される）
         unit_tests:
           - name: test_collect_when_hidden_keys

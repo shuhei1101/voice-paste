@@ -17,55 +17,69 @@ use_cases:
 docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: lint 層（TL-5）の全件実行に ruff の formatter の check と linter、pyright の型検査を追加し、Haas の文字起こしのサーバーの検査の実行方法と結果の出方を記載する
+    change: lint 層（TL-5）の全件実行に ruff の formatter の check と linter、basedpyright の型検査を追加し、Haas の文字起こしのサーバーの検査の実行方法と結果の出方を記載する
     status: todo
   - page: docs/library/LIB-40.yaml
     new: true
-    change: 外部ライブラリ ruff の設計書を新規作成する（使用する範囲・設定の配置先・既存の違反の除外の方法）
+    change: 外部ライブラリ ruff の設計書を新規作成する（使用する範囲・設定の配置先・ANN401 を含む select・per-file-ignores での既存の違反の記録の方法）
     status: todo
   - page: docs/library/LIB-41.yaml
     new: true
-    change: 外部ライブラリ pyright の設計書を新規作成する（使用する範囲・設定の配置先・検査の厳しさ・除外の方法）
+    change: 外部ライブラリ basedpyright の設計書を新規作成する（使用する範囲・設定の配置先・strict と reportExplicitAny・ベースラインでの既存の違反の記録の方法）
     status: todo
   - page: docs/library/index.yaml
     new: false
-    change: ruff・pyright の行を追加する
+    change: ruff・basedpyright の行を追加する
     status: todo
   - page: docs/dev-command/CMD-1.yaml
     new: false
-    change: 環境構築の確認の記録の dev グループの道具に ruff・pyright を加え、Haas の文字起こしのサーバーの dev の依存の入れ方が変わる場合は追記する
+    change: 環境構築の確認の記録の dev グループの道具に ruff・basedpyright を加え、Haas の文字起こしのサーバーの dev の依存の入れ方が変わる場合は追記する
     status: todo
   - page: docs/module/MOD-36.py.yaml
     new: false
-    change: SettingsWindow.collect の戻り値の型を data_models に記載する
-    status: todo
+    change: SettingsWindow.collect の戻り値の型を、model_validate に指定する検証の前の値として dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-37.py.yaml
     new: false
-    change: PresetListPanel.collect の戻り値の型を data_models に記載する
-    status: todo
+    change: PresetListPanel.collect の戻り値の型を list[dict[str, str | bool]] にし、種類ごとに欄が違うためキーを固定しない理由を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-38.py.yaml
     new: false
     change: GlossaryPanel.collect・collect_presets の戻り値の型を data_models に記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-39.py.yaml
     new: false
     change: HintPresetPanel.collect の戻り値の型を data_models に記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-41.py.yaml
     new: false
     change: EdgePhrasePanel.collect の戻り値の型を data_models に記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-44.py.yaml
     new: false
-    change: 公開の関数 load_tokens を追加する
-    status: todo
+    change: 公開の関数 load_tokens と、戻り値のデザイントークンの型 Tokens を data_models に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
   - page: docs/module/MOD-46.py.yaml
     new: false
     change: 公開の関数 set_nested・value_at を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
 scope_out:
-  - item: pyright を strict へ上げ、全てのファイルの除外を解除し切ること
-    reason: 要望は新規の違反を止めてから既存の違反を段階的に減らすことで、全ての除外の解除は含まない。この PR で解除し切れなかった除外の残りは、今回入れる検査の設定を前提にした後続になる
+  - item: basedpyright のベースラインと ruff の per-file-ignores を空にし切ること
+    reason: 要望は新規の違反を止めてから既存の違反を段階的に減らすことで、既存の違反の記録の全ての解消は含まない。この PR で解消し切れなかった記録の残りは、今回入れる検査の設定を前提にした後続になる
     plan: to_file
   - item: TypeScript（src/voice_paste/server/web/assets/app.ts）の any の検査
     reason: eslint の recommendedTypeChecked で no-explicit-any が有効で、any は 0 か所のため要らない

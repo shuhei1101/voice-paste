@@ -58,7 +58,7 @@ classes:
         scope: public
         summary: 今の並びのプリセットを 設定と同じ構造の dict（name・words・enabled）の並びにする。空の単語の欄もそのまま入れ（確認で断る）、前後の空白は設定のモデルが除く
         returns:
-          type: list[dict[str, Any]]
+          type: list[HintPresetValues]
           description: hint_presets の並び。readings は全ての単語の読みが空なら空の一覧
         unit_tests:
           - name: test_hint_preset_panel_collect
@@ -234,3 +234,29 @@ tags:
   - name: topic:プリセット
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | HintPresetValues | hint_preset・hint・preset・values・表記のヒント | shared/settings.py の HintPresetSettings | 別に新規作成する。HintPresetSettings は検証した後の設定で、collect は検証の前の欄の値を返却する（設定画面の保存で、ほかの欄と一緒に設定のモデルで検証し、失敗の場所を一覧の行の番号で出すため） |
+data_models:
+  - name: HintPresetValues
+    title: 表記のヒントのプリセットの値
+    container: ui/windows/settings_hints.py
+    usecase: 設定を変える
+    role: DTO
+    summary: 一覧の 1 件のプリセットの、設定の検証の前の値（hint_presets[] の 1 件と同じ構造）
+    inherits: TypedDict
+    properties:
+      - name: name
+        type: str
+        description: 名前の欄の値
+      - name: words
+        type: list[str]
+        description: 単語の欄の値を並びのまま（空の欄もそのまま入れる）
+      - name: readings
+        type: list[str]
+        description: 読みの欄の値を単語と同じ並びで。全ての読みが空なら空の一覧
+      - name: enabled
+        type: bool
+        description: 有効の切り替えの値

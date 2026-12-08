@@ -1,0 +1,78 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 設定のエンジンで文字起こしを起動する流れの配線を一覧の参照に置き換えるため、起動が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 設定画面のエンジンのタブとプリセットの欄の組み立てを一覧の参照に置き換えるため、欄と保存が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: プリセットの種類ごとに届ける関数へ渡すものの選び方と出力先の既定値の持ち場所を変えるため、届け方が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 設定のエンジンの選び方と文字起こし中の案内の文言の参照元を変えるため、文字起こしと表示が変わらないことを確かめる
+    depends_on: []
+docs:
+  - page: docs/module/MOD-107.py.yaml
+    new: true
+    change: 文字起こしのエンジンの登録（EngineSpec の一覧）のモジュール構成を新設（ID・ファイルの置き場所はモジュール構成設計で確定）
+    status: todo
+  - page: docs/module/index.yaml
+    new: false
+    change: 新設するエンジンの登録のモジュール構成の行を追加
+    status: todo
+  - page: docs/module/MOD-82.py.yaml
+    new: false
+    change: EngineName をエンジンの登録から参照する構造に修正
+    status: todo
+  - page: docs/module/MOD-50.py.yaml
+    new: false
+    change: TranscriptionSettings.engine・ENGINE_LABELS・Preset の判別共用体・preset_options・OutputSettingsBase.enabled の既定を一覧から組み立てる構造に修正
+    status: todo
+  - page: docs/module/MOD-36.py.yaml
+    new: false
+    change: ENGINE_TAB_LAYOUT・PRESET_KIND_NAMES・FIELD_LAYOUT の種類ごとの行を一覧から組み立てる構造に修正
+    status: todo
+  - page: docs/module/MOD-37.py.yaml
+    new: false
+    change: PRESET_MODELS を PRESET_KINDS から参照する構造に修正
+    status: todo
+  - page: docs/module/MOD-35.py.yaml
+    new: false
+    change: COPY_ONLY_ID の比較をやめ、案内の文言を OutputSpec の属性から参照する構造に修正
+    status: todo
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: _build_engine・_reports_progress・種類ごとの injections を一覧を参照する配線に修正
+    status: todo
+  - page: docs/module/MOD-58.py.yaml
+    new: false
+    change: PresetKindSpec に設定のモデル・オプションのモデル・注入するものを、OutputSpec に案内の文言を追加
+    status: todo
+  - page: docs/module/MOD-54.py.yaml
+    new: false
+    change: 登録の属性の型の変更に追従
+    status: todo
+  - page: docs/module/MOD-55.py.yaml
+    new: false
+    change: enter_delay_sec・enter_modifiers の既定を決めた持ち場所に合わせて修正
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 出力先の設定の既定値の持ち場所と、エンジン・プリセットの種類の一覧の参照元の記述を修正（キーと値は変えない）
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: エンジン・プリセットの種類を追加するときに変える既存のモジュールの非機能要件の行と、そのテストを追加
+    status: todo
+scope_out:
+  - item: ruff・pyright の導入と Any の削減
+    reason: 要望に含まれない（同じ点検から起票した別の Issue）
+    plan: '#364'

@@ -132,7 +132,6 @@ data_models:
         type: ClassVar[str | None]
         default: None
         description: 待ち受けのポートを持つ項目の名前。Settings の確認が `api.port` との重なりを断る。ポートを持たないエンジンは None
-    status: planned
   - name: RecordingSettings
     title: 録音の設定
     container: shared/settings.py
@@ -1849,7 +1848,6 @@ functions:
         mock: なし
         expected: ValueError
         exception: エンジンの名前が TranscriptionSettings の項目と重なる
-    status: planned
 lead: 既定値・環境の値・checkout の上書きを重ねた設定のモデルと、設定の読み込み・保存・移行を受け持ち、設定のキーや読み書きを変えるときに参照する。
 tags:
   - name: topic:設定

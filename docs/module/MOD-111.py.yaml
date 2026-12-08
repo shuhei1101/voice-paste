@@ -27,7 +27,6 @@ data_models:
         item: settings[presets[].kind]
         type: references
         when: '『設定: 常駐アプリ』の設定「presets[].kind」の既定値と意味を確認するとき。'
-    status: planned
   - name: BrowserPresetOptions
     title: ブラウザ添付のオプション
     container: features/outputs/browser/settings.py
@@ -45,7 +44,6 @@ data_models:
         item: settings[preset_options.browser.open_delay_sec]
         type: references
         when: '『設定: 常駐アプリ』の設定「preset_options.browser.open_delay_sec」の既定値と意味を確認するとき。'
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

@@ -309,11 +309,14 @@ def test_load_settings_when_invalid_value_paths(
     from voice_paste.shared.errors import SettingsError
     from voice_paste.shared.settings import load_settings
 
-    # 準備（既定値を一時フォルダへ写して beam_size を合わない値にし、渡したファイルにも合わない値を置く）
+    # 準備（既定値を一時フォルダへ写して beam_size に合わない値を加え、渡したファイルにも合わない値を置く）
     copied = dataclasses.replace(paths, defaults_file=tmp_path / "config" / "defaults.yaml")
     copied.defaults_file.parent.mkdir(parents=True)
     copied.defaults_file.write_text(
-        DEFAULTS_FILE.read_text(encoding="utf-8").replace("beam_size: 10", 'beam_size: "x"'),
+        DEFAULTS_FILE.read_text(encoding="utf-8").replace(
+            "  engine: local_whisper\n",
+            '  engine: local_whisper\n  local_whisper:\n    beam_size: "x"\n',
+        ),
         encoding="utf-8",
     )
     for field in written_fields:

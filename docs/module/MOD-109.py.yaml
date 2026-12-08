@@ -36,7 +36,6 @@ functions:
         condition: OPENAI_API_KEY を持つ environ の deps で start_openai を呼ぶ
         mock: OpenAITranscriber・on_engine_created
         expected: OpenAITranscriber が設定の transcription.openai と API キーで作られ、返却値の 1 つ目がその transcribe、on_engine_created に 2 つ目と同じ関数が渡る
-    status: planned
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

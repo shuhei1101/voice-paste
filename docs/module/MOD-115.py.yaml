@@ -76,7 +76,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）の既定値と意味を確認するとき。'
-    status: planned
 constants:
   - name: HAAS_DEVICE_PATTERN
     title: Haas の装置の形式
@@ -89,7 +88,6 @@ constants:
         item: constraints[起動の引数]
         type: requires
         when: 『準備できたかを返す』の制約「起動の引数」と突き合わせるとき。
-    status: planned
   - name: HAAS_SEPARATOR_MAX_LENGTH
     title: Haas の区切りをつなぐ文字の長さの上限
     container: integrations/haas/settings.py
@@ -101,7 +99,6 @@ constants:
         item: request[separator]
         type: requires
         when: 『音声を文字に起こす』の要求「separator」と突き合わせるとき。
-    status: planned
   - name: HAAS_DTYPE_LABELS
     title: Haas の計算の精度の名前
     container: integrations/haas/settings.py
@@ -120,7 +117,6 @@ constants:
       - to: SCR-9
         type: requires
         when: 『設定画面』の表示と振る舞いを確認するとき。
-    status: planned
 functions:
   - name: _check_model
     title: モデルの確認
@@ -149,7 +145,6 @@ functions:
         mock: なし
         expected: ValidationError。type が haas_model_empty、失敗の場所が model、msg が「モデルの名前かパスを入れてください。」
         exception: モデルが空
-    status: planned
   - name: _check_device
     title: 装置の確認
     kind: 関数
@@ -183,7 +178,6 @@ functions:
         condition: device が cuda:1 の HaasSettings を model_validate する
         mock: なし
         expected: 検証を通り、device が cuda:1
-    status: planned
   - name: _check_separator
     title: 区切りをつなぐ文字の確認
     kind: 関数
@@ -224,7 +218,6 @@ functions:
         condition: 空の dict で HaasSettings を model_validate する
         mock: なし
         expected: port が 47824、model が third-intelligence/Haas-ja-v1.0、separator が空文字
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

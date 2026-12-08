@@ -108,7 +108,6 @@ functions:
         condition: preset_options.endpoint.timeout_sec が 2.0 の設定を返却し、呼んだ後に 5.0 の設定に差し替える get_settings を持つ OutputDeps
         mock: OutputDeps の全関数
         expected: キーが post・get_timeout_sec だけで、get_timeout_sec が 2.0、差し替えた後は 5.0 を返却する
-    status: planned
 lead: エンドポイントへ送信のプリセットの URL へ結果を 1 回 POST する処理を受け持ち、エンドポイントへの送信の動きを変えるときに参照する。
 tags:
   - name: topic:エンドポイント

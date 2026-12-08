@@ -120,7 +120,6 @@ functions:
         condition: preset_options.browser.open_delay_sec が 1.5 の設定を返却し、呼んだ後に 2.5 の設定に差し替える get_settings を持つ OutputDeps
         mock: OutputDeps の全関数
         expected: キーが copy・open_window・paste・send_enter・sleep・get_open_delay_sec・get_enter_delay_sec だけで、get_open_delay_sec が 1.5、差し替えた後は 2.5 を返却する
-    status: planned
 lead: ブラウザ添付のプリセットの URL を Edge のアプリの画面で開いて貼り付ける処理を受け持ち、ブラウザ添付のプリセットの動きを変えるときに参照する。
 tags:
   - name: topic:プリセット

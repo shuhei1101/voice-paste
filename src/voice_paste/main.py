@@ -65,7 +65,12 @@ from voice_paste.features.session import (
     SessionManager,
 )
 from voice_paste.features.session.types import NotifyFn, SessionState
-from voice_paste.features.transcription import EngineFn, EngineName
+from voice_paste.features.transcription import EngineDeps, EngineFn, EngineSpec
+from voice_paste.features.transcription.registry import (
+    ENGINES,
+    find_engine,
+    hidden_engine_setting_keys,
+)
 from voice_paste.features.transcription.service import transcribe
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
@@ -74,19 +79,11 @@ from voice_paste.features.web_transcription import (
     WebTranscriptionDeps,
 )
 from voice_paste.integrations.audio.probe import probe_audio
-from voice_paste.integrations.haas.server import HaasServer
-from voice_paste.integrations.haas.transcriber import HaasTranscriber
 from voice_paste.integrations.http.client import post_json
 from voice_paste.integrations.keyboard.sender import copy_to_clipboard, send_enter, use_xclip_clipboard
-from voice_paste.integrations.openai.credentials import read_openai_api_key
-from voice_paste.integrations.openai.transcriber import OpenAITranscriber
 from voice_paste.integrations.vad.adapter import StreamingVad, load_vad_session
 from voice_paste.integrations.volume.noop import lower_volume_noop, restore_volume_noop
-from voice_paste.integrations.whisper.client import (
-    CREATE_NO_WINDOW,
-    WhisperWorkerClient,
-    ensure_local_whisper_installed,
-)
+from voice_paste.integrations.whisper.client import CREATE_NO_WINDOW
 from voice_paste.runtime.hotkey import HotkeyListener, validate_hotkeys
 from voice_paste.runtime.process import relaunch
 from voice_paste.runtime.settings_store import SettingsStore
@@ -117,9 +114,8 @@ from voice_paste.shared.os_kind import (
     unavailable_features,
 )
 from voice_paste.shared.settings import (
-    HaasSettings,
-    HintVocabularyWord,
-    Preset,
+    EngineChoice,
+    PresetBase,
     Settings,
     build_settings_model,
     collect_hint_vocabulary,
@@ -185,12 +181,6 @@ SESSION_LIMIT_CHECK_INTERVAL_SEC: float = 1.0
 API_SESSION_LIMIT_SEC: int = 600
 """API の録音セッションの上限時間。非機能要件の API の録音セッションの上限時間の決定値。"""
 
-WORKER_READY_TIMEOUT_SEC: float = 27.0
-"""文字起こしワーカーの立て直しで ready を待つ上限。非機能要件の文字起こしワーカーの立て直しの時間の決定値。"""
-
-WORKER_STOP_TIMEOUT_SEC: float = 2.0
-"""文字起こしワーカーの終わりを待つ時間。非機能要件の文字起こしワーカーの終わりを待つ時間の決定値。"""
-
 GLOSSARIES_DIR_NAME: str = "glossaries"
 """設定画面で追加した用語集の CSV を置く、settings.yaml と同じフォルダの下のフォルダの名前。"""
 
@@ -201,9 +191,14 @@ SINGLE_INSTANCE_TIMEOUT_SEC: float = 55.0
 """acquire_single_instance に渡す、前のプロセスが排他を放すのを待つ上限。非機能要件の前の常駐サービスの終わりを待つ時間の決定値。"""
 
 SETTINGS_MODEL: type[Settings] = build_settings_model(
-    [spec.settings_model for spec in OUTPUTS if spec.settings_model is not None]
+    [spec.settings_model for spec in OUTPUTS if spec.settings_model is not None],
+    preset_models=[spec.settings_model for spec in PRESET_KINDS],
+    preset_option_models={
+        spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None
+    },
+    engines=[EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES],
 )
-"""アプリの設定のモデル。OUTPUTS の設定のモデルを OUTPUTS の並びで組み立てたもので、設定の読み込みと既定の設定はこれを使う。"""
+"""アプリの設定のモデル。OUTPUTS・PRESET_KINDS・ENGINES の設定のモデルをそれぞれの並びで組み立てたもので、設定の読み込みと既定の設定はこれを使用する。"""
 
 WEB_TMP_DIR_NAME: str = "web"
 """ブラウザから受けた音声を書く一時のフォルダの名前（`{tmp_dir}` の下）。"""
@@ -305,8 +300,8 @@ class Handlers:
     stop_engine: Callable[[], None]
     """文字起こしのエンジンを止める。終了時に呼ぶ。"""
 
-    active_engine: EngineName
-    """実際に動いているエンジン。設定が haas で切り戻した起動では local_whisper。"""
+    active_engine: str
+    """実際に動いているエンジンの名前（ENGINES の名前）。設定のエンジンから切り戻した起動では切り戻した先。"""
 
 
 def _do_nothing() -> None:
@@ -533,53 +528,15 @@ def _wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[Outp
 
 
 def _wire_preset_kinds(
-    get_settings: Callable[[], Settings],
-    *,
-    open_window: Callable[[str], None],
-    send_paste: Callable[[str], None],
-    send_enter_fn: SendEnterFn | None = None,
+    deps: OutputDeps, preset_kinds: Sequence[PresetKindSpec]
 ) -> tuple[PresetKindSpec, ...]:
-    """プリセットの種類の一覧の各 handler に、種類ごとの外部連携の関数と設定の値を部分適用して返す。
-
-    send_enter_fn はブラウザ添付が Enter を送信する関数（PlatformAdapters.send_enter）。渡さなければ sender.py の send_enter を使う。
-    """
-    # 1. 届けるたびに設定を読む関数を作る
-    paste = _make_paste(get_settings, send_paste)
-
-    def get_enter_delay_sec() -> float:
-        """設定の貼り付けて送信の、貼り付けてから Enter を送信するまでの秒数を返す。"""
-        return read_enter_delay_sec(get_settings())
-
-    def get_open_delay_sec() -> float:
-        """設定のブラウザ添付の、画面を開いてから貼り付けるまでの秒数を返す。"""
-        return get_settings().preset_options.browser.open_delay_sec
-
-    def get_timeout_sec() -> float:
-        """エンドポイントへ送信するときのタイムアウトの秒数を返す。"""
-        return get_settings().preset_options.endpoint.timeout_sec
-
-    # 2. 種類ごとに、handler へ注入するものを決める
-    injections: dict[str, dict[str, object]] = {
-        "browser": {
-            "copy": copy_to_clipboard,
-            "open_window": open_window,
-            "paste": paste,
-            "send_enter": send_enter if send_enter_fn is None else send_enter_fn,
-            "sleep": time.sleep,
-            "get_open_delay_sec": get_open_delay_sec,
-            # 貼り付けて送信と同じ間を使う
-            "get_enter_delay_sec": get_enter_delay_sec,
-        },
-        "endpoint": {"post": post_json, "get_timeout_sec": get_timeout_sec},
-    }
-
-    # 3. 一覧の順のまま、注入するものがある種類だけ handler を差し替える（無い種類はそのまま残す）
-    return tuple(
-        replace(spec, handler=partial(spec.handler, **injections[spec.kind]))
-        if spec.kind in injections
-        else spec
-        for spec in PRESET_KINDS
-    )
+    """プリセットの種類の一覧の各 handler に、その種類の inject が OutputDeps から選んだものを部分適用して返却する。"""
+    wired: list[PresetKindSpec] = []
+    for spec in preset_kinds:
+        injected = spec.inject(deps)
+        # 注入するものがある種類だけ handler を差し替える（無い種類はそのまま残す）
+        wired.append(replace(spec, handler=partial(spec.handler, **injected)) if injected else spec)
+    return tuple(wired)
 
 
 def _pin_settings_while_recording(
@@ -619,18 +576,21 @@ def build_handlers(
     store = SettingsStore(settings)
     session_notify = partial(_pin_settings_while_recording, store=store, notify=notify)
 
-    # 2. 設定のエンジンで、文字起こしの関数と、エンジンを止める関数を作る
-    engine, stop_engine, active_engine = _build_engine(
-        settings,
-        paths,
-        adapters,
-        environ,
-        on_engine_created,
-        get_vocabulary=lambda: collect_hint_vocabulary(store.get().hint_presets),
-        get_haas_settings=lambda: store.get().transcription.haas,
-        notify=notify,
-        unavailable=unavailable,
+    # 2. 設定のエンジンで、文字起こしの関数と、エンジンを止める関数と、動いているエンジンを作る
+    engine, stop_engine, active_spec = _build_engine(
+        EngineDeps(
+            settings=settings,
+            get_settings=store.get,
+            paths=paths,
+            environ=environ,
+            worker_creationflags=adapters.worker_creationflags,
+            on_engine_created=on_engine_created,
+            get_vocabulary=lambda: collect_hint_vocabulary(store.get().hint_presets),
+            notify=notify,
+            os_kind=CURRENT_OS,
+        )
     )
+    active_engine = active_spec.name
 
     # 3. 連続録音の話し声の判定に使う VAD のセッションを 1 回だけ読む（読めなければ立ち上げたエンジンを止めて起動の失敗にする）
     try:
@@ -666,14 +626,11 @@ def build_handlers(
         post=post_json,
         get_settings=store.get,
         notify_copied=notify_copied,
+        open_window=adapters.open_app_window,
+        get_enter_delay_sec=lambda: read_enter_delay_sec(store.get()),
     )
     wired_outputs = _wire_outputs(output_deps, OUTPUTS)
-    wired_preset_kinds = _wire_preset_kinds(
-        store.get,
-        open_window=adapters.open_app_window,
-        send_paste=adapters.send_paste,
-        send_enter_fn=adapters.send_enter,
-    )
+    wired_preset_kinds = _wire_preset_kinds(output_deps, PRESET_KINDS)
 
     def deliver_session(session: Session, outcome: TranscriptionOutcome) -> None:
         """今の設定でオンの出力先へ、Session を分けて届ける。"""
@@ -787,7 +744,7 @@ def _wire_web_api(
     engine: EngineFn,
     correct: Callable[[str, str | None], str],
     glossary_preset_exists: Callable[[str], bool],
-    active_engine: EngineName,
+    active_engine: str,
 ) -> WebApiDeps:
     """ブラウザの文字起こしを配線する（履歴を残すかと用語集のプリセットの一覧はそのたびに SettingsStore から引く。ワーカースレッドはまだ立てない）。"""
 
@@ -825,99 +782,38 @@ def _wire_web_api(
         tmp_dir=paths.tmp_dir / WEB_TMP_DIR_NAME,
         glossary_preset_exists=glossary_preset_exists,
         list_glossary_presets=list_glossary_preset_choices,
-        reports_progress=_reports_progress(active_engine),
+        reports_progress=find_engine(active_engine).reports_progress,
     )
 
 
-HAAS_FALLBACK_MESSAGE: str = "Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"
-"""Haas からローカルの Whisper へ切り戻したときの知らせの文。"""
-
-HAAS_SETTING_LABELS: dict[str, str] = {"model": "モデル", "dtype": "計算の精度", "device": "装置"}
-"""動いている Haas のサーバーが設定と違うときの通知に出す項目の名前（画面設計『トレイの通知』の {違う項目}）。"""
-
-HAAS_SETTING_SEPARATOR: str = "・"
-"""通知に出す違う項目の名前をつなぐ文字。"""
-
-
-def _build_engine(
-    settings: Settings,
-    paths: AppPaths,
-    adapters: PlatformAdapters,
-    environ: Mapping[str, str],
-    on_engine_created: Callable[[Callable[[], None]], None],
-    *,
-    get_vocabulary: Callable[[], list[HintVocabularyWord]],
-    get_haas_settings: Callable[[], HaasSettings],
-    notify: NotifyFn,
-    unavailable: frozenset[Feature],
-) -> tuple[EngineFn, Callable[[], None], EngineName]:
-    """設定のエンジンで、文字起こしの関数と、エンジンを止める関数と、動いているエンジンを作る。止める関数は準備を始める前に on_engine_created へ渡す。準備できなければ StartupError。"""
-    # 設定のエンジンは何か
-    if EngineName(settings.transcription.engine) is EngineName.OPENAI:
-        # OpenAI API: API キーを読み、OpenAI API の文字起こしを作る（文字起こしワーカーは起動せず、止めるものも無い）
-        transcriber = OpenAITranscriber(
-            settings=settings.transcription.openai,
-            api_key=read_openai_api_key(paths.openai_api_key_file, environ),
-        )
-        logger.info(f"文字起こしのエンジンは OpenAI API（{settings.transcription.openai.model}）")
-        on_engine_created(_stop_nothing)
-        return transcriber.transcribe, _stop_nothing, EngineName.OPENAI
-
-    # Haas: サーバーを確かめる。使えなければローカルの Whisper へ切り戻す
-    if EngineName(settings.transcription.engine) is EngineName.HAAS:
-        haas_settings = settings.transcription.haas
-        server = HaasServer(settings=haas_settings)
-        on_engine_created(server.stop)
-        try:
-            if Feature.HAAS_ENGINE in unavailable:
-                raise EngineError("この OS では使えない")
-            differs = server.ensure_started()
-        except EngineError as error:
-            logger.warning(f"Haas のサーバーへ接続できないためローカルの Whisper で起こす（{error}）")
-            notify("engine_fallback", HAAS_FALLBACK_MESSAGE)
-        else:
-            # 起動の前から動いていたサーバーが設定と違えば知らせ、そのサーバーのまま起こす
-            if differs:
-                names = HAAS_SETTING_SEPARATOR.join(HAAS_SETTING_LABELS[item] for item in differs)
-                notify("engine_settings_mismatch", names)
-            transcriber = HaasTranscriber(
-                port=haas_settings.port,
-                get_vocabulary=get_vocabulary,
-                get_settings=get_haas_settings,
-            )
-            return transcriber.transcribe, server.stop, EngineName.HAAS
-
-    # ローカルの Whisper
-    engine, stop = _start_local_whisper(settings, paths, adapters, on_engine_created)
-    return engine, stop, EngineName.LOCAL_WHISPER
-
-
-def _start_local_whisper(
-    settings: Settings,
-    paths: AppPaths,
-    adapters: PlatformAdapters,
-    on_engine_created: Callable[[Callable[[], None]], None],
-) -> tuple[EngineFn, Callable[[], None]]:
-    """依存が入っているかを確かめ、文字起こしワーカーを作って起動する。準備できなければ StartupError。"""
-    ensure_local_whisper_installed()
-    worker = WhisperWorkerClient(
-        settings=settings.transcription.local_whisper,
-        ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
-        log_dir=paths.log_dir,
-        stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
-        creationflags=adapters.worker_creationflags,
-    )
-    # ready を待つ間に止められるよう、起動する前に止める関数を渡す
-    on_engine_created(worker.stop)
+def _build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], EngineSpec]:
+    """設定のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す。切り戻せなければ StartupError。"""
+    # 1. 設定のエンジンを起動する（使用できない OS では start を呼ばずに EngineError として扱う）
+    spec = find_engine(deps.settings.transcription.engine)
     try:
-        worker.start()
+        if deps.os_kind in spec.unavailable_on:
+            raise EngineError(f"この OS では使用できない（{deps.os_kind}）")
+        engine, stop = spec.start(deps)
     except EngineError as error:
-        raise StartupError(f"文字起こしのエンジンを準備できませんでした: {error}") from error
-    return worker.transcribe, worker.stop
+        # 切り戻す先が無い: 起動を止める
+        if spec.fallback is None:
+            raise StartupError(f"文字起こしのエンジンを準備できませんでした: {error}") from error
+        # 切り戻す先がある: 通知の文があれば通知して、切り戻す先を起動する
+        logger.warning(
+            f"文字起こしのエンジンを切り戻す（{spec.name} → {spec.fallback}: {error}）"
+        )
+        if spec.fallback_message is not None:
+            deps.notify("engine_fallback", spec.fallback_message)
+        spec = find_engine(spec.fallback)
+        try:
+            engine, stop = spec.start(deps)
+        except EngineError as fallback_error:
+            raise StartupError(
+                f"文字起こしのエンジンを準備できませんでした: {fallback_error}"
+            ) from fallback_error
 
-
-def _stop_nothing() -> None:
-    """止めるものが無いエンジン（OpenAI API）の停止の代わりに、何もしない。"""
+    # 2. 起こす関数・止める関数と、動いているエンジンを返却する
+    return engine, stop, spec
 
 
 def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Callable[[], None]:
@@ -1153,6 +1049,23 @@ def _output_titles() -> dict[str, str]:
     return {spec.id: spec.title for spec in OUTPUTS if not spec.api_only}
 
 
+def _output_hints() -> dict[str, str]:
+    """文字起こし中の画面の案内（出力先の ID → 文言。API 専用の出力先を除く）を返却する。"""
+    return {spec.id: spec.hint for spec in OUTPUTS if not spec.api_only}
+
+
+def _preset_kind_titles() -> dict[str, str]:
+    """プリセットの種類の名前（種類 → 名前。PRESET_KINDS の並び）を返却する。"""
+    return {spec.kind: spec.title for spec in PRESET_KINDS}
+
+
+def _hidden_setting_keys() -> frozenset[str]:
+    """動いている OS で設定画面に出さない欄のキー（使用できない機能とエンジンの設定のキー）を返却する。"""
+    return hidden_setting_keys(unavailable_features(CURRENT_OS)) | hidden_engine_setting_keys(
+        CURRENT_OS
+    )
+
+
 def build_ui_deps(
     handlers: Handlers,
     paths: AppPaths,
@@ -1171,7 +1084,7 @@ def build_ui_deps(
     session_manager = handlers.session_manager
     store = handlers.settings_store
 
-    def complete(output_id: str | None, preset: Preset | None) -> None:
+    def complete(output_id: str | None, preset: PresetBase | None) -> None:
         """固定の出力先の ID かカスタムプリセットで録音を確定する。"""
         session_manager.complete(output_id=output_id, preset=preset)
 
@@ -1211,6 +1124,8 @@ def build_ui_deps(
         reload_hotkeys=reload_hotkeys,
         switch_glossary_preset=partial(switch_glossary_preset, paths=paths, store=store),
         output_titles=_output_titles(),
+        output_hints=_output_hints(),
+        preset_kind_titles=_preset_kind_titles(),
         apply_theme=apply_theme,
         list_glossaries=lambda: resolve_glossaries(store.latest(), paths.settings_file.parent),
         list_glossary_presets=lambda: resolve_glossary_presets(
@@ -1223,15 +1138,10 @@ def build_ui_deps(
         copy=copy_to_clipboard,
         reset_settings=reset_settings,
         default_settings=partial(load_default_settings, paths.defaults_file, SETTINGS_MODEL),
-        hidden_setting_keys=hidden_setting_keys(unavailable_features(CURRENT_OS)),
-        reports_progress=_reports_progress(handlers.active_engine),
+        hidden_setting_keys=_hidden_setting_keys(),
+        reports_progress=find_engine(handlers.active_engine).reports_progress,
         history_dir=paths.history_dir,
     )
-
-
-def _reports_progress(engine: EngineName) -> bool:
-    """動いているエンジンが、区間ごとの進みを知らせるか（ローカルの Whisper は知らせ、OpenAI API と Haas は知らせない）。"""
-    return engine is EngineName.LOCAL_WHISPER
 
 
 def _apply_current_theme(
@@ -1286,6 +1196,8 @@ def _build_idle_ui_deps(
         reload_hotkeys=do_nothing,
         switch_glossary_preset=lambda _name: False,
         output_titles=_output_titles(),
+        output_hints=_output_hints(),
+        preset_kind_titles=_preset_kind_titles(),
         apply_theme=partial(_apply_current_theme, app, store.latest, image_dir=paths.ui_image_dir),
         list_glossaries=lambda: resolve_glossaries(store.latest(), paths.settings_file.parent),
         list_glossary_presets=lambda: resolve_glossary_presets(
@@ -1300,8 +1212,8 @@ def _build_idle_ui_deps(
             reset_applied_settings, paths=paths, store=store, model=SETTINGS_MODEL
         ),
         default_settings=partial(load_default_settings, paths.defaults_file, SETTINGS_MODEL),
-        hidden_setting_keys=hidden_setting_keys(unavailable_features(CURRENT_OS)),
-        reports_progress=_reports_progress(EngineName(settings.transcription.engine)),
+        hidden_setting_keys=_hidden_setting_keys(),
+        reports_progress=find_engine(settings.transcription.engine).reports_progress,
         history_dir=paths.history_dir,
     )
 

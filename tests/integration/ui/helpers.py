@@ -32,7 +32,7 @@ from tests.support.settings import default_output, make_settings
 from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_deps
 
 if TYPE_CHECKING:
-    from voice_paste.shared.settings import Preset, Settings
+    from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiController, UiDeps
     from voice_paste.ui.tray import Tray
     from voice_paste.ui.windows.recording_window import RecordingWindow
@@ -229,7 +229,7 @@ class Ui:
         state: str | None = None,
         *,
         output_id: str | None = None,
-        output_preset: Preset | None = None,
+        output_preset: PresetBase | None = None,
         audio_path: Path | None = None,
     ) -> None:
         """今の録音セッションを入口・状態・確定で選んだ出力先かプリセット・指定した音声ファイルで差し替え、state_changed を受けさせる（None は待機中）。"""

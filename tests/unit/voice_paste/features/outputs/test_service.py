@@ -14,6 +14,7 @@ CALLBACK_URL = "http://127.0.0.1:9000/result"
 
 def test_deliver_when_api_session() -> None:
     """API の録音セッションは呼び出し元へ返すだけ（正常系）。"""
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
     from voice_paste.shared.types import TranscriptionOutcome
@@ -24,9 +25,18 @@ def test_deliver_when_api_session() -> None:
     endpoint = MagicMock()
     outputs = [
         OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send),
-        OutputSpec(id="callback", title="呼び出し元へ返す", handler=callback, api_only=True),
+        OutputSpec(
+            id="callback", title="呼び出し元へ返す", handler=callback, api_only=True
+        ),
     ]
-    preset_kinds = [PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=endpoint)]
+    preset_kinds = [
+        PresetKindSpec(
+            kind="endpoint",
+            title="エンドポイントへ送信",
+            handler=endpoint,
+            settings_model=EndpointPreset,
+        )
+    ]
     outcome = TranscriptionOutcome(
         session_id="session-1", result="transcribed", text="てすと", error=None
     )
@@ -51,6 +61,7 @@ def test_deliver_when_api_session() -> None:
 
 def test_deliver_when_hotkey_session() -> None:
     """ホットキーの録音セッションは選んだ出力先へ届ける（正常系）。"""
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
     from voice_paste.shared.types import TranscriptionOutcome
@@ -63,9 +74,18 @@ def test_deliver_when_hotkey_session() -> None:
     outputs = [
         OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send),
         OutputSpec(id="paste_only", title="貼り付けのみ", handler=paste_only),
-        OutputSpec(id="callback", title="呼び出し元へ返す", handler=callback, api_only=True),
+        OutputSpec(
+            id="callback", title="呼び出し元へ返す", handler=callback, api_only=True
+        ),
     ]
-    preset_kinds = [PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=endpoint)]
+    preset_kinds = [
+        PresetKindSpec(
+            kind="endpoint",
+            title="エンドポイントへ送信",
+            handler=endpoint,
+            settings_model=EndpointPreset,
+        )
+    ]
     outcome = TranscriptionOutcome(
         session_id="session-1", result="transcribed", text="てすと", error=None
     )
@@ -125,19 +145,32 @@ def test_deliver_when_output_disabled() -> None:
 
 def test_deliver_when_preset() -> None:
     """選んだプリセットの種類の関数で届ける（正常系）。"""
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
-    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
     paste_and_send = MagicMock()
     browser = MagicMock()
     endpoint = MagicMock()
-    outputs = [OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send)]
+    outputs = [
+        OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send)
+    ]
     preset_kinds = [
-        PresetKindSpec(kind="browser", title="ブラウザ添付", handler=browser),
-        PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=endpoint),
+        PresetKindSpec(
+            kind="browser",
+            title="ブラウザ添付",
+            handler=browser,
+            settings_model=BrowserPreset,
+        ),
+        PresetKindSpec(
+            kind="endpoint",
+            title="エンドポイントへ送信",
+            handler=endpoint,
+            settings_model=EndpointPreset,
+        ),
     ]
     preset = EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
     outcome = TranscriptionOutcome(
@@ -164,15 +197,23 @@ def test_deliver_when_preset() -> None:
 
 def test_deliver_when_unknown_preset_kind() -> None:
     """一覧に無い種類のプリセットは届けない（異常系）。"""
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import PresetKindSpec
     from voice_paste.shared.errors import UnknownOutputError
-    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
     browser = MagicMock()
-    preset_kinds = [PresetKindSpec(kind="browser", title="ブラウザ添付", handler=browser)]
+    preset_kinds = [
+        PresetKindSpec(
+            kind="browser",
+            title="ブラウザ添付",
+            handler=browser,
+            settings_model=BrowserPreset,
+        )
+    ]
     preset = EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
     outcome = TranscriptionOutcome(
         session_id="session-1", result="transcribed", text="てすと", error=None

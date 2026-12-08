@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
 from voice_paste.shared.errors import UnknownOutputError
-from voice_paste.shared.settings import Preset
+from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import Entry, TranscriptionOutcome
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 def deliver(
     entry: Entry | str,
     output_id: str | None,
-    preset: Preset | None,
+    preset: PresetBase | None,
     callback_url: str | None,
     outcome: TranscriptionOutcome,
     *,

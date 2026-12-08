@@ -22,7 +22,7 @@ from voice_paste.shared.errors import (
     SessionNotFoundError,
     TranscriptionError,
 )
-from voice_paste.shared.settings import Preset
+from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import Entry, Recording, Segment, TranscriptionOutcome
 
 logger = logging.getLogger(__name__)
@@ -225,7 +225,7 @@ class SessionManager:
         self,
         session_id: str | None = None,
         output_id: str | None = None,
-        preset: Preset | None = None,
+        preset: PresetBase | None = None,
     ) -> None:
         """録音を確定して保存し、文字起こしから届けるまでをワーカースレッドで始める。連続録音は録音を止めて終わりまで返す。"""
         with self._lock:
@@ -256,7 +256,7 @@ class SessionManager:
         if not self._finish_continuous_recording(session.id, "completed"):
             raise SessionNotFoundError("完了できる録音セッションがありません")
 
-    def _confirm(self, session: Session, output_id: str | None, preset: Preset | None) -> None:
+    def _confirm(self, session: Session, output_id: str | None, preset: PresetBase | None) -> None:
         """ロックを持って、録音を止めて保存し（失敗したら片付けて送出し直す）、transcribing にして文字起こしから届けるまでを始める。"""
         try:
             recording = self._stopped_recording(session)

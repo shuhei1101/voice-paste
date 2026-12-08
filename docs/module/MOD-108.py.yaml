@@ -60,7 +60,6 @@ functions:
         mock: ensure_local_whisper_installed・WhisperWorkerClient
         expected: EngineError
         exception: ワーカーが立たない
-    status: planned
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
     from voice_paste.features.session.types import Session
-    from voice_paste.shared.settings import Preset, Settings
+    from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiDeps
     from voice_paste.ui.tray import Tray
 
@@ -26,6 +26,16 @@ OUTPUT_TITLES = {
     "copy_only": "コピーのみ",
 }
 """画面に出す出力先の名前（出力先の ID → 名前。API 専用の出力先を除く）。"""
+
+OUTPUT_HINTS = {
+    "paste_and_send": "貼り付けたい場所にカーソルを合わせてください",
+    "paste_only": "貼り付けたい場所にカーソルを合わせてください",
+    "copy_only": "起こした文字をクリップボードにコピーします",
+}
+"""文字起こし中の画面に出す出力先ごとの案内（出力先の ID → 文言）。"""
+
+PRESET_KIND_TITLES = {"browser": "ブラウザ添付", "endpoint": "エンドポイントへ送信"}
+"""カスタムプリセットの種類の名前（種類 → 名前。PRESET_KINDS の並び）。"""
 
 
 class FakeClock:
@@ -62,6 +72,8 @@ def make_ui_deps(
         "request_restart": MagicMock(return_value=None),
         "request_quit": MagicMock(return_value=None),
         "output_titles": OUTPUT_TITLES,
+        "output_hints": OUTPUT_HINTS,
+        "preset_kind_titles": PRESET_KIND_TITLES,
         "list_glossaries": MagicMock(
             return_value=[GlossarySettings(name="yogo", path=tmp_path / "yogo.csv")]
         ),
@@ -112,7 +124,7 @@ def make_session(
     state: str,
     *,
     output_id: str | None = None,
-    output_preset: Preset | None = None,
+    output_preset: PresetBase | None = None,
     audio_path: Path | None = None,
 ) -> Session:
     """入口と状態を指定した Session を作る。output_id・output_preset は確定で選んだ固定の出力先の ID とカスタムプリセット、audio_path は入口が audio_file のときに指定した音声ファイル。"""

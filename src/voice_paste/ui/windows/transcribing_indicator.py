@@ -50,15 +50,6 @@ PERCENT: int = 100
 STATE_TEXT: str = "文字起こし中"
 """状態の表示の文言。"""
 
-HINT_TEXT: str = "貼り付けたい場所にカーソルを合わせてください"
-"""貼り付けの案内の文言（貼り付けて送信・貼り付けのみ）。"""
-
-COPY_HINT_TEXT: str = "起こした文字をクリップボードにコピーします"
-"""コピーのみの案内の文言。"""
-
-COPY_ONLY_ID: str = "copy_only"
-"""コピーのみの出力先の ID。"""
-
 OUTPUT_HEADING_TEXT: str = "出力先"
 """出力先の見出しの文言。"""
 
@@ -99,11 +90,6 @@ class ElidedLabel(QLabel):
         self.setText(
             self.fontMetrics().elidedText(self._full_text, Qt.TextElideMode.ElideRight, self.width())
         )
-
-
-def hint_text(output_id: str | None) -> str:
-    """貼り付けの案内の文言を返す。コピーのみはコピーすることを、それ以外は貼り付ける場所の案内を返す。"""
-    return COPY_HINT_TEXT if output_id == COPY_ONLY_ID else HINT_TEXT
 
 
 def format_elapsed(seconds: float) -> str:
@@ -286,7 +272,7 @@ class TranscribingIndicator(QWidget):
         self._preset_label.setObjectName("preset_label")
         layout.addWidget(self._preset_label)
 
-        self._paste_hint = QLabel(HINT_TEXT)
+        self._paste_hint = QLabel()
         self._paste_hint.setObjectName("paste_hint")
         self._paste_hint.setProperty("role", "muted")
         layout.addWidget(self._paste_hint)
@@ -327,7 +313,7 @@ class TranscribingIndicator(QWidget):
             else 0
         )
         self._mark_current()
-        self._paste_hint.setText(hint_text(self._output_id))
+        self._paste_hint.setText(self._hint_text(self._output_id))
         self._paste_hint.show()
 
     def _widest_switch_hint(self) -> int:
@@ -430,7 +416,11 @@ class TranscribingIndicator(QWidget):
         """切り替えのボタンのマーカーと貼り付けの案内を、切り替えた先の出力先に替える。"""
         self._output_id = output_id
         self._mark_current()
-        self._paste_hint.setText(hint_text(output_id))
+        self._paste_hint.setText(self._hint_text(output_id))
+
+    def _hint_text(self, output_id: str | None) -> str:
+        """出力先の案内の文言（UiDeps.output_hints の値。出力先が無ければ空）を返却する。"""
+        return self._deps.output_hints.get(output_id, "") if output_id is not None else ""
 
     def close_window(self) -> None:
         """タイマーと回るマーカーを止めて窓を隠す。"""

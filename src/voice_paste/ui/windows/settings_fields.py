@@ -101,9 +101,9 @@ def value_at(settings: Settings, key: str) -> Any:
     return value
 
 
-def reload_of(key: str) -> str:
-    """設定のキーの反映の仕方を、設定のモデルの項目のマーカーから引く（マーカーが無ければ immediate）。"""
-    model: Any = Settings
+def reload_of(key: str, settings_model: type[Settings]) -> str:
+    """設定のキーの反映の仕方を、設定のモデル（組み立てたモデル）の項目のマーカーから引く（マーカーが無ければ immediate）。"""
+    model: Any = settings_model
     reload = RELOAD_IMMEDIATE
     for token in key_tokens(key):
         fields = getattr(model, "model_fields", None)

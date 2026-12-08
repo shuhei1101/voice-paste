@@ -10,19 +10,19 @@ from typing import Literal, Self
 from pydantic import BaseModel, field_serializer
 
 from voice_paste.integrations.http.types import PostJsonFn
-from voice_paste.shared.settings import OutputSettingsBase, Preset, Settings
+from voice_paste.shared.settings import OutputSettingsBase, PresetBase, Settings
 from voice_paste.shared.types import SendEnterFn, TranscriptionOutcome
 
 type OutputFn = Callable[[TranscriptionOutcome, str | None], None]
 """結果と出力先に固有の宛先（コールバック先の URL。持たない出力先は None）を受け、1 つの出力先へ届ける。届けられなければ DeliveryError。"""
 
-type PresetFn = Callable[[TranscriptionOutcome, Preset], None]
-"""結果と確定の操作で選んだプリセット（確定したときの設定のコピー）を受け、1 つのプリセットへ届ける。届けられなければ DeliveryError。"""
+type PresetFn = Callable[[TranscriptionOutcome, PresetBase], None]
+"""結果と確定の操作で選んだプリセット（確定したときの設定のコピー。実体はその種類の設定のモデル）を受け、1 つのプリセットへ届ける。届けられなければ DeliveryError。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OutputDeps:
-    """main.py が組む、各出力先の InjectFn が handler に部分適用するものを選ぶ元。外部連携の関数と今の設定の束。"""
+    """main.py が組む、各出力先・プリセットの種類の InjectFn が handler に部分適用するものを選ぶ元。外部連携の関数と今の設定の束。"""
 
     copy: Callable[[str], None]
     """クリップボードへ書く（copy_to_clipboard。書けなければ DeliveryError）。"""
@@ -48,9 +48,15 @@ class OutputDeps:
     notify_copied: Callable[[str], None]
     """コピーの完了を起こした文字と共に画面へ知らせる（ui の notify_copied に UiBridge を部分適用したもの）。"""
 
+    open_window: Callable[[str], None]
+    """URL をアプリのウィンドウで開く（PlatformAdapters.open_app_window。開けなければ DeliveryError）。"""
+
+    get_enter_delay_sec: Callable[[], float]
+    """貼り付けてから Enter を送信するまでの秒数を返却する（呼ぶたびに設定の貼り付けて送信の秒数を読み込む）。"""
+
 
 type InjectFn = Callable[[OutputDeps], Mapping[str, object]]
-"""配線に渡すものから、1 つの出力先の handler に部分適用するキーワード引数（handler の injected の引数名 → 渡すもの）を選んで返す。"""
+"""配線に渡すものから、1 つの出力先・プリセットの種類の handler に部分適用するキーワード引数（handler の injected の引数名 → 渡すもの）を選んで返す。"""
 
 
 def _inject_nothing(deps: OutputDeps) -> Mapping[str, object]:
@@ -80,10 +86,13 @@ class OutputSpec:
     inject: InjectFn = field(default=_inject_nothing)
     """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_outputs が呼ぶ）。"""
 
+    hint: str = ""
+    """文字起こし中の画面に、この出力先で確定したときに出す案内の文言。API 専用の出力先は空。"""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PresetKindSpec:
-    """カスタムプリセットの種類・表示名・届ける関数の組。"""
+    """カスタムプリセットの種類・表示名・届ける関数・設定のモデル・注入するものを選ぶ関数の組。"""
 
     kind: str
     """プリセットの種類。設定の presets[].kind がこの値で指す。"""
@@ -93,6 +102,15 @@ class PresetKindSpec:
 
     handler: PresetFn
     """届ける関数。"""
+
+    settings_model: type[PresetBase]
+    """この種類のプリセットの設定のモデル（kind の既定値が kind と同じ）。"""
+
+    options_model: type[BaseModel] | None = None
+    """この種類の全てのプリセットで使用するオプションのモデル（設定の preset_options.{kind}）。持たない種類は None。"""
+
+    inject: InjectFn = field(default=_inject_nothing)
+    """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_preset_kinds が呼ぶ）。"""
 
 
 class ResultPayload(BaseModel):

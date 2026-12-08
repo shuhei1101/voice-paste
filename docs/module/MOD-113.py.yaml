@@ -75,7 +75,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』の transcription.local_whisper の設定の既定値と意味を確認するとき。'
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

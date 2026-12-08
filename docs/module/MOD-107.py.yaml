@@ -20,7 +20,6 @@ constants:
       - key: '2'
         value: EngineSpec(name="haas", title="Haas（WSL）", settings_model=HaasSettings, start=start_haas, reports_progress=False, fallback="local_whisper", fallback_message=HAAS_FALLBACK_MESSAGE, unavailable_on=frozenset({OsKind.LINUX}))
         description: Haas。使用できなければローカルの Whisper へ切り戻す。Linux では使用できない
-    status: planned
     notes:
       一覧から組み立てるもの: 設定の transcription.engine の選べる値と選択肢の名前・transcription のエンジンの設定の項目（main.py の SETTINGS_MODEL に ENGINES の名前・title・settings_model を指定する）・設定画面のエンジンのタブ（選べる値の並びと、そのエンジンの設定のモデルの項目の並び）・起動するエンジンと切り戻し（main.py の _build_engine）・OS で出さない設定画面の欄（hidden_engine_setting_keys）・進みを通知するか（UiDeps.reports_progress・WebApiDeps.reports_progress）。
       並び: 並びが、設定画面の選択肢とタブの並びになる。
@@ -64,7 +63,6 @@ functions:
         condition: ENGINES の fallback が None でない全てのエンジンで find_engine(fallback) を呼ぶ
         mock: なし
         expected: どれも StartupError を送出せず、返った EngineSpec の fallback が None（切り戻した先からさらに切り戻さない）
-    status: planned
   - name: get_engine_settings
     title: エンジンの設定の取得
     kind: 関数
@@ -109,7 +107,6 @@ functions:
         mock: なし
         expected: TypeError
         exception: 値が model のインスタンスでない
-    status: planned
   - name: hidden_engine_setting_keys
     title: OS で出さないエンジンの設定のキーの導出
     kind: 関数
@@ -146,7 +143,6 @@ functions:
         condition: os_kind=OsKind.WINDOWS
         mock: なし
         expected: 空の frozenset
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

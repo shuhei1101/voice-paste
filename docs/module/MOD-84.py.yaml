@@ -1311,7 +1311,6 @@ functions:
         item: constants[ENGINES]
         type: references
         when: 『常駐アプリ / 文字起こし / registry.py』の定数「ENGINES」の値を確認するとき。
-    status: planned
   - name: _wire_preset_kinds
     title: プリセットの種類の配線
     kind: 関数
@@ -1359,7 +1358,6 @@ functions:
         item: constants[PRESET_KINDS]
         type: references
         when: 『常駐アプリ / 出力先 / registry.py』の定数「PRESET_KINDS」の値を確認するとき。
-    status: planned
 lead: 常駐サービスの起動と、設定から feature・外部連携・画面を配線する処理を受け持ち、起動の流れや配線を変えるときに参照する。
 tags:
   - name: topic:起動

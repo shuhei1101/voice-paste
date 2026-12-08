@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
     from PySide6.QtWidgets import QApplication
 
-    from voice_paste.shared.settings import Preset, Settings
+    from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 OUTPUT_IDS = ("paste_and_send", "paste_only", "copy_only")
@@ -69,7 +69,7 @@ def _opened(
     settings: Settings | None = None,
     *,
     output_id: str = "paste_and_send",
-    preset: Preset | None = None,
+    preset: PresetBase | None = None,
 ) -> Ui:
     """ホットキーの録音を確定した直後（transcribing）の、文字起こし中の表示を出した一式を返す。preset を渡すとカスタムプリセットで確定した回になる。"""
     ui = make_ui(settings)

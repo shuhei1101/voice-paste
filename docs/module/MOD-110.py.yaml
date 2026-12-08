@@ -85,7 +85,6 @@ functions:
         condition: ensure_started が ("dtype", "device") を返却する
         mock: HaasServer・HaasTranscriber・notify
         expected: notify に engine_settings_mismatch と「計算の精度・装置」が渡り、返却値の 2 つ目が HaasServer.stop
-    status: planned
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

@@ -16,7 +16,7 @@ from voice_paste.shared.errors import DeliveryError, HotkeyError
 from voice_paste.shared.settings import (
     GlossaryPresetSettings,
     GlossarySettings,
-    Preset,
+    PresetBase,
     Settings,
 )
 from voice_paste.shared.types import Entry, GlossaryEntry
@@ -66,7 +66,7 @@ class UiDeps:
     resume: Callable[[], None]
     """SessionManager.resume。"""
 
-    complete: Callable[[str | None, Preset | None], None]
+    complete: Callable[[str | None, PresetBase | None], None]
     """固定の出力先の ID かカスタムプリセットのどちらかで確定する（SessionManager.complete を output_id・preset で呼ぶ）。"""
 
     cancel: Callable[[], None]
@@ -114,6 +114,12 @@ class UiDeps:
     output_titles: Mapping[str, str]
     """画面に出す出力先の名前（出力先の ID → 名前。API 専用の出力先を除く）。設定画面の欄と録音の画面のボタンが引く。"""
 
+    output_hints: Mapping[str, str]
+    """文字起こし中の画面に出す出力先ごとの案内（出力先の ID → OUTPUTS の hint。output_titles と同じ出力先）。"""
+
+    preset_kind_titles: Mapping[str, str]
+    """カスタムプリセットの種類の名前（種類 → PRESET_KINDS の title。PRESET_KINDS の並び）。"""
+
     apply_theme: Callable[[], None]
     """今の設定の ui.theme で画面の明暗を当て直す（apply_theme に QApplication と SettingsStore.get の ui.theme を渡したもの）。"""
 
@@ -136,7 +142,7 @@ class UiDeps:
     """文字起こし中に届ける出力先を差し替える（SessionManager.switch_output）。文字起こし中の表示の切り替えのボタンが呼ぶ。"""
 
     hidden_setting_keys: frozenset[str]
-    """設定画面で出さない設定のキー（hidden_setting_keys(unavailable_features(CURRENT_OS))）。Linux では録音中の音量のキーと api.allowed_web_origins。"""
+    """設定画面で出さない設定のキー（hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS)）。Linux では録音中の音量のキーと api.allowed_web_origins と transcription.haas のキー。"""
 
     reports_progress: bool
     """動いているエンジンが区間ごとの進みを知らせるか（local_whisper は True、openai・haas は False）。エンジンの反映は再起動のため、保存した設定ではなく起動で決めた値を持つ。"""

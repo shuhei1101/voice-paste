@@ -1,77 +1,12 @@
-# voice-paste の設定の既定値。全てのキーを持つ。
+# voice-paste の設定の既定値。エンジンの設定とプリセットの種類のオプションを除く全てのキーを持つ（その既定値は各設定のモデルが持つ）。
 # 環境の値（settings.yaml）と checkout の上書き（settings.local.yaml）を、この上に順に重ねる。
 # 表はキーごとに重ね、一覧と値は丸ごと替える。
 # 「再起動」と書いた項目は、アプリを再起動してから効く。それ以外は設定画面で保存すると動いているアプリに効く。
 
 # === 文字起こし ===
 transcription:
-  # 使うエンジン（再起動）。local_whisper または openai
+  # 使用するエンジン（再起動）。local_whisper・openai・haas。エンジンごとの設定の既定値は各エンジンの設定のモデルが持つ
   engine: local_whisper
-  local_whisper:
-    # faster-whisper のモデル（再起動）
-    model: large-v3
-    # 動かすデバイス（再起動）。cuda または cpu
-    device: cuda
-    # 計算の精度（再起動）。float16・int8・float32。cuda は float16、cpu は int8 が目安
-    compute_type: float16
-    # CPU のスレッド数（再起動）。0 は自動
-    cpu_threads: 0
-    # 並列のデコードの数（再起動）。1 以上
-    num_workers: 1
-    # ビームサーチの幅（再起動）。1 以上。大きいほど精度が上がり、遅くなる
-    beam_size: 10
-    # サンプリングの候補の数（再起動）。1 以上
-    best_of: 5
-    # 認識する言語（再起動）
-    language: ja
-    # 無音の区間を除くか（再起動）
-    vad_filter: true
-    # 音声とみなす確信度の閾値（再起動）。0〜1
-    vad_threshold: 0.5
-    # これより短い音を雑音として除く、ミリ秒（再起動）。0 以上
-    vad_min_speech_ms: 250
-    # これ以上の無音で区間を区切る、ミリ秒（再起動）。0 以上。起こした文字の改行の位置に効く
-    vad_min_silence_ms: 2000
-    # 前の区間の文字を次の区間の文脈に使うか（再起動）。false にすると幻覚を抑えられる
-    condition_on_previous_text: false
-    # サンプリングの温度（再起動）。0 以上。0.0 は決定的
-    temperature: 0.0
-    # 区間を無音とみなす確信度の閾値（再起動）。0〜1
-    no_speech_threshold: 0.6
-  openai:
-    # OpenAI API の文字起こしに使うモデル（再起動）。API キーはここには書かず、環境変数 OPENAI_API_KEY か、settings.yaml と同じフォルダの secrets/openai_api_key に置く
-    model: gpt-transcribe
-    # 文字起こしの言語（再起動）。ISO-639-1
-    language: ja
-    # OpenAI API の送信先のベース URL（再起動）。http:// か https:// で始まる
-    base_url: https://api.openai.com/v1
-  haas:
-    # Haas の文字起こしのサーバーを動かす WSL のディストリビューション（再起動）。空なら WSL の既定のディストリビューション
-    distribution: ''
-    # サーバーが WSL の中の 127.0.0.1 で待ち受けるポート（再起動）。1024〜65535。api.port と同じ番号にできない
-    port: 47824
-    # サーバーが読み込むモデル（再起動）。Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス
-    model: third-intelligence/Haas-ja-v1.0
-    # 計算の精度（再起動）。auto・bfloat16・float16・float32。auto は GPU では bfloat16、CPU では float32
-    dtype: auto
-    # 装置（再起動）。cuda・cuda:{番号}・cpu
-    device: cuda
-    # 手がかりの強さ。0.0〜10.0。上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える
-    alpha: 2.0
-    # 手がかりの採否を確認するか。手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する
-    guard: true
-    # 一度に起こす音声の長さの上限（秒）。1.0〜60.0。これより長い音声は静かな箇所で区切って起こす
-    short_audio_limit_sec: 30.0
-    # 長い音声を区切る長さ（秒）。1.0〜60.0
-    chunk_sec: 30.0
-    # 区切る位置の前後で静かな箇所を探す幅（秒）。0.0〜10.0
-    search_sec: 2.0
-    # 静かさを測る窓（秒）。0.01〜1.0
-    window_sec: 0.1
-    # 区切って起こした文字をつなぐ文字。16 文字以下。日本語は単語の間を空けないため既定は空
-    separator: ''
-    # まとめて起こす区切りの数。1〜256。既定は PoC で約 176 秒の音声を 0.18 秒で起こした値。変えると紙一重の箇所の結果がまれに変わる
-    batch_size: 64
 
 # === 録音 ===
 recording:
@@ -139,15 +74,6 @@ outputs:
 #     enabled: true
 #     authorization: Bearer {トークン}
 presets: []
-
-# === プリセットの種類ごとのオプション ===
-preset_options:
-  browser:
-    # 画面を開いてから貼り付けるまで待つ秒数。0 以上
-    open_delay_sec: 3.0
-  endpoint:
-    # 送信のタイムアウトの秒数。0.5〜10。この秒数で届かなければ、再送せずにトレイで通知する
-    timeout_sec: 1.5
 
 # === 用語集 ===
 # 今までの用語集の CSV の場所。glossaries が空のときだけ、この CSV を 1 つ目の用語集として使う。

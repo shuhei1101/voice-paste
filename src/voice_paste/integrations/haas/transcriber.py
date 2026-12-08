@@ -11,7 +11,8 @@ from pathlib import Path
 import httpx
 
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import HaasSettings, HintVocabularyWord
+from voice_paste.integrations.haas.settings import HaasSettings
+from voice_paste.shared.settings import HintVocabularyWord
 from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)

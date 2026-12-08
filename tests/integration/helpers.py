@@ -83,7 +83,7 @@ from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import Preset, Settings
+from voice_paste.shared.settings import PresetBase, Settings
 from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
 SAMPLE_RATE = 16000
@@ -741,7 +741,7 @@ class OutputStack:
     notify: MagicMock
     engine: FakeEngine
 
-    def confirm(self, output_id: str | None = None, preset: Preset | None = None) -> None:
+    def confirm(self, output_id: str | None = None, preset: PresetBase | None = None) -> None:
         """ホットキーの録音セッションを始め、固定の出力先かカスタムプリセットを選んで確定する。"""
         self.manager.start("hotkey")
         self.manager.complete(output_id=output_id, preset=preset)

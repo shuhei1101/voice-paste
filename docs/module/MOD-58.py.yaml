@@ -46,14 +46,12 @@ constants:
     usecase: 起こした文字を届ける
     summary: 貼り付ける出力先（貼り付けて送信・貼り付けのみ）の、文字起こし中の画面の案内の文言
     value: '"貼り付けたい場所にカーソルを合わせてください"'
-    status: planned
   - name: COPY_HINT_TEXT
     title: コピーの案内
     container: features/outputs/registry.py
     usecase: 起こした文字を届ける
     summary: コピーのみの、文字起こし中の画面の案内の文言
     value: '"起こした文字をクリップボードにコピーします"'
-    status: planned
 lead: 登録した出力先とカスタムプリセットの種類の一覧を受け持ち、出力先やプリセットの種類を追加するときに参照する。
 tags:
   - name: topic:出力先

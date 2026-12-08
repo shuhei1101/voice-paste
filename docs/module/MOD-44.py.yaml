@@ -270,7 +270,7 @@ data_models:
     usecase: 共通
     role: 値オブジェクト
     summary: content/tokens.toml の書体・大きさ・形状・動き・明暗の色を、表ごとの型で持つ（変更不可）
-    inherits: BaseModel
+    inherits: pydantic.BaseModel
     description: load_tokens が tokens.toml を pydantic で検証して作る。表の中のキー（`shape.indicator` など）は tokens.toml で増減するため、表ごとに dict で持ち、呼び出し元は `load_tokens().shape["indicator"]` のように表を属性で、キーを添字で参照する。
     properties:
       - name: font

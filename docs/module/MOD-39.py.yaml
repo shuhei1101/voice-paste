@@ -56,7 +56,7 @@ classes:
         title: 一覧の値の収集
         kind: メソッド
         scope: public
-        summary: 今の並びのプリセットを 設定と同じ構造の dict（name・words・enabled）の並びにする。空の単語の欄もそのまま入れ（確認で断る）、前後の空白は設定のモデルが除く
+        summary: 今の並びのプリセットを 設定と同じ構造の dict（name・words・readings・enabled）の並びにする。空の単語の欄もそのまま入れ（確認で断る）、前後の空白は設定のモデルが除く
         returns:
           type: list[HintPresetValues]
           description: hint_presets の並び。readings は全ての単語の読みが空なら空の一覧

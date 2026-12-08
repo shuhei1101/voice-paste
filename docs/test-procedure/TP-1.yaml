@@ -138,18 +138,18 @@ layers:
       - 外部依存なし
       - 画面のスクリプトの検査は、開発コマンド『ビルド・生成』の前提（`npm ci`）を満たしておく
       - actionlint を外部ライブラリ『actionlint』のインストール手順で入れる（WSL の `~/.local/bin`）
-      - ruff・basedpyright は WSL の lint の環境（`.venv-wsl/`）で実行する。開発コマンド『環境構築（クローン直後）』の手順 5 で作る（Windows の basedpyright は WSL の作業ツリーの UNC パスを参照できない）
+      - import-linter・ruff・basedpyright は WSL の lint の環境（`.venv-wsl/`）で実行する。開発コマンド『環境構築（クローン直後）』の手順 5 で作る（Windows の basedpyright は WSL の作業ツリーの UNC パスを参照できない）
     run_all: |-
       ```bash
       (
         rc=0
+        export UV_PROJECT_ENVIRONMENT=.venv-wsl
         uv lock --check || rc=1
-        .venv/Scripts/lint-imports || rc=1
+        uv run --frozen lint-imports || rc=1
         npm run typecheck || rc=1
         npm run lint || rc=1
         { npm run build && git diff --exit-code -- src/voice_paste/server/web/assets/app.js; } || rc=1
         actionlint || rc=1
-        export UV_PROJECT_ENVIRONMENT=.venv-wsl
         uv run --frozen ruff format --check . || rc=1
         uv run --frozen ruff check . || rc=1
         uv run --frozen basedpyright || rc=1

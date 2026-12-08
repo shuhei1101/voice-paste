@@ -487,14 +487,14 @@ def _presets_settings(*presets: object) -> Settings:
 
 def _browser(title: str, hotkey: str = "", *, enabled: bool = True, url: str = "https://a.example") -> object:
     """ブラウザ添付のプリセットを作る。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     return BrowserPreset(title=title, url=url, hotkey=hotkey, enabled=enabled)
 
 
 def _endpoint(title: str, hotkey: str = "", *, enabled: bool = True) -> object:
     """エンドポイントへ送信のプリセットを作る。"""
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     return EndpointPreset(
         title=title, url="http://127.0.0.1:9000/hook", hotkey=hotkey, enabled=enabled

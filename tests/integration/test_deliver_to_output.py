@@ -11,7 +11,8 @@ from unittest.mock import call
 
 from tests.integration.helpers import OutputStack
 from tests.support.settings import default_output, make_settings
-from voice_paste.shared.settings import BrowserPreset, Settings
+from voice_paste.features.outputs.browser.settings import BrowserPreset
+from voice_paste.shared.settings import Settings
 
 CHAT_URL = "https://chatgpt.com"
 

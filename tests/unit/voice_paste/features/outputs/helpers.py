@@ -26,6 +26,8 @@ def make_output_deps(**overrides: Any) -> OutputDeps:
         "post": MagicMock(),
         "get_settings": MagicMock(return_value=load_test_default_settings()),
         "notify_copied": MagicMock(),
+        "open_window": MagicMock(),
+        "get_enter_delay_sec": MagicMock(),
     }
     fields.update(overrides)
     return OutputDepsModel(**fields)

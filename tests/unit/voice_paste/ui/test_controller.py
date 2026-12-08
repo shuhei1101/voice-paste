@@ -298,7 +298,7 @@ def test_on_notified_when_output_changed(qapp: QApplication, tmp_path: Path) -> 
 
 def test_on_notified_when_transcribing_with_output(qapp: QApplication, tmp_path: Path) -> None:
     """文字起こし中の表示へ確定した出力先・プリセットを渡して開く（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備: 固定の出力先で確定した回と、カスタムプリセットで確定した回を、別のコントローラで受ける
     preset = BrowserPreset(title="ChatGPT", url="https://chatgpt.com")

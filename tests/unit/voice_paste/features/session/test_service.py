@@ -268,7 +268,7 @@ def test_complete_when_recording(audio_path: Path, monkeypatch: pytest.MonkeyPat
 
 def test_complete_when_preset(audio_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """選んだプリセットを、届けるときの Session に持たせる（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
     defer_workers(monkeypatch)
@@ -1077,7 +1077,7 @@ def test_switch_output_when_delivering(audio_path: Path) -> None:
 
 def test_switch_output_when_preset(audio_path: Path) -> None:
     """カスタムプリセットで確定した録音は差し替えない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備: プリセットで確定し、文字起こしで止まったままにする
     h = make_harness(audio_path)

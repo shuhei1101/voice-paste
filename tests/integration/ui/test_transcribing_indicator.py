@@ -380,7 +380,7 @@ def test_paste_hint_when_switched(make_ui: Callable[..., Ui]) -> None:
 
 def test_paste_hint_when_preset(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した録音では、案内を出さない（プリセットはカーソルを合わせた場所へ貼らない）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))
@@ -391,7 +391,7 @@ def test_paste_hint_when_preset(make_ui: Callable[..., Ui]) -> None:
 
 def test_paste_hint_when_reopened_after_preset(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した回の次の、固定の出力先で確定した回では、案内を出し直す。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))
@@ -485,7 +485,7 @@ def test_output_heading(make_ui: Callable[..., Ui]) -> None:
 
 def test_output_heading_when_preset(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した回も、見出し「出力先」を出す。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))
@@ -773,7 +773,7 @@ def test_switch_button_content_when_centered_in_frame(
 
 def test_switch_buttons_when_preset(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した録音では、切り替えのボタンを出さない。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))
@@ -982,7 +982,7 @@ def test_transcribing_indicator_width_when_preset(
     apply_theme_to_app: Callable[[str], None], make_ui: Callable[..., Ui]
 ) -> None:
     """カスタムプリセットで確定した回は、切り替えのボタンを出さないので、380px の幅にしない。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
     apply_theme_to_app("light")
@@ -999,7 +999,7 @@ def test_transcribing_indicator_width_when_preset(
 
 def test_preset_label_when_preset(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した録音で、確定したプリセットのタイトルを出す。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))
@@ -1021,7 +1021,7 @@ def test_preset_label_when_fixed_output(make_ui: Callable[..., Ui]) -> None:
 
 def test_preset_label_when_output_changed(make_ui: Callable[..., Ui]) -> None:
     """カスタムプリセットで確定した録音は切り替えを受けず、output_changed を受けても名前だけのまま。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
     ui = _opened(make_ui, preset=BrowserPreset(title="ChatGPT", url="https://chatgpt.com"))

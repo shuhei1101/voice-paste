@@ -17,7 +17,8 @@ import pytest
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
-    from voice_paste.shared.settings import HaasSettings, HintVocabularyWord
+    from voice_paste.integrations.haas.settings import HaasSettings
+    from voice_paste.shared.settings import HintVocabularyWord
 
 PORT = 47824
 TRANSCRIPTIONS_URL = f"http://127.0.0.1:{PORT}/transcriptions"
@@ -38,7 +39,7 @@ def _form_fields(request: httpx.Request) -> dict[str, bytes]:
 
 def _haas_settings(**overrides: object) -> HaasSettings:
     """既定値の Haas の設定に、渡した項目を重ねて返す。"""
-    from voice_paste.shared.settings import HaasSettings
+    from voice_paste.integrations.haas.settings import HaasSettings
 
     values: dict[str, object] = {
         "distribution": "",

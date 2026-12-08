@@ -92,9 +92,7 @@ def test_unavailable_features_when_linux() -> None:
     features = unavailable_features(OsKind.LINUX)
 
     # 検証
-    assert features == frozenset(
-        {Feature.LOWER_VOLUME, Feature.WEB_TRANSCRIPTION, Feature.HAAS_ENGINE}
-    )
+    assert features == frozenset({Feature.LOWER_VOLUME, Feature.WEB_TRANSCRIPTION})
 
 
 def test_unavailable_features_when_windows() -> None:
@@ -112,7 +110,7 @@ def test_unavailable_features_when_windows() -> None:
 
 
 def test_hidden_setting_keys() -> None:
-    """使えない機能の設定のキーを集める（正常系）。"""
+    """使用できない機能の設定のキーを集める（正常系）。"""
     from voice_paste.shared.os_kind import OsKind, hidden_setting_keys, unavailable_features
 
     # 実行
@@ -125,19 +123,6 @@ def test_hidden_setting_keys() -> None:
             "recording.volume_percent",
             "recording.fade_sec",
             "api.allowed_web_origins",
-            "transcription.haas.distribution",
-            "transcription.haas.port",
-            "transcription.haas.model",
-            "transcription.haas.dtype",
-            "transcription.haas.device",
-            "transcription.haas.alpha",
-            "transcription.haas.guard",
-            "transcription.haas.short_audio_limit_sec",
-            "transcription.haas.chunk_sec",
-            "transcription.haas.search_sec",
-            "transcription.haas.window_sec",
-            "transcription.haas.separator",
-            "transcription.haas.batch_size",
         }
     )
 

@@ -16,11 +16,12 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from voice_paste.shared.settings import LocalWhisperSettings
+if TYPE_CHECKING:
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 READY_TIMEOUT_SEC = 0.1
 STOP_TIMEOUT_SEC = 0.1

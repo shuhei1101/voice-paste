@@ -127,7 +127,7 @@ def test_deliver_when_preset() -> None:
     """選んだプリセットの種類の関数で届ける（正常系）。"""
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
@@ -167,7 +167,7 @@ def test_deliver_when_unknown_preset_kind() -> None:
     from voice_paste.features.outputs.service import deliver
     from voice_paste.features.outputs.types import PresetKindSpec
     from voice_paste.shared.errors import UnknownOutputError
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備

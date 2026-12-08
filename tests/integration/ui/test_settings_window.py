@@ -1079,7 +1079,8 @@ KINDS = ("browser", "endpoint")
 
 def _settings_with_presets() -> Settings:
     """ブラウザ添付 2 件とエンドポイントへ送信 1 件のプリセットを持つ設定を作る。"""
-    from voice_paste.shared.settings import BrowserPreset, EndpointPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     return make_settings(
         presets=[
@@ -6243,7 +6244,7 @@ KIND_GROUP_ROWS = {"browser": 1, "endpoint": 2}
 
 def _three_browser_presets() -> Settings:
     """ブラウザ添付 3 件のプリセットを持つ設定を作る。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     return make_settings(
         presets=[

@@ -1486,23 +1486,21 @@ def test_to_field_message_when_not_number(
 def test_to_field_message_when_not_number_in_table(
     settings_model: type[Settings], make_settings: MakeSettings
 ) -> None:
-    """表のまとまりの項目の数値の例は、既定の設定の値から引く（正常系）。"""
+    """表のまとまりの項目の数値の例は、既定の設定の値から取得する（正常系）。"""
     from pydantic import ValidationError
 
     from voice_paste.ui.windows.settings_window import to_field_message
 
     # 準備
-    defaults = make_settings({"transcription": {"local_whisper": {"beam_size": 7}}})
+    defaults = make_settings({"api": {"port": 50000}})
     with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(
-            make_test_document({"transcription": {"local_whisper": {"beam_size": "abc"}}})
-        )
+        settings_model.model_validate(make_test_document({"api": {"port": "abc"}}))
 
     # 実行
     message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=defaults)
 
     # 検証
-    assert message == "数値を入れてください（例: 7）。"
+    assert message == "数値を入れてください（例: 50000）。"
 
 def test_to_field_message_when_out_of_range(
     settings_model: type[Settings], default_settings: Settings

@@ -15,7 +15,8 @@ import pytest
 from tests.integration.helpers import CallbackReceiver, OutputStack
 from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.settings import make_settings
-from voice_paste.shared.settings import EndpointPreset, Settings
+from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+from voice_paste.shared.settings import Settings
 
 AUTHORIZATION = "Bearer test-token"
 """プリセットに持たせる Authorization の値。ログに書かれてはいけない。"""

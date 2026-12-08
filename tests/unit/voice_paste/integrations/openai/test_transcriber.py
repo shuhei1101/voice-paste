@@ -94,7 +94,7 @@ def make_transcriber(sleep: MagicMock, uniform: MagicMock) -> Callable[..., Any]
     def _make(endpoint: FakeEndpoint, model: str = MODEL) -> Any:
         """MockTransport でエンドポイントへつないだ OpenAITranscriber を作る。"""
         from voice_paste.integrations.openai.transcriber import OpenAITranscriber
-        from voice_paste.shared.settings import OpenAISettings
+        from voice_paste.integrations.openai.settings import OpenAISettings
 
         return OpenAITranscriber(
             settings=OpenAISettings(model=model, language=LANGUAGE, base_url=BASE_URL),

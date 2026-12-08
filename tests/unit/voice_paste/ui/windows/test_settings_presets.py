@@ -26,7 +26,7 @@ def _buttons(panel: PresetListPanel, prefix: str) -> list[QAbstractButton]:
 
 def test_preset_list_panel_collect(qapp: QApplication) -> None:
     """入れたプリセットをそのまま集める（正常系）。"""
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -56,7 +56,7 @@ def test_preset_list_panel_collect(qapp: QApplication) -> None:
 
 def test_preset_list_panel_move(qapp: QApplication) -> None:
     """下へで並びを入れ替える（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -146,7 +146,7 @@ def test_preset_list_panel_heading_follows_title(qapp: QApplication) -> None:
 
 def test_preset_list_panel_hotkey_clear_button(qapp: QApplication) -> None:
     """「空にする」はホットキーの欄が空でないときだけ押せ、押すと空になる（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -173,7 +173,7 @@ def test_preset_list_panel_hotkey_clear_button(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values(qapp: QApplication) -> None:
     """プリセットごとの値と並びの値を返す（正常系）。"""
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -212,7 +212,7 @@ def test_preset_list_panel_change_values(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values_when_moved(qapp: QApplication) -> None:
     """並べ替えるとプリセットの値は変わらず、並びの値だけが変わる（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -239,7 +239,7 @@ def test_preset_list_panel_change_values_when_moved(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values_when_removed(qapp: QApplication) -> None:
     """途中のプリセットを削除しても並びの値は変わらない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -271,7 +271,7 @@ def test_preset_list_panel_change_values_when_removed(qapp: QApplication) -> Non
 
 def test_preset_list_panel_change_values_when_added(qapp: QApplication) -> None:
     """追加したプリセットは新しい番号で返し、並びの値に入れない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
@@ -305,7 +305,7 @@ def test_preset_list_panel_change_values_when_added(qapp: QApplication) -> None:
 
 def test_preset_list_panel_mark_saved(qapp: QApplication) -> None:
     """保存した並びと追加したプリセットを基準にする（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備（B を上へ動かし、プリセットを 1 つ追加する）

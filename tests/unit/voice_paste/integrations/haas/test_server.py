@@ -65,7 +65,7 @@ def _health(*steps: bool) -> Handler:
 def _make_server(handler: Handler, *, distribution: str = "Ubuntu-24.04") -> tuple[Any, MagicMock]:
     """差し替えた HaasServer と wsl.exe の起動の偽物を返す。"""
     from voice_paste.integrations.haas.server import HaasServer
-    from voice_paste.shared.settings import HaasSettings
+    from voice_paste.integrations.haas.settings import HaasSettings
 
     popen = MagicMock()
     popen.return_value.poll.return_value = None

@@ -1,0 +1,23 @@
+scope_out:
+  - item: 型のルール（python-core-type-hint・python-architecture-typescript-style）が rule-inject の索引に無く案内されない問題
+    reason: knowledge のリポジトリの shuhei1101/knowledge#634 で扱い、voice-paste では対応しない
+    plan: none
+  - item: 文字起こしのエンジンの一覧を 1 か所の登録にまとめる修正
+    reason: 起点 Issue が、この作業ではコードを修正せず改善の Issue として起票すると定めている
+    plan: '#362'
+  - item: カスタムプリセットの種類を登録の一覧だけで追加できるようにし、画面の出力先の ID の分岐をなくす修正
+    reason: 起点 Issue が、この作業ではコードを修正せず改善の Issue として起票すると定めている
+    plan: '#363'
+  - item: Python の lint・型検査（ruff・pyright）の導入と Any の段階的な削減
+    reason: 起点 Issue が、この作業ではコードを修正せず改善の Issue として起票すると定めている
+    plan: '#364'
+  - item: 出力先の設定のモデルと defaults.yaml の既定値の二重持ちの解消
+    reason: 起点 Issue が、この作業ではコードを修正せず改善の Issue として起票すると定めている
+    plan: '#365'
+docs:
+  - page: docs/pr/361/点検結果.mark.md
+    new: true
+    change: 観点ごとの点検結果と、起票した改善の Issue（#362〜#365）を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:16:15.756989+00:00'

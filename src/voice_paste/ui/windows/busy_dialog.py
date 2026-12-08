@@ -20,19 +20,13 @@ BUSY_REASON_FINISHING: str = "finishing"
 BUSY_REASON_AUDIO_FILE: str = "audio_file"
 """録音を始められない理由のうち、トレイから指定した音声ファイルの文字起こし中・届け中。busy の通知の detail に使う。"""
 
-BODY: str = (
-    "ほかのシステムから始めた録音を処理しています。終わってから、もう一度録音開始のホットキーを押してください。"
-)
+BODY: str = "ほかのシステムから始めた録音を処理しています。終わってから、もう一度録音開始のホットキーを押してください。"
 """API の録音の処理中の、理由と次にすることを伝える本文。"""
 
-BODY_FINISHING: str = (
-    "前の録音を文字に起こして届けています。終わってから、もう一度録音開始のホットキーを押してください。"
-)
+BODY_FINISHING: str = "前の録音を文字に起こして届けています。終わってから、もう一度録音開始のホットキーを押してください。"
 """前の録音の終了の処理中の、理由と次にすることを伝える本文。"""
 
-BODY_AUDIO_FILE: str = (
-    "音声ファイルを文字に起こして届けています。終わってから、もう一度録音開始のホットキーを押してください。"
-)
+BODY_AUDIO_FILE: str = "音声ファイルを文字に起こして届けています。終わってから、もう一度録音開始のホットキーを押してください。"
 """音声ファイルの文字起こしの処理中の、理由と次にすることを伝える本文。"""
 
 CLOSE_TEXT: str = "閉じる"
@@ -49,7 +43,7 @@ def show_busy_dialog(reason: str | None) -> None:
 
     モーダルを open で開いてすぐ戻る（exec でメインスレッドを止めない）。
     """
-    global _open_dialog  # noqa: PLW0603 二重に出さないため、出ているダイアログを 1 つだけ持つ
+    global _open_dialog  # 二重に出さないため、出ているダイアログを 1 つだけ持つ
 
     body = {BUSY_REASON_FINISHING: BODY_FINISHING, BUSY_REASON_AUDIO_FILE: BODY_AUDIO_FILE}.get(
         reason or BUSY_REASON_API, BODY
@@ -81,5 +75,5 @@ def show_busy_dialog(reason: str | None) -> None:
 
 def _forget_dialog() -> None:
     """ダイアログが閉じたら、持っているダイアログを手放す。"""
-    global _open_dialog  # noqa: PLW0603 出ているダイアログを手放す
+    global _open_dialog  # 出ているダイアログを手放す
     _open_dialog = None

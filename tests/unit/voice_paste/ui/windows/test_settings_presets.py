@@ -118,9 +118,7 @@ def test_preset_list_panel_title_field_has_name(qapp: QApplication) -> None:
     title_edit = panel.findChild(QLineEdit, "preset_title_0")
     assert title_edit is not None
     assert title_edit.placeholderText() == "録音の画面のボタンに出す名前"
-    labels = [
-        label for label in panel.findChildren(QLabel) if label.buddy() is title_edit
-    ]
+    labels = [label for label in panel.findChildren(QLabel) if label.buddy() is title_edit]
     assert [label.text() for label in labels] == ["タイトル"]
 
 
@@ -135,10 +133,7 @@ def test_preset_list_panel_heading_follows_title(qapp: QApplication) -> None:
     assert heading is not None
     assert title_edit is not None
     assert heading.text() == "（タイトル未入力）"
-    assert (
-        _buttons(panel, "preset_remove_")[0].accessibleName()
-        == "プリセット 1 件目を削除"
-    )
+    assert _buttons(panel, "preset_remove_")[0].accessibleName() == "プリセット 1 件目を削除"
 
     # 実行
     title_edit.setText("ChatGPT")

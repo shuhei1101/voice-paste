@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QPaintEvent, QPainter, QPen, QResizeEvent
+from PySide6.QtGui import QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -88,7 +88,9 @@ class ElidedLabel(QLabel):
     def _elide(self) -> None:
         """全体の文字を今の幅で末尾から省いて出す。"""
         self.setText(
-            self.fontMetrics().elidedText(self._full_text, Qt.TextElideMode.ElideRight, self.width())
+            self.fontMetrics().elidedText(
+                self._full_text, Qt.TextElideMode.ElideRight, self.width()
+            )
         )
 
 
@@ -115,7 +117,7 @@ class Spinner(QWidget):
         super().__init__()
         self.setFixedSize(SPINNER_SIZE_PX, SPINNER_SIZE_PX)
         self._angle = 0
-        spinner_msec = load_tokens()["motion"]["spinner_ms"]
+        spinner_msec = load_tokens().motion["spinner_ms"]
         self._step = round(FULL_CIRCLE_DEGREES * SPINNER_FRAME_MSEC / spinner_msec)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._advance)
@@ -160,7 +162,7 @@ class SwitchButton(HotkeyButton):
         # 地と枠は、スタイルシートの margin で右と上の余白の内側に描かせる
         self.setProperty("overhang", True)
         # 名前とホットキーも余白の分だけ内側に寄せ、枠の中央に置く
-        overhang: int = load_tokens()["shape"]["badge_overhang"]
+        overhang = load_tokens().shape["badge_overhang"]
         margins = self.layout().contentsMargins()
         self.layout().setContentsMargins(
             margins.left(), margins.top() + overhang, margins.right() + overhang, margins.bottom()
@@ -317,7 +319,9 @@ class TranscribingIndicator(QWidget):
 
     def _widest_switch_hint(self) -> int:
         """切り替えのボタンの sizeHint の幅のうち最も大きい値を返す（ボタンが無ければ 0）。"""
-        return max((button.sizeHint().width() for button in self._switch_buttons.values()), default=0)
+        return max(
+            (button.sizeHint().width() for button in self._switch_buttons.values()), default=0
+        )
 
     def _set_switch_button_width(self, width: int) -> None:
         """切り替えのボタンを全て同じ固定の幅にする。"""

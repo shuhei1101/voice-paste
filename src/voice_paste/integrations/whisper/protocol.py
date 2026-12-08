@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 
 class WorkerMessage(BaseModel):
@@ -17,7 +17,7 @@ class WorkerMessage(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     type: Literal["config", "ready", "transcribe", "progress", "result", "error"]
-    payload: dict[str, Any] = Field(default_factory=dict)
+    payload: dict[str, JsonValue] = Field(default_factory=dict)
     """種類ごとの中身。config: model・device・compute_type・cpu_threads・num_workers・log_dir /
     transcribe: audio_path・language・beam_size・best_of・temperature・vad_filter・vad_threshold・
     vad_min_speech_ms・vad_min_silence_ms・condition_on_previous_text・no_speech_threshold・

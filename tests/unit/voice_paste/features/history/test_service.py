@@ -245,9 +245,7 @@ def test_purge_expired_when_web_audio(paths: AppPaths) -> None:
     _touch(expired_folder / "20260929120000_web_job1.txt")
 
     # 実行
-    purge_expired(
-        retention_days=1, paths=paths, now=_now, active_session_ids=lambda: set()
-    )
+    purge_expired(retention_days=1, paths=paths, now=_now, active_session_ids=lambda: set())
 
     # 検証
     assert not expired_folder.exists()
@@ -265,9 +263,7 @@ def test_store_web_audio(paths: AppPaths) -> None:
     source.write_bytes(b"webm-audio")
 
     # 実行
-    stored = store_web_audio(
-        "job1", source, history_enabled=True, paths=paths, now=_web_now
-    )
+    stored = store_web_audio("job1", source, history_enabled=True, paths=paths, now=_web_now)
 
     # 検証
     expected = paths.history_dir / "20261023" / "20261023140500_web_job1.webm"
@@ -284,9 +280,7 @@ def test_store_web_audio_when_history_disabled(paths: AppPaths) -> None:
     source = _touch(paths.tmp_dir / "web" / "job1.webm")
 
     # 実行
-    stored = store_web_audio(
-        "job1", source, history_enabled=False, paths=paths, now=_web_now
-    )
+    stored = store_web_audio("job1", source, history_enabled=False, paths=paths, now=_web_now)
 
     # 検証
     assert stored == source

@@ -146,7 +146,9 @@ def resolve_glossaries(settings: Settings, settings_dir: Path) -> list[GlossaryS
     # 1. glossaries が空なら、今までの用語集の CSV を 1 つ目の用語集にする
     if not settings.glossaries:
         # 相対パスの glossary_path は、今までと同じく起動したフォルダからの絶対パスにする
-        legacy_path = (settings.glossary_path or settings_dir / DEFAULT_GLOSSARY_FILE_NAME).absolute()
+        legacy_path = (
+            settings.glossary_path or settings_dir / DEFAULT_GLOSSARY_FILE_NAME
+        ).absolute()
         return [GlossarySettings(name=legacy_path.stem, path=legacy_path)]
 
     # 2. glossaries の並びのまま、相対パスを settings_dir からのパスにする
@@ -159,7 +161,9 @@ def resolve_glossaries(settings: Settings, settings_dir: Path) -> list[GlossaryS
     ]
 
 
-def resolve_glossary_presets(settings: Settings, settings_dir: Path) -> list[GlossaryPresetSettings]:
+def resolve_glossary_presets(
+    settings: Settings, settings_dir: Path
+) -> list[GlossaryPresetSettings]:
     """設定から用語集のプリセットの一覧を返す。glossary_presets が空なら、active_glossary の用語集だけを使う「既定」のプリセット 1 件にする。用語集の一覧に無い名前はプリセットから外す。"""
     # 1. 用語集の一覧を引き、名前の並びにする
     names = [glossary.name for glossary in resolve_glossaries(settings, settings_dir)]

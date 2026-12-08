@@ -34,11 +34,11 @@ from voice_paste.features.recording.client import SAMPLE_RATE
 from voice_paste.features.session import SessionApiDeps, SessionManager
 from voice_paste.features.web_transcription import WebApiDeps
 from voice_paste.main import API_START_TIMEOUT_SEC, Handlers
+from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
-from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.shared.os_kind import (
     CURRENT_OS,
     Feature,
@@ -451,7 +451,9 @@ class KeyLog:
 
     pasted: list[str] = field(default_factory=list)
     enters: int = 0
-    enter_modifiers: list[tuple[EnterModifier, ...]] = field(default_factory=list)  # Enter ごとに受けた修飾キーの並び
+    enter_modifiers: list[tuple[EnterModifier, ...]] = field(
+        default_factory=list
+    )  # Enter ごとに受けた修飾キーの並び
 
     def send_paste(self, paste_key: str) -> None:
         """貼り付けのキーが押されたことを控える。"""
@@ -826,5 +828,3 @@ def start_inprocess_app(
 
 
 # === 文字起こしワーカーの操作 ===
-
-

@@ -42,8 +42,13 @@ HAAS_DTYPE_LABELS: dict[str, str] = {
 
 
 def _haas_field(
-    default: Any, description: str, note: str | None, *, reload: str, **constraints: Any
-) -> Any:
+    default: Any,  # noqa: ANN401 pydantic の Field と同じく、既定値は項目の型で決まる
+    description: str,
+    note: str | None,
+    *,
+    reload: str,
+    **constraints: Any,  # noqa: ANN401 pydantic の Field と同じく、既定値と制限は項目の型で決まる
+) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
     """既定値・説明・補助文・再起動が要るかのマーカー・範囲を持つ Haas の設定の項目を作る。"""
     extra: dict[str, Any] = {"reload": reload}
     # 補助文があれば欄の下に出す
@@ -75,7 +80,8 @@ def _check_separator(value: str) -> str:
     """HAAS_SEPARATOR_MAX_LENGTH 文字を超える区切りをつなぐ文字を断る。"""
     if len(value) > HAAS_SEPARATOR_MAX_LENGTH:
         raise PydanticCustomError(
-            HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE, f"{HAAS_SEPARATOR_MAX_LENGTH} 文字以内で入れてください。"
+            HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE,
+            f"{HAAS_SEPARATOR_MAX_LENGTH} 文字以内で入れてください。",
         )
     return value
 
@@ -88,26 +94,34 @@ class HaasSettings(EngineSettingsBase):
     """
 
     distribution: str = Field(
-        "", description="WSL のディストリビューション",
+        "",
+        description="WSL のディストリビューション",
         json_schema_extra={"reload": RELOAD_RESTART, "note": HAAS_NOTE},
     )
-    port: int = _haas_field(47824, "サーバーのポート", None, reload=RELOAD_RESTART, ge=1024, le=65535)
+    port: int = _haas_field(
+        47824, "サーバーのポート", None, reload=RELOAD_RESTART, ge=1024, le=65535
+    )
     model: str = _haas_field(
-        "third-intelligence/Haas-ja-v1.0", "モデル",
+        "third-intelligence/Haas-ja-v1.0",
+        "モデル",
         "Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。",
         reload=RELOAD_RESTART,
     )
     dtype: Literal["auto", "bfloat16", "float16", "float32"] = Field(
-        "auto", description="計算の精度",
+        "auto",
+        description="計算の精度",
         json_schema_extra={
             "reload": RELOAD_RESTART,
             "choice_labels": HAAS_DTYPE_LABELS,
             "note": "自動は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。",
         },
     )
-    device: str = _haas_field("cuda", "装置", "cuda・cuda:{番号}・cpu のどれか。", reload=RELOAD_RESTART)
+    device: str = _haas_field(
+        "cuda", "装置", "cuda・cuda:{番号}・cpu のどれか。", reload=RELOAD_RESTART
+    )
     alpha: float = _haas_field(
-        2.0, "手がかりの強さ",
+        2.0,
+        "手がかりの強さ",
         "表記のヒントの単語をどれだけ強く優先するか。"
         "上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える。",
         reload=RELOAD_IMMEDIATE,
@@ -115,19 +129,22 @@ class HaasSettings(EngineSettingsBase):
         le=10.0,
     )
     guard: bool = _haas_field(
-        True, "手がかりの採否を確認する",
+        True,
+        "手がかりの採否を確認する",
         "手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する。",
         reload=RELOAD_IMMEDIATE,
     )
     short_audio_limit_sec: float = _haas_field(
-        30.0, "一度に起こす長さの上限（秒）",
+        30.0,
+        "一度に起こす長さの上限（秒）",
         "これより長い音声は静かな箇所で区切って起こす。モデルが学習した発話は約 30 秒まで。",
         reload=RELOAD_IMMEDIATE,
         ge=1.0,
         le=60.0,
     )
     chunk_sec: float = _haas_field(
-        30.0, "区切る長さ（秒）",
+        30.0,
+        "区切る長さ（秒）",
         "区切る位置は、この長さの前後でいちばん静かな箇所にずらす。",
         reload=RELOAD_IMMEDIATE,
         ge=1.0,
@@ -140,12 +157,14 @@ class HaasSettings(EngineSettingsBase):
         0.1, "静かさを測る窓（秒）", None, reload=RELOAD_IMMEDIATE, ge=0.01, le=1.0
     )
     separator: str = _haas_field(
-        "", "区切りをつなぐ文字",
+        "",
+        "区切りをつなぐ文字",
         "既定は空（日本語は単語の間を空けない）。",
         reload=RELOAD_IMMEDIATE,
     )
     batch_size: int = _haas_field(
-        64, "まとめて起こす数",
+        64,
+        "まとめて起こす数",
         "長い音声の区切りをいくつまとめて起こすか。変えると紙一重の箇所の結果がまれに変わる。",
         reload=RELOAD_IMMEDIATE,
         ge=1,

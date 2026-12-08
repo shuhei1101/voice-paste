@@ -50,7 +50,7 @@ classes:
         scope: public
         summary: 今の並びのプリセットを 設定と同じ構造の dict の並びにする（kind を含める。ホットキーは parse_hotkey で pynput の書式に戻し、空は空文字）
         returns:
-          type: list[dict[str, Any]]
+          type: list[PresetValues]
           description: この種類のプリセットの並び
         unit_tests:
           - name: test_preset_list_panel_collect
@@ -159,9 +159,40 @@ classes:
     status: implemented
 aliases:
   - PresetListPanel
+  - PresetValues
 lead: 設定画面のプリセットの並びと追加・削除・並べ替えを受け持ち、プリセットの編集の操作を変えるときに参照する。
 tags:
   - name: topic:プリセット
     main: true
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | PresetValues | preset・values・プリセット | shared/settings.py の PresetBase と種類ごとの設定のモデル | 別に新規作成する。PresetBase は検証した後の設定で、collect は検証の前の欄の値を返却する（設定画面の保存で、ほかの欄と一緒に設定のモデルで検証し、失敗の場所を一覧の行の番号で出すため） |
+data_models:
+  - name: PresetValues
+    title: プリセットの値
+    container: ui/windows/settings_presets.py
+    usecase: 設定を変える
+    role: DTO
+    summary: 一覧の 1 件のプリセットの、設定の検証の前の値（presets[] の 1 件と同じ構造）
+    inherits: TypedDict
+    description: どの種類にもある欄を固定のキーにし、種類ごとに違う欄（その種類の設定のモデルの PresetBase に無い項目。browser の Enter まで送信・endpoint の Authorization）は PEP 728 の `extra_items=str | bool` で受ける。Python 3.14 の typing は `extra_items` を持たないため、TypedDict は typing_extensions から import する（basedpyright は strict で固定のキーと種類ごとの欄の値の型を検査する）。
+    properties:
+      - name: kind
+        type: str
+        description: プリセットの種類（この一覧の kind）
+      - name: enabled
+        type: bool
+        description: 有効の切り替えの値
+      - name: title
+        type: str
+        description: タイトルの欄の値
+      - name: url
+        type: str
+        description: URL の欄の値
+      - name: hotkey
+        type: str
+        description: 確定のホットキー（parse_hotkey で pynput の書式に戻した値。空は空文字）

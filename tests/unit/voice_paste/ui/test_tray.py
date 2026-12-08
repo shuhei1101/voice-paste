@@ -143,9 +143,7 @@ def test_set_state_when_failed_without_settings(qapp: QApplication, tmp_path: Pa
 # === show_failure ===
 
 
-def test_show_failure(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_show_failure(qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """種類ごとの文言で通知する（正常系）。"""
     # 準備
     tray = make_tray(tmp_path)

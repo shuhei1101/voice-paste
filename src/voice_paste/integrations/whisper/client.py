@@ -11,13 +11,13 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import IO
+from typing import IO, cast
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
-from voice_paste.shared.errors import EngineError, StartupError
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+from voice_paste.shared.errors import EngineError, StartupError
 from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
@@ -163,7 +163,9 @@ class WhisperWorkerClient:
             if message.type == "ready":
                 return
             if message.type == "error":
-                raise EngineError(f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）")
+                raise EngineError(
+                    f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）"
+                )
             logger.warning(f"ready の待ちに知らない種類が届いた（{message.type}）")
 
     # === 文字起こし ===
@@ -177,7 +179,9 @@ class WhisperWorkerClient:
                 return self._exchange(audio_path, on_progress, hint)
             except _WorkerExitedError:
                 self._raise_if_stopping()
-                logger.warning(f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）")
+                logger.warning(
+                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                )
                 self._restart()
 
             # 立て直したワーカーへ同じ録音を再送する（やり直しは 1 回だけ）
@@ -186,7 +190,9 @@ class WhisperWorkerClient:
             except _WorkerExitedError:
                 self._raise_if_stopping()
                 # やり直しも落ちた: 次の録音に備えて起動し直してから知らせる
-                logger.warning(f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）")
+                logger.warning(
+                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                )
                 self._restart()
                 raise EngineError("やり直した文字起こしワーカーも異常終了した") from None
 
@@ -218,12 +224,19 @@ class WhisperWorkerClient:
                 raise _WorkerExitedError
             if message.type == "progress":
                 if on_progress is not None:
-                    on_progress(message.payload["end"], message.payload["duration"])
+                    # progress の end・duration は秒の数
+                    on_progress(
+                        cast("float", message.payload["end"]),
+                        cast("float", message.payload["duration"]),
+                    )
             elif message.type == "result":
-                return list(message.payload["segments"])
+                # result の segments は区間ごとの文字の一覧
+                return list(cast("list[str]", message.payload["segments"]))
             elif message.type == "error":
                 # ワーカーがエラーを返した: 起動し直さずに知らせる
-                raise EngineError(f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）")
+                raise EngineError(
+                    f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）"
+                )
             else:
                 logger.warning(f"知らない種類が届いた（{message.type}）")
 
@@ -294,7 +307,7 @@ class WhisperWorkerClient:
 
     # === 子プロセスとのやり取り ===
 
-    def _send(self, message_type: str, **payload: object) -> None:
+    def _send(self, message_type: str, **payload: JsonValue) -> None:
         """子プロセスの標準入力へメッセージを 1 行書く。書けなければ _WorkerExitedError を送出する。"""
         process = self._process
         # 子プロセスが無い・終わっている
@@ -312,19 +325,21 @@ class WhisperWorkerClient:
         process: subprocess.Popen[str], messages: queue.Queue[WorkerMessage | None]
     ) -> None:
         """標準出力を 1 行ずつメッセージにしてキューへ入れる。終わったら None を入れる。"""
-        stdout: IO[str] = process.stdout  # type: ignore[assignment]
+        stdout: IO[str] = process.stdout  # pyright: ignore[reportAssignmentType] stdout=PIPE で開いたため None にならない
         for line in iter(stdout.readline, ""):
             try:
                 messages.put(WorkerMessage.from_line(line))
             except ValidationError:
                 # メッセージでない行（ライブラリが標準出力へ書いた文字など）は飛ばす
-                logger.warning(f"文字起こしワーカーの標準出力にメッセージでない行があった（{line.strip()}）")
+                logger.warning(
+                    f"文字起こしワーカーの標準出力にメッセージでない行があった（{line.strip()}）"
+                )
         messages.put(None)
 
     @staticmethod
     def _forward_stderr(process: subprocess.Popen[str]) -> None:
         """標準エラーの行をロガーへ流す。"""
-        stderr: IO[str] = process.stderr  # type: ignore[assignment]
+        stderr: IO[str] = process.stderr  # pyright: ignore[reportAssignmentType] stderr=PIPE で開いたため None にならない
         for line in stderr:
             if line.strip():
                 logger.info(f"[ワーカー] {line.rstrip()}")

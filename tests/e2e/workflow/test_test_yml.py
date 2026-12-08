@@ -19,7 +19,13 @@ pytestmark = pytest.mark.real_machine
 WORKFLOW: str = "test.yml"
 """起動する workflow のファイル。"""
 
-STEPS: list[str] = ["ブランチを取得する", "uv を入れる", "Python の依存を入れる", "テストを回す", "ログを成果物に上げる"]
+STEPS: list[str] = [
+    "ブランチを取得する",
+    "uv を入れる",
+    "Python の依存を入れる",
+    "テストを回す",
+    "ログを成果物に上げる",
+]
 """workflow のファイルの step の name（図の step と同じ）。"""
 
 ARTIFACT: str = "test-log"
@@ -65,7 +71,10 @@ def wait_until_completed(run_id: str) -> None:
     deadline = time.monotonic() + COMPLETION_LIMIT_SEC
     while time.monotonic() < deadline:
         viewed = subprocess.run(
-            ["gh", "run", "view", run_id, "--json", "status"], cwd=REPO_ROOT, capture_output=True, text=True
+            ["gh", "run", "view", run_id, "--json", "status"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
         )
         if viewed.returncode == 0 and json.loads(viewed.stdout)["status"] == "completed":
             return
@@ -84,11 +93,18 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     run_id = match.group(1)
     wait_until_completed(run_id)
     view = json.loads(run(["gh", "run", "view", run_id, "--json", "conclusion,jobs"], REPO_ROOT))
-    steps = {step["name"]: step["conclusion"] for job in view["jobs"] for step in job["steps"] if step["name"] in STEPS}
+    steps = {
+        step["name"]: step["conclusion"]
+        for job in view["jobs"]
+        for step in job["steps"]
+        if step["name"] in STEPS
+    }
     log: str | None = None
     with tempfile.TemporaryDirectory() as tmp:
         downloaded = subprocess.run(
-            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp], cwd=REPO_ROOT, capture_output=True
+            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp],
+            cwd=REPO_ROOT,
+            capture_output=True,
         )
         if downloaded.returncode == 0:
             log = (Path(tmp) / "test.log").read_text(encoding="utf-8", errors="replace")
@@ -123,7 +139,9 @@ def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
 
 def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -> None:
     """正常系（結合テストの層）: 結合テストの層のフォルダを指定し、層の全件が pass して成功で終わる。"""
-    result = dispatch(branch_factory(replace_layer("integration", PASS_BODY)), "integration", "tests/integration")
+    result = dispatch(
+        branch_factory(replace_layer("integration", PASS_BODY)), "integration", "tests/integration"
+    )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
     assert result.log is not None and re.search(r"=+ 1 passed", result.log)
@@ -141,10 +159,16 @@ def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -
         replace_layer("integration", PASS_BODY)(tree)
         add_fail_file(tree)
 
-    result = dispatch(branch_factory(_prepare), "integration", "tests/integration/test_e2e_workflow.py")
+    result = dispatch(
+        branch_factory(_prepare), "integration", "tests/integration/test_e2e_workflow.py"
+    )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert result.log is not None and "test_pass" in result.log and re.search(r"=+ 1 passed", result.log)
+    assert (
+        result.log is not None
+        and "test_pass" in result.log
+        and re.search(r"=+ 1 passed", result.log)
+    )
     assert "test_fail" not in result.log
 
 
@@ -153,7 +177,11 @@ def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> 
     result = dispatch(branch_factory(replace_layer("unit", FAIL_BODY)), "unit")
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert result.log is not None and "test_fail" in result.log and re.search(r"=+ 1 failed", result.log)
+    assert (
+        result.log is not None
+        and "test_fail" in result.log
+        and re.search(r"=+ 1 failed", result.log)
+    )
 
 
 def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str]) -> None:

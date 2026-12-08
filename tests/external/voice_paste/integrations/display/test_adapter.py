@@ -15,8 +15,8 @@ import pytest
 if sys.platform != "win32":
     pytest.skip("電源要求の契約テストは Windows の実機でだけ実行する", allow_module_level=True)
 
-import ctypes  # noqa: E402
-from ctypes import wintypes  # noqa: E402
+import ctypes
+from ctypes import wintypes
 
 SYSTEM_EXECUTION_STATE = 16
 ES_DISPLAY_REQUIRED = 0x00000002

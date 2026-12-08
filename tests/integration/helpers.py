@@ -31,6 +31,7 @@ import httpx
 import numpy as np
 import pytest
 
+import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
 from tests.unit.voice_paste.features.recording.helpers import ScriptedDetector, windows
 from voice_paste.features.correction import (
@@ -45,8 +46,13 @@ from voice_paste.features.history import (
     store_web_audio,
 )
 from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_callback_allowed
+from voice_paste.features.outputs.callback.service import (
+    CALLBACK_RETRY_COUNT,
+    CALLBACK_TIMEOUT_SEC,
+)
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
+from voice_paste.features.outputs.types import OutputDeps
 from voice_paste.features.recording import Recorder
 from voice_paste.features.session import (
     Session,
@@ -67,12 +73,6 @@ from voice_paste.features.web_transcription.service import (
 )
 from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.http.client import post_json
-import voice_paste.main as main_module
-from voice_paste.features.outputs.callback.service import (
-    CALLBACK_RETRY_COUNT,
-    CALLBACK_TIMEOUT_SEC,
-)
-from voice_paste.features.outputs.types import OutputDeps
 from voice_paste.main import (
     _deliver_session,
     _make_paste,
@@ -279,14 +279,18 @@ class CallbackReceiver:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 with receiver._lock:
                     receiver.received.append(body)
-                    receiver.headers.append({key.lower(): value for key, value in self.headers.items()})
-                    status = receiver.statuses.pop(0) if receiver.statuses else receiver.default_status
+                    receiver.headers.append(
+                        {key.lower(): value for key, value in self.headers.items()}
+                    )
+                    status = (
+                        receiver.statuses.pop(0) if receiver.statuses else receiver.default_status
+                    )
                 time.sleep(receiver.delay_sec)
                 self.send_response(status)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
-            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            def log_message(self, format: str, *args: object) -> None:
                 """アクセスログを出さない。"""
 
         self._server = ThreadingHTTPServer((LOOPBACK, 0), _Handler)
@@ -389,7 +393,9 @@ class Stack:
             merged["Origin"] = origin
         return self.http.get("/web/glossary-presets", headers=merged)
 
-    def post_audio_chunked(self, data: bytes, *, filename: str = "recording.webm") -> httpx.Response:
+    def post_audio_chunked(
+        self, data: bytes, *, filename: str = "recording.webm"
+    ) -> httpx.Response:
         """Content-Length を付けず chunked で、音声を multipart で POST /web/transcriptions へ送信する（許す Origin つき）。"""
         boundary = "----chunked-boundary"
         head = (
@@ -495,7 +501,9 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
             stream.height = 64
             stream.pix_fmt = "yuv420p"
             for _ in range(10):
-                frame = av.VideoFrame.from_ndarray(np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24")
+                frame = av.VideoFrame.from_ndarray(
+                    np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24"
+                )
                 out.mux(stream.encode(frame))
             out.mux(stream.encode(None))
         return path.read_bytes()
@@ -509,7 +517,10 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
 
     t = np.arange(SAMPLE_RATE) / SAMPLE_RATE
     wavfile.write(wav, SAMPLE_RATE, (np.sin(2 * np.pi * 440 * t) * 10000).astype(np.int16))
-    with av.open(str(wav)) as src, av.open(str(path), "w", format=container, options=options) as dst:
+    with (
+        av.open(str(wav)) as src,
+        av.open(str(path), "w", format=container, options=options) as dst,
+    ):
         stream = dst.add_stream(codec, rate=rate)
         stream.layout = "mono"
         resampler = av.AudioResampler(format=stream.format, layout="mono", rate=stream.rate)
@@ -609,9 +620,7 @@ def build_stack(
         resume_recording=recorder.resume,
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
-        save_recording=partial(
-            save_recording, history_enabled=True, paths=paths, now=clock
-        ),
+        save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
         transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
         correct=lambda text, glossary_preset: apply_glossary(text, []),
         append_text=partial(append_text, paths=paths),
@@ -662,7 +671,9 @@ def build_stack(
         """今の設定の用語集のプリセットの名前の一覧と、設定で選んでいるプリセットの名前を返す。"""
         presets = resolve_glossary_presets(web.settings, settings_dir)
         active = pick_glossary_preset(web.settings, settings_dir)
-        return GlossaryPresetChoices(presets=[preset.name for preset in presets], active=active.name)
+        return GlossaryPresetChoices(
+            presets=[preset.name for preset in presets], active=active.name
+        )
 
     web_queue = WebJobQueue(
         WebTranscriptionDeps(

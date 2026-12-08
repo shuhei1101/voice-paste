@@ -169,9 +169,7 @@ def _reopen_widths(qapp: QApplication, indicator: TranscribingIndicator, times: 
     return widths
 
 
-@pytest.fixture(
-    params=[pytest.param(False, id="no_theme"), pytest.param(True, id="light_theme")]
-)
+@pytest.fixture(params=[pytest.param(False, id="no_theme"), pytest.param(True, id="light_theme")])
 def themed_app(request: pytest.FixtureRequest, qapp: QApplication) -> QApplication:
     """テーマを当てない QApplication か、明るい組のスタイルシートを当てた QApplication（枠の線が付く）を返す。"""
     # テーマを当てる回は、後始末までする light_app を使う
@@ -324,9 +322,7 @@ def test_open_when_progress_not_reported(qapp: QApplication, tmp_path: Path) -> 
 
     # 準備: 設定の transcription.engine は local_whisper のまま、UiDeps.reports_progress だけを False にする
     clock = FakeClock(0.0)
-    indicator = TranscribingIndicator(
-        make_ui_deps(tmp_path, reports_progress=False), clock=clock
-    )
+    indicator = TranscribingIndicator(make_ui_deps(tmp_path, reports_progress=False), clock=clock)
 
     # 実行: 開いて、経過 1.4 秒で時間の文字が書き換わるまで待つ
     indicator.open()
@@ -429,9 +425,7 @@ def _badge_range(button: QPushButton) -> QRect | None:
     # 周りも同じ色の画素だけを残す（円の塊が残り、1 px の線は消える）
     around = range(-BADGE_ERODE_PX, BADGE_ERODE_PX + 1)
     inner = [
-        (x, y)
-        for x, y in solid
-        if all((x + dx, y + dy) in solid for dx in around for dy in around)
+        (x, y) for x, y in solid if all((x + dx, y + dy) in solid for dx in around for dy in around)
     ]
     # マーカーの色の塊が無い: マーカーは描かれていない
     if not inner:

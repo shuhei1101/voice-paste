@@ -55,9 +55,7 @@ def without_faster_whisper(monkeypatch: pytest.MonkeyPatch) -> None:
 # === load_vad_session ===
 
 
-def test_load_vad_session(
-    monkeypatch: pytest.MonkeyPatch, without_faster_whisper: None
-) -> None:
+def test_load_vad_session(monkeypatch: pytest.MonkeyPatch, without_faster_whisper: None) -> None:
     """同梱のモデルを CPU で開き、faster_whisper を import しない（正常系）。"""
     import voice_paste.integrations.vad as vad_package
     from voice_paste.integrations.vad.adapter import load_vad_session

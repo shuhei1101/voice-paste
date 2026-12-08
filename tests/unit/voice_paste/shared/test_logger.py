@@ -71,9 +71,7 @@ def test_setup_logging_when_called_twice(log_dir: Path) -> None:
     assert len(read_log_records(log_dir)) == 1
 
 
-def test_setup_logging_when_date_changed(
-    log_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_setup_logging_when_date_changed(log_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """日付が変われば次のファイルへ書く（正常系）。"""
     from voice_paste.shared import logger as logger_module
 
@@ -97,9 +95,7 @@ def test_setup_logging_when_date_changed(
     assert "翌日の行" in tomorrow_lines
 
 
-def test_setup_logging_when_uvicorn_logger(
-    log_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_setup_logging_when_uvicorn_logger(log_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """uvicorn のログも同じファイルへ寄せる（正常系）。"""
     from voice_paste.shared import logger as logger_module
 

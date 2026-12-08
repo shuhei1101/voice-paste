@@ -217,9 +217,7 @@ def test_stop_when_already_stopped(audio_path: Path) -> None:
         pytest.param(lambda h: h.manager.start("api", callback_url=CALLBACK_URL), id="other_id"),
     ],
 )
-def test_stop_when_session_unknown(
-    audio_path: Path, prepare: Callable[[Harness], object]
-) -> None:
+def test_stop_when_session_unknown(audio_path: Path, prepare: Callable[[Harness], object]) -> None:
     """知らない ID は断る（異常系）。"""
     # 準備
     h = make_harness(audio_path)
@@ -1245,9 +1243,7 @@ def _drive_single(
 ) -> Session:
     """1 回の録音を API で始めて確定し、文字起こしから届けるまでを動かして、始めた録音セッションを返す。"""
     defer_workers(monkeypatch)
-    session = h.manager.start(
-        "api", callback_url=CALLBACK_URL, glossary_preset=glossary_preset
-    )
+    session = h.manager.start("api", callback_url=CALLBACK_URL, glossary_preset=glossary_preset)
     h.manager.complete(session.id)
     h.manager._run_after_confirm(h.current(), h.audio_path)
     return session

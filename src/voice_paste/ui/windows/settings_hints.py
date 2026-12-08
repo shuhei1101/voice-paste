@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -23,6 +23,23 @@ from PySide6.QtWidgets import (
 from voice_paste.shared.settings import HINT_MAX_BYTES, HintPresetSettings, join_hint_words
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import IconButton
+
+
+class HintPresetValues(TypedDict):
+    """一覧の 1 件のプリセットの、設定の検証の前の値（hint_presets[] の 1 件と同じ構造）。"""
+
+    name: str
+    """名前の欄の値。"""
+
+    words: list[str]
+    """単語の欄の値を並びのまま（空の欄もそのまま入れる）。"""
+
+    readings: list[str]
+    """読みの欄の値を単語と同じ並びで。全ての読みが空なら空の一覧。"""
+
+    enabled: bool
+    """有効の切り替えの値。"""
+
 
 INTRO_TEXT: str = (
     "間違えやすい単語の正しい表記を並べる。文字起こしへの指示としては効かない。\n"
@@ -234,24 +251,35 @@ class HintPresetPanel(QWidget):
 
     def set_presets(self, presets: Sequence[HintPresetSettings]) -> None:
         """渡したプリセットで一覧を作り直し、長さを数え直す。空なら空の案内を出す。"""
-        self._rebuild([preset.model_dump() for preset in presets], self._number_saved(len(presets)))
+        self._rebuild(
+            [
+                HintPresetValues(
+                    name=preset.name,
+                    words=list(preset.words),
+                    readings=list(preset.readings),
+                    enabled=preset.enabled,
+                )
+                for preset in presets
+            ],
+            self._number_saved(len(presets)),
+        )
 
-    def collect(self) -> list[dict[str, Any]]:
+    def collect(self) -> list[HintPresetValues]:
         """今の並びのプリセットを 設定と同じ構造の dict（name・words・readings・enabled）の並びにする。空の語の欄もそのまま入れる。全ての読みが空なら readings は空の一覧。"""
         return [
-            {
-                "name": row.name_edit.text(),
-                "words": [cell.edit.text() for cell in row.cells],
-                "readings": _collect_readings(row.cells),
-                "enabled": row.enabled_box.isChecked(),
-            }
+            HintPresetValues(
+                name=row.name_edit.text(),
+                words=[cell.edit.text() for cell in row.cells],
+                readings=_collect_readings(row.cells),
+                enabled=row.enabled_box.isChecked(),
+            )
             for row in self._rows
         ]
 
     def add_preset(self) -> None:
         """末尾に名前と語が空で有効のプリセットを追加し、名前の欄へフォーカスを移して changed を emit する。"""
         values = self.collect()
-        values.append({"name": "", "words": [], "readings": [], "enabled": True})
+        values.append(HintPresetValues(name="", words=[], readings=[], enabled=True))
         # 追加したプリセットには、振ったどの番号より大きい番号を振る
         added_id = self._next_id
         self._next_id += 1
@@ -381,7 +409,7 @@ class HintPresetPanel(QWidget):
         self._next_id = count
         return list(range(count))
 
-    def _rebuild(self, values: list[dict[str, Any]], ids: list[int]) -> None:
+    def _rebuild(self, values: list[HintPresetValues], ids: list[int]) -> None:
         """プリセットの値の並びと番号の並びで、まとまりを全て作り直し、長さを数え直す。"""
         self._ids = ids
         while self._rows_layout.count():
@@ -429,7 +457,7 @@ class HintPresetPanel(QWidget):
         self._refresh_length()
         self.changed.emit()
 
-    def _add_row(self, position: int, value: dict[str, Any], *, last: bool) -> None:
+    def _add_row(self, position: int, value: HintPresetValues, *, last: bool) -> None:
         """プリセット 1 件のまとまり（頭に有効・名前・語の数と長さ・上へ・下へ・削除、下に名前の欄と語の欄）を追加する。"""
         frame = QFrame()
         frame.setProperty("role", "surface")
@@ -439,7 +467,7 @@ class HintPresetPanel(QWidget):
         head = QHBoxLayout()
         enabled_box = QCheckBox(ENABLED_TEXT if value["enabled"] else DISABLED_TEXT)
         enabled_box.setObjectName(f"hint_preset_enabled_{position}")
-        enabled_box.setChecked(bool(value["enabled"]))
+        enabled_box.setChecked(value["enabled"])
         heading = QLabel()
         heading.setProperty("role", "heading")
         size_label = QLabel()
@@ -463,7 +491,7 @@ class HintPresetPanel(QWidget):
         # 名前の欄
         name_title = QLabel("名前")
         name_title.setProperty("role", "heading")
-        name_edit = QLineEdit(str(value["name"]))
+        name_edit = QLineEdit(value["name"])
         name_edit.setObjectName(f"hint_preset_name_{position}")
         name_edit.setPlaceholderText(NAME_PLACEHOLDER)
         name_title.setBuddy(name_edit)
@@ -473,8 +501,8 @@ class HintPresetPanel(QWidget):
         column.addWidget(name_error_label)
 
         # 語の欄: 列の見出しの下に、語・読み・削除ボタンの行を語の順に積む。語が無ければ代わりの文を出す
-        words: list[str] = [str(word) for word in value["words"]]
-        readings: list[str] = [str(reading) for reading in value.get("readings", [])]
+        words = value["words"]
+        readings = value["readings"]
         words_head = self._make_words_head(position)
         words_head.setVisible(bool(words))
         column.addWidget(words_head)

@@ -43,7 +43,9 @@ NO_SPEECH_VAD_THRESHOLD = 1.0
 """どんな音も音声とみなさない無音の区間を除く閾値。"""
 
 
-def _call_busy(api: InProcessApi, receiver: CallbackReceiver, trials: int) -> list[tuple[int, float]]:
+def _call_busy(
+    api: InProcessApi, receiver: CallbackReceiver, trials: int
+) -> list[tuple[int, float]]:
     """処理中の開始を trials 回呼び、毎回のステータスと応答時間（ミリ秒）を並べて返す。"""
     results: list[tuple[int, float]] = []
     for _ in range(trials):

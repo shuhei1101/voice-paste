@@ -77,7 +77,9 @@ def _write_video_only_mp4(path: Path) -> Path:
         stream.height = 64
         stream.pix_fmt = "yuv420p"
         for _ in range(10):
-            frame = av.VideoFrame.from_ndarray(np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24")
+            frame = av.VideoFrame.from_ndarray(
+                np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24"
+            )
             out.mux(stream.encode(frame))
         out.mux(stream.encode(None))
     return path
@@ -121,10 +123,13 @@ def test_probe_audio(kind: str, suffix: str, expected_sec: float, tmp_path: Path
     assert position == 0
 
 
-@pytest.mark.parametrize("kind", [
-    pytest.param("text", id="text_content"),
-    pytest.param("video_only", id="mp4_without_audio_stream"),
-])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param("text", id="text_content"),
+        pytest.param("video_only", id="mp4_without_audio_stream"),
+    ],
+)
 def test_probe_audio_when_unreadable(kind: str, tmp_path: Path) -> None:
     """音声でない中身と音声の無い mp4 は断る（異常系）。"""
     from voice_paste.integrations.audio.probe import probe_audio

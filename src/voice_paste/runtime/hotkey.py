@@ -26,7 +26,7 @@ def _guard(handler: Callable[[], None], suspended: threading.Event) -> Callable[
             return
         try:
             handler()
-        except Exception:  # noqa: BLE001 pynput のスレッドから漏らすと受付が止まるため
+        except Exception:  # pynput のスレッドから漏らすと受付が止まるため
             logger.exception("ホットキーの処理で想定外の例外")
 
     return _guarded

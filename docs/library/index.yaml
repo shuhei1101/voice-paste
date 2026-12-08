@@ -78,3 +78,9 @@ items:
     summary: ランナーでの全件実行で、テスト 1 件の上限の時間を設ける
   - page: LIB-39.yaml
     summary: プロンプトファイルの部品の本文に変数を入れて描く
+  - page: LIB-42.yaml
+    summary: 設定画面のプリセットの値の型で、種類ごとに違う欄を extra_items で受ける
+  - page: LIB-40.yaml
+    summary: lint で Python のコードの規則の違反と整形の差分を検査する
+  - page: LIB-41.yaml
+    summary: lint で Python のコードの型と明示の Any を検査する

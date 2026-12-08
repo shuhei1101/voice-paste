@@ -11,9 +11,7 @@ def test_result_payload_from_outcome() -> None:
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
-    outcome = TranscriptionOutcome(
-        session_id="s1", result="transcribed", text="テスト", error=None
-    )
+    outcome = TranscriptionOutcome(session_id="s1", result="transcribed", text="テスト", error=None)
 
     # 実行
     payload = ResultPayload.from_outcome(outcome)
@@ -59,9 +57,7 @@ def test_callback_payload_from_outcome_when_single() -> None:
     from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
-    outcome = TranscriptionOutcome(
-        session_id="s1", result="transcribed", text="テスト", error=None
-    )
+    outcome = TranscriptionOutcome(session_id="s1", result="transcribed", text="テスト", error=None)
 
     # 実行
     payload = CallbackPayload.from_outcome(outcome)

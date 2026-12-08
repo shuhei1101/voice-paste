@@ -80,7 +80,11 @@ from voice_paste.features.web_transcription import (
 )
 from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.http.client import post_json
-from voice_paste.integrations.keyboard.sender import copy_to_clipboard, send_enter, use_xclip_clipboard
+from voice_paste.integrations.keyboard.sender import (
+    copy_to_clipboard,
+    send_enter,
+    use_xclip_clipboard,
+)
 from voice_paste.integrations.vad.adapter import StreamingVad, load_vad_session
 from voice_paste.integrations.volume.noop import lower_volume_noop, restore_volume_noop
 from voice_paste.integrations.whisper.client import CREATE_NO_WINDOW
@@ -549,7 +553,7 @@ def _pin_settings_while_recording(
     # 待機中に戻った・取り消しの猶予にした: 固定を解く（猶予の間は利用者に待機中と見せる）
     elif event == "state_changed" and detail in (IDLE_DETAIL, SessionState.CANCEL_PENDING):
         store.unpin()
-    notify(event, detail)  # type: ignore[arg-type]
+    notify(event, detail)  # pyright: ignore[reportArgumentType] event は UiBridge が受ける知らせの種類の文字
 
 
 def _ignore_engine_stop(_stop: Callable[[], None]) -> None:
@@ -671,9 +675,7 @@ def build_handlers(
             paths=paths,
             now=_local_now,
         ),
-        transcribe=partial(
-            transcribe, engine=engine, get_hint=partial(_current_hint, store)
-        ),
+        transcribe=partial(transcribe, engine=engine, get_hint=partial(_current_hint, store)),
         correct=correct,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
@@ -753,7 +755,9 @@ def _wire_web_api(
         settings_dir = paths.settings_file.parent
         presets = resolve_glossary_presets(store.get(), settings_dir)
         active = pick_glossary_preset(store.get(), settings_dir)
-        return GlossaryPresetChoices(presets=[preset.name for preset in presets], active=active.name)
+        return GlossaryPresetChoices(
+            presets=[preset.name for preset in presets], active=active.name
+        )
 
     def store_web_audio_now(job_id: str, source: Path) -> Path:
         """今の設定で履歴を残すかを引いて、ブラウザの音声を保存する。"""
@@ -768,9 +772,7 @@ def _wire_web_api(
     web_queue = WebJobQueue(
         WebTranscriptionDeps(
             store_audio=store_web_audio_now,
-            transcribe=partial(
-                transcribe, engine=engine, get_hint=partial(_current_hint, store)
-            ),
+            transcribe=partial(transcribe, engine=engine, get_hint=partial(_current_hint, store)),
             correct=correct,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
@@ -799,9 +801,7 @@ def _build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], Engin
         if spec.fallback is None:
             raise StartupError(f"文字起こしのエンジンを準備できませんでした: {error}") from error
         # 切り戻す先がある: 通知の文があれば通知して、切り戻す先を起動する
-        logger.warning(
-            f"文字起こしのエンジンを切り戻す（{spec.name} → {spec.fallback}: {error}）"
-        )
+        logger.warning(f"文字起こしのエンジンを切り戻す（{spec.name} → {spec.fallback}: {error}）")
         if spec.fallback_message is not None:
             deps.notify("engine_fallback", spec.fallback_message)
         spec = find_engine(spec.fallback)
@@ -836,7 +836,7 @@ def start_local_session(
     except MicrophoneUnavailableError:
         # マイクを開けない: トレイの通知で知らせる
         notify("microphone_unavailable", None)
-    except Exception:  # noqa: BLE001 pynput・画面のスレッドへ例外を漏らさないため
+    except Exception:  # pynput・画面のスレッドへ例外を漏らさないため
         logger.exception("録音を始められなかった")
 
 
@@ -858,7 +858,7 @@ def start_audio_file_session(
     except AudioUnreadableError:
         # 読めない形式: ファイル名を添えてトレイの通知で知らせる
         notify("audio_file_unsupported", audio_path.name)
-    except Exception:  # noqa: BLE001 画面のスレッドへ例外を漏らさないため
+    except Exception:  # 画面のスレッドへ例外を漏らさないため
         logger.exception("音声ファイルから始められなかった")
 
 
@@ -1445,7 +1445,13 @@ def _run_service(
 
     try:
         _start_services(
-            app, bridge, tray, paths, exit_request, running, (adapters, lock, lock_name, unavailable)
+            app,
+            bridge,
+            tray,
+            paths,
+            exit_request,
+            running,
+            (adapters, lock, lock_name, unavailable),
         )
         # 12. イベントループを回す
         exec_loop(app)

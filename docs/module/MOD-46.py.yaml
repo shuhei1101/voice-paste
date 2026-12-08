@@ -73,9 +73,88 @@ functions:
         mock: なし
         expected: dark
     status: implemented
-lead: 設定画面の列挙を選ぶラジオボタンの欄の組み立てと、選んだ値の読み取りを受け持ち、選択の欄の並びを変えるときに参照する。
+  - name: set_nested
+    title: 設定のキーの場所への値の配置
+    container: ui/windows/settings_fields.py
+    usecase: 設定を変える
+    summary: 設定のキー（`outputs[0].enter_delay_sec` のように添字を含んでよい）の場所に value を配置する。途中の dict・list は無ければ作り、次が添字なら list、そうでなければ dict にする。添字は前から順に埋まる前提。単体テストは test_settings_window.py に配置する
+    description: 設定画面の collect が、欄ごとの値を設定と同じ入れ子の構造へ組み立てるときに呼ぶ。組み立てた値は検証の前の値で、設定のモデルの model_validate に渡すため、値の型を object にする。
+    kind: 関数
+    scope: public
+    side_effects: data を書き換える
+    args:
+      - name: data
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 組み立て中の設定の値
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: 設定のキー
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 配置する欄の値
+    returns:
+      type: None
+      description: なし
+    unit_tests:
+      - name: test_set_nested_when_index
+        case: 正常
+        summary: 添字を含むキーで途中の list と dict を作る
+        condition: data={}、key=outputs[0].enter_delay_sec、value=0.5
+        mock: なし
+        expected: 'data が {outputs: [{enter_delay_sec: 0.5}]}'
+      - name: test_set_nested_when_existing
+        case: 正常
+        summary: 既にある dict を辿って追加する
+        condition: 'data={ui: {theme: light}}、key=ui.font_size、value=14'
+        mock: なし
+        expected: 'data が {ui: {theme: light, font_size: 14}}'
+    status: implemented
+  - name: value_at
+    title: 設定のキーの値
+    container: ui/windows/settings_fields.py
+    usecase: 設定を変える
+    summary: 設定のキー（添字を含んでよい）の値を設定から参照する。名前は属性、添字は要素で辿る。単体テストは test_settings_window.py に配置する
+    description: 設定画面が欄を組み立てるとき、欄の今の値を参照するために呼ぶ。キーごとに値の型が違うため object で返却し、呼び出し元（欄の組み立て）が欄の種類ごとに isinstance で絞る。
+    kind: 関数
+    scope: public
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 今の設定
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: 設定のキー
+    returns:
+      type: object
+      description: キーの値
+    unit_tests:
+      - name: test_value_at_when_index
+        case: 正常
+        summary: 添字を含むキーの値を参照する
+        condition: outputs の 1 件目の enter_delay_sec が 0.5 の設定、key=outputs[0].enter_delay_sec
+        mock: なし
+        expected: '0.5'
+    status: implemented
+lead: 設定画面の列挙を選ぶラジオボタンの欄の組み立てと選んだ値の読み取り、設定のキーでの値の読み書きを受け持ち、選択の欄の並びや欄と設定のキーの対応を変えるときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: topic:画面
   - name: topic:フォーム
+  - name: action:読み取り
+  - name: action:書き込み
+aliases:
+  - set_nested
+  - value_at
+test_files:
+  - tests/unit/voice_paste/ui/windows/test_settings_window.py

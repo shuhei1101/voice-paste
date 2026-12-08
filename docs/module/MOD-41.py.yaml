@@ -43,7 +43,7 @@ classes:
         kind: メソッド
         scope: public
         returns:
-          type: list[dict[str, str]]
+          type: list[EdgePhraseValues]
           description: edge_phrases の並び
         unit_tests:
           - name: test_edge_phrase_panel_collect
@@ -144,9 +144,30 @@ classes:
     status: implemented
 aliases:
   - EdgePhrasePanel
+  - EdgePhraseValues
 lead: 設定画面のハルシネーションの文言の一覧と行の追加・削除・並べ替えを受け持ち、文頭・文末から削除する文言の編集の操作を変えるときに参照する。
 tags:
   - name: topic:ハルシネーション
     main: true
   - name: topic:設定
   - name: topic:画面
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | EdgePhraseValues | edge_phrase・phrase・values・文言・行の値 | shared/settings.py の EdgePhraseSettings | 別に新規作成する。EdgePhraseSettings は検証した後の設定で、collect は検証の前の欄の値を返却する（設定画面の保存で、ほかの欄と一緒に設定のモデルで検証し、失敗の場所を一覧の行の番号で出すため） |
+data_models:
+  - name: EdgePhraseValues
+    title: 文言の行の値
+    container: ui/windows/settings_edge_phrases.py
+    usecase: 設定を変える
+    role: DTO
+    summary: 一覧の 1 行の、設定の検証の前の値（edge_phrases[] の 1 件と同じ構造）
+    inherits: TypedDict
+    properties:
+      - name: text
+        type: str
+        description: 文言の欄の値（空の文言もそのまま入れる）
+      - name: position
+        type: str
+        description: 位置の選択の値（start / end / both）

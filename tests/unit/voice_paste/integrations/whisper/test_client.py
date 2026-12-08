@@ -275,9 +275,7 @@ def local_whisper_settings() -> LocalWhisperSettings:
 
 
 @pytest.fixture
-def make_client(
-    tmp_path: Path, local_whisper_settings: LocalWhisperSettings
-) -> Callable[..., Any]:
+def make_client(tmp_path: Path, local_whisper_settings: LocalWhisperSettings) -> Callable[..., Any]:
     """WhisperWorkerClient を作る関数を返す（立て直しの上限・終わりを待つ時間は短くする）。"""
 
     def _make_client(**overrides: Any) -> Any:

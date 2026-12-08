@@ -85,7 +85,9 @@ class LinuxSingleInstanceLock:
         self._on_hotkey: Callable[[str], None] | None = None
         self._state_lock = threading.Lock()
         self._released = False
-        self._thread = threading.Thread(target=self._wait_for_quit, name="single-instance", daemon=True)
+        self._thread = threading.Thread(
+            target=self._wait_for_quit, name="single-instance", daemon=True
+        )
         self._thread.start()
 
     def on_quit_requested(self, callback: Callable[[], None]) -> None:
@@ -135,7 +137,9 @@ class LinuxSingleInstanceLock:
             # ホットキーか
             if request is not None and request.startswith(HOTKEY_REQUEST_PREFIX):
                 # はい: 受け手に渡して待ち続ける
-                self._dispatch_hotkey(request.removeprefix(HOTKEY_REQUEST_PREFIX).decode("utf-8", "replace"))
+                self._dispatch_hotkey(
+                    request.removeprefix(HOTKEY_REQUEST_PREFIX).decode("utf-8", "replace")
+                )
                 continue
             # 終了の依頼か
             if request != QUIT_REQUEST:

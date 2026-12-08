@@ -75,9 +75,7 @@ def open_panel(qapp: QApplication, tmp_path: Path) -> Iterator[Callable[..., Ope
         opened_presets = presets or [
             GlossaryPresetSettings(name="既定", glossaries=[glossaries[0].name])
         ]
-        panel.set_glossaries(
-            glossaries, opened_presets, active_preset or opened_presets[0].name
-        )
+        panel.set_glossaries(glossaries, opened_presets, active_preset or opened_presets[0].name)
         panel.show()
         panels.append(panel)
         return Opened(

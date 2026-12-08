@@ -32,6 +32,10 @@ def branch_factory(request: pytest.FixtureRequest) -> Iterator[Callable[[Prepare
     yield _create
 
     for branch, tree in reversed(created):
-        subprocess.run(["git", "push", "origin", "--delete", branch], cwd=REPO_ROOT, capture_output=True)
-        subprocess.run(["git", "worktree", "remove", "--force", str(tree)], cwd=REPO_ROOT, capture_output=True)
+        subprocess.run(
+            ["git", "push", "origin", "--delete", branch], cwd=REPO_ROOT, capture_output=True
+        )
+        subprocess.run(
+            ["git", "worktree", "remove", "--force", str(tree)], cwd=REPO_ROOT, capture_output=True
+        )
         subprocess.run(["git", "branch", "-D", branch], cwd=REPO_ROOT, capture_output=True)

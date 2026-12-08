@@ -19,9 +19,9 @@ from tests.support.inprocess import (
     InProcessApi,
     InProcessApp,
     make_settings,
+    requires_web_transcription,
     silence_input,
     stub_transcription,
-    requires_web_transcription,
 )
 
 pytestmark = [pytest.mark.real_machine, requires_web_transcription]

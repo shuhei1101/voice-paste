@@ -60,9 +60,7 @@ def manager(tmp_path: Path, receiver: CallbackReceiver) -> Iterator[SessionManag
         silence_input(tmp_path, seconds=SILENCE_SEC, realtime=True),
         session_limit_sec=SHORT_LIMIT_SEC,
     )
-    timer = RepeatingTimer(
-        session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC
-    )
+    timer = RepeatingTimer(session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC)
     timer.start()
     yield session_manager
     timer.stop()
@@ -100,7 +98,9 @@ def _assert_truncated_in_time(
 
 
 def test_api_session_limit_when_recording(
-    manager: SessionManager, receiver: CallbackReceiver, tmp_path: Path  # noqa: F811
+    manager: SessionManager,
+    receiver: CallbackReceiver,
+    tmp_path: Path,
 ) -> None:
     """録音中のまま上限時間に達した録音セッションが打ち切られ、コールバック先へ truncated が届く（実機）。"""
     # 準備
@@ -114,7 +114,9 @@ def test_api_session_limit_when_recording(
 
 
 def test_api_session_limit_when_stopped(
-    manager: SessionManager, receiver: CallbackReceiver, tmp_path: Path  # noqa: F811
+    manager: SessionManager,
+    receiver: CallbackReceiver,
+    tmp_path: Path,
 ) -> None:
     """停止中のまま上限時間に達した録音セッションも打ち切られ、コールバック先へ truncated が届く（実機）。"""
     # 準備

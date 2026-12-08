@@ -37,7 +37,7 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         token: SecretStr,
         port: int,
         allowed_web_origins: Sequence[str],
-        web_enabled: bool,  # noqa: FBT001 starlette が add_middleware のキーワード引数で渡す
+        web_enabled: bool,  # starlette が add_middleware のキーワード引数で渡す
     ) -> None:
         """今回の起動のトークンと、待ち受けのポートと、`/web/` の下に許す Origin と、ブラウザの機能を組み込んだかを受ける。"""
         super().__init__(app)

@@ -60,9 +60,7 @@ class _NextApp:
                 return
 
 
-def _run(
-    next_app: _NextApp, scope: dict[str, Any], chunks: list[int]
-) -> list[dict[str, Any]]:
+def _run(next_app: _NextApp, scope: dict[str, Any], chunks: list[int]) -> list[dict[str, Any]]:
     """上限 LIMIT の middleware に要求を通し、send に渡された応答のメッセージを返す。"""
     from voice_paste.server.body_limit import BodyLimitMiddleware
 

@@ -47,9 +47,7 @@ class ScriptedDetector:
         error: Exception | None = None,
     ) -> None:
         """phases の並びと使い切った後の確率を受ける。fail_on_call 回目（1 始まり）の呼び出しでは error を送出する。"""
-        self._probabilities = [
-            probability for probability, count in phases for _ in range(count)
-        ]
+        self._probabilities = [probability for probability, count in phases for _ in range(count)]
         self._tail = tail
         self._fail_on_call = fail_on_call
         self._error = error

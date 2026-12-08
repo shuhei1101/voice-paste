@@ -133,21 +133,31 @@ layers:
     location: local
   - id: TL-5
     name: lint
-    description: import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。画面のスクリプト（`src/voice_paste/server/web/assets/app.ts`）は `tsc` の型検査と ESLint で検査し、コミットした `app.js` が `app.ts` から再生成したものと同じかを確認する。GitHub Actions の workflow のファイルは actionlint で検査する。単体テストと一緒に回す。
+    description: import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。画面のスクリプト（`src/voice_paste/server/web/assets/app.ts`）は `tsc` の型検査と ESLint で検査し、コミットした `app.js` が `app.ts` から再生成したものと同じかを確認する。GitHub Actions の workflow のファイルは actionlint で検査する。Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。導入の前からある違反は、ruff は `pyproject.toml` の `per-file-ignores`、basedpyright は `.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json` に記録し、新規の違反だけで失敗する。単体テストと一緒に回す。
     prerequisites:
       - 外部依存なし
       - 画面のスクリプトの検査は、開発コマンド『ビルド・生成』の前提（`npm ci`）を満たしておく
       - actionlint を外部ライブラリ『actionlint』のインストール手順で入れる（WSL の `~/.local/bin`）
+      - import-linter・ruff・basedpyright は WSL の lint の環境（`.venv-wsl/`）で実行する。開発コマンド『環境構築（クローン直後）』の手順 5 で作る（Windows の basedpyright は WSL の作業ツリーの UNC パスを参照できない）
     run_all: |-
       ```bash
-      uv lock --check
-      .venv/Scripts/lint-imports
-      npm run typecheck
-      npm run lint
-      npm run build && git diff --exit-code -- src/voice_paste/server/web/assets/app.js
-      actionlint
+      (
+        rc=0
+        export UV_PROJECT_ENVIRONMENT=.venv-wsl
+        uv lock --check || rc=1
+        uv run --frozen lint-imports || rc=1
+        npm run typecheck || rc=1
+        npm run lint || rc=1
+        { npm run build && git diff --exit-code -- src/voice_paste/server/web/assets/app.js; } || rc=1
+        actionlint || rc=1
+        uv run --frozen ruff format --check . || rc=1
+        uv run --frozen ruff check . || rc=1
+        uv run --frozen basedpyright || rc=1
+        uv run --frozen basedpyright -p haas_server || rc=1
+        exit $rc
+      )
       ```
-    results: '`uv lock --check` は食い違いがあれば差分を出して終了コード 1。`lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。`npm run typecheck`・`npm run lint` は違反の行を出して終了コード 1。`git diff --exit-code` はコミットした `app.js` が再生成したものと違えば差分を出して終了コード 1。`actionlint` は違反の行を出して終了コード 1'
+    results: '`uv lock --check` は食い違いがあれば差分を出して終了コード 1。`lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。`npm run typecheck`・`npm run lint` は違反の行を出して終了コード 1。`git diff --exit-code` はコミットした `app.js` が再生成したものと違えば差分を出して終了コード 1。`actionlint` は違反の行を出して終了コード 1。`ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` はベースラインに無い違反の行を出して終了コード 1。全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1'
     location: local
   - id: TL-6
     name: E2E テスト

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 from PySide6.QtCore import QPoint, QRegularExpression, Qt
@@ -102,7 +102,9 @@ def _name_and_key(button: QPushButton) -> tuple[QLabel, QLabel | None]:
 
 
 @pytest.fixture
-def clocked(qapp: QApplication, tmp_path: Path) -> Iterator[tuple[TranscribingIndicator, FakeClock]]:
+def clocked(
+    qapp: QApplication, tmp_path: Path
+) -> Iterator[tuple[TranscribingIndicator, FakeClock]]:
     """進められる時計を渡した文字起こし中の表示を開いて返す。テストの後に閉じて破棄する。"""
     from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
@@ -338,7 +340,10 @@ def test_paste_hint(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
     indicator.open(output_id="paste_and_send")
 
     # 検証
-    assert find(indicator, QLabel, "paste_hint").text() == "貼り付けたい場所にカーソルを合わせてください"
+    assert (
+        find(indicator, QLabel, "paste_hint").text()
+        == "貼り付けたい場所にカーソルを合わせてください"
+    )
 
 
 # === paste_hint（今の出力先の案内） ===
@@ -497,7 +502,6 @@ def test_output_heading_when_preset(make_ui: Callable[..., Ui]) -> None:
     assert find(ui.indicator, QLabel, "output_heading").isVisible()
 
 
-
 # === audio_file_name ===
 
 
@@ -525,7 +529,9 @@ def test_audio_file_name_when_long(make_ui: Callable[..., Ui], tmp_path: Path) -
     name = "とても長い名前の音声ファイル" * 8 + ".wav"
 
     # 実行
-    ui.notify_state("audio_file", "transcribing", output_id="paste_only", audio_path=tmp_path / name)
+    ui.notify_state(
+        "audio_file", "transcribing", output_id="paste_only", audio_path=tmp_path / name
+    )
 
     # 検証
     label = find(ui.indicator, QLabel, "audio_file_name")
@@ -644,9 +650,7 @@ def test_switch_buttons_width(
     """ボタンは等しい幅で横に並べる。"""
     # 準備: ホットキーを出す設定と出さない設定の両方で、明るい組のテーマを当てて開く
     apply_theme_to_app("light")
-    ui = _opened(
-        make_ui, _settings(ui=dict(transcribing_show_hotkeys=show_hotkeys))
-    )
+    ui = _opened(make_ui, _settings(ui=dict(transcribing_show_hotkeys=show_hotkeys)))
     qapp.processEvents()
 
     # 実行（offscreen の画面幅（800 px）では adjustSize が窓の幅を頭打ちにするため、窓の幅はレイアウトの最小の幅から広げる幅に決める）
@@ -888,9 +892,7 @@ def test_switch_buttons_when_transcribing_show_hotkeys_off(
 ) -> None:
     """ui.transcribing_show_hotkeys がオフのとき、全てのボタンがホットキーを出さず、名前だけを出す。"""
     # 実行
-    ui = _opened(
-        make_ui, _settings(ui=dict(show_hotkeys=True, transcribing_show_hotkeys=False))
-    )
+    ui = _opened(make_ui, _settings(ui=dict(show_hotkeys=True, transcribing_show_hotkeys=False)))
 
     # 検証
     button = _switch_button(ui, output_id)
@@ -901,9 +903,7 @@ def test_switch_buttons_when_transcribing_show_hotkeys_off(
 def test_switch_buttons_when_only_show_hotkeys_off(make_ui: Callable[..., Ui]) -> None:
     """録音の画面の ui.show_hotkeys だけがオフでも、ui.transcribing_show_hotkeys がオンなら全てのボタンがホットキーを出す。"""
     # 実行
-    ui = _opened(
-        make_ui, _settings(ui=dict(show_hotkeys=False, transcribing_show_hotkeys=True))
-    )
+    ui = _opened(make_ui, _settings(ui=dict(show_hotkeys=False, transcribing_show_hotkeys=True)))
 
     # 検証
     for output_id in ("paste_and_send", "paste_only", "copy_only"):
@@ -1126,7 +1126,8 @@ def test_time_label_when_over_one_minute(clocked: tuple[TranscribingIndicator, F
 
     # 検証
     assert (
-        find(indicator, QLabel, "time_label").text() == "経過 3 分 06 秒 残り 3 分 06 秒 / 6 分 12 秒"
+        find(indicator, QLabel, "time_label").text()
+        == "経過 3 分 06 秒 残り 3 分 06 秒 / 6 分 12 秒"
     )
 
 
@@ -1135,7 +1136,9 @@ def test_time_label_when_over_one_minute(clocked: tuple[TranscribingIndicator, F
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_transcribing_indicator_colors_when_theme(
-    make_ui: Callable[..., Ui], apply_theme_to_app: Callable[[str], None], theme: str
+    make_ui: Callable[..., Ui],
+    apply_theme_to_app: Callable[[str], None],
+    theme: Literal["light", "dark"],
 ) -> None:
     """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（録音の画面と同じ。* は ui.theme で決まる明暗）。"""
     from voice_paste.ui.style import load_tokens
@@ -1149,7 +1152,7 @@ def test_transcribing_indicator_colors_when_theme(
     edge, face = edge_and_face_colors(ui.indicator)
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     assert edge == QColor(colors["frame"])
     assert face == QColor(colors["surface"])
 

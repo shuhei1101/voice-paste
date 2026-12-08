@@ -148,7 +148,9 @@ def test_inject_browser(make_settings: MakeSettings) -> None:
     # 実行: 取り出した後に設定を差し替え、前後で秒数を取得する
     injected = inject_browser(deps)
     seconds_before = injected["get_open_delay_sec"]()
-    get_settings.return_value = make_settings({"preset_options": {"browser": {"open_delay_sec": 2.5}}})
+    get_settings.return_value = make_settings(
+        {"preset_options": {"browser": {"open_delay_sec": 2.5}}}
+    )
     seconds_after = injected["get_open_delay_sec"]()
 
     # 検証

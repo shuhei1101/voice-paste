@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -118,9 +118,7 @@ def _add_preset(window: SettingsWindow, kind: str, *, title: str, url: str) -> N
 
 
 @pytest.fixture
-def open_with_glossaries(
-    qapp: QApplication, tmp_path: Path
-) -> Iterator[Callable[..., Opened]]:
+def open_with_glossaries(qapp: QApplication, tmp_path: Path) -> Iterator[Callable[..., Opened]]:
     """用語集の一覧と行を指定して設定画面を開く関数を返す。開いた窓はテストの後に隠す。"""
     from voice_paste.ui.windows.settings_window import SettingsWindow
 
@@ -134,7 +132,9 @@ def open_with_glossaries(
         presets: list[GlossaryPresetSettings] | None = None,
     ) -> Opened:
         """list_glossaries が glossaries を返し、read_glossary が場所の行を返す UiDeps で開く。presets を渡すと、list_glossary_presets がそれを返す。"""
-        overrides = {} if presets is None else {"list_glossary_presets": MagicMock(return_value=presets)}
+        overrides = (
+            {} if presets is None else {"list_glossary_presets": MagicMock(return_value=presets)}
+        )
         deps = make_ui_deps(
             tmp_path,
             settings=settings,
@@ -172,9 +172,7 @@ def _button(window: SettingsWindow, name: str) -> QAbstractButton:
 def _visible_edits(window: SettingsWindow, prefix: str) -> list[QLineEdit]:
     """画面に出ている、objectName が prefix で始まる文字の欄を、名前の順で返す。"""
     found = window.findChildren(QLineEdit, QRegularExpression(f"^{prefix}"))
-    return sorted(
-        (edit for edit in found if edit.isVisible()), key=lambda edit: edit.objectName()
-    )
+    return sorted((edit for edit in found if edit.isVisible()), key=lambda edit: edit.objectName())
 
 
 def _visible_buttons(window: SettingsWindow, prefix: str) -> list[QAbstractButton]:
@@ -248,7 +246,9 @@ def test_save(opened: Opened, monkeypatch: pytest.MonkeyPatch) -> None:
     # 検証
     assert result is True
     opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].recording.volume_percent == NEW_VOLUME_PERCENT
+    assert (
+        opened.deps.save_settings.call_args.args[0].recording.volume_percent == NEW_VOLUME_PERCENT
+    )
     assert saved_count == [1]
     assert closed_count == []
     assert opened.window.isVisible()
@@ -541,7 +541,9 @@ def test_save_when_glossary_right_empty(
     )
     _select_group(opened.window, "用語集")
     _button(opened.window, "add_glossary_entry_button").click()
-    _visible_edits(opened.window, "glossary_entry_wrong_")[1].setText("ご視聴ありがとうございました")
+    _visible_edits(opened.window, "glossary_entry_wrong_")[1].setText(
+        "ご視聴ありがとうございました"
+    )
 
     # 実行
     result = opened.window.save(restart=False)
@@ -737,9 +739,7 @@ def _edge_phrase_row_widget[T: QWidget](
 
 def _move_edge_phrase_up(window: SettingsWindow, text: str) -> None:
     """今の文字が text の文言の欄に Alt+↑ を送信し、行を 1 つ上へ動かす。"""
-    QTest.keyClick(
-        _edge_phrase_edit(window, text), Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier
-    )
+    QTest.keyClick(_edge_phrase_edit(window, text), Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier)
 
 
 def test_save_when_edge_phrases(opened: Opened) -> None:
@@ -750,9 +750,9 @@ def test_save_when_edge_phrases(opened: Opened) -> None:
     _button(opened.window, "add_edge_phrase_button").click()
     new_edit = _visible_edits(opened.window, "edge_phrase_text_")[3]
     new_edit.setText("お疲れ様でした")
-    _edge_phrase_row_widget(opened.window, new_edit, QComboBox, "edge_phrase_position_").setCurrentText(
-        "文頭"
-    )
+    _edge_phrase_row_widget(
+        opened.window, new_edit, QComboBox, "edge_phrase_position_"
+    ).setCurrentText("文頭")
     _move_edge_phrase_up(opened.window, "お疲れ様でした")
     _move_edge_phrase_up(opened.window, "お疲れ様でした")
     _move_edge_phrase_up(opened.window, "お疲れ様でした")
@@ -942,7 +942,12 @@ def test_save_then_close(
     glossary = GlossarySettings(name="yogo", path=tmp_path / "yogo.csv")
     opened = open_with_glossaries(
         [glossary],
-        {glossary.path: [GlossaryEntry(wrong="あ", right="A"), GlossaryEntry(wrong="い", right="B")]},
+        {
+            glossary.path: [
+                GlossaryEntry(wrong="あ", right="A"),
+                GlossaryEntry(wrong="い", right="B"),
+            ]
+        },
         settings=make_settings(glossaries=[glossary]),
     )
     closed_count: list[int] = []
@@ -991,9 +996,9 @@ def test_collect_when_hidden_keys(
 
     # 検証
     assert _existing_fields(window, VOLUME_KEYS) == []
-    assert collected["recording"]["volume_percent"] == 40
-    assert collected["recording"]["lower_volume"] is False
-    assert collected["recording"]["fade_sec"] == 1.5
+    assert cast("dict[str, object]", collected["recording"])["volume_percent"] == 40
+    assert cast("dict[str, object]", collected["recording"])["lower_volume"] is False
+    assert cast("dict[str, object]", collected["recording"])["fade_sec"] == 1.5
 
 
 # === _add_engine_tabs・_refresh_engine_in_use ===
@@ -1303,7 +1308,7 @@ def test_make_radio_group_when_spacing(qapp: QApplication) -> None:
     # 検証
     layout = group.layout()
     assert layout is not None
-    assert layout.spacing() == load_tokens()["shape"]["choice_gap"]
+    assert layout.spacing() == load_tokens().shape["choice_gap"]
 
 
 # === selected_radio ===
@@ -1323,6 +1328,56 @@ def test_selected_radio_when_labels(qapp: QApplication) -> None:
 
     # 検証
     assert result == "dark"
+
+
+# === set_nested ===
+
+
+def test_set_nested_when_index() -> None:
+    """添字を含むキーで途中の list と dict を作る（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import set_nested
+
+    # 準備
+    data: dict[str, object] = {}
+
+    # 実行
+    set_nested(data, "outputs[0].enter_delay_sec", 0.5)
+
+    # 検証
+    assert data == {"outputs": [{"enter_delay_sec": 0.5}]}
+
+
+def test_set_nested_when_existing() -> None:
+    """既にある dict を辿って追加する（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import set_nested
+
+    # 準備
+    data: dict[str, object] = {"ui": {"theme": "light"}}
+
+    # 実行
+    set_nested(data, "ui.font_size", 14)
+
+    # 検証
+    assert data == {"ui": {"theme": "light", "font_size": 14}}
+
+
+# === value_at ===
+
+
+def test_value_at_when_index(make_settings: MakeSettings) -> None:
+    """添字を含むキーの値を参照する（正常系）。"""
+    from voice_paste.ui.windows.settings_fields import value_at
+
+    # 準備: outputs の 1 件目の enter_delay_sec が 0.5 の設定
+    settings = make_settings(
+        {"outputs": [{"id": "paste_and_send", "hotkey": "<ctrl>+<alt>+d", "enter_delay_sec": 0.5}]}
+    )
+
+    # 実行
+    result = value_at(settings, "outputs[0].enter_delay_sec")
+
+    # 検証
+    assert result == 0.5
 
 
 # === group_menu_width ===
@@ -1477,7 +1532,9 @@ def test_to_field_message_when_not_number(
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == "数値を入れてください（例: 0.5）。"
@@ -1502,6 +1559,7 @@ def test_to_field_message_when_not_number_in_table(
     # 検証
     assert message == "数値を入れてください（例: 50000）。"
 
+
 def test_to_field_message_when_out_of_range(
     settings_model: type[Settings], default_settings: Settings
 ) -> None:
@@ -1515,7 +1573,9 @@ def test_to_field_message_when_out_of_range(
         settings_model.model_validate(make_test_document({"api": {"port": 80}}))
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == "1024〜65535 の値を入れてください。"
@@ -1532,13 +1592,13 @@ def test_to_field_message_when_preset_url_empty(
     # 準備
     with pytest.raises(ValidationError) as exc_info:
         settings_model.model_validate(
-            make_test_document(
-                {"presets": [{"kind": "endpoint", "title": "受信先", "url": ""}]}
-            )
+            make_test_document({"presets": [{"kind": "endpoint", "title": "受信先", "url": ""}]})
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == "URL を入れてください（例: https://example.com/hook）。"
@@ -1559,7 +1619,9 @@ def test_to_field_message_when_openai_base_url_empty(
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == "API の URL を入れてください（例: https://api.openai.com/v1）。"
@@ -1582,7 +1644,9 @@ def test_to_field_message_when_hint_too_long(
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == (
@@ -1602,12 +1666,19 @@ def test_to_field_message_when_hint_preset_name_overlap(
     with pytest.raises(ValidationError) as exc_info:
         settings_model.model_validate(
             make_test_document(
-                {"hint_presets": [{"name": "開発", "words": ["A"]}, {"name": "開発", "words": ["B"]}]}
+                {
+                    "hint_presets": [
+                        {"name": "開発", "words": ["A"]},
+                        {"name": "開発", "words": ["B"]},
+                    ]
+                }
             )
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == "プリセット「開発」と同じ名前です。別の名前にしてください。"
@@ -1637,7 +1708,9 @@ def test_to_field_message_when_web_origin_not_form(
         )
 
     # 実行
-    message = to_field_message(exc_info.value.errors()[0], model=settings_model, defaults=default_settings)
+    message = to_field_message(
+        exc_info.value.errors()[0], model=settings_model, defaults=default_settings
+    )
 
     # 検証
     assert message == (
@@ -1651,7 +1724,7 @@ def test_to_field_message_when_web_origin_not_form(
 
 
 def _field_message(
-    settings_model: type[Settings], default_settings: Settings, overrides: dict[str, Any]
+    settings_model: type[Settings], default_settings: Settings, overrides: dict[str, object]
 ) -> tuple[str, tuple[str | int, ...]]:
     """overrides の検証の失敗を文言にして、文言と失敗の場所を返す。"""
     from pydantic import ValidationError

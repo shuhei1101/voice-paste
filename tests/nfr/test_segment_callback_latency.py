@@ -181,4 +181,3 @@ def test_segment_callback_latency(
     )
     assert len(latencies) >= MIN_SEGMENTS
     assert max(seconds for _number, seconds in latencies) <= SEGMENT_CALLBACK_LATENCY_SEC
-

@@ -15,7 +15,6 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 from tests.integration.ui.helpers import Ui, dispose_windows_since, find, top_level_windows
 
 
-
 def _dialogs() -> list[QMessageBox]:
     """今出ている処理中のダイアログを並べる。"""
     return [
@@ -159,7 +158,6 @@ def test_busy_body_finishing() -> None:
 
     # 検証
     assert dialog.informativeText() == BODY_FINISHING
-
 
 
 def test_busy_body_audio_file() -> None:

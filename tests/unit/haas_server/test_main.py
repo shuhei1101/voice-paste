@@ -93,7 +93,9 @@ def test_parse_args_when_dtype_invalid() -> None:
 def fake_haas_asr(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     """haas_asr と torch を sys.modules の偽物に差し替える。"""
     haas_asr = MagicMock(name="haas_asr")
-    torch = SimpleNamespace(bfloat16="torch.bfloat16", float16="torch.float16", float32="torch.float32")
+    torch = SimpleNamespace(
+        bfloat16="torch.bfloat16", float16="torch.float16", float32="torch.float32"
+    )
     monkeypatch.setitem(sys.modules, "haas_asr", haas_asr)
     monkeypatch.setitem(sys.modules, "torch", torch)
     return haas_asr

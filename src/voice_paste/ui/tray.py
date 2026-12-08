@@ -58,9 +58,7 @@ FAILURE_TITLES: dict[str, str] = {
 }
 """知らせの種類ごとの、通知の見出し。"""
 
-MICROPHONE_BODY: str = (
-    "マイクを使用できません。マイクが接続されているか、ほかのアプリが使用していないかを確認してください。"
-)
+MICROPHONE_BODY: str = "マイクを使用できません。マイクが接続されているか、ほかのアプリが使用していないかを確認してください。"
 """マイクを開けないときの通知の本文（理由は固定）。"""
 
 FAILURE_BODY_SUFFIXES: dict[str, str] = {
@@ -80,7 +78,9 @@ AUDIO_FILE_UNSUPPORTED_BODY: str = (
 COPY_COMPLETED_TITLE: str = "コピーしました"
 """コピーの完了の通知の見出し。"""
 
-COPY_COMPLETED_BODY: str = "任意の場所に貼り付けてください。この通知を押すと、もう一度コピーします。"
+COPY_COMPLETED_BODY: str = (
+    "任意の場所に貼り付けてください。この通知を押すと、もう一度コピーします。"
+)
 """コピーの完了の通知の本文（固定の文）。"""
 
 GLOSSARY_PRESET_SWITCHED_TITLE: str = "用語集のプリセットを切り替えました"
@@ -207,14 +207,18 @@ class Tray(QObject):
         self._start_hotkey = ""
         self._start_label = START_TEXT
         self._window_state = RecordingWindowState.NOT_RECORDING
-        self._icons = {state: QIcon(str(TRAY_ICON_DIR / f"tray_{state.value}.png")) for state in TrayState}
+        self._icons = {
+            state: QIcon(str(TRAY_ICON_DIR / f"tray_{state.value}.png")) for state in TrayState
+        }
 
         self._icon = QSystemTrayIcon(self)
         menu = QMenu()
         self._menu = menu
         self._start_action = self._add_item(menu, "menu_start", START_TEXT)
         self._show_window_action = self._add_item(menu, "menu_show_window", SHOW_WINDOW_TEXT)
-        self._audio_file_action = self._add_item(menu, "menu_transcribe_audio_file", AUDIO_FILE_TEXT)
+        self._audio_file_action = self._add_item(
+            menu, "menu_transcribe_audio_file", AUDIO_FILE_TEXT
+        )
         menu.addSeparator()
         self._settings_action = self._add_item(menu, "menu_settings", SETTINGS_TEXT)
         self._settings_glossary_action = self._add_item(
@@ -322,9 +326,7 @@ class Tray(QObject):
             )
         else:
             body = (f"{detail}。" if detail else "") + FAILURE_BODY_SUFFIXES[event]
-        self._icon.showMessage(
-            title, body, QSystemTrayIcon.MessageIcon.Warning, MESSAGE_MSEC
-        )
+        self._icon.showMessage(title, body, QSystemTrayIcon.MessageIcon.Warning, MESSAGE_MSEC)
 
     def show_copy_completed(self, text: str) -> None:
         """コピーの完了の見出しと本文で、情報のアイコンの Windows の通知を出す。通知を押すと起こした文字をもう一度コピーする。"""

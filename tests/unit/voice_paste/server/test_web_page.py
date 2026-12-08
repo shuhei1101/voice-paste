@@ -46,7 +46,9 @@ def test_mount_web_assets(tmp_path: Path) -> None:
     assert outside.headers["content-type"].startswith("application/problem+json")
 
 
-def test_file_response_when_registry_differs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_file_response_when_registry_differs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """端末の mimetypes が別の型を返却しても、.js は JS_MEDIA_TYPE で返却する（正常系）。"""
     # 準備
     original_guess_type = mimetypes.guess_type

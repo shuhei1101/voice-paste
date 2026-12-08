@@ -27,7 +27,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     """オプションが無ければ、このフォルダのテストを skip にする（ほかのフォルダのテストは変えない）。"""
     if config.getoption(RUN_EXTERNAL_OPTION, default=False):
         return
-    skip_marker = pytest.mark.skip(reason=f"{RUN_EXTERNAL_OPTION} が無いため外部疎通テストは実行しない")
+    skip_marker = pytest.mark.skip(
+        reason=f"{RUN_EXTERNAL_OPTION} が無いため外部疎通テストは実行しない"
+    )
     for item in items:
         # このフォルダの下のテストだけに付ける
         if Path(str(item.fspath)).is_relative_to(EXTERNAL_TESTS_DIR):

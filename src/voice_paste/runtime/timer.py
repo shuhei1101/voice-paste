@@ -38,5 +38,5 @@ class RepeatingTimer:
         while not self._stopped.wait(self._interval_sec):
             try:
                 self._action()
-            except Exception:  # noqa: BLE001 1 回の失敗で定期の呼び出しを止めないため
+            except Exception:  # 1 回の失敗で定期の呼び出しを止めないため
                 logger.exception("定期の呼び出しで想定外の例外")

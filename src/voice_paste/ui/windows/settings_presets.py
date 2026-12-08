@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import cast
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -16,10 +16,34 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from typing_extensions import TypedDict
 
 from voice_paste.shared.settings import PRESETS_FIELD_NAME, PresetBase
 from voice_paste.ui.windows.settings_fields import connect_changed, set_invalid
 from voice_paste.ui.windows.window_parts import IconButton
+
+
+class PresetValues(TypedDict, extra_items=str | bool):
+    """一覧の 1 件のプリセットの、設定の検証の前の値（presets[] の 1 件と同じ構造）。
+
+    種類ごとに違う欄（PresetBase に無い項目）は、PEP 728 の extra_items で受ける。
+    """
+
+    kind: str
+    """プリセットの種類（この一覧の kind）。"""
+
+    enabled: bool
+    """有効の切り替えの値。"""
+
+    title: str
+    """タイトルの欄の値。"""
+
+    url: str
+    """URL の欄の値。"""
+
+    hotkey: str
+    """確定のホットキー（parse_hotkey で pynput の書式に戻した値。空は空文字）。"""
+
 
 COMMON_ATTRIBUTES: tuple[str, ...] = tuple(PresetBase.model_fields)
 """どの種類のプリセットも持つ項目（種類ごとに違う欄はこれ以外の項目）。"""
@@ -107,24 +131,28 @@ class PresetListPanel(QWidget):
 
     def set_presets(self, presets: Sequence[PresetBase]) -> None:
         """渡したプリセット（この種類のものだけ）で一覧を作り直す。空なら空の案内を出す。"""
-        self._rebuild([preset.model_dump() for preset in presets], self._number_saved(len(presets)))
+        self._rebuild(
+            [self._values_of(preset) for preset in presets], self._number_saved(len(presets))
+        )
 
-    def collect(self) -> list[dict[str, Any]]:
+    def collect(self) -> list[PresetValues]:
         """今の並びのプリセットを、設定と同じ構造の dict の並びにする（kind を含める）。"""
-        collected: list[dict[str, Any]] = []
+        collected: list[PresetValues] = []
         for row in self._rows:
             widgets = row.widgets
-            item: dict[str, Any] = {
-                "kind": self.kind,
-                "enabled": _checked(widgets["enabled"]),
-                "title": _text(widgets["title"]),
-                "url": _text(widgets["url"]),
-                "hotkey": _hotkey(widgets["hotkey"]),
-            }
+            item = PresetValues(
+                kind=self.kind,
+                enabled=_checked(widgets["enabled"]),
+                title=_text(widgets["title"]),
+                url=_text(widgets["url"]),
+                hotkey=_hotkey(widgets["hotkey"]),
+            )
             # 種類ごとに違う欄（真偽値はチェックボックス、文字は伏せ字の欄）
             for attribute in self._extra_attributes():
                 widget = widgets[attribute]
-                item[attribute] = _checked(widget) if isinstance(widget, QCheckBox) else _text(widget)
+                item[attribute] = (
+                    _checked(widget) if isinstance(widget, QCheckBox) else _text(widget)
+                )
             collected.append(item)
         return collected
 
@@ -184,19 +212,25 @@ class PresetListPanel(QWidget):
         """この種類のモデルの、どの種類も持つ項目でない項目（種類ごとに違う欄）の名前を並びのまま返す。"""
         return [name for name in self._model.model_fields if name not in COMMON_ATTRIBUTES]
 
-    def _empty_preset(self) -> dict[str, Any]:
+    def _empty_preset(self) -> PresetValues:
         """追加するときの空のプリセット（有効。種類ごとに違う欄はモデルの既定）を dict で返す。"""
-        return {
-            "kind": self.kind,
-            "enabled": True,
-            "title": "",
-            "url": "",
-            "hotkey": "",
-            **{
-                attribute: self._model.model_fields[attribute].get_default()
-                for attribute in self._extra_attributes()
-            },
-        }
+        values = PresetValues(kind=self.kind, enabled=True, title="", url="", hotkey="")
+        for attribute in self._extra_attributes():
+            values[attribute] = self._model.model_fields[attribute].get_default()
+        return values
+
+    def _values_of(self, preset: PresetBase) -> PresetValues:
+        """設定のプリセットを、一覧の 1 件の値にする（種類ごとに違う欄はプリセットの値）。"""
+        values = PresetValues(
+            kind=preset.kind,
+            enabled=preset.enabled,
+            title=preset.title,
+            url=preset.url,
+            hotkey=preset.hotkey,
+        )
+        for attribute in self._extra_attributes():
+            values[attribute] = getattr(preset, attribute)
+        return values
 
     def _number_saved(self, count: int) -> list[int]:
         """保存した件数のプリセットに 0 から番号を振り直し（追加する番号はその次から）、その番号の並びを返す。"""
@@ -204,7 +238,7 @@ class PresetListPanel(QWidget):
         self._next_id = count
         return list(range(count))
 
-    def _rebuild(self, values: list[dict[str, Any]], ids: list[int]) -> None:
+    def _rebuild(self, values: list[PresetValues], ids: list[int]) -> None:
         """プリセットの値の並びと番号の並びで、まとまりを全て作り直す。"""
         self._ids = ids
         while self._rows_layout.count():
@@ -237,12 +271,12 @@ class PresetListPanel(QWidget):
         self._rebuild(values, ids)
         self.changed.emit()
 
-    def _add_row(self, position: int, value: dict[str, Any], *, last: bool) -> None:
+    def _add_row(self, position: int, value: PresetValues, *, last: bool) -> None:
         """プリセット 1 件のまとまり（頭に有効・タイトル・上へ・下へ・削除、下に URL・種類ごとの欄・確定のホットキー）を追加する。"""
         # 設定画面と相互に import するため、ホットキーの欄はここで引く
         from voice_paste.ui.windows.settings_window import HotkeyEdit
 
-        title = str(value["title"])
+        title = value["title"]
         frame = QFrame()
         frame.setProperty("role", "surface")
         column = QVBoxLayout(frame)
@@ -250,7 +284,7 @@ class PresetListPanel(QWidget):
         # 頭: 有効の切り替えと今の状態の文字・入れたタイトルの表示・上へ・下へ・削除
         head = QHBoxLayout()
         enabled = QCheckBox(ENABLED_TEXT if value["enabled"] else DISABLED_TEXT)
-        enabled.setChecked(bool(value["enabled"]))
+        enabled.setChecked(value["enabled"])
         enabled.toggled.connect(
             lambda checked, box=enabled: box.setText(ENABLED_TEXT if checked else DISABLED_TEXT)
         )
@@ -276,12 +310,14 @@ class PresetListPanel(QWidget):
         title_edit.setPlaceholderText(TITLE_PLACEHOLDER)
         widgets: dict[str, QWidget] = {"enabled": enabled, "title": title_edit}
         row = _PresetRow(frame, widgets)
-        url_edit = QLineEdit(str(value["url"]))
+        url_edit = QLineEdit(value["url"])
         url_edit.setPlaceholderText("https://")
         widgets["url"] = url_edit
         for attribute in self._extra_attributes():
-            widgets[attribute] = self._extra_widget(attribute, value[attribute])
-        hotkey_edit = HotkeyEdit(str(value["hotkey"]))
+            # basedpyright は extra_items の値を str のキーで引いた型を出さないため、extra_items の型にする
+            extra = cast("str | bool", value[attribute])
+            widgets[attribute] = self._extra_widget(attribute, extra)
+        hotkey_edit = HotkeyEdit(value["hotkey"])
         hotkey_edit.capturing.connect(self.capturing)
         widgets["hotkey"] = hotkey_edit
         clear_button = QPushButton("空にする")
@@ -320,7 +356,7 @@ class PresetListPanel(QWidget):
         self._rows_layout.addWidget(frame)
 
     @staticmethod
-    def _extra_widget(attribute: str, value: Any) -> QWidget:
+    def _extra_widget(attribute: str, value: str | bool) -> QWidget:
         """種類ごとに違う項目の欄を、値の型から作る（真偽値はチェックボックス、文字は伏せ字の欄）。"""
         if isinstance(value, bool):
             check_box = QCheckBox(PRESET_FIELD_LABELS[attribute])

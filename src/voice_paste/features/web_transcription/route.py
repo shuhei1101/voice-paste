@@ -20,7 +20,7 @@ router = APIRouter()
 
 def get_web_api_deps(request: Request) -> WebApiDeps:
     """app.state.web_api に置かれたブラウザの API の依存を返す。"""
-    return request.app.state.web_api  # type: ignore[no-any-return]
+    return request.app.state.web_api
 
 
 @router.post("/web/transcriptions", status_code=HTTPStatus.ACCEPTED)

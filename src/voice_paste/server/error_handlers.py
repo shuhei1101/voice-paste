@@ -67,9 +67,7 @@ async def _handle_validation_error(
     return problem_response(HTTPStatus.BAD_REQUEST, "; ".join(reasons))
 
 
-async def _handle_http_exception(
-    _request: Request, error: StarletteHTTPException
-) -> JSONResponse:
+async def _handle_http_exception(_request: Request, error: StarletteHTTPException) -> JSONResponse:
     """Starlette の HTTPException を、そのステータスの problem+json にする。"""
     status = HTTPStatus(error.status_code)
     return problem_response(status, str(error.detail))
@@ -78,7 +76,9 @@ async def _handle_http_exception(
 async def _handle_unexpected_error(_request: Request, error: Exception) -> JSONResponse:
     """想定していない例外を、中身を載せずに 500 にする。"""
     logger.error("想定していない例外", exc_info=error)
-    return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, "サーバーで想定していない問題が起きました")
+    return problem_response(
+        HTTPStatus.INTERNAL_SERVER_ERROR, "サーバーで想定していない問題が起きました"
+    )
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -88,16 +88,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(GlossaryPresetNotFoundError, _handler_for(HTTPStatus.BAD_REQUEST))
     app.add_exception_handler(
         RequestValidationError,
-        _handle_validation_error,  # type: ignore[arg-type] 受ける例外の型を絞った関数
+        _handle_validation_error,  # pyright: ignore[reportArgumentType] 受ける例外の型を絞った関数
     )
     app.add_exception_handler(SessionNotFoundError, _handler_for(HTTPStatus.NOT_FOUND))
     app.add_exception_handler(WebJobNotFoundError, _handler_for(HTTPStatus.NOT_FOUND))
     app.add_exception_handler(
         RequestBodyTooLargeError, _handler_for(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
     )
-    app.add_exception_handler(
-        AudioUnreadableError, _handler_for(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
-    )
+    app.add_exception_handler(AudioUnreadableError, _handler_for(HTTPStatus.UNSUPPORTED_MEDIA_TYPE))
     app.add_exception_handler(SessionBusyError, _handler_for(HTTPStatus.CONFLICT))
     app.add_exception_handler(SessionConflictError, _handler_for(HTTPStatus.CONFLICT))
     app.add_exception_handler(
@@ -107,7 +105,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     # StaticFiles の 404 などの HTTPException を、そのステータスの problem+json にする
     app.add_exception_handler(
         StarletteHTTPException,
-        _handle_http_exception,  # type: ignore[arg-type] 受ける例外の型を絞った関数
+        _handle_http_exception,  # pyright: ignore[reportArgumentType] 受ける例外の型を絞った関数
     )
 
     # 2. それ以外の例外は 500 にする

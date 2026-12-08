@@ -57,7 +57,9 @@ def test_normal_when_stopped(stack: Stack) -> None:
     assert stack.wait_for_received(1)
     assert stack.receiver.received[0]["result"] == "truncated"
     assert stack.wait_for_idle()
-    assert stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    assert (
+        stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    )
 
 
 def test_normal_when_continuous(stack: Stack, caplog: pytest.LogCaptureFixture) -> None:
@@ -83,10 +85,14 @@ def test_normal_when_continuous(stack: Stack, caplog: pytest.LogCaptureFixture) 
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.wait_for_idle()
     assert [path.stem.rsplit("_", 1)[1] for path in stack.recordings()] == ["1", "2"]
-    assert [(p["result"], p["segment_number"], p["segment_count"]) for p in stack.receiver.received] == [
+    assert [
+        (p["result"], p["segment_number"], p["segment_count"]) for p in stack.receiver.received
+    ] == [
         ("transcribed", 1, None),
         ("transcribed", 2, None),
         ("truncated", None, 2),
     ]
     assert session_id in caplog.text
-    assert stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    assert (
+        stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    )

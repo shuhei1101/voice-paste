@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any
 
 import numpy as np
 import sounddevice as sd
@@ -25,7 +24,7 @@ def open_input(on_frames: Callable[[np.ndarray], None]) -> sd.InputStream:
     """既定の入力デバイスを 16 kHz・モノラル・int16 のコールバックのストリームで開いて始める。"""
 
     def _callback(
-        indata: np.ndarray, frames: int, time_info: Any, status: sd.CallbackFlags
+        indata: np.ndarray, frames: int, time_info: object, status: sd.CallbackFlags
     ) -> None:
         """入力のスレッドから呼ばれ、届いた音のコピーを渡す。"""
         if status:

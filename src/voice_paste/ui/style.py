@@ -7,8 +7,9 @@ import logging
 import tomllib
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
+from pydantic import BaseModel, ConfigDict
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QGuiApplication
 from PySide6.QtWidgets import QApplication
@@ -179,10 +180,30 @@ ARROW_IMAGE_HASH_LENGTH: int = 16
 """開くマーカーの画像のファイル名に使う、中身のハッシュの文字数。"""
 
 
+class Tokens(BaseModel):
+    """tokens.toml の書体・大きさ・形状・動き・明暗の色を、表ごとの型で持つ（変更不可）。
+
+    表の中のキーは tokens.toml で増減するため、表ごとに dict で持つ（`load_tokens().shape["indicator"]`）。
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    font: dict[str, list[str]]
+    """`[font]` の書体の候補の並び（ui・mono）。"""
+    size: dict[str, int]
+    """`[size]` の文字の大きさ（px）。"""
+    shape: dict[str, int]
+    """`[shape]` の角丸・高さ・余白・間隔（px）。"""
+    motion: dict[str, int]
+    """`[motion]` の動きの時間（ms）。"""
+    color: dict[Literal["light", "dark"], dict[str, str]]
+    """`[color.light]`・`[color.dark]` の明暗の組ごとの色（`#rrggbb`）。"""
+
+
 @cache
-def load_tokens() -> dict[str, Any]:
-    """tokens.toml を読む。"""
-    return tomllib.loads(TOKENS_FILE.read_text(encoding="utf-8"))
+def load_tokens() -> Tokens:
+    """tokens.toml を読み込み、Tokens で検証して返す（2 回目からはファイルを読み直さない）。"""
+    return Tokens.model_validate(tomllib.loads(TOKENS_FILE.read_text(encoding="utf-8")))
 
 
 def _font_family(fonts: list[str]) -> str:
@@ -192,7 +213,7 @@ def _font_family(fonts: list[str]) -> str:
 
 def write_arrow_image(dark: bool, *, image_dir: Path) -> Path:
     """選択欄の開くマーカー（text_muted の線の V 字）を明暗の組の色で SVG にして image_dir に書き、そのパスを返す。"""
-    color = load_tokens()["color"]["dark" if dark else "light"]["text_muted"]
+    color = load_tokens().color["dark" if dark else "light"]["text_muted"]
     svg = ARROW_SVG_TEMPLATE.format(color=color)
     digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:ARROW_IMAGE_HASH_LENGTH]
     image = image_dir / f"{digest}.svg"
@@ -206,14 +227,14 @@ def write_arrow_image(dark: bool, *, image_dir: Path) -> Path:
 def build_stylesheet(dark: bool, *, image_dir: Path) -> str:
     """明暗に合う色のトークンと、書体・大きさ・余白のトークンを QSS の雛形に埋めて返す。開くマーカーの画像は image_dir に書く。"""
     tokens = load_tokens()
-    colors: dict[str, str] = tokens["color"]["dark" if dark else "light"]
+    colors = tokens.color["dark" if dark else "light"]
 
     # 置き換える名前と値の対応を作る（色は名前のまま、書体・大きさ・形状は分類の接頭辞を付ける）
     values: dict[str, str] = dict(colors)
-    values["font_ui"] = _font_family(tokens["font"]["ui"])
-    values["font_mono"] = _font_family(tokens["font"]["mono"])
-    values.update({f"size_{name}": str(value) for name, value in tokens["size"].items()})
-    values.update({name: str(value) for name, value in tokens["shape"].items()})
+    values["font_ui"] = _font_family(tokens.font["ui"])
+    values["font_mono"] = _font_family(tokens.font["mono"])
+    values.update({f"size_{name}": str(value) for name, value in tokens.size.items()})
+    values.update({name: str(value) for name, value in tokens.shape.items()})
     # url() には `\` 区切りでは描かれないため、`/` 区切りのパスを入れる
     values["arrow_url"] = write_arrow_image(dark, image_dir=image_dir).as_posix()
 
@@ -246,7 +267,7 @@ def apply_theme(
     app: QApplication, theme: Literal["system", "light", "dark"], *, image_dir: Path
 ) -> None:
     """ui.theme で決めた明暗のスタイルシートをアプリ全体に当て、開いている窓を描き直す。メインスレッドから呼ぶ。"""
-    global _current_dark, _indicator_style  # noqa: PLW0603
+    global _current_dark, _indicator_style
     # スタイルシートで塗らない部品（スクロールバーなど）は style がパレットで描くため、Qt の明暗も揃える
     hints = app.styleHints()
     if theme == "system":
@@ -272,5 +293,5 @@ def apply_theme(
 def theme_color(name: str) -> QColor:
     """apply_theme で当てた明暗の組の色のトークンを、描画に使う色で返す。まだ当てていなければ OS の明暗の組を使う。"""
     dark = is_dark_theme() if _current_dark is None else _current_dark
-    colors: dict[str, str] = load_tokens()["color"]["dark" if dark else "light"]
+    colors = load_tokens().color["dark" if dark else "light"]
     return QColor(colors[name])

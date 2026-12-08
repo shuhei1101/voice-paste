@@ -34,7 +34,7 @@ def _parse_retry_after(value: str | None) -> float | None:
     # 3. HTTP の日付は今の時刻からの差にする（過去は 0）。読めなければ None
     try:
         moment = parsedate_to_datetime(stripped)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)

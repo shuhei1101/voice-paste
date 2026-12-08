@@ -28,8 +28,8 @@ FOCUSED_WINDOW_TIMEOUT_SEC = 1.0
 """gdbus の応答を待つ秒数。"""
 
 TERMINAL_OUTPUT = (
-    "('{\"wm_class\":\"Gnome-terminal\",\"wm_class_instance\":\"gnome-terminal-server\","
-    "\"title\":\"端末\"}',)\n"
+    '(\'{"wm_class":"Gnome-terminal","wm_class_instance":"gnome-terminal-server",'
+    '"title":"端末"}\',)\n'
 )
 """GNOME Terminal にフォーカスがあるときの gdbus の標準出力。"""
 
@@ -76,7 +76,7 @@ def test_read_focused_wm_class_when_empty_values(run: MagicMock) -> None:
     run.return_value = subprocess.CompletedProcess(
         args=list(FOCUSED_WINDOW_COMMAND),
         returncode=0,
-        stdout="('{\"wm_class\":\"python3\",\"wm_class_instance\":\"\"}',)\n",
+        stdout='(\'{"wm_class":"python3","wm_class_instance":""}\',)\n',
         stderr="",
     )
 

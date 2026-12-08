@@ -118,9 +118,7 @@ def build_light_manager(
         resume_recording=recorder.resume,
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
-        save_recording=partial(
-            save_recording, history_enabled=True, paths=paths, now=_local_now
-        ),
+        save_recording=partial(save_recording, history_enabled=True, paths=paths, now=_local_now),
         transcribe=transcribe_fn or partial(transcribe, engine=_no_engine, get_hint=lambda: None),
         correct=lambda text, glossary_preset: text,
         append_text=partial(append_text, paths=paths),

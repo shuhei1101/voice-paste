@@ -19,9 +19,9 @@ from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApp,
     make_settings,
+    requires_web_transcription,
     silence_input,
     stub_transcription,
-    requires_web_transcription,
 )
 from tests.support.web_body import sized_multipart_body
 

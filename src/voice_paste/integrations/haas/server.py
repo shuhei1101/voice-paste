@@ -13,10 +13,10 @@ from typing import Literal
 
 import httpx
 
+from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.integrations.haas.transcriber import HAAS_CONNECT_TIMEOUT_SEC, HTTP_OK
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.shared.errors import EngineError
-from voice_paste.integrations.haas.settings import HaasSettings
 
 logger = logging.getLogger(__name__)
 
@@ -162,9 +162,7 @@ class HaasServer:
         }
         differs = tuple(item for item in STARTUP_ITEMS if health.get(item) != expected[item])
         if differs:
-            detail = "・".join(
-                f"{item} {health.get(item)} → {expected[item]}" for item in differs
-            )
+            detail = "・".join(f"{item} {health.get(item)} → {expected[item]}" for item in differs)
             logger.warning(
                 f"動いている Haas のサーバーが設定と違う（{detail}。"
                 "設定の値で動かすにはサーバーを止めてから起動し直す）"

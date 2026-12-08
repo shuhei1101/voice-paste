@@ -2440,3 +2440,33 @@ files:
   tags:
   - topic:pr
   - pr:367
+- path: 368/README.md
+  name: 'PR #368 目次と概要'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368
+- path: 368/要件.mark.md
+  name: 'PR #368 要件と変更箇所の由来'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368
+- path: 368/常駐アプリ.mark.md
+  name: 'PR #368 常駐アプリの計画書'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の常駐アプリの現状と変更方針を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368
+- path: 368/文字起こしワーカー.mark.md
+  name: 'PR #368 文字起こしワーカーの計画書'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の文字起こしワーカーの現状と変更方針を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368
+- path: 368/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #368 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」のHaas の文字起こしのサーバーの現状と変更方針を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368

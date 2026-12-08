@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
-
 from haas_server.app import create_app
+
 from tests.integration.haas_server.helpers import FakeModel
 
 PORT = 47824

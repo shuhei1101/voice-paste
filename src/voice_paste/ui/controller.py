@@ -49,7 +49,9 @@ RECORDING_STATES: frozenset[SessionState] = frozenset(
 AUDIO_FILE_DIALOG_TITLE: str = "文字に起こす音声ファイルを選ぶ"
 """音声ファイルを選ぶダイアログの窓のタイトル。"""
 
-AUDIO_FILE_FILTER: str = "音声ファイル (*.wav *.mp3 *.m4a *.mp4 *.ogg *.webm *.flac);;全てのファイル (*)"
+AUDIO_FILE_FILTER: str = (
+    "音声ファイル (*.wav *.mp3 *.m4a *.mp4 *.ogg *.webm *.flac);;全てのファイル (*)"
+)
 """音声ファイルを選ぶダイアログの絞り込み（PyAV で読める形式の拡張子と、全てのファイル）。"""
 
 
@@ -201,13 +203,13 @@ class UiController(QObject):
         if event == "state_changed":
             self._apply_session()
         elif event == "output_changed":
-            self._indicator.set_output(detail)  # type: ignore[arg-type]
+            self._indicator.set_output(detail)  # pyright: ignore[reportArgumentType] output_changed の detail は出力先の ID
         elif event == "busy":
             show_busy_dialog(detail)
         elif event == "show_recording_window":
             self.show_recording()
         elif event in FAILURE_EVENTS:
-            self._tray.show_failure(event, detail)  # type: ignore[arg-type]
+            self._tray.show_failure(event, detail)  # pyright: ignore[reportArgumentType] FAILURE_EVENTS で絞った失敗の種類
         else:
             logger.warning(f"知らない知らせを受けた（{event}）")
 

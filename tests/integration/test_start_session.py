@@ -178,9 +178,7 @@ def test_error_when_busy(stack: Stack) -> None:
     assert stack.display.calls == ["inhibit"]
 
 
-def test_error_when_microphone_unavailable(
-    stack: Stack, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_error_when_microphone_unavailable(stack: Stack, caplog: pytest.LogCaptureFixture) -> None:
     """マイクを開けなければ音量を戻して断る（異常系）。"""
     # 準備
     caplog.set_level(logging.WARNING)
@@ -195,5 +193,7 @@ def test_error_when_microphone_unavailable(
     assert stack.display.calls == ["inhibit", "release"]
     assert stack.state() is None
     stack.microphone.open_error = None
-    assert stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    assert (
+        stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
+    )
     assert "マイクが見つからない" in caplog.text

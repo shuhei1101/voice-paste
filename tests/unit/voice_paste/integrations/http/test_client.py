@@ -96,9 +96,7 @@ def test_post_json_when_retry_after_invalid(monkeypatch: pytest.MonkeyPatch) -> 
     from voice_paste.integrations.http.client import post_json
 
     # 準備
-    _use_receiver(
-        monkeypatch, lambda request: httpx.Response(503, headers={"Retry-After": "soon"})
-    )
+    _use_receiver(monkeypatch, lambda request: httpx.Response(503, headers={"Retry-After": "soon"}))
 
     # 実行
     result = post_json(URL, PAYLOAD, TIMEOUT_SEC)

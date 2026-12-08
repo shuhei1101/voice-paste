@@ -236,6 +236,24 @@ functions:
         mock: なし
         expected: フォルダが作られ、明暗で別のファイルに tokens.toml のそれぞれの text_muted の色を持つ SVG が書き込まれる
     status: implemented
+  - name: load_tokens
+    title: デザイントークンの読み込み
+    container: ui/style.py
+    usecase: 共通
+    summary: content/tokens.toml を読み込み、Tokens で検証して返却する。結果を functools.cache で保持し、2 回目からはファイルを読み直さない
+    kind: 関数
+    scope: public
+    returns:
+      type: Tokens
+      description: tokens.toml のデザイントークン
+    unit_tests:
+      - name: test_load_tokens
+        case: 正常
+        summary: tokens.toml を表ごとの型で読み込む
+        condition: リポジトリの content/tokens.toml
+        mock: なし
+        expected: Tokens を返却し、shape の choice_gap が 20、color の light と dark が同じキーを持つ
+    status: implemented
 lead: tokens.toml の色・書体・余白からアプリ全体のスタイルシートを作り、明暗のテーマを適用する処理を受け持ち、画面の見た目やテーマを変えるときに参照する。
 tags:
   - name: topic:スタイル
@@ -243,3 +261,37 @@ tags:
   - name: topic:テーマ
   - name: topic:デザイントークン
   - name: tool:qt
+  - name: action:読み込み
+  - name: tool:toml
+data_models:
+  - name: Tokens
+    title: デザイントークン
+    container: ui/style.py
+    usecase: 共通
+    role: 値オブジェクト
+    summary: content/tokens.toml の書体・大きさ・形状・動き・明暗の色を、表ごとの型で持つ（変更不可）
+    inherits: pydantic.BaseModel
+    description: load_tokens が tokens.toml を pydantic で検証して作る。表の中のキー（`shape.indicator` など）は tokens.toml で増減するため、表ごとに dict で持ち、呼び出し元は `load_tokens().shape["indicator"]` のように表を属性で、キーを添字で参照する。
+    properties:
+      - name: font
+        type: dict[str, list[str]]
+        description: '`[font]` の書体の候補の並び（ui・mono）'
+      - name: size
+        type: dict[str, int]
+        description: '`[size]` の文字の大きさ（px）'
+      - name: shape
+        type: dict[str, int]
+        description: '`[shape]` の角丸・高さ・余白・間隔（px）'
+      - name: motion
+        type: dict[str, int]
+        description: '`[motion]` の動きの時間（ms）'
+      - name: color
+        type: dict[Literal["light", "dark"], dict[str, str]]
+        description: '`[color.light]`・`[color.dark]` の明暗の組ごとの色（`#rrggbb`）'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | Tokens | tokens・token・theme・デザイントークン | なし（tokens.toml を読み込む型は無く、各モジュールが load_tokens の dict を添字で参照している） | 別に新規作成する |
+aliases:
+  - load_tokens

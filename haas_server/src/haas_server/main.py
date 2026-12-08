@@ -9,11 +9,14 @@ import time
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import uvicorn
 
 from haas_server.app import HaasEngine, TranscribeOptions, create_app
+
+if TYPE_CHECKING:
+    import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -70,18 +73,21 @@ def parse_args(argv: list[str]) -> ServerArgs:
 
 def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
-    import haas_asr  # noqa: PLC0415 Windows の環境とテストでは入っていないため、ここでだけ読む
-    import torch  # noqa: PLC0415 同上
+    import haas_asr  # Windows の環境とテストでは入っていないため、ここでだけ読む
+    import torch  # 同上
 
     started = time.perf_counter()
-    dtype: Any = args.dtype if args.dtype == AUTO_DTYPE else getattr(torch, args.dtype)
+    # auto 以外は torch の dtype（torch.bfloat16 など）を名前で引く
+    dtype: object = args.dtype if args.dtype == AUTO_DTYPE else getattr(torch, args.dtype)
     model = haas_asr.load_model(args.model, device=args.device, dtype=dtype)
     logger.info(
         f"モデルを読み込んだ（{args.model}・{args.dtype}・{args.device}・"
         f"{time.perf_counter() - started:.1f} 秒）"
     )
 
-    def transcribe(samples: Any, vocabulary: Any | None, options: TranscribeOptions) -> str:
+    def transcribe(
+        samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
+    ) -> str:
         """上限の長さ以下の音声を一度に起こす。"""
         return haas_asr.transcribe(
             model,
@@ -92,7 +98,7 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         )[0]
 
     def transcribe_longform(
-        samples: Any, vocabulary: Any | None, options: TranscribeOptions
+        samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
     ) -> str:
         """上限の長さを超える音声を静かな箇所で区切って起こす。"""
         return haas_asr.transcribe_longform(
@@ -107,7 +113,7 @@ def load_engine(args: ServerArgs) -> HaasEngine:
             window_seconds=options.window_sec,
         )
 
-    def build_vocabulary(words: dict[str, list[str]], alpha: float) -> Any:
+    def build_vocabulary(words: dict[str, list[str]], alpha: float) -> object:
         """手がかりの強さを付けて Vocabulary を作る。"""
         return haas_asr.Vocabulary(words, alpha=alpha)
 
@@ -141,7 +147,7 @@ def main(argv: list[str]) -> None:
     # 読み込みの間は待ち受けない（/health の応答が準備できたことを表す）
     try:
         engine = load_engine(args)
-    except Exception:  # noqa: BLE001 標準エラーは常駐アプリが受けないため、種類を問わずログへ残す
+    except Exception:  # 標準エラーは常駐アプリが受けないため、種類を問わずログへ残す
         logger.exception("モデルの読み込みに失敗した")
         raise SystemExit(1) from None
     holder: dict[str, uvicorn.Server] = {}

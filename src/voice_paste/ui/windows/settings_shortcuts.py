@@ -30,9 +30,7 @@ SHORTCUT_DEFAULT_HOTKEYS: dict[OsKind, str] = {
 HEADING_TEXT: str = "用語集のプリセットを切り替える"
 ADD_TEXT: str = "行追加"
 EMPTY_TEXT: str = "ショートカットはありません。"
-NOTE_TEXT: str = (
-    "押すと、補正に使用する用語集のプリセットを切り替えます。ほかのホットキーと同じ組み合わせは登録できません。"
-)
+NOTE_TEXT: str = "押すと、補正に使用する用語集のプリセットを切り替えます。ほかのホットキーと同じ組み合わせは登録できません。"
 LIST_NAME: str = "用語集のプリセットを切り替えるショートカットの一覧"
 """見出し・行の追加ボタン・行が無いときの文・一覧の下の補助文・一覧の読み上げの名前。"""
 
@@ -150,7 +148,9 @@ class ShortcutPanel(QWidget):
             row.hotkey.lower() for row in self._rows
         }
         hotkey = "" if default.lower() in used else default
-        self._rows.append(_Row(row_id=self._next_id, hotkey=hotkey, preset=self._active, added=True))
+        self._rows.append(
+            _Row(row_id=self._next_id, hotkey=hotkey, preset=self._active, added=True)
+        )
         self._next_id += 1
         self._rebuild()
         self._hotkey_edits[-1].setFocus()

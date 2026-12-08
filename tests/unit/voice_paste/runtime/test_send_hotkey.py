@@ -51,7 +51,9 @@ def acquire_linux_lock(tmp_path: Path) -> Iterator[Callable[[str], LinuxSingleIn
         lock.release()
 
 
-def test_main(unique_name: str, acquire_linux_lock: Callable[[str], LinuxSingleInstanceLock]) -> None:
+def test_main(
+    unique_name: str, acquire_linux_lock: Callable[[str], LinuxSingleInstanceLock]
+) -> None:
     """常駐サービスへホットキーを送信する（正常系）。"""
     from voice_paste.runtime.send_hotkey import main
 

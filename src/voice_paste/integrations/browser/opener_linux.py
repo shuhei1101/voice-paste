@@ -37,7 +37,9 @@ def open_app_window_linux(url: str) -> None:
             raise DeliveryError(
                 f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
             ) from error
-        logger.info(f"ブラウザ添付のプリセットの画面をアプリのウィンドウで開いた（{browser}・{url}）")
+        logger.info(
+            f"ブラウザ添付のプリセットの画面をアプリのウィンドウで開いた（{browser}・{url}）"
+        )
         return
 
     # 3. 見つからない: 既定のブラウザ（xdg-open）で開く

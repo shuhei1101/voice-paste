@@ -1,0 +1,115 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: pyproject.toml の dev の依存を追加し、型の注釈を書き換えるため、環境を作って常駐アプリを起動できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 設定画面が集めた値の型を書き換えるため、設定を変えて保存する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 文字起こしワーカーと設定の読み込みの型を書き換えるため、録音を文字に起こす流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint 層（TL-5）の全件実行に ruff の formatter の check と linter、basedpyright の型検査を追加し、Haas の文字起こしのサーバーの検査の実行方法と結果の出方を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:04:00.529352+00:00'
+  - page: docs/library/LIB-40.yaml
+    new: true
+    change: 外部ライブラリ ruff の設計書を新規作成する（使用する範囲・設定の配置先・ANN401 を含む select・per-file-ignores での既存の違反の記録の方法）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
+  - page: docs/library/LIB-41.yaml
+    new: true
+    change: 外部ライブラリ basedpyright の設計書を新規作成する（使用する範囲・設定の配置先・strict と reportExplicitAny・ベースラインでの既存の違反の記録の方法）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: ruff・basedpyright・typing_extensions の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 環境構築の確認の記録の dev グループの道具に ruff・basedpyright を加え、Haas の文字起こしのサーバーの dev の依存の入れ方が変わる場合は追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:04:00.529352+00:00'
+  - page: docs/module/MOD-36.py.yaml
+    new: false
+    change: SettingsWindow.collect の戻り値の型を、model_validate に指定する検証の前の値として dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-37.py.yaml
+    new: false
+    change: PresetValues（固定の欄と PEP 728 の extra_items で種類ごとの欄を受ける TypedDict）を data_models に追加し、PresetListPanel.collect の戻り値にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-38.py.yaml
+    new: false
+    change: GlossaryPanel.collect・collect_presets の戻り値の型を data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-39.py.yaml
+    new: false
+    change: HintPresetPanel.collect の戻り値の型を data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-41.py.yaml
+    new: false
+    change: EdgePhrasePanel.collect の戻り値の型を data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-44.py.yaml
+    new: false
+    change: 公開の関数 load_tokens と、戻り値のデザイントークンの型 Tokens を data_models に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/module/MOD-46.py.yaml
+    new: false
+    change: 公開の関数 set_nested・value_at を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:11:58.765454+00:00'
+  - page: docs/library/LIB-42.yaml
+    new: true
+    change: 外部ライブラリ typing_extensions の設計書を新規作成する（使用する範囲は PEP 728 の extra_items を持つ TypedDict だけ。動作確認は未確認。依存から除外する条件）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:25:13.623967+00:00'
+  - page: docs/module/MOD-94.py.yaml
+    change: WorkerMessage.payload の型を、種類ごとに中身が違う JSON の値として dict[str, JsonValue] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:04:00.529352+00:00'
+  - page: docs/layout/LAY-1.yaml
+    change: basedpyright のベースライン（`.basedpyright/`・`haas_server/.basedpyright/`）のエントリと、`.gitignore` の `.venv-wsl/` の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:37:22.911294+00:00'
+scope_out:
+  - item: basedpyright のベースラインと ruff の per-file-ignores を空にし切ること
+    reason: 要望は新規の違反を止めてから既存の違反を段階的に減らすことで、既存の違反の記録の全ての解消は含まない。この PR で解消し切れなかった記録の残りは、今回入れる検査の設定を前提にした後続になる
+    plan: '#369'
+  - item: TypeScript（src/voice_paste/server/web/assets/app.ts）の any の検査
+    reason: eslint の recommendedTypeChecked で no-explicit-any が有効で、any は 0 か所のため要らない
+    plan: none
+  - item: lint 層を GitHub Actions のランナーで回すこと
+    reason: 要望に含まれない。lint 層の実行場所は今の local のまま、テスト実行方法の全件実行に加える
+    plan: none

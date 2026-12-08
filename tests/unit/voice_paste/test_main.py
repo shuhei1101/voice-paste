@@ -38,9 +38,9 @@ if TYPE_CHECKING:
     from voice_paste.features.outputs import OutputSpec, PresetKindSpec
     from voice_paste.features.outputs.types import OutputDeps
     from voice_paste.features.session.types import Session
-    from voice_paste.shared.constants import AppPaths
-    from voice_paste.main import Handlers
     from voice_paste.features.transcription.types import EngineDeps, EngineSpec
+    from voice_paste.main import Handlers
+    from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.os_kind import DisplaySession, Feature, OsKind
     from voice_paste.shared.settings import Settings
     from voice_paste.shared.types import TranscriptionOutcome
@@ -798,7 +798,8 @@ def test_main_when_quit_requested(
 
 
 @pytest.mark.skipif(
-    sys.platform == "win32", reason="SIGTERM をシグナルで受ける動きを確かめるため Windows では流さない"
+    sys.platform == "win32",
+    reason="SIGTERM をシグナルで受ける動きを確かめるため Windows では流さない",
 )
 def test_main_when_sigterm(
     data_dir: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
@@ -1159,7 +1160,9 @@ def test_cancel_when_thread_not_finished(
 # === select_platform_adapters ===
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows 専用の実装を読み込むため Linux では流さない")
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows 専用の実装を読み込むため Linux では流さない"
+)
 def test_select_platform_adapters_when_windows(tmp_path: Path) -> None:
     """Windows は pycaw の音量・Edge・Win32 の排他を選ぶ（正常系）。"""
     import subprocess
@@ -1192,7 +1195,9 @@ def test_select_platform_adapters_when_windows(tmp_path: Path) -> None:
     assert adapters.qt_platform is None
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない"
+)
 def test_select_platform_adapters_when_linux(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1211,7 +1216,9 @@ def test_select_platform_adapters_when_linux(
 
     # 準備: 他のテストが読み込み済みでも、選ぶときに読み込まれないことを確かめられるよう、Wayland のモジュールを読み込み済みでない状態にする
     lock_file = tmp_path / "instance.lock"
-    monkeypatch.delitem(sys.modules, "voice_paste.integrations.keyboard.sender_wayland", raising=False)
+    monkeypatch.delitem(
+        sys.modules, "voice_paste.integrations.keyboard.sender_wayland", raising=False
+    )
     monkeypatch.delitem(sys.modules, "voice_paste.integrations.display.adapter", raising=False)
 
     # 実行
@@ -1239,7 +1246,9 @@ def test_select_platform_adapters_when_linux(
     assert "voice_paste.integrations.keyboard.sender_wayland" not in sys.modules
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない"
+)
 def test_select_platform_adapters_when_wayland(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1255,7 +1264,9 @@ def test_select_platform_adapters_when_wayland(
     uinput_class = MagicMock()
     monkeypatch.setattr("pyperclip.set_clipboard", set_clipboard)
     monkeypatch.setattr(evdev, "UInput", uinput_class)
-    monkeypatch.delitem(sys.modules, "voice_paste.integrations.keyboard.sender_linux", raising=False)
+    monkeypatch.delitem(
+        sys.modules, "voice_paste.integrations.keyboard.sender_linux", raising=False
+    )
 
     # 実行
     adapters = select_platform_adapters(
@@ -1391,7 +1402,9 @@ def test_start_audio_file_session_when_started(
     notify.assert_not_called()
 
 
-def test_start_audio_file_session_when_unreadable(tmp_path: Path, default_settings: Settings) -> None:
+def test_start_audio_file_session_when_unreadable(
+    tmp_path: Path, default_settings: Settings
+) -> None:
     """読めない音声ファイルはファイル名を添えて知らせる（正常系）。"""
     from voice_paste.main import start_audio_file_session
     from voice_paste.shared.errors import AudioUnreadableError
@@ -1471,7 +1484,9 @@ def test_pin_settings_while_recording_when_cancel_pending(
     new_settings = make_settings({"recording": {"volume_percent": PINNED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて設定を入れ替えてから、取り消しの猶予にする
-    _pin_settings_while_recording("state_changed", str(SessionState.RECORDING), store=store, notify=notify)
+    _pin_settings_while_recording(
+        "state_changed", str(SessionState.RECORDING), store=store, notify=notify
+    )
     store.replace(new_settings)
     _pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
@@ -1497,12 +1512,16 @@ def test_pin_settings_while_recording_when_restart_within_grace(
     saved_after_restart = make_settings({"recording": {"volume_percent": RESTARTED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて猶予にし、猶予の間に設定を入れ替えてから始め直し、もう一度入れ替える
-    _pin_settings_while_recording("state_changed", str(SessionState.RECORDING), store=store, notify=notify)
+    _pin_settings_while_recording(
+        "state_changed", str(SessionState.RECORDING), store=store, notify=notify
+    )
     _pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
     )
     store.replace(saved_in_grace)
-    _pin_settings_while_recording("state_changed", str(SessionState.RECORDING), store=store, notify=notify)
+    _pin_settings_while_recording(
+        "state_changed", str(SessionState.RECORDING), store=store, notify=notify
+    )
     store.replace(saved_after_restart)
 
     # 検証
@@ -1790,7 +1809,11 @@ def test_build_hotkey_bindings_when_idle(make_settings: Callable[..., Settings])
     session_manager.current.return_value = None
     start_local_session = MagicMock()
     bindings = build_hotkey_bindings(
-        _fixed_hotkey_settings(make_settings), session_manager, start_local_session, MagicMock(), MagicMock()
+        _fixed_hotkey_settings(make_settings),
+        session_manager,
+        start_local_session,
+        MagicMock(),
+        MagicMock(),
     )
 
     # 実行
@@ -1811,7 +1834,11 @@ def test_build_hotkey_bindings_when_recording(make_settings: Callable[..., Setti
     start_local_session = MagicMock()
     show_recording_window = MagicMock()
     bindings = build_hotkey_bindings(
-        _fixed_hotkey_settings(make_settings), session_manager, start_local_session, show_recording_window, MagicMock()
+        _fixed_hotkey_settings(make_settings),
+        session_manager,
+        start_local_session,
+        show_recording_window,
+        MagicMock(),
     )
 
     # 実行
@@ -1850,8 +1877,8 @@ def test_build_hotkey_bindings_when_recording_without_confirm_output(
 
 def test_build_hotkey_bindings_when_preset(default_settings: Settings) -> None:
     """プリセットのホットキーはそのプリセットで確定する（正常系）。"""
-    from voice_paste.main import build_hotkey_bindings
     from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.main import build_hotkey_bindings
 
     # 準備
     preset = BrowserPreset(title="ChatGPT", url="https://chatgpt.com", hotkey="<ctrl>+<alt>+1")
@@ -1874,9 +1901,9 @@ def test_build_hotkey_bindings_when_preset(default_settings: Settings) -> None:
 
 def test_build_hotkey_bindings_when_preset_not_bound(default_settings: Settings) -> None:
     """無効のプリセットとホットキーが空のプリセットは登録しない（正常系）。"""
-    from voice_paste.main import build_hotkey_bindings
     from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+    from voice_paste.main import build_hotkey_bindings
 
     # 準備
     settings = default_settings.model_copy(
@@ -1899,7 +1926,6 @@ def test_build_hotkey_bindings_when_preset_not_bound(default_settings: Settings)
     # 検証
     assert "<ctrl>+<alt>+7" not in bindings
     assert "" not in bindings
-
 
 
 def test_build_hotkey_bindings_when_glossary_preset_hotkey(default_settings: Settings) -> None:
@@ -1931,6 +1957,7 @@ def test_build_hotkey_bindings_when_glossary_preset_hotkey(default_settings: Set
     session_manager.complete.assert_not_called()
     start_local_session.assert_not_called()
 
+
 def test_build_hotkey_bindings_when_paused(make_settings: Callable[..., Settings]) -> None:
     """一時停止中の一時停止のホットキーは再開する（正常系）。"""
     from voice_paste.main import build_hotkey_bindings
@@ -1938,7 +1965,13 @@ def test_build_hotkey_bindings_when_paused(make_settings: Callable[..., Settings
     # 準備
     session_manager = MagicMock()
     session_manager.current.return_value = make_session("hotkey", "paused")
-    bindings = build_hotkey_bindings(_fixed_hotkey_settings(make_settings), session_manager, MagicMock(), MagicMock(), MagicMock())
+    bindings = build_hotkey_bindings(
+        _fixed_hotkey_settings(make_settings),
+        session_manager,
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+    )
 
     # 実行
     bindings["<ctrl>+<alt>+z"]()
@@ -1969,7 +2002,13 @@ def test_build_hotkey_bindings_when_transcribing(make_settings: Callable[..., Se
     # 準備
     session_manager = MagicMock()
     session_manager.current.return_value = make_session("hotkey", "transcribing")
-    bindings = build_hotkey_bindings(_fixed_hotkey_settings(make_settings), session_manager, MagicMock(), MagicMock(), MagicMock())
+    bindings = build_hotkey_bindings(
+        _fixed_hotkey_settings(make_settings),
+        session_manager,
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+    )
 
     # 実行
     bindings["<ctrl>+<alt>+c"]()
@@ -1990,7 +2029,11 @@ def test_build_hotkey_bindings_when_transcribing_start_hotkey(
     session_manager.current.return_value = make_session("hotkey", "transcribing")
     start_local_session = MagicMock()
     bindings = build_hotkey_bindings(
-        _fixed_hotkey_settings(make_settings), session_manager, start_local_session, MagicMock(), MagicMock()
+        _fixed_hotkey_settings(make_settings),
+        session_manager,
+        start_local_session,
+        MagicMock(),
+        MagicMock(),
     )
 
     # 実行
@@ -2191,7 +2234,6 @@ def test_apply_settings_when_glossary_write_fails(
     assert store.get() == default_settings
 
 
-
 # === switch_glossary_preset ===
 
 GLOSSARY_PRESETS_FOR_SWITCH: list[dict[str, Any]] = [
@@ -2201,9 +2243,7 @@ GLOSSARY_PRESETS_FOR_SWITCH: list[dict[str, Any]] = [
 """切り替えのテストの用語集のプリセット（既定・会議）。"""
 
 
-def test_switch_glossary_preset(
-    tmp_path: Path, make_settings: Callable[..., Settings]
-) -> None:
+def test_switch_glossary_preset(tmp_path: Path, make_settings: Callable[..., Settings]) -> None:
     """補正に使用するプリセットを切り替えて保存する（正常系）。"""
     from voice_paste.main import switch_glossary_preset
     from voice_paste.runtime.settings_store import SettingsStore
@@ -2322,6 +2362,7 @@ def test_switch_glossary_preset_after_apply_settings(
     assert store.latest().active_glossary_preset == "会議"
     assert written["active_glossary_preset"] == "会議"
 
+
 # === reset_applied_settings ===
 
 
@@ -2437,7 +2478,9 @@ def test_purge_old_files_when_history_disabled(
 
     # 実行
     purge_old_files(
-        settings, paths=resolve_app_paths(tmp_path), active_session_ids=MagicMock(return_value=set())
+        settings,
+        paths=resolve_app_paths(tmp_path),
+        active_session_ids=MagicMock(return_value=set()),
     )
 
     # 検証
@@ -2537,7 +2580,9 @@ def test_build_engine_when_fallback(
     assert [record.levelno for record in caplog.records] == [logging.WARNING]
 
 
-def test_build_engine_when_unavailable_on_os(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_build_engine_when_unavailable_on_os(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """使用できない OS では start を呼ばずに切り戻す（正常系）。"""
     from voice_paste.main import _build_engine
     from voice_paste.shared.os_kind import OsKind as OsKindEnum

@@ -128,7 +128,7 @@ entries:
       - manifest
   - type: file
     name: pyproject.toml
-    contents: 常駐アプリの Python の依存・起動の入口・pytest・ruff の設定
+    contents: 常駐アプリの Python の依存・起動の入口・pytest・ruff・basedpyright・import-linter の設定
     content_types:
       - manifest
   - type: file
@@ -778,7 +778,7 @@ entries:
     children:
       - type: file
         name: pyproject.toml
-        contents: Haas の文字起こしのサーバーの依存
+        contents: Haas の文字起こしのサーバーの依存・ruff・basedpyright の設定
         content_types:
           - manifest
       - type: file
@@ -826,6 +826,17 @@ entries:
                 contents: 受信した音声の読み込み
                 content_types:
                   - source
+      - type: folder
+        name: .basedpyright
+        contents: basedpyright の既存の違反の記録
+        content_types:
+          - tool_config
+        children:
+          - type: file
+            name: baseline.json
+            contents: Haas の文字起こしのサーバーの basedpyright のベースライン（`basedpyright -p haas_server --writebaseline` が書き出す）
+            content_types:
+              - tool_config
   - type: folder
     name: tests
     contents: 常駐アプリと Haas の文字起こしのサーバーのテスト
@@ -1167,6 +1178,17 @@ entries:
         generated_from:
           path: docs/
           command: CMD-1#categories[ビルド・生成]
+  - type: folder
+    name: .basedpyright
+    contents: basedpyright の既存の違反の記録
+    content_types:
+      - tool_config
+    children:
+      - type: file
+        name: baseline.json
+        contents: 常駐アプリの basedpyright のベースライン（`basedpyright --writebaseline` が書き出す）
+        content_types:
+          - tool_config
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数
@@ -1216,6 +1238,8 @@ gitignore:
     reason: YAML の設計書から生成した Markdown
   - pattern: .claude/worktrees/
     reason: Claude Code の作業ブランチの worktree
+  - pattern: .venv-wsl/
+    reason: WSL で lint を回す Python の仮想環境
 refs:
   - to: ARCH-1
     item: "subsystems"

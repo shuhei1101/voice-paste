@@ -93,7 +93,9 @@ def validate_gnome_hotkeys(hotkeys: Iterable[str]) -> None:
         try:
             to_gnome_accelerator(hotkey)
         except ValueError as error:
-            raise HotkeyError(f"GNOME のショートカットに登録できないキーです（{hotkey}）") from error
+            raise HotkeyError(
+                f"GNOME のショートカットに登録できないキーです（{hotkey}）"
+            ) from error
 
 
 def _run_gsettings(*args: str) -> str:
@@ -128,7 +130,7 @@ def _guard(handler: Callable[[], None]) -> Callable[[], None]:
         """包んだ関数を呼び、想定外の例外はログに書いて握る。"""
         try:
             handler()
-        except Exception:  # noqa: BLE001 待つスレッドから漏らすと受付が止まるため
+        except Exception:  # 待つスレッドから漏らすと受付が止まるため
             logger.exception("ホットキーの処理で想定外の例外")
 
     return _guarded
@@ -206,7 +208,9 @@ class GnomeShortcutListener:
                 self._register(self._accelerators, write_own=True)
             except (subprocess.CalledProcessError, OSError) as error:
                 self._remove_own()
-                logger.error(f"ショートカットを登録し直せなかった（{getattr(error, 'stderr', None) or error}）")
+                logger.error(
+                    f"ショートカットを登録し直せなかった（{getattr(error, 'stderr', None) or error}）"
+                )
 
     def _register(self, accelerators: dict[str, str], *, write_own: bool) -> None:
         """常駐サービスの前の登録を一覧から外し、write_own ならショートカットごとの値を書いて一覧へ加える。"""

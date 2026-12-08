@@ -22,7 +22,7 @@ use_cases:
 docs:
   - page: docs/module/MOD-107.py.yaml
     new: true
-    change: 文字起こしのエンジンの登録（ENGINES・find_engine）のモジュール構成を新設
+    change: 文字起こしのエンジンの登録（ENGINES・find_engine・get_engine_settings・hidden_engine_setting_keys）のモジュール構成を新設
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
@@ -34,7 +34,7 @@ docs:
     updated_at: '2026-12-08T10:11:53.626932+00:00'
   - page: docs/module/MOD-82.py.yaml
     new: false
-    change: EngineName を削除し、EngineSpec・EngineDeps・EngineStartFn を追加
+    change: EngineName を削除し、EngineSpec（settings_model・fallback_message・unavailable_on）・EngineDeps（os_kind）・EngineStartFn を追加
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
@@ -64,7 +64,7 @@ docs:
     updated_at: '2026-12-08T10:11:53.626932+00:00'
   - page: docs/module/MOD-84.py.yaml
     new: false
-    change: エンジンの名前ごとの分岐を _build_engine（ENGINES の検索と fallback への切り戻し）に、種類ごとの注入の表を各種類の inject に置き換え、UiDeps に output_hints・preset_kind_titles を引き渡す配線に修正
+    change: エンジンの名前ごとの分岐を _build_engine（ENGINES の検索・使用できない OS の判定・fallback への切り戻しと通知）に、種類ごとの注入の表を各種類の inject に置き換え、UiDeps に output_hints・preset_kind_titles とエンジンの出さない欄を引き渡す配線に修正
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
@@ -89,11 +89,15 @@ docs:
   - page: docs/config/CFG-1.yaml
     new: false
     change: 出力先・エンジン・プリセットの種類のオプションの設定の既定値の持ち場所（各モデル）と、エンジン・プリセットの種類の一覧の参照元の記述を修正（キーと値は変えない）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:39:42.632782+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: エンジン・プリセットの種類を追加するときに変える既存のモジュールの非機能要件の行と、そのテストを追加
-    status: todo
+    change: エンジン・プリセットの種類を追加するときに変える既存のモジュールの非機能要件の行（NFR-33・NFR-34）と、そのテストを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:39:42.632782+00:00'
   - page: docs/module/MOD-108.py.yaml
     change: ローカルの Whisper の起動（start_local_whisper）のモジュール構成を新設
     status: done
@@ -107,7 +111,7 @@ docs:
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
   - page: docs/module/MOD-110.py.yaml
-    change: Haas の起動と切り戻しの通知（start_haas）のモジュール構成を新設
+    change: Haas の起動（start_haas）のモジュール構成を新設し、OS の判定と切り戻しの通知を _build_engine へ移す
     status: done
     new: true
     updated_by: planner
@@ -135,7 +139,7 @@ docs:
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
   - page: docs/module/MOD-30.py.yaml
-    change: UiDeps に output_hints・preset_kind_titles を追加
+    change: UiDeps に output_hints・preset_kind_titles を追加し、hidden_setting_keys に hidden_engine_setting_keys のキーを加える
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
@@ -192,6 +196,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:31:02.561416+00:00'
+  - page: docs/module/MOD-51.py.yaml
+    change: Feature.HAAS_ENGINE と FEATURE_SETTING_KEYS の haas の行を削除し、エンジンを使用できない OS を EngineSpec.unavailable_on へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:39:45.526571+00:00'
 scope_out:
   - item: ruff・pyright の導入と Any の削減
     reason: 要望に含まれない（同じ点検から起票した別の Issue）

@@ -1199,6 +1199,13 @@ files:
       - topic:非機能要件
       - topic:上限
       - topic:連続録音
+  - path: "nfr/test_engine_extensibility.py"
+    name: "エンジンの追加のしやすさの非機能要件テスト"
+    description: "エンジンを追加するときに変える既存のモジュール（engine_extensibility）を検証する非機能要件テストを受け持ち、エンジンの追加の構成を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:エンジン
   - path: "nfr/test_max_segment_length.py"
     name: "区間の最大の長さの非機能要件テスト"
     description: "区間の最大の長さ（max_segment_length）を検証する非機能要件テストを受け持ち、区間の区切り方を変えるときに参照する。"
@@ -1239,6 +1246,13 @@ files:
       - topic:非機能要件
       - topic:待ち時間
       - topic:貼り付け
+  - path: "nfr/test_preset_kind_extensibility.py"
+    name: "プリセットの種類の追加のしやすさの非機能要件テスト"
+    description: "プリセットの種類を追加するときに変える既存のモジュール（preset_kind_extensibility）を検証する非機能要件テストを受け持ち、プリセットの種類の追加の構成を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:プリセット
   - path: "nfr/test_segment_callback_latency.py"
     name: "区切ってから返送が届くまでの時間の非機能要件テスト"
     description: "区切ってから返送が届くまでの時間（segment_callback_latency）を検証する非機能要件テストを受け持ち、連続録音の返送までの時間に効く処理を変えるときに参照する。"

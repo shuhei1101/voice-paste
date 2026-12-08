@@ -44,7 +44,8 @@ from voice_paste.features.history import (
     save_recording,
     store_web_audio,
 )
-from voice_paste.features.outputs import OUTPUTS, deliver, is_callback_allowed
+from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_callback_allowed
+from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
 from voice_paste.features.recording import Recorder
 from voice_paste.features.session import (
@@ -794,14 +795,14 @@ def build_output_stack(
         post=post_json,
         get_settings=lambda: settings,
         notify_copied=lambda text: None,
+        open_window=adapters.open_app_window,
+        get_enter_delay_sec=lambda: read_enter_delay_sec(settings),
     )
     deliver_session = partial(
         _deliver_session,
         enabled_ids=enabled_ids,
         outputs=_wire_outputs(output_deps, OUTPUTS),
-        preset_kinds=_wire_preset_kinds(
-            lambda: settings, open_window=adapters.open_app_window, send_paste=adapters.send_paste
-        ),
+        preset_kinds=_wire_preset_kinds(output_deps, PRESET_KINDS),
     )
     deps = SessionDeps(
         start_recording=recorder.start,

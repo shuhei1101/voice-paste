@@ -331,8 +331,11 @@ def test_state_label(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
 
 
 def test_paste_hint(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """貼り付けたい場所にカーソルを合わせるよう案内する。"""
+    """貼り付けて送信で確定した回は、貼り付けたい場所にカーソルを合わせるよう案内する。"""
     indicator, _ = clocked
+
+    # 実行
+    indicator.open(output_id="paste_and_send")
 
     # 検証
     assert find(indicator, QLabel, "paste_hint").text() == "貼り付けたい場所にカーソルを合わせてください"

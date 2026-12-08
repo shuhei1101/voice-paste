@@ -156,3 +156,5 @@ tags:
 aliases:
   - set_nested
   - value_at
+test_files:
+  - tests/unit/voice_paste/ui/windows/test_settings_window.py

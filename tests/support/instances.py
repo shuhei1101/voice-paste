@@ -14,8 +14,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from tests.support.real_service import POLL_SEC, read_log_records
 from tests.support.processes import service_processes_for
+from tests.support.real_service import POLL_SEC, read_log_records
 
 ASKED_MESSAGE = "前の常駐サービスに終わるよう頼んだ"
 """後のプロセスが、前のプロセスの終了の依頼を立てたときのログの文。"""

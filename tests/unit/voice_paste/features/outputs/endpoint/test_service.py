@@ -17,8 +17,8 @@ from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
     from tests.unit.voice_paste.settings_helpers import MakeSettings
-    from voice_paste.integrations.http.types import PostResult
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+    from voice_paste.integrations.http.types import PostResult
 
 URL = "http://127.0.0.1:9000/hook"
 TIMEOUT_SEC = 1.5
@@ -133,7 +133,9 @@ def test_inject_endpoint(make_settings: MakeSettings) -> None:
     # 実行: 取り出した後に設定を差し替え、前後でタイムアウトを取得する
     injected = inject_endpoint(deps)
     seconds_before = injected["get_timeout_sec"]()
-    get_settings.return_value = make_settings({"preset_options": {"endpoint": {"timeout_sec": 5.0}}})
+    get_settings.return_value = make_settings(
+        {"preset_options": {"endpoint": {"timeout_sec": 5.0}}}
+    )
     seconds_after = injected["get_timeout_sec"]()
 
     # 検証

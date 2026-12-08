@@ -10,8 +10,8 @@ from pathlib import Path
 
 import httpx
 
-from voice_paste.shared.errors import EngineError
 from voice_paste.integrations.haas.settings import HaasSettings
+from voice_paste.shared.errors import EngineError
 from voice_paste.shared.settings import HintVocabularyWord
 from voice_paste.shared.types import ProgressFn
 
@@ -110,6 +110,6 @@ def _describe_failure(response: httpx.Response) -> str:
     """失敗の応答のステータスと problem+json の detail を 1 行にする。読めなければステータスだけを返す。"""
     try:
         detail = response.json()["detail"]
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         return str(response.status_code)
     return f"{response.status_code}: {detail}"

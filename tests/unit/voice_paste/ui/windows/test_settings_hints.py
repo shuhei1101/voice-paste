@@ -434,4 +434,3 @@ def test_hint_preset_panel_collect_when_word_removed(
     # 検証
     assert collected[0]["words"] == ["B"]
     assert collected[0]["readings"] == ["い"]
-

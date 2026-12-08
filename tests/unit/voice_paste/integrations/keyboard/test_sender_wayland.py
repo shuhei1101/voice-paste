@@ -160,9 +160,7 @@ def test_send_paste_when_terminal(uinput: MagicMock, focused_wm_class: MagicMock
     ]
 
 
-def test_send_paste_when_class_name_matches(
-    uinput: MagicMock, focused_wm_class: MagicMock
-) -> None:
+def test_send_paste_when_class_name_matches(uinput: MagicMock, focused_wm_class: MagicMock) -> None:
     """クラス名だけが一覧にあっても端末アプリとして扱う（正常系）。"""
     from evdev import ecodes
 

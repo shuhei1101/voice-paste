@@ -99,7 +99,9 @@ class WebJobQueue:
                 1 for job in self._jobs.values() if job.state in (JobState.QUEUED, JobState.RUNNING)
             )
             if pending_count >= self._max_pending:
-                raise WebQueueFullError(f"終わっていないジョブが上限（{self._max_pending} 件）に達している")
+                raise WebQueueFullError(
+                    f"終わっていないジョブが上限（{self._max_pending} 件）に達している"
+                )
 
             job = WebJob(
                 id=job_id,
@@ -191,7 +193,7 @@ class WebJobQueue:
             self._fail(job_id, str(error), str(error))
         except OSError as error:
             self._fail(job_id, STORE_FAILED_MESSAGE, str(error))
-        except Exception:  # noqa: BLE001 ワーカースレッドを止めない。中身は error に載せずログに書く
+        except Exception:
             logger.exception(f"想定していない例外（{job_id}）")
             self._update(job_id, state=JobState.FAILED, error=UNEXPECTED_ERROR_MESSAGE)
 
@@ -219,9 +221,7 @@ def _format_duration(duration_sec: float | None) -> str:
     return f"{duration_sec:.1f} 秒"
 
 
-def accept_audio(
-    file: BinaryIO, *, deps: WebApiDeps, glossary_preset: str | None = None
-) -> WebJob:
+def accept_audio(file: BinaryIO, *, deps: WebApiDeps, glossary_preset: str | None = None) -> WebJob:
     """指定された用語集のプリセットと受けた音声の形式を確かめ、一時のファイルへ書いてジョブを積む。"""
     # 1. 空文字は指定なしとして扱う
     if glossary_preset == "":

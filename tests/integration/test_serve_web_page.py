@@ -23,7 +23,9 @@ def test_normal(stack: Stack) -> None:
     # 実行
     page = stack.http.get("/web/", headers=_gateway_headers(stack))
     asset_paths = re.findall(r'(?:src|href)="(assets/[^"]+)"', page.text)
-    assets = [stack.http.get(f"/web/{path}", headers=_gateway_headers(stack)) for path in asset_paths]
+    assets = [
+        stack.http.get(f"/web/{path}", headers=_gateway_headers(stack)) for path in asset_paths
+    ]
 
     # 検証
     assert page.status_code == 200
@@ -50,7 +52,9 @@ def test_error_when_origin_not_allowed(stack: Stack, caplog: pytest.LogCaptureFi
     caplog.set_level(logging.WARNING)
 
     # 実行
-    response = stack.http.get("/web/", headers=_gateway_headers(stack, Origin="http://evil.example"))
+    response = stack.http.get(
+        "/web/", headers=_gateway_headers(stack, Origin="http://evil.example")
+    )
 
     # 検証
     assert response.status_code == 403

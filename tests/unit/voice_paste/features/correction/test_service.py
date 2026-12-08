@@ -390,9 +390,7 @@ def test_resolve_glossaries_when_empty(tmp_path: Path, make_settings: MakeSettin
     assert glossaries == [GlossarySettings(name="yogo", path=settings_dir / "yogo.csv")]
 
 
-def test_resolve_glossaries_when_legacy_path(
-    tmp_path: Path, make_settings: MakeSettings
-) -> None:
+def test_resolve_glossaries_when_legacy_path(tmp_path: Path, make_settings: MakeSettings) -> None:
     """一覧が空で glossary_path があれば、その CSV が 1 件目（正常系）。"""
     from voice_paste.features.correction.service import resolve_glossaries
     from voice_paste.shared.settings import GlossarySettings
@@ -408,9 +406,7 @@ def test_resolve_glossaries_when_legacy_path(
     assert glossaries == [GlossarySettings(name="terms", path=legacy_path)]
 
 
-def test_resolve_glossaries_when_relative_path(
-    tmp_path: Path, make_settings: MakeSettings
-) -> None:
+def test_resolve_glossaries_when_relative_path(tmp_path: Path, make_settings: MakeSettings) -> None:
     """相対パスを設定のフォルダから解決し、絶対パスはそのまま返す（正常系）。"""
     from voice_paste.features.correction.service import resolve_glossaries
     from voice_paste.shared.settings import GlossarySettings
@@ -468,9 +464,7 @@ def _two_glossaries(settings_dir: Path) -> list[GlossarySettings]:
     ]
 
 
-def test_resolve_glossary_presets_when_empty(
-    tmp_path: Path, make_settings: MakeSettings
-) -> None:
+def test_resolve_glossary_presets_when_empty(tmp_path: Path, make_settings: MakeSettings) -> None:
     """プリセットのキーが無く active_glossary も無ければ、1 つ目の用語集だけの「既定」（正常系）。"""
     from voice_paste.features.correction.service import resolve_glossary_presets
     from voice_paste.shared.settings import GlossaryPresetSettings
@@ -510,9 +504,7 @@ def test_resolve_glossary_presets_when_legacy_unknown_active(
     from voice_paste.shared.settings import GlossaryPresetSettings
 
     # 準備
-    settings = make_settings(
-        glossaries=_two_glossaries(tmp_path), active_glossary="存在しない名前"
-    )
+    settings = make_settings(glossaries=_two_glossaries(tmp_path), active_glossary="存在しない名前")
 
     # 実行
     presets = resolve_glossary_presets(settings, tmp_path)
@@ -609,9 +601,7 @@ def test_pick_glossary_preset_when_unknown_name(
     assert preset.name == "既定"
 
 
-def test_pick_glossary_preset_when_requested(
-    tmp_path: Path, make_settings: MakeSettings
-) -> None:
+def test_pick_glossary_preset_when_requested(tmp_path: Path, make_settings: MakeSettings) -> None:
     """指定した名前があれば、設定で選んでいるプリセットより優先する（正常系）。"""
     from voice_paste.features.correction.service import pick_glossary_preset
 
@@ -827,7 +817,9 @@ def test_strip_edge_phrases_when_line_emptied() -> None:
     ]
 
     # 実行
-    result = strip_edge_phrases("本題です。ありがとうございました。\nご視聴ありがとうございました。", phrases)
+    result = strip_edge_phrases(
+        "本題です。ありがとうございました。\nご視聴ありがとうございました。", phrases
+    )
 
     # 検証
     assert result == "本題です。"

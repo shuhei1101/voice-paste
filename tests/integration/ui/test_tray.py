@@ -96,7 +96,12 @@ def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
     tooltips = []
 
     # 実行
-    for entry, state in ((None, None), ("hotkey", "recording"), ("hotkey", "transcribing"), (None, None)):
+    for entry, state in (
+        (None, None),
+        ("hotkey", "recording"),
+        ("hotkey", "transcribing"),
+        (None, None),
+    ):
         ui.notify_state(entry, state)
         tooltips.append(ui.tray._icon.toolTip())
 
@@ -764,7 +769,6 @@ def test_menu_open_log_folder_action(make_ui: Callable[..., Ui], opened_urls: li
 
     # 検証
     assert [Path(url.toLocalFile()) for url in opened_urls] == [ui.deps.log_dir]
-
 
 
 def test_menu_open_history_folder_action(

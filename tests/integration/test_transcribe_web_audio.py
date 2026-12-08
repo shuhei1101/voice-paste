@@ -106,7 +106,9 @@ def test_normal_when_queued_in_order(stack: Stack, tmp_path: Path) -> None:
     assert started == [first_id, second_id]
 
 
-def test_error_when_transcription_failed(stack: Stack, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+def test_error_when_transcription_failed(
+    stack: Stack, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """文字起こしワーカーがエラーを返したジョブを failed にして、次のジョブへ進む（異常系）。"""
     # 準備: 1 回目はエラー、2 回目は決めた文を返す
     caplog.set_level(logging.INFO)

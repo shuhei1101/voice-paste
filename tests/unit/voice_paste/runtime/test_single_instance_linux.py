@@ -211,7 +211,9 @@ def child_process() -> Iterator[Callable[[str, Path], subprocess.Popen[str]]]:
 # === acquire_single_instance_linux ===
 
 
-def test_acquire_single_instance_linux(unique_name: str, acquire_linux_lock: AcquireLinuxLock) -> None:
+def test_acquire_single_instance_linux(
+    unique_name: str, acquire_linux_lock: AcquireLinuxLock
+) -> None:
     """ほかに持つプロセスが無ければすぐ取れる（正常系）。"""
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 

@@ -70,8 +70,8 @@ def parse_args(argv: list[str]) -> ServerArgs:
 
 def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
-    import haas_asr  # noqa: PLC0415 Windows の環境とテストでは入っていないため、ここでだけ読む
-    import torch  # noqa: PLC0415 同上
+    import haas_asr
+    import torch
 
     started = time.perf_counter()
     dtype: Any = args.dtype if args.dtype == AUTO_DTYPE else getattr(torch, args.dtype)
@@ -141,7 +141,7 @@ def main(argv: list[str]) -> None:
     # 読み込みの間は待ち受けない（/health の応答が準備できたことを表す）
     try:
         engine = load_engine(args)
-    except Exception:  # noqa: BLE001 標準エラーは常駐アプリが受けないため、種類を問わずログへ残す
+    except Exception:
         logger.exception("モデルの読み込みに失敗した")
         raise SystemExit(1) from None
     holder: dict[str, uvicorn.Server] = {}

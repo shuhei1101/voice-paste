@@ -93,9 +93,9 @@ def test_normal_when_continuous_without_speech(stack: Stack) -> None:
     assert stack.wait_for_idle()
     assert stack.recordings() == []
     assert stack.engine.audio_paths == []
-    assert [(p["result"], p["segment_number"], p["segment_count"]) for p in stack.receiver.received] == [
-        ("completed", None, 0)
-    ]
+    assert [
+        (p["result"], p["segment_number"], p["segment_count"]) for p in stack.receiver.received
+    ] == [("completed", None, 0)]
 
 
 @pytest.mark.parametrize("headers", TOKEN_MISMATCH_HEADERS)

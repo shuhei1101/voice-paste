@@ -41,7 +41,10 @@ def render_prompt(prompt_id: str, values: Mapping[str, object]) -> str:
         try:
             # 4. when があれば、描いた結果が空・False でない部品だけを使う
             when = part.get("when")
-            if when is not None and env.from_string(when).render(values).strip() in _FALSE_WHEN_RESULTS:
+            if (
+                when is not None
+                and env.from_string(when).render(values).strip() in _FALSE_WHEN_RESULTS
+            ):
                 continue
 
             # 5. 注入する言語の本文を選んで描く

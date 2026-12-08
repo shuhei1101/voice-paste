@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QPaintEvent, QPainter, QPen, QResizeEvent
+from PySide6.QtGui import QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -88,7 +88,9 @@ class ElidedLabel(QLabel):
     def _elide(self) -> None:
         """全体の文字を今の幅で末尾から省いて出す。"""
         self.setText(
-            self.fontMetrics().elidedText(self._full_text, Qt.TextElideMode.ElideRight, self.width())
+            self.fontMetrics().elidedText(
+                self._full_text, Qt.TextElideMode.ElideRight, self.width()
+            )
         )
 
 
@@ -317,7 +319,9 @@ class TranscribingIndicator(QWidget):
 
     def _widest_switch_hint(self) -> int:
         """切り替えのボタンの sizeHint の幅のうち最も大きい値を返す（ボタンが無ければ 0）。"""
-        return max((button.sizeHint().width() for button in self._switch_buttons.values()), default=0)
+        return max(
+            (button.sizeHint().width() for button in self._switch_buttons.values()), default=0
+        )
 
     def _set_switch_button_width(self, width: int) -> None:
         """切り替えのボタンを全て同じ固定の幅にする。"""

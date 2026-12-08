@@ -124,7 +124,9 @@ class PresetListPanel(QWidget):
             # 種類ごとに違う欄（真偽値はチェックボックス、文字は伏せ字の欄）
             for attribute in self._extra_attributes():
                 widget = widgets[attribute]
-                item[attribute] = _checked(widget) if isinstance(widget, QCheckBox) else _text(widget)
+                item[attribute] = (
+                    _checked(widget) if isinstance(widget, QCheckBox) else _text(widget)
+                )
             collected.append(item)
         return collected
 

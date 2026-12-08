@@ -11,8 +11,8 @@ import logging
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-
 from haas_server.app import TranscribeOptions
+
 from tests.integration.haas_server.helpers import (
     FAKE_TEXT,
     MODEL_RATE,

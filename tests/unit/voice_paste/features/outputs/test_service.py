@@ -25,9 +25,7 @@ def test_deliver_when_api_session() -> None:
     endpoint = MagicMock()
     outputs = [
         OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send),
-        OutputSpec(
-            id="callback", title="呼び出し元へ返す", handler=callback, api_only=True
-        ),
+        OutputSpec(id="callback", title="呼び出し元へ返す", handler=callback, api_only=True),
     ]
     preset_kinds = [
         PresetKindSpec(
@@ -74,9 +72,7 @@ def test_deliver_when_hotkey_session() -> None:
     outputs = [
         OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send),
         OutputSpec(id="paste_only", title="貼り付けのみ", handler=paste_only),
-        OutputSpec(
-            id="callback", title="呼び出し元へ返す", handler=callback, api_only=True
-        ),
+        OutputSpec(id="callback", title="呼び出し元へ返す", handler=callback, api_only=True),
     ]
     preset_kinds = [
         PresetKindSpec(
@@ -155,9 +151,7 @@ def test_deliver_when_preset() -> None:
     paste_and_send = MagicMock()
     browser = MagicMock()
     endpoint = MagicMock()
-    outputs = [
-        OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send)
-    ]
+    outputs = [OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send)]
     preset_kinds = [
         PresetKindSpec(
             kind="browser",

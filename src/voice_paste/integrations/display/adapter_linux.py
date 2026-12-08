@@ -51,7 +51,9 @@ def inhibit_display_linux() -> None:
                 stderr=subprocess.PIPE,
             )
         except OSError as error:
-            raise DisplayInhibitError(f"gnome-session-inhibit を起動できなかった（{error}）") from error
+            raise DisplayInhibitError(
+                f"gnome-session-inhibit を起動できなかった（{error}）"
+            ) from error
 
 
 def release_display_linux() -> None:
@@ -66,7 +68,9 @@ def release_display_linux() -> None:
         # 1. 先に終わっていれば、GNOME のセッションでない等で抑止できていなかった
         returncode = process.poll()
         if returncode is not None:
-            stderr = process.stderr.read().decode(errors="replace").strip() if process.stderr else ""
+            stderr = (
+                process.stderr.read().decode(errors="replace").strip() if process.stderr else ""
+            )
             raise DisplayInhibitError(
                 f"gnome-session-inhibit が先に終わっていた（終了コード {returncode}・{stderr}）"
             )

@@ -136,9 +136,7 @@ def test_recording_window_visible_when_idle(make_ui: Callable[..., Ui]) -> None:
 
 
 @pytest.mark.parametrize("topmost", [True, False], ids=["topmost_on", "topmost_off"])
-def test_recording_window_does_not_take_focus(
-    make_ui: Callable[..., Ui], topmost: bool
-) -> None:
+def test_recording_window_does_not_take_focus(make_ui: Callable[..., Ui], topmost: bool) -> None:
     """出したときにフォーカスを取らない。ui.topmost がオンなら最前面に残す指定を追加する（Tool・枠なし）。"""
     # 準備
     ui = make_ui(_settings(ui=dict(topmost=topmost)))
@@ -328,9 +326,13 @@ def test_pause_button_action(make_ui: Callable[..., Ui]) -> None:
     ui = _opened(make_ui)
 
     # 実行
-    QTest.mouseClick(find(ui.recording_window, QPushButton, "pause_button"), Qt.MouseButton.LeftButton)
+    QTest.mouseClick(
+        find(ui.recording_window, QPushButton, "pause_button"), Qt.MouseButton.LeftButton
+    )
     ui.recording_window.set_paused(True)
-    QTest.mouseClick(find(ui.recording_window, QPushButton, "resume_button"), Qt.MouseButton.LeftButton)
+    QTest.mouseClick(
+        find(ui.recording_window, QPushButton, "resume_button"), Qt.MouseButton.LeftButton
+    )
 
     # 検証
     ui.deps.pause.assert_called_once()
@@ -357,7 +359,9 @@ def test_cancel_button_action(make_ui: Callable[..., Ui]) -> None:
     ui = _opened(make_ui)
 
     # 実行
-    QTest.mouseClick(find(ui.recording_window, QPushButton, "cancel_button"), Qt.MouseButton.LeftButton)
+    QTest.mouseClick(
+        find(ui.recording_window, QPushButton, "cancel_button"), Qt.MouseButton.LeftButton
+    )
 
     # 検証
     ui.deps.cancel.assert_called_once()
@@ -485,7 +489,9 @@ def _presets_settings(*presets: object) -> Settings:
     return _settings(presets=list(presets))
 
 
-def _browser(title: str, hotkey: str = "", *, enabled: bool = True, url: str = "https://a.example") -> object:
+def _browser(
+    title: str, hotkey: str = "", *, enabled: bool = True, url: str = "https://a.example"
+) -> object:
     """ブラウザ添付のプリセットを作る。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
@@ -672,7 +678,9 @@ def test_hotkey_buttons_key_below_name(
     _assert_key_below_name(find(ui.recording_window, QPushButton, button_name), expected_key)
 
 
-def test_hotkey_buttons_key_below_name_when_paused(styled: None, make_ui: Callable[..., Ui]) -> None:
+def test_hotkey_buttons_key_below_name_when_paused(
+    styled: None, make_ui: Callable[..., Ui]
+) -> None:
     """一時停止中の再開のボタンも、長いホットキーを名前の下のキーキャップに、切れずに出す。"""
     # 準備
     ui = _opened(make_ui, _long_hotkeys_settings())
@@ -789,7 +797,12 @@ def test_hotkey_buttons_when_show_hotkeys_off_keeps_layout(
     name_label, _key_label = _name_and_key(pause)
     assert pause.height() == cancel.height()
     assert abs(name_label.geometry().center().y() - pause.rect().center().y()) <= 1
-    for name in ("pause_button", "cancel_button", "output_button_paste_and_send", "preset_button_0"):
+    for name in (
+        "pause_button",
+        "cancel_button",
+        "output_button_paste_and_send",
+        "preset_button_0",
+    ):
         _assert_inside_window(window, find(window, QPushButton, name))
 
 

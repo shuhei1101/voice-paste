@@ -59,7 +59,12 @@ def server(tmp_path: Path) -> Iterator[Server]:
             str(log_file),
             str(tmp_path),
         ],
-        env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(HAAS_SERVER_SRC_DIR), os.environ.get("PYTHONPATH")]))},
+        env={
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(
+                filter(None, [str(HAAS_SERVER_SRC_DIR), os.environ.get("PYTHONPATH")])
+            ),
+        },
     )
     url = f"http://127.0.0.1:{port}"
     assert wait_until(lambda: _responds(url), START_WAIT_SEC)

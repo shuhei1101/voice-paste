@@ -479,7 +479,9 @@ def _check_hint_word(word: str) -> str:
         raise PydanticCustomError(HINT_WORD_EMPTY_ERROR_TYPE, "語が空")
     # 区切りになる文字を含む語は断る
     if any(char in word for char in HINT_WORD_FORBIDDEN_CHARS):
-        raise PydanticCustomError(HINT_WORD_SEPARATOR_ERROR_TYPE, "語に読点・句点・改行を含められない")
+        raise PydanticCustomError(
+            HINT_WORD_SEPARATOR_ERROR_TYPE, "語に読点・句点・改行を含められない"
+        )
     return word
 
 
@@ -889,10 +891,14 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
     if _duplicates(names):
         raise ValueError(f"エンジンの名前が重なる（{', '.join(_duplicates(names))}）")
     if reserved:
-        raise ValueError(f"エンジンの名前が TranscriptionSettings の項目と重なる（{', '.join(reserved)}）")
+        raise ValueError(
+            f"エンジンの名前が TranscriptionSettings の項目と重なる（{', '.join(reserved)}）"
+        )
 
     base_field = TranscriptionSettings.model_fields["engine"]
-    base_extra = base_field.json_schema_extra if isinstance(base_field.json_schema_extra, dict) else {}
+    base_extra = (
+        base_field.json_schema_extra if isinstance(base_field.json_schema_extra, dict) else {}
+    )
     engine_field = Field(
         base_field.default,
         description=base_field.description,
@@ -1383,7 +1389,8 @@ def migrate_settings_toml(
         legacy = tomlkit.parse(legacy_settings_file.read_text(encoding="utf-8")).unwrap()
     except TOMLKitError as error:
         raise SettingsError(
-            f"設定ファイルを読めない（{legacy_settings_file}: {error}）", paths=(legacy_settings_file,)
+            f"設定ファイルを読めない（{legacy_settings_file}: {error}）",
+            paths=(legacy_settings_file,),
         ) from error
 
     # 2. 古い AI チャットの設定を読み替え、文字起こし中の表示のホットキーを引き継ぐ

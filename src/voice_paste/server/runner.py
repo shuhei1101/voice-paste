@@ -32,9 +32,7 @@ class ApiServerRunner:
         """app と待ち受けのポートから、127.0.0.1 固定でアクセスログを出さない uvicorn のサーバーを作る。"""
         self._port = port
         # log_config=None: uvicorn のログの設定は使わず、アプリのログの設定（setup_logging）に任せる
-        config = uvicorn.Config(
-            app, host=LISTEN_HOST, port=port, access_log=False, log_config=None
-        )
+        config = uvicorn.Config(app, host=LISTEN_HOST, port=port, access_log=False, log_config=None)
         self._server = uvicorn.Server(config)
         self._thread: threading.Thread | None = None
 

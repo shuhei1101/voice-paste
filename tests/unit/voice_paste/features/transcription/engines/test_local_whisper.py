@@ -44,7 +44,10 @@ def test_start_local_whisper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         call.worker_class().start()
     )
     parent.ensure_installed.assert_called_once_with()
-    assert parent.worker_class.call_args.kwargs["settings"] == deps.settings.transcription.local_whisper
+    assert (
+        parent.worker_class.call_args.kwargs["settings"]
+        == deps.settings.transcription.local_whisper
+    )
     assert parent.worker_class.call_args.kwargs["log_dir"] == deps.paths.log_dir
     assert engine == worker.transcribe
     assert stop == worker.stop

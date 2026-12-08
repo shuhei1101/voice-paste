@@ -10,7 +10,6 @@ from typing import Any
 
 import av
 import numpy as np
-
 from haas_server.app import HaasEngine, TranscribeOptions
 
 MODEL_NAME = "third-intelligence/Haas-ja-v1.0"

@@ -27,12 +27,14 @@ def read_openai_api_key(key_file: Path, environ: Mapping[str, str]) -> SecretStr
     # 無い: 秘匿のファイルを読む（ファイルが無い・読めないときは空として扱い、下で起動の失敗にする）
     try:
         from_file = key_file.read_text(encoding="utf-8").strip()
-    except (OSError, UnicodeDecodeError):
+    except OSError, UnicodeDecodeError:
         from_file = ""
     if from_file:
         return SecretStr(from_file)
 
-    logger.error(f"OpenAI の API キーを読めなかった（環境変数 {OPENAI_API_KEY_ENV}・ファイル {key_file}）")
+    logger.error(
+        f"OpenAI の API キーを読めなかった（環境変数 {OPENAI_API_KEY_ENV}・ファイル {key_file}）"
+    )
     raise StartupError(
         f"OpenAI の API キーがありません: 環境変数 {OPENAI_API_KEY_ENV} か {key_file} に置いてください"
     )

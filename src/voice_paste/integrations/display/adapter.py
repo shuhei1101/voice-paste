@@ -51,7 +51,9 @@ def inhibit_display() -> None:
 
         # 2. 電源要求を作る
         reason = _ReasonContext(
-            _POWER_REQUEST_CONTEXT_VERSION, _POWER_REQUEST_CONTEXT_SIMPLE_STRING, POWER_REQUEST_REASON
+            _POWER_REQUEST_CONTEXT_VERSION,
+            _POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+            POWER_REQUEST_REASON,
         )
         handle = kernel32.PowerCreateRequest(ctypes.byref(reason))
         if handle is None or handle == _INVALID_HANDLE_VALUE:

@@ -12,9 +12,9 @@ from typing import NoReturn
 import httpx
 from pydantic import SecretStr
 
+from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.errors import EngineError, PromptError
 from voice_paste.shared.prompts import render_prompt
-from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.settings import HINT_SEPARATOR
 from voice_paste.shared.types import ProgressFn
 
@@ -161,7 +161,9 @@ class OpenAITranscriber:
                     if not any(char in word for char in OPENAI_KEYWORD_FORBIDDEN_CHARS)
                 ]
                 if len(keywords) < len(words):
-                    logger.warning(f"keywords[] に入れない語がある（{len(words) - len(keywords)} 語）")
+                    logger.warning(
+                        f"keywords[] に入れない語がある（{len(words) - len(keywords)} 語）"
+                    )
                 if keywords:
                     form["keywords[]"] = keywords
             return form
@@ -193,7 +195,7 @@ class OpenAITranscriber:
         """成功の応答の JSON から、起こした文字の前後の空白を除いて返す。読めなければ EngineError。"""
         try:
             text = response.json()["text"]
-        except (ValueError, KeyError, TypeError):
+        except ValueError, KeyError, TypeError:
             logger.error("OpenAI API の応答を読めなかった")
             raise EngineError("OpenAI API の応答を読めません") from None
         if not isinstance(text, str):

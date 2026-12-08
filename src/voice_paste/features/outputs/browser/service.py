@@ -6,8 +6,8 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING
 
-from voice_paste.shared.errors import DeliveryError
 from voice_paste.features.outputs.browser.settings import BrowserPreset, BrowserPresetOptions
+from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import TranscriptionOutcome
 

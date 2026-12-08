@@ -62,15 +62,14 @@ from voice_paste.shared.settings import (
     OUTPUTS_FIELD_NAME,
     PRESET_OPTIONS_FIELD_NAME,
     PRESETS_FIELD_NAME,
-    RELOAD_IMMEDIATE,
     RELOAD_RESTART,
     WEB_ORIGIN_FORM_ERROR_TYPE,
     OutputSettingsBase,
     Settings,
     format_error_location,
 )
+from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
 from voice_paste.ui.windows.settings_fields import (
-    SLIDER_MAX,
     WHISPER_MODEL_CHOICES,
     Field,
     checked_choices,
@@ -95,7 +94,6 @@ from voice_paste.ui.windows.settings_glossaries import (
     GlossaryField,
     GlossaryPanel,
 )
-from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
 from voice_paste.ui.windows.settings_hints import HintPresetPanel
 from voice_paste.ui.windows.settings_presets import PRESET_FIELD_LABELS, PresetListPanel
 from voice_paste.ui.windows.settings_shortcuts import ShortcutPanel
@@ -193,7 +191,9 @@ HOTKEY_KEYS: frozenset[str] = frozenset(
 SLIDER_KEYS: frozenset[str] = frozenset({"recording.volume_percent"})
 """つまみにするキー。"""
 
-COMBO_KEYS: frozenset[str] = frozenset({"transcription.engine", "transcription.local_whisper.model"})
+COMBO_KEYS: frozenset[str] = frozenset(
+    {"transcription.engine", "transcription.local_whisper.model"}
+)
 """選択の欄にするキー。"""
 
 OUTPUT_COMMON_FIELD_NAMES: frozenset[str] = frozenset(OutputSettingsBase.model_fields)
@@ -376,7 +376,10 @@ def parse_hotkey(combination: QKeyCombination) -> str | None:
         key_name = f"<f{function_number}>"
     elif key in SPECIAL_KEY_NAMES:
         key_name = SPECIAL_KEY_NAMES[key]
-    elif ASCII_PRINTABLE_FIRST <= key.value <= ASCII_PRINTABLE_LAST and chr(key.value) != HOTKEY_SEPARATOR:
+    elif (
+        ASCII_PRINTABLE_FIRST <= key.value <= ASCII_PRINTABLE_LAST
+        and chr(key.value) != HOTKEY_SEPARATOR
+    ):
         key_name = chr(key.value).lower()
     else:
         return None
@@ -486,7 +489,9 @@ def to_field_message(
     error_type = error["type"]
     info = _field_info_at(tuple(error["loc"]), model)
     if error_type in NUMBER_ERROR_TYPES and info is not None:
-        return f"数値を入れてください（例: {_number_example(info, tuple(error['loc']), defaults)}）。"
+        return (
+            f"数値を入れてください（例: {_number_example(info, tuple(error['loc']), defaults)}）。"
+        )
     if error_type in RANGE_ERROR_TYPES and info is not None:
         return _range_text(info)
     if error_type == "string_too_short":
@@ -1085,7 +1090,9 @@ class SettingsWindow(QWidget):
             labels = extra.get(CHOICE_LABELS_KEY) if isinstance(extra, dict) else None
             radios = make_radio_group(tuple(get_args(annotation)), value, labels=labels)
             return radios, lambda: selected_radio(radios), ()
-        if get_origin(annotation) is list and (choices := _literal_choices(get_args(annotation)[0])):
+        if get_origin(annotation) is list and (
+            choices := _literal_choices(get_args(annotation)[0])
+        ):
             # リテラルの列挙の一覧は、値ごとのチェックボックスを横に並べる
             extra = info.json_schema_extra
             labels = extra.get(CHOICE_LABELS_KEY, {}) if isinstance(extra, dict) else {}
@@ -1785,7 +1792,9 @@ class SettingsWindow(QWidget):
             for position, row, field in self._glossaries_panel.row_errors()
         ]
         if settings is None or failures:
-            logger.info(f"設定画面の値が確かめに通らなかった（{', '.join(key for key, _ in failures)}）")
+            logger.info(
+                f"設定画面の値が確かめに通らなかった（{', '.join(key for key, _ in failures)}）"
+            )
             self._show_errors(failures)
             return False
 
@@ -1795,7 +1804,12 @@ class SettingsWindow(QWidget):
         except HotkeyError as error:
             logger.warning(f"保存するホットキーを受け付けられなかった（{error}）")
             self._show_errors(
-                [(None, f"ホットキーを受け付けられませんでした（{error}）。別のキーにしてください。")]
+                [
+                    (
+                        None,
+                        f"ホットキーを受け付けられませんでした（{error}）。別のキーにしてください。",
+                    )
+                ]
             )
             return False
         except OSError as error:

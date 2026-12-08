@@ -21,9 +21,7 @@ def test_build_fastapi() -> None:
     client, session_manager = make_client()
 
     # 実行
-    response = client.post(
-        "/sessions", json={"callback_url": CALLBACK_URL}, headers=AUTHORIZATION
-    )
+    response = client.post("/sessions", json={"callback_url": CALLBACK_URL}, headers=AUTHORIZATION)
 
     # 検証
     assert response.status_code == 202

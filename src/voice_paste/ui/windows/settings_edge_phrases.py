@@ -7,7 +7,13 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QKeyEvent, QMouseEvent, QResizeEvent
+from PySide6.QtGui import (
+    QAccessible,
+    QAccessibleAnnouncementEvent,
+    QKeyEvent,
+    QMouseEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -49,7 +55,11 @@ GRIP_TOOLTIP: str = "掴んで動かす"
 TEXT_PLACEHOLDER: str = "例: ご視聴ありがとうございました"
 """文言の欄のプレースホルダ。"""
 
-POSITION_LABELS: tuple[tuple[str, str], ...] = (("start", "文頭"), ("end", "文末"), ("both", "両方"))
+POSITION_LABELS: tuple[tuple[str, str], ...] = (
+    ("start", "文頭"),
+    ("end", "文末"),
+    ("both", "両方"),
+)
 """位置の選択の（値, 表示）。選択肢の並びもこの順。"""
 
 DEFAULT_POSITION: str = "end"
@@ -401,7 +411,13 @@ class EdgePhrasePanel(QWidget):
         grid = row.container.layout()
         if not isinstance(grid, QGridLayout):
             return
-        for widget in (row.grip, row.text_edit, row.position_box, row.remove_button, row.error_label):
+        for widget in (
+            row.grip,
+            row.text_edit,
+            row.position_box,
+            row.remove_button,
+            row.error_label,
+        ):
             grid.removeWidget(widget)
         if self._narrow:
             grid.addWidget(row.grip, 0, 0, 2, 1)

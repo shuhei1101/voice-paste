@@ -13,10 +13,10 @@ from tests.unit.voice_paste.settings_helpers import DEFAULTS_FILE, make_test_doc
 from voice_paste.shared.os_kind import OsKind
 
 if TYPE_CHECKING:
-    from tests.unit.voice_paste.settings_helpers import MakeSettings
-    from voice_paste.shared.constants import AppPaths
     from pydantic import BaseModel
 
+    from tests.unit.voice_paste.settings_helpers import MakeSettings
+    from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.settings import (
         EngineSettingsBase,
         OutputSettingsBase,
@@ -1229,10 +1229,10 @@ def test_inherit_transcribing_show_hotkeys_when_set() -> None:
 
 def test_find_hotkey_overlaps(default_settings: Settings) -> None:
     """前に並んだホットキーと重なるキーを、重なった組で返す（正常系）。"""
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.features.outputs.copy_only.settings import CopyOnlySettings
     from voice_paste.features.outputs.paste_and_send.settings import PasteAndSendSettings
     from voice_paste.features.outputs.paste_only.settings import PasteOnlySettings
-    from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.shared.settings import find_hotkey_overlaps
 
     # 準備: 2 件目のプリセットの hotkey を、貼り付けのみと同じにする（確かめを飛ばして作る）
@@ -1257,7 +1257,6 @@ def test_find_hotkey_overlaps(default_settings: Settings) -> None:
     assert overlaps == [("presets[1].hotkey", "outputs[1].hotkey")]
 
 
-
 def test_find_hotkey_overlaps_when_glossary_preset_hotkey(default_settings: Settings) -> None:
     """ショートカットの行のキーと既存のホットキーの重なりを返却する（正常系）。"""
     from voice_paste.shared.settings import GlossaryPresetHotkeySettings, find_hotkey_overlaps
@@ -1276,6 +1275,7 @@ def test_find_hotkey_overlaps_when_glossary_preset_hotkey(default_settings: Sett
 
     # 検証
     assert overlaps == [("glossary_preset_hotkeys[0].hotkey", "hotkeys.start")]
+
 
 def test_find_hotkey_overlaps_when_presets_of_different_kinds(default_settings: Settings) -> None:
     """種類をまたいだプリセットどうしの重なりを返す（正常系）。"""
@@ -1715,7 +1715,6 @@ def test_settings_when_glossary_preset_names_overlap(settings_model: type[Settin
     assert GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE == "glossary_preset_name_overlap"
 
 
-
 def test_settings_when_glossary_preset_missing(settings_model: type[Settings]) -> None:
     """用語集のプリセットの一覧に無い名前を指す行を断る（異常系）。"""
     from pydantic import ValidationError
@@ -1741,6 +1740,7 @@ def test_settings_when_glossary_preset_missing(settings_model: type[Settings]) -
         GLOSSARY_PRESET_MISSING_ERROR_TYPE
     ]
     assert GLOSSARY_PRESET_MISSING_ERROR_TYPE == "glossary_preset_missing"
+
 
 def test_settings_when_glossary_preset_name_blank(settings_model: type[Settings]) -> None:
     """空白だけの名前は検証に通らない（異常系）。"""
@@ -2087,9 +2087,7 @@ def _registered_kwargs() -> dict[str, Any]:
         "preset_option_models": {
             spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None
         },
-        "engines": [
-            EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES
-        ],
+        "engines": [EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES],
     }
 
 
@@ -2423,7 +2421,9 @@ def test_collect_hint_vocabulary_when_duplicate_word() -> None:
 
 def _hint_document(words: list[str], readings: list[str]) -> dict[str, Any]:
     """語と読みを持つプリセットが 1 つの設定の値を作る。"""
-    return make_test_document({"hint_presets": [{"name": "A", "words": words, "readings": readings}]})
+    return make_test_document(
+        {"hint_presets": [{"name": "A", "words": words, "readings": readings}]}
+    )
 
 
 def test_settings_when_hint_reading_not_kana(settings_model: type[Settings]) -> None:

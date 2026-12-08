@@ -49,7 +49,9 @@ RECORDING_STATES: frozenset[SessionState] = frozenset(
 AUDIO_FILE_DIALOG_TITLE: str = "文字に起こす音声ファイルを選ぶ"
 """音声ファイルを選ぶダイアログの窓のタイトル。"""
 
-AUDIO_FILE_FILTER: str = "音声ファイル (*.wav *.mp3 *.m4a *.mp4 *.ogg *.webm *.flac);;全てのファイル (*)"
+AUDIO_FILE_FILTER: str = (
+    "音声ファイル (*.wav *.mp3 *.m4a *.mp4 *.ogg *.webm *.flac);;全てのファイル (*)"
+)
 """音声ファイルを選ぶダイアログの絞り込み（PyAV で読める形式の拡張子と、全てのファイル）。"""
 
 

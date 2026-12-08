@@ -99,7 +99,9 @@ def notify_copy_completed(ui: Ui, text: str) -> None:
 def request_switch(ui: Ui, name: str) -> None:
     """UiBridge.glossary_preset_switch_requested を UiController.on_glossary_preset_switch_requested につなぎ（main.py の配線と同じ向き）、ショートカットの切り替えを頼む。"""
     bridge = UiBridge()
-    bridge.glossary_preset_switch_requested.connect(ui.controller.on_glossary_preset_switch_requested)
+    bridge.glossary_preset_switch_requested.connect(
+        ui.controller.on_glossary_preset_switch_requested
+    )
     request_glossary_preset_switch(name, bridge=bridge)
 
 
@@ -108,7 +110,12 @@ def request_switch(ui: Ui, name: str) -> None:
 
 @pytest.mark.parametrize(("event", "detail", "title", "body"), NOTIFICATIONS)
 def test_tray_notification_visible_when(
-    make_ui: Callable[..., Ui], shown: MagicMock, event: str, detail: str | None, title: str, body: str
+    make_ui: Callable[..., Ui],
+    shown: MagicMock,
+    event: str,
+    detail: str | None,
+    title: str,
+    body: str,
 ) -> None:
     """microphone_unavailable・transcription_failed・delivery_failed・api_unavailable・audio_file_unsupported・audio_file_transcription_failed・audio_file_delivery_failed を受けたとき、通知を 1 つ出す（表示条件）。"""
     # 準備
@@ -160,7 +167,9 @@ def test_tray_notification_when_startup_failed(
     assert shown.call_args.args[0] == title
 
 
-def test_tray_notification_when_copy_completed(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
+def test_tray_notification_when_copy_completed(
+    make_ui: Callable[..., Ui], shown: MagicMock
+) -> None:
     """notify_copied でコピーの完了を受けたとき、情報のアイコンの通知を 1 つ出す（表示条件）。"""
     # 準備
     ui = make_ui()
@@ -223,7 +232,12 @@ def test_tray_notification_icon_when_failed(
 
 @pytest.mark.parametrize(("event", "detail", "title", "body"), NOTIFICATIONS)
 def test_notification_title_and_body(
-    make_ui: Callable[..., Ui], shown: MagicMock, event: str, detail: str | None, title: str, body: str
+    make_ui: Callable[..., Ui],
+    shown: MagicMock,
+    event: str,
+    detail: str | None,
+    title: str,
+    body: str,
 ) -> None:
     """知らせの種類ごとの見出しと、理由を 1 文で出し履歴に残っていること・次にすることを添えた本文を出す。"""
     # 準備
@@ -368,7 +382,6 @@ def test_open_log_folder_when_clicked(
 
     # 検証
     assert [Path(url.toLocalFile()) for url in urls] == [ui.deps.log_dir]
-
 
 
 @pytest.mark.parametrize(

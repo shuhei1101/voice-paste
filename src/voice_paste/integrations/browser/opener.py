@@ -42,7 +42,9 @@ def open_app_window(url: str) -> None:
         else:
             os.startfile(url)  # type: ignore[attr-defined] # Windows にだけある
     except OSError as error:
-        raise DeliveryError(f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）") from error
+        raise DeliveryError(
+            f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
+        ) from error
 
     if edge is not None:
         logger.info(f"ブラウザ添付のプリセットの画面を Edge のアプリのウィンドウで開いた（{url}）")

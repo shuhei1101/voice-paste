@@ -101,9 +101,7 @@ LEGEND_TEXT: str = "上の行から順に置き換える。オフの行は補正
 DELETE_NOTE_TEXT: str = "正しい表記を空にすると、誤変換を削除する。"
 """正しい表記を空にした行が誤変換を削除することを伝える、名前の欄の下に出す説明。"""
 
-PRESET_RULE_TEXT: str = (
-    "上の用語集から順に当てる。同じ誤変換は上の用語集の行が当たる。行は左端を掴むか、Alt+↑ / Alt+↓ で動かす。"
-)
+PRESET_RULE_TEXT: str = "上の用語集から順に当てる。同じ誤変換は上の用語集の行が当たる。行は左端を掴むか、Alt+↑ / Alt+↓ で動かす。"
 """使う用語集の当てる順と並べ替えの操作を示す凡例。"""
 
 PRESET_EMPTY_TEXT: str = "使う用語集がありません。このプリセットでは何も置き換えません。"
@@ -306,7 +304,9 @@ class GlossaryPanel(QWidget):
         outer.addWidget(preset_heading)
         preset_list_frame = QFrame()
         preset_list_frame.setObjectName("glossary_preset_list")
-        preset_list_frame.setAccessibleName("用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）")
+        preset_list_frame.setAccessibleName(
+            "用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）"
+        )
         self._preset_list_layout = QVBoxLayout(preset_list_frame)
         outer.addWidget(preset_list_frame)
         add_preset_button = QPushButton("プリセット追加")
@@ -384,7 +384,9 @@ class GlossaryPanel(QWidget):
 
         # 3. 補正に使うプリセットを選び、その使う用語集の表と、1 つ目の用語集（無ければ一覧の 1 件目）の行の表を出す
         preset_names = [preset.name for preset in presets]
-        self._active_preset = preset_names.index(active_preset) if active_preset in preset_names else 0
+        self._active_preset = (
+            preset_names.index(active_preset) if active_preset in preset_names else 0
+        )
         self._shown_preset = self._active_preset
         first_paths = self._presets[self._active_preset].paths
         self._shown = self._position_of(first_paths[0]) if first_paths else 0
@@ -610,9 +612,7 @@ class GlossaryPanel(QWidget):
             line.addWidget(remove_button)
             self._preset_list_layout.addWidget(frame)
             frame.show()
-            self._preset_rows.append(
-                _PresetListRow(radio, pick_button, count_label, remove_button)
-            )
+            self._preset_rows.append(_PresetListRow(radio, pick_button, count_label, remove_button))
             self._sync_preset_row(index)
 
     def _emit_presets(self) -> None:
@@ -705,7 +705,9 @@ class GlossaryPanel(QWidget):
         self._preset_detail_layout.addWidget(error_label)
         self._preset_name_edit = name_edit
         self._preset_error_label = error_label
-        name_edit.textChanged.connect(lambda text: self._on_preset_name_changed(preset, heading, text))
+        name_edit.textChanged.connect(
+            lambda text: self._on_preset_name_changed(preset, heading, text)
+        )
 
         if preset.paths:
             self._preset_detail_layout.addWidget(self._build_uses(preset))
@@ -741,7 +743,9 @@ class GlossaryPanel(QWidget):
     def _sync_preset_heading(heading: QLabel, preset: _PresetState) -> None:
         """使う用語集の表の見出しを、プリセットの今の名前に合わせる。"""
         name = preset.name.strip()
-        heading.setText(f"プリセット「{name}」で使う用語集" if name else f"{UNNAMED_PRESET_TEXT}で使う用語集")
+        heading.setText(
+            f"プリセット「{name}」で使う用語集" if name else f"{UNNAMED_PRESET_TEXT}で使う用語集"
+        )
 
     def _apply_preset_error(self) -> None:
         """使う用語集の表を出しているプリセットの名前の欄の下にエラーを出し、欄を赤くする。"""
@@ -872,8 +876,7 @@ class GlossaryPanel(QWidget):
         target = sum(
             1
             for index, row in enumerate(self._uses_rows)
-            if index != position
-            and row.mapToGlobal(row.rect().center()).y() < global_y
+            if index != position and row.mapToGlobal(row.rect().center()).y() < global_y
         )
         self._move_use(preset, position, target)
 
@@ -932,7 +935,9 @@ class GlossaryPanel(QWidget):
 
     @staticmethod
     def _build_heading_row(
-        headings: tuple[str, str, str], widths: tuple[int | None, int | None, int | None], remove_width: int
+        headings: tuple[str, str, str],
+        widths: tuple[int | None, int | None, int | None],
+        remove_width: int,
     ) -> QWidget:
         """一覧の列の見出しの行を作る。幅は一覧の行の列とそろえる。"""
         heading = QWidget()

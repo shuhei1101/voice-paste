@@ -638,7 +638,9 @@ def test_on_glossary_preset_switch_requested(qapp: QApplication, tmp_path: Path)
     parts.tray.show_glossary_preset_switched.assert_called_once_with("会議")
 
 
-def test_on_glossary_preset_switch_requested_when_failed(qapp: QApplication, tmp_path: Path) -> None:
+def test_on_glossary_preset_switch_requested_when_failed(
+    qapp: QApplication, tmp_path: Path
+) -> None:
     """切り替えられなければ通知しない（異常系）。"""
     # 準備
     parts = _make_controller(tmp_path, switch_glossary_preset=MagicMock(return_value=False))

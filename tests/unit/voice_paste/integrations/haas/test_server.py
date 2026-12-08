@@ -42,7 +42,9 @@ def no_interval(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _ready() -> httpx.Response:
     """設定と同じ起動の引数の /health の応答を返す。"""
-    return httpx.Response(200, json={"ok": True, "model": "x/model", "dtype": "auto", "device": "cuda"})
+    return httpx.Response(
+        200, json={"ok": True, "model": "x/model", "dtype": "auto", "device": "cuda"}
+    )
 
 
 def _health(*steps: bool) -> Handler:

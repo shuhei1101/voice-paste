@@ -13,6 +13,7 @@ from typing import Any
 
 import haas_server.main as main_module
 from haas_server.app import HaasEngine, TranscribeOptions
+
 from tests.integration.haas_server.helpers import FAKE_TEXT, MODEL_DEVICE, MODEL_DTYPE, MODEL_NAME
 
 POLL_SEC = 0.01

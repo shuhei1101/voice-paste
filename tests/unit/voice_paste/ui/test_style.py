@@ -310,9 +310,7 @@ def test_apply_theme_when_switched(
             [call.hints.setColorScheme(Qt.ColorScheme.Dark), call.is_dark_theme()],
             id="dark",
         ),
-        pytest.param(
-            "system", [call.hints.unsetColorScheme(), call.is_dark_theme()], id="system"
-        ),
+        pytest.param("system", [call.hints.unsetColorScheme(), call.is_dark_theme()], id="system"),
     ],
 )
 def test_apply_theme_when_color_scheme(
@@ -427,7 +425,9 @@ class _RecordingStyle(QProxyStyle):
 
     def __init__(self, base: QStyle) -> None:
         super().__init__(base)
-        self.draw_calls: list[tuple[QStyle.PrimitiveElement, QStyleOption, QPainter, QWidget | None]] = []
+        self.draw_calls: list[
+            tuple[QStyle.PrimitiveElement, QStyleOption, QPainter, QWidget | None]
+        ] = []
 
     def drawPrimitive(
         self,

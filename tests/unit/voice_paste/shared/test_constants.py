@@ -32,9 +32,7 @@ def test_resolve_app_paths_when_data_dir(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-def test_resolve_app_paths_when_default(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_resolve_app_paths_when_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """既定は platformdirs の置き場所（正常系）。"""
     from voice_paste.shared import constants
     from voice_paste.shared.constants import resolve_app_paths

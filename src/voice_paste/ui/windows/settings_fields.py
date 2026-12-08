@@ -66,9 +66,7 @@ class Field:
 
 def key_tokens(key: str) -> list[int | str]:
     """設定のキーを、名前（str）と添字（int）の並びにする。"""
-    return [
-        int(index) if index else name for index, name in KEY_TOKEN_PATTERN.findall(key)
-    ]
+    return [int(index) if index else name for index, name in KEY_TOKEN_PATTERN.findall(key)]
 
 
 def set_nested(data: dict[str, Any], key: str, value: Any) -> None:

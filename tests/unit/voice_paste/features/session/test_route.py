@@ -130,9 +130,7 @@ def test_start_session_route_when_glossary_preset_not_found() -> None:
         is_callback_allowed=MagicMock(return_value=True),
         glossary_preset_exists=MagicMock(return_value=False),
     )
-    body = StartSessionRequest(
-        callback_url="http://127.0.0.1:9000/r", glossary_preset="無い名前"
-    )
+    body = StartSessionRequest(callback_url="http://127.0.0.1:9000/r", glossary_preset="無い名前")
 
     # 実行・検証
     with pytest.raises(GlossaryPresetNotFoundError, match="無い名前"):

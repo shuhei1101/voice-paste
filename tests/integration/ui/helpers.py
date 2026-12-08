@@ -46,9 +46,7 @@ WidgetT = TypeVar("WidgetT", bound=QWidget)
 def fixed_hotkey_settings() -> Settings:
     """ホットキーを OS の既定に頼らず固定した設定を返す（録音の開始は貼り付けて送信と同じキー）。"""
     return make_settings(
-        hotkeys=dict(
-            start="<ctrl>+<alt>+d", pause="<ctrl>+<alt>+z", cancel="<ctrl>+<alt>+q"
-        ),
+        hotkeys=dict(start="<ctrl>+<alt>+d", pause="<ctrl>+<alt>+z", cancel="<ctrl>+<alt>+q"),
         outputs=[
             default_output("paste_and_send", hotkey="<ctrl>+<alt>+d"),
             default_output("paste_only", hotkey="<ctrl>+<alt>+v"),
@@ -150,9 +148,7 @@ def badge_range(button: QPushButton) -> QRect | None:
     # 周りも同じ色の画素だけを残す（円の塊が残り、1 px の線は消える）
     around = range(-BADGE_ERODE_PX, BADGE_ERODE_PX + 1)
     inner = [
-        (x, y)
-        for x, y in solid
-        if all((x + dx, y + dy) in solid for dx in around for dy in around)
+        (x, y) for x, y in solid if all((x + dx, y + dy) in solid for dx in around for dy in around)
     ]
     # マーカーの色の塊が無い: マーカーは描かれていない
     if not inner:
@@ -435,5 +431,7 @@ def srgb_luminance(hex_color: str) -> float:
 
 def contrast_ratio(hex_color: str, other_hex_color: str) -> float:
     """2 色のコントラスト比（WCAG 2.1。1〜21）を返す。"""
-    lighter, darker = sorted((srgb_luminance(hex_color), srgb_luminance(other_hex_color)), reverse=True)
+    lighter, darker = sorted(
+        (srgb_luminance(hex_color), srgb_luminance(other_hex_color)), reverse=True
+    )
     return (lighter + 0.05) / (darker + 0.05)

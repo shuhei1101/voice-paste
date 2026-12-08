@@ -356,7 +356,12 @@ def changed_keys(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[tu
         old = before.get(name)
         new = after.get(name)
         # 両方にあって両方が表: 中のキーごとに比べる
-        if name in before and name in after and isinstance(old, Mapping) and isinstance(new, Mapping):
+        if (
+            name in before
+            and name in after
+            and isinstance(old, Mapping)
+            and isinstance(new, Mapping)
+        ):
             keys.extend((name, *inner) for inner in changed_keys(old, new))
         # 片方にしか無いか、値が違う: そのキーを集める
         elif name not in before or name not in after or old != new:

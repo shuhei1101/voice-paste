@@ -129,7 +129,9 @@ class SingleInstanceLock:
         self._on_quit_called = False
         self._state_lock = threading.Lock()
         self._released = False
-        self._thread = threading.Thread(target=self._wait_for_quit, name="single-instance", daemon=True)
+        self._thread = threading.Thread(
+            target=self._wait_for_quit, name="single-instance", daemon=True
+        )
         self._thread.start()
 
     def on_quit_requested(self, callback: Callable[[], None]) -> None:

@@ -51,7 +51,9 @@ def _make_deps(
 
     return WebTranscriptionDeps(
         store_audio=MagicMock(side_effect=lambda job_id, source: source),
-        transcribe=MagicMock(side_effect=transcribe or (lambda audio_path, on_progress: TRANSCRIBED)),
+        transcribe=MagicMock(
+            side_effect=transcribe or (lambda audio_path, on_progress: TRANSCRIBED)
+        ),
         correct=MagicMock(side_effect=correct or (lambda text, glossary_preset: f"補正:{text}")),
         append_text=MagicMock(),
         discard_temporary=MagicMock(),
@@ -174,7 +176,7 @@ def test_process() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # noqa: SLF001 ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue._process("job1")
 
     # 検証
     job = queue.get("job1")
@@ -204,7 +206,7 @@ def test_process_when_transcription_failed() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # noqa: SLF001 ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue._process("job1")
 
     # 検証
     job = queue.get("job1")
@@ -228,7 +230,7 @@ def test_process_when_unexpected_error() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # noqa: SLF001 ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue._process("job1")
 
     # 検証
     job = queue.get("job1")
@@ -248,8 +250,8 @@ def test_process_when_over_finished_limit() -> None:
     queue.submit("job2", Path("job2.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # noqa: SLF001 ワーカースレッドの本体の 1 件分を直接呼ぶ
-    queue._process("job2")  # noqa: SLF001 同上
+    queue._process("job1")
+    queue._process("job2")
 
     # 検証
     with pytest.raises(WebJobNotFoundError):
@@ -267,7 +269,7 @@ def test_process_when_glossary_preset() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset="会議")
 
     # 実行
-    queue._process("job1")  # noqa: SLF001 ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue._process("job1")
 
     # 検証
     job = queue.get("job1")

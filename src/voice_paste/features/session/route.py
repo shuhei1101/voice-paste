@@ -37,9 +37,7 @@ def start_session_route(
     # 2. 指定した用語集のプリセットが一覧に無ければ、録音を始めずに断る
     if body.glossary_preset is not None and not deps.glossary_preset_exists(body.glossary_preset):
         logger.warning(f"用語集のプリセットが無いため開始を断った（{body.glossary_preset}）")
-        raise GlossaryPresetNotFoundError(
-            f"用語集のプリセットが無い（{body.glossary_preset}）"
-        )
+        raise GlossaryPresetNotFoundError(f"用語集のプリセットが無い（{body.glossary_preset}）")
 
     # 3. 録音（continuous なら連続録音）を始めて録音セッションの ID を返す（処理中・マイクの失敗は例外ハンドラが HTTP に変える）
     session = deps.session_manager.start(

@@ -16,8 +16,8 @@ from typing import IO
 from pydantic import ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
-from voice_paste.shared.errors import EngineError, StartupError
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+from voice_paste.shared.errors import EngineError, StartupError
 from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
@@ -163,7 +163,9 @@ class WhisperWorkerClient:
             if message.type == "ready":
                 return
             if message.type == "error":
-                raise EngineError(f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）")
+                raise EngineError(
+                    f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）"
+                )
             logger.warning(f"ready の待ちに知らない種類が届いた（{message.type}）")
 
     # === 文字起こし ===
@@ -177,7 +179,9 @@ class WhisperWorkerClient:
                 return self._exchange(audio_path, on_progress, hint)
             except _WorkerExitedError:
                 self._raise_if_stopping()
-                logger.warning(f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）")
+                logger.warning(
+                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                )
                 self._restart()
 
             # 立て直したワーカーへ同じ録音を再送する（やり直しは 1 回だけ）
@@ -186,7 +190,9 @@ class WhisperWorkerClient:
             except _WorkerExitedError:
                 self._raise_if_stopping()
                 # やり直しも落ちた: 次の録音に備えて起動し直してから知らせる
-                logger.warning(f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）")
+                logger.warning(
+                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                )
                 self._restart()
                 raise EngineError("やり直した文字起こしワーカーも異常終了した") from None
 
@@ -223,7 +229,9 @@ class WhisperWorkerClient:
                 return list(message.payload["segments"])
             elif message.type == "error":
                 # ワーカーがエラーを返した: 起動し直さずに知らせる
-                raise EngineError(f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）")
+                raise EngineError(
+                    f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）"
+                )
             else:
                 logger.warning(f"知らない種類が届いた（{message.type}）")
 
@@ -318,7 +326,9 @@ class WhisperWorkerClient:
                 messages.put(WorkerMessage.from_line(line))
             except ValidationError:
                 # メッセージでない行（ライブラリが標準出力へ書いた文字など）は飛ばす
-                logger.warning(f"文字起こしワーカーの標準出力にメッセージでない行があった（{line.strip()}）")
+                logger.warning(
+                    f"文字起こしワーカーの標準出力にメッセージでない行があった（{line.strip()}）"
+                )
         messages.put(None)
 
     @staticmethod

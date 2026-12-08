@@ -29,7 +29,9 @@ def deliver_to_endpoint(
     """送信する内容を、プリセットの URL へ 1 回だけ POST する。届かなければ再送せず DeliveryError。"""
     # 1. エンドポイントへ送信のプリセットでなければ断る（種類と関数の取り違え）
     if not isinstance(preset, EndpointPreset):
-        raise DeliveryError(f"エンドポイントへ送信のプリセットではありません（種類: {preset.kind}）")
+        raise DeliveryError(
+            f"エンドポイントへ送信のプリセットではありません（種類: {preset.kind}）"
+        )
 
     # 2. 送信する内容と、Authorization の値が空でなければそのヘッダーを作る（値はログにも例外の文にも書かない）
     payload = ResultPayload.from_outcome(outcome).model_dump()

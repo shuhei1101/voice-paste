@@ -41,9 +41,7 @@ def browser_open(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     return mock
 
 
-def test_open_app_window_linux(
-    which: MagicMock, popen: MagicMock, browser_open: MagicMock
-) -> None:
+def test_open_app_window_linux(which: MagicMock, popen: MagicMock, browser_open: MagicMock) -> None:
     """先に見つかった Chromium 系の --app で開く（正常系）。"""
     from voice_paste.integrations.browser.opener_linux import open_app_window_linux
 

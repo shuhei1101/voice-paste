@@ -55,7 +55,8 @@ def _stub_transcribe(_audio_path: Path, _on_progress: ProgressFn | None) -> str:
 
 @pytest.fixture
 def session(
-    tmp_path: Path, receiver: CallbackReceiver  # noqa: F811
+    tmp_path: Path,
+    receiver: CallbackReceiver,  # noqa: F811
 ) -> Iterator[tuple[SessionManager, InProcessApi]]:
     """連続録音の上限時間を短くした SessionManager と、それを叩く API を作り、上限のタイマーを回す。"""
     wav_input = speech_sequence_input(
@@ -85,7 +86,8 @@ def session(
 
 
 def test_continuous_session_limit(
-    session: tuple[SessionManager, InProcessApi], receiver: CallbackReceiver  # noqa: F811
+    session: tuple[SessionManager, InProcessApi],
+    receiver: CallbackReceiver,  # noqa: F811
 ) -> None:
     """完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く（実機）。"""
     # 準備

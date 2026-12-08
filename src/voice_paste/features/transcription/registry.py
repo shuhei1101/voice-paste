@@ -58,7 +58,9 @@ def get_engine_settings[T: EngineSettingsBase](settings: Settings, name: str, mo
     value = getattr(settings.transcription, name, None)
     # 項目が無いか型が違うのは登録の誤り
     if not isinstance(value, model):
-        raise TypeError(f"transcription.{name} が {model.__name__} ではない（{type(value).__name__}）")
+        raise TypeError(
+            f"transcription.{name} が {model.__name__} ではない（{type(value).__name__}）"
+        )
     return value
 
 

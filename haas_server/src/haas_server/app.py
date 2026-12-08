@@ -16,7 +16,7 @@ import numpy as np
 from fastapi import BackgroundTasks, FastAPI, Form, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
-from haas_server.audio import AudioDecodeError, SAMPLE_RATE, decode_audio
+from haas_server.audio import SAMPLE_RATE, AudioDecodeError, decode_audio
 
 logger = logging.getLogger(__name__)
 
@@ -181,9 +181,7 @@ def parse_tuning(fields: Mapping[str, str | None]) -> TranscribeOptions:
     return TranscribeOptions(**values)
 
 
-def create_app(
-    engine: HaasEngine, *, port: int, request_shutdown: Callable[[], None]
-) -> FastAPI:
+def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], None]) -> FastAPI:
     """3 つの API と Host・Origin の守りを持つ FastAPI の app を作る。"""
     app = FastAPI()
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -274,7 +272,7 @@ def create_app(
             with model_lock:
                 built = engine.build_vocabulary(words, options.alpha) if words else None
                 text = transcribe(samples, built, options)
-        except Exception as error:  # noqa: BLE001 モデルの例外の種類を定めず、500 の理由にして次の要求を受ける
+        except Exception as error:
             logger.exception("文字起こしに失敗した")
             return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
 

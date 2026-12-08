@@ -78,7 +78,9 @@ class BodyLimitMiddleware:
             # 上限に達した後: 次のアプリの応答（FastAPI が本文の解析の失敗として返す 400 など）は捨て、413 を 1 度だけ返す
             if not replied:
                 replied = True
-                response = problem_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "本文が大きすぎます")
+                response = problem_response(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "本文が大きすぎます"
+                )
                 await response(scope, receive, send)
 
         await self._app(scope, counting_receive, guarded_send)

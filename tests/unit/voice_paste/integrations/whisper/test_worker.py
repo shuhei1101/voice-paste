@@ -170,9 +170,7 @@ def test_run_worker_when_hotwords(tmp_path: Path) -> None:
     load_model = MagicMock(return_value=model)
 
     # 実行
-    _run(
-        [_config_line(tmp_path), _transcribe_line(hotwords="voice-paste、Whisper")], load_model
-    )
+    _run([_config_line(tmp_path), _transcribe_line(hotwords="voice-paste、Whisper")], load_model)
 
     # 検証
     assert model.transcribe.call_args.kwargs["hotwords"] == "voice-paste、Whisper"

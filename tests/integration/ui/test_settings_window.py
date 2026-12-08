@@ -18,6 +18,7 @@ import pytest
 from PySide6.QtCore import QPoint, QRegularExpression, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QCheckBox,
     QComboBox,
     QFrame,
@@ -26,7 +27,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QMessageBox,
     QPlainTextEdit,
-    QAbstractButton,
     QPushButton,
     QRadioButton,
     QSlider,
@@ -166,7 +166,9 @@ def _panel(window: QWidget, kind: str) -> QWidget:
     return find(window, QWidget, f"preset_list_{kind}")
 
 
-def _preset_field(window: QWidget, kind: str, number: int, attribute: str, cls: type = QWidget) -> Any:
+def _preset_field(
+    window: QWidget, kind: str, number: int, attribute: str, cls: type = QWidget
+) -> Any:
     """種類のタブの number 件目のプリセットの欄（`preset_{項目}_{n}`）を引く。"""
     found = _panel(window, kind).findChild(cls, f"preset_{attribute}_{number}")
     assert found is not None, f"{kind} の {number} 件目の {attribute} の欄が無い"
@@ -175,8 +177,12 @@ def _preset_field(window: QWidget, kind: str, number: int, attribute: str, cls: 
 
 def _add_preset(window: QWidget, kind: str, title: str, url: str) -> int:
     """種類のタブの「プリセット追加」を押し、追加した行にタイトルと URL を入れて、その行の番号を返す。"""
-    QTest.mouseClick(find(window, QPushButton, f"add_preset_button_{kind}"), Qt.MouseButton.LeftButton)
-    number = len(_panel(window, kind).findChildren(QLineEdit, QRegularExpression("^preset_title_"))) - 1
+    QTest.mouseClick(
+        find(window, QPushButton, f"add_preset_button_{kind}"), Qt.MouseButton.LeftButton
+    )
+    number = (
+        len(_panel(window, kind).findChildren(QLineEdit, QRegularExpression("^preset_title_"))) - 1
+    )
     _preset_field(window, kind, number, "title", QLineEdit).setText(title)
     _preset_field(window, kind, number, "url", QLineEdit).setText(url)
     return number
@@ -738,7 +744,9 @@ def test_engine_in_use_when_engine_changed(open_window: Callable[..., Opened]) -
     assert _engine_tabs(window).currentIndex() == 0
 
 
-def test_engine_error_count_when_unselected_engine_invalid(open_window: Callable[..., Opened]) -> None:
+def test_engine_error_count_when_unselected_engine_invalid(
+    open_window: Callable[..., Opened],
+) -> None:
     """選んでいないエンジンの欄が確認に通らない: そのタブに「エラー {件数} 件」を出し、エラーの一覧の行を押すとそのタブへ切り替えて欄へフォーカスを移す。修正して保存すると件数を削除する。"""
     # 準備
     opened = open_window()
@@ -753,10 +761,16 @@ def test_engine_error_count_when_unselected_engine_invalid(open_window: Callable
     assert find(opened.window, QLabel, "engine_error_count_openai").text() == "エラー 1 件"
     # 検証: エラーの一覧の行を押すと、OpenAI API のタブへ切り替えて欄へフォーカスを移す
     summary = find(opened.window, QFrame, "error_summary")
-    link = next(label for label in summary.findChildren(QLabel) if "transcription.openai.base_url" in label.text())
+    link = next(
+        label
+        for label in summary.findChildren(QLabel)
+        if "transcription.openai.base_url" in label.text()
+    )
     link.linkActivated.emit("transcription.openai.base_url")
     assert _engine_tabs(opened.window).currentIndex() == 1
-    assert opened.window.focusWidget() is _field(opened.window, "transcription.openai.base_url", QLineEdit)
+    assert opened.window.focusWidget() is _field(
+        opened.window, "transcription.openai.base_url", QLineEdit
+    )
     # 検証: 修正して保存すると件数を削除する
     _set_text(opened.window, "transcription.openai.base_url", "https://api.openai.com/v1")
     _click(opened.window, "save_button")
@@ -773,7 +787,10 @@ def test_field_haas_tuning_fields(open_window: Callable[..., Opened]) -> None:
     texts = [label.text() for label in window.findChildren(QLabel)]
 
     # 検証
-    assert _field(window, "transcription.haas.model", QLineEdit).text() == "third-intelligence/Haas-ja-v1.0"
+    assert (
+        _field(window, "transcription.haas.model", QLineEdit).text()
+        == "third-intelligence/Haas-ja-v1.0"
+    )
     assert [
         button.text()
         for button in _field(window, "transcription.haas.dtype").findChildren(QRadioButton)
@@ -979,7 +996,9 @@ def test_hotkey_field_initial_value(open_window: Callable[..., Opened]) -> None:
     assert _field(window, "hotkeys.pause", QLineEdit).text() == "Ctrl+Alt+Z"
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows の表示名を確かめるため Windows でだけ流す")
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows の表示名を確かめるため Windows でだけ流す"
+)
 def test_hotkey_field_initial_value_when_cmd_on_windows(open_window: Callable[..., Opened]) -> None:
     """`<cmd>` を含むホットキーは、Windows では `Win` で出す。"""
     # 準備
@@ -997,7 +1016,9 @@ def test_hotkey_field_initial_value_when_cmd_on_windows(open_window: Callable[..
     assert window.collect()["hotkeys"]["start"] == "<cmd>+<alt>+d"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Linux の表示名を確かめるため Windows では流さない")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Linux の表示名を確かめるため Windows では流さない"
+)
 def test_hotkey_field_initial_value_when_cmd_on_linux(open_window: Callable[..., Opened]) -> None:
     """`<cmd>` を含むホットキーは、Linux では `Super` で出す。"""
     # 準備
@@ -1121,8 +1142,12 @@ def test_preset_list_when_visible(
     assert find(window, QPushButton, f"add_preset_button_{kind}").isVisible()
 
 
-@pytest.mark.parametrize(("kind", "name"), [("browser", "ブラウザ添付"), ("endpoint", "エンドポイントへ送信")])
-def test_preset_empty_when_no_presets(open_window: Callable[..., Opened], kind: str, name: str) -> None:
+@pytest.mark.parametrize(
+    ("kind", "name"), [("browser", "ブラウザ添付"), ("endpoint", "エンドポイントへ送信")]
+)
+def test_preset_empty_when_no_presets(
+    open_window: Callable[..., Opened], kind: str, name: str
+) -> None:
     """プリセットが 1 件も無いタブには、追加すると録音の画面にボタンが出ることを伝える案内を出す。"""
     # 準備
     window = open_window().window
@@ -1229,7 +1254,11 @@ def test_preset_move_buttons_action(open_window: Callable[..., Opened]) -> None:
     _panel(window, "browser").findChild(QAbstractButton, "preset_down_0").click()
 
     # 検証（ブラウザ添付のタブの中だけが入れ替わる）
-    assert [item["title"] for item in window.collect()["presets"]] == ["Claude", "ChatGPT", "受信先"]
+    assert [item["title"] for item in window.collect()["presets"]] == [
+        "Claude",
+        "ChatGPT",
+        "受信先",
+    ]
 
 
 def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None:
@@ -1417,9 +1446,7 @@ def test_save_and_restart_button_when_invalid(open_window: Callable[..., Opened]
 
 def _settings_with_small_model() -> Settings:
     """文字起こしのモデルを既定から変えた設定（既定に戻すと「再起動で反映」の設定が 1 件変わる）。"""
-    return make_settings(
-        transcription=dict(local_whisper=dict(model="small"))
-    )
+    return make_settings(transcription=dict(local_whisper=dict(model="small")))
 
 
 def test_reset_dialog_content(open_window: Callable[..., Opened]) -> None:
@@ -1550,6 +1577,7 @@ def test_reset_dialog_when_local_settings(
     )
     opened.deps.save_settings.assert_not_called()
     assert opened.window.isVisible()
+
 
 def test_reset_notice_when_restart_setting_changed(open_window: Callable[..., Opened]) -> None:
     """既定に戻して「再起動で反映」の設定の値が変わったとき、件数つきの知らせと「今すぐ再起動」を出す。"""
@@ -1724,7 +1752,9 @@ def test_discard_dialog_when_escape_in_dialog(open_window: Callable[..., Opened]
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
-    QTimer.singleShot(0, lambda: QTest.keyClick(QApplication.activeModalWidget(), Qt.Key.Key_Escape))
+    QTimer.singleShot(
+        0, lambda: QTest.keyClick(QApplication.activeModalWidget(), Qt.Key.Key_Escape)
+    )
 
     # 実行
     _click(opened.window, "cancel_button")
@@ -1777,12 +1807,17 @@ def test_enter_modifiers_when_visible(open_window: Callable[..., Opened]) -> Non
 
     # 検証
     name_label = _label_with_text(window, "Enter と一緒に押す修飾キー")
-    boxes = [_field(window, f"outputs[0].enter_modifiers_{value}", QCheckBox) for value in ("ctrl", "alt", "shift")]
+    boxes = [
+        _field(window, f"outputs[0].enter_modifiers_{value}", QCheckBox)
+        for value in ("ctrl", "alt", "shift")
+    ]
     assert name_label.isVisible()
     assert [box.text() for box in boxes] == ["Ctrl", "Alt", "Shift"]
     assert all(box.isVisible() for box in boxes)
     # 名前の下の行に、同じ高さで左から Ctrl・Alt・Shift の順に並ぶ
-    assert all(_top_of(box, window) >= _top_of(name_label, window) + name_label.height() for box in boxes)
+    assert all(
+        _top_of(box, window) >= _top_of(name_label, window) + name_label.height() for box in boxes
+    )
     assert len({_top_of(box, window) for box in boxes}) == 1
     assert _left_of(boxes[0], window) < _left_of(boxes[1], window) < _left_of(boxes[2], window)
 
@@ -1804,12 +1839,17 @@ def test_enter_modifiers_when_initial_value(open_window: Callable[..., Opened]) 
 
     # 検証
     values = ("ctrl", "alt", "shift")
-    assert [_field(default_window, f"outputs[0].enter_modifiers_{v}", QCheckBox).isChecked() for v in values] == [
+    assert [
+        _field(default_window, f"outputs[0].enter_modifiers_{v}", QCheckBox).isChecked()
+        for v in values
+    ] == [
         False,
         False,
         False,
     ]
-    assert [_field(window, f"outputs[0].enter_modifiers_{v}", QCheckBox).isChecked() for v in values] == [
+    assert [
+        _field(window, f"outputs[0].enter_modifiers_{v}", QCheckBox).isChecked() for v in values
+    ] == [
         False,
         True,
         False,
@@ -1882,7 +1922,8 @@ def test_ui_theme_field_action(
     window = ui.controller._settings_window
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
     light = next(
-        button for button in _field(window, "ui.theme").findChildren(QRadioButton)
+        button
+        for button in _field(window, "ui.theme").findChildren(QRadioButton)
         if button.text() == "ライト"
     )
 
@@ -1927,9 +1968,7 @@ def test_ui_show_hotkeys_field_initial_value(
     assert window.findChild(QLabel, "restart_badge_ui.show_hotkeys") is None
 
 
-def test_ui_show_hotkeys_field_action(
-    make_ui: Callable[..., Ui], tmp_path: Path
-) -> None:
+def test_ui_show_hotkeys_field_action(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
     """チェックを外して保存すると settings.yaml の ui.show_hotkeys が false に書き換わり、再起動せずに効く（再起動のマーカーは出ない）。"""
     from functools import partial
 
@@ -2079,7 +2118,10 @@ def test_save_button_when_enter_modifiers(open_window: Callable[..., Opened]) ->
 
     # 検証
     opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].outputs[0].enter_modifiers == ["ctrl", "shift"]
+    assert opened.deps.save_settings.call_args.args[0].outputs[0].enter_modifiers == [
+        "ctrl",
+        "shift",
+    ]
     opened.saved.assert_called_once()
 
 
@@ -2105,9 +2147,7 @@ def test_save_button_when_default(open_window: Callable[..., Opened], tmp_path: 
 def test_field_when_hidden_keys(open_window: Callable[..., Opened]) -> None:
     """出さない設定のキー（Linux の録音中の音量）は欄を置かず、保存しても settings.yaml のその値を変えない。"""
     # 準備: 既定と違う音量の値の設定を、音量のキーを出さない UiDeps で開く
-    settings = make_settings(
-        recording=dict(lower_volume=False, volume_percent=40, fade_sec=1.5)
-    )
+    settings = make_settings(recording=dict(lower_volume=False, volume_percent=40, fade_sec=1.5))
     opened = open_window(settings, hidden_setting_keys=frozenset(VOLUME_KEYS))
 
     # 実行
@@ -2501,7 +2541,8 @@ def test_error_summary_row_action(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -2648,7 +2689,8 @@ def test_input_check_when_openai_base_url_invalid(
 
 
 @pytest.mark.skipif(
-    sys.platform != "win32", reason="外の端末に許す Origin の欄は Linux では出ないため Windows でだけ流す"
+    sys.platform != "win32",
+    reason="外の端末に許す Origin の欄は Linux では出ないため Windows でだけ流す",
 )
 @pytest.mark.parametrize("button", ["save_button", "save_and_restart_button"])
 def test_input_check_when_web_origin_not_form(
@@ -2686,7 +2728,9 @@ def test_input_check_when_preset_hotkey_overlap(open_window: Callable[..., Opene
         edit = _preset_field(opened.window, kind, 0, "hotkey")
         edit.setFocus()
         QTest.keyClick(
-            edit, Qt.Key.Key_5, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+            edit,
+            Qt.Key.Key_5,
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
         )
 
     # 実行
@@ -2710,7 +2754,9 @@ def test_input_check_when_timeout_out_of_range(open_window: Callable[..., Opened
 
     # 検証
     message = "0.5〜10 の値を入れてください。"
-    assert find(opened.window, QLabel, "error_preset_options.endpoint.timeout_sec").text() == message
+    assert (
+        find(opened.window, QLabel, "error_preset_options.endpoint.timeout_sec").text() == message
+    )
     assert any(row.endswith(f": {message}") for row in _error_rows(opened.window))
 
 
@@ -2722,7 +2768,8 @@ def test_error_summary_row_action_when_preset(open_window: Callable[..., Opened]
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -2747,7 +2794,10 @@ def test_input_check_when_hotkey_unreadable(open_window: Callable[..., Opened]) 
 
     # 検証
     rows = _error_rows(opened.window)
-    assert "ホットキーを受け付けられませんでした（<ctrl>+<nokey> を読めません）。別のキーにしてください。" in rows
+    assert (
+        "ホットキーを受け付けられませんでした（<ctrl>+<nokey> を読めません）。別のキーにしてください。"
+        in rows
+    )
     assert _field_errors(opened.window) == []
     assert opened.window.isVisible()
     opened.closed.assert_not_called()
@@ -2843,7 +2893,9 @@ def _open_glossaries(
 def _widgets(window: QWidget, cls: type, prefix: str) -> list[Any]:
     """objectName が prefix で始まる、画面に出ている部品を、名前の順で引く（作り直した前の部品は除く）。"""
     found = window.findChildren(cls, QRegularExpression(f"^{prefix}"))
-    return sorted((widget for widget in found if widget.isVisible()), key=lambda widget: widget.objectName())
+    return sorted(
+        (widget for widget in found if widget.isVisible()), key=lambda widget: widget.objectName()
+    )
 
 
 def _glossary_names(window: QWidget) -> list[str]:
@@ -2895,7 +2947,9 @@ def test_glossary_list_initial_value(open_window: Callable[..., Opened], tmp_pat
     # 検証
     list_frame = find(opened.window, QFrame, "glossary_list")
     headings = [
-        label.text() for label in list_frame.findChildren(QLabel) if label.property("role") == "heading"
+        label.text()
+        for label in list_frame.findChildren(QLabel)
+        if label.property("role") == "heading"
     ]
     assert headings == ["名前", "使うプリセット", "行"]
     assert _glossary_names(opened.window) == ["yogo", "会議用"]
@@ -2992,7 +3046,9 @@ def test_glossary_preset_list_when_visible(open_window: Callable[..., Opened]) -
     # 検証
     assert list_frame.isVisible()
     assert _label_with_text(window, "用語集のプリセット").isVisible()
-    assert list_frame.accessibleName() == "用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）"
+    assert (
+        list_frame.accessibleName() == "用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）"
+    )
 
 
 def test_glossary_preset_list_initial_value(
@@ -3005,7 +3061,9 @@ def test_glossary_preset_list_initial_value(
     # 検証
     list_frame = find(opened.window, QFrame, "glossary_preset_list")
     headings = [
-        label.text() for label in list_frame.findChildren(QLabel) if label.property("role") == "heading"
+        label.text()
+        for label in list_frame.findChildren(QLabel)
+        if label.property("role") == "heading"
     ]
     assert headings == ["補正に使う", "名前", "用語集"]
     assert _preset_names(opened.window) == ["既定", "会議"]
@@ -3704,7 +3762,9 @@ def test_glossary_pick_action(open_window: Callable[..., Opened], tmp_path: Path
 
     # 検証
     assert find(opened.window, QLineEdit, "glossary_name_1").text() == "会議用"
-    assert [edit.text() for edit in _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")] == ["か", "き"]
+    assert [
+        edit.text() for edit in _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")
+    ] == ["か", "き"]
     _click(opened.window, "glossary_pick_0")
     assert _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")[0].text() == "変えた"
 
@@ -3719,7 +3779,9 @@ def test_glossary_pick_when_name_unnamed_or_long(
     # 実行
     find(opened.window, QLineEdit, "glossary_name_0").setText("")
     _click(opened.window, "glossary_pick_1")
-    find(opened.window, QLineEdit, "glossary_name_1").setText("とても長い用語集の名前をつけたので一覧では途中で省かれる")
+    find(opened.window, QLineEdit, "glossary_name_1").setText(
+        "とても長い用語集の名前をつけたので一覧では途中で省かれる"
+    )
 
     # 検証
     names = _glossary_names(opened.window)
@@ -3832,7 +3894,10 @@ def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: 
     assert [button.property("inactive") for button in buttons] == [False, False]
     _click(opened.window, "glossary_remove_0")
     assert _glossary_names(opened.window) == ["会議用"]
-    assert find(opened.window, QPushButton, "glossary_remove_0").toolTip() == "最後の用語集は削除できません"
+    assert (
+        find(opened.window, QPushButton, "glossary_remove_0").toolTip()
+        == "最後の用語集は削除できません"
+    )
 
 
 def test_glossary_remove_when_shown(open_window: Callable[..., Opened], tmp_path: Path) -> None:
@@ -3848,7 +3913,9 @@ def test_glossary_remove_when_shown(open_window: Callable[..., Opened], tmp_path
     assert find(opened.window, QLabel, "glossary_detail_title").text() == "用語集「yogo」の行"
 
 
-def test_glossary_remove_accessible_name(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_remove_accessible_name(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """削除ボタンの読み上げの名前は「{名前}を削除」（名前が空なら「名前未入力の用語集を削除」）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -3857,7 +3924,10 @@ def test_glossary_remove_accessible_name(open_window: Callable[..., Opened], tmp
     _click(opened.window, "add_glossary_button")
 
     # 検証
-    names = [button.accessibleName() for button in _widgets(opened.window, QPushButton, "glossary_remove_")]
+    names = [
+        button.accessibleName()
+        for button in _widgets(opened.window, QPushButton, "glossary_remove_")
+    ]
     assert names == ["yogoを削除", "会議用を削除", "名前未入力の用語集を削除"]
 
 
@@ -3884,7 +3954,9 @@ def _discard_message(count: int) -> str:
     return f"保存していない変更が {count} 件あります。閉じると、変更は保存されません。"
 
 
-def test_discard_body_when_glossary_added(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_glossary_added(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """用語集を 1 つ追加すると、変えた件数は 1 件。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -3897,7 +3969,9 @@ def test_discard_body_when_glossary_added(open_window: Callable[..., Opened], tm
     assert body == _discard_message(1)
 
 
-def test_discard_body_when_glossary_removed(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_glossary_removed(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """用語集を 1 つ削除すると、変えた件数は 1 件。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -3910,7 +3984,9 @@ def test_discard_body_when_glossary_removed(open_window: Callable[..., Opened], 
     assert body == _discard_message(1)
 
 
-def test_discard_body_when_glossary_renamed(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_glossary_renamed(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """用語集の名前だけを変えると、変えた件数は 1 件。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -3958,7 +4034,9 @@ def test_discard_body_when_rows_changed_in_two_glossaries(
     assert body == _discard_message(2)
 
 
-def test_discard_body_when_active_switched(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_active_switched(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """補正に使うプリセットを切り替えると、変えた件数は 1 件。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
@@ -3971,7 +4049,9 @@ def test_discard_body_when_active_switched(open_window: Callable[..., Opened], t
     assert body == _discard_message(1)
 
 
-def test_discard_body_when_active_renamed(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_active_renamed(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """補正に使うプリセットの名前だけを変えると、変えた件数は 1 件（切り替えとして数えない）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
@@ -3984,7 +4064,9 @@ def test_discard_body_when_active_renamed(open_window: Callable[..., Opened], tm
     assert body == _discard_message(1)
 
 
-def test_discard_body_when_added_and_active(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_discard_body_when_added_and_active(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """プリセットを追加してそのプリセットを補正に使うと、変えた件数は 2 件。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
@@ -4035,8 +4117,9 @@ def test_discard_body_when_glossary_renamed_and_used_by_preset(
         ),
         pytest.param(
             "会議",
-            lambda window: _widgets(window, QLabel, "glossary_preset_glossary_grip_")[0]
-            .released.emit(FAR_BELOW_Y),
+            lambda window: _widgets(window, QLabel, "glossary_preset_glossary_grip_")[
+                0
+            ].released.emit(FAR_BELOW_Y),
             id="use_moved",
         ),
     ],
@@ -4128,7 +4211,10 @@ def test_glossary_name_action(open_window: Callable[..., Opened], tmp_path: Path
     assert find(opened.window, QLabel, "glossary_detail_title").text() == "用語集「議事録」の行"
     name_edit.setText("")
     assert _glossary_names(opened.window)[0] == "（名前未入力）"
-    assert find(opened.window, QLabel, "glossary_detail_title").text() == "用語集「（名前未入力）」の行"
+    assert (
+        find(opened.window, QLabel, "glossary_detail_title").text()
+        == "用語集「（名前未入力）」の行"
+    )
 
 
 def test_glossary_name_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
@@ -4168,7 +4254,9 @@ def test_glossary_entries_when_visible(open_window: Callable[..., Opened], tmp_p
     assert empty.text() == "この用語集にはまだ行がありません。"
 
 
-def test_glossary_entries_empty_position(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_entries_empty_position(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """行が無いときの文は、誤変換を削除する行の説明の下に出す（行が 0 の用語集で、説明が上に出る）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, {"空": "誤変換,正しい表記\n"})
@@ -4197,7 +4285,9 @@ def _detail_order(window: QWidget, *names: str) -> list[str]:
     return sorted(names, key=lambda name: positions[name])
 
 
-def test_glossary_delete_note_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_delete_note_initial_value(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """誤変換を削除する行の説明は「正しい表記を空にすると、誤変換を削除する。」で、名前の欄の下・行の表の上に出す。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -4230,7 +4320,9 @@ def test_glossary_delete_note_when_unreadable(
 # === glossary_entry_on_{n} ===
 
 
-def test_glossary_entry_on_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_entry_on_initial_value(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """行のオン・オフは CSV の値（列 `使う` が 0 の行がオフ。列が無い行はオン）。読み上げの名前は「{何行目か} 行目を補正に使う」。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -4259,7 +4351,13 @@ def test_glossary_entry_on_action(open_window: Callable[..., Opened], tmp_path: 
     assert wrong_edits[0].graphicsEffect() is not None
     _click(opened.window, "save_button")
     rows = _saved(opened)[1]
-    assert [entry.enabled for entry in rows[tmp_path / "yogo.csv"]] == [False, True, False, True, False]
+    assert [entry.enabled for entry in rows[tmp_path / "yogo.csv"]] == [
+        False,
+        True,
+        False,
+        True,
+        False,
+    ]
 
 
 # === glossary_entry_wrong_{n}・glossary_entry_right_{n} ===
@@ -4280,7 +4378,9 @@ def test_glossary_entry_fields_initial_value(
     assert right.accessibleName() == "2 行目の正しい表記"
 
 
-def test_glossary_entry_fields_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_entry_fields_when_saved(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """保存では前後の空白を除いて、行を変えた用語集の CSV の行へ書き戻す（行を変えていない用語集は書き戻さない）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -4293,7 +4393,10 @@ def test_glossary_entry_fields_when_saved(open_window: Callable[..., Opened], tm
     # 検証
     rows = _saved(opened)[1]
     assert list(rows) == [tmp_path / "yogo.csv"]
-    assert (rows[tmp_path / "yogo.csv"][0].wrong, rows[tmp_path / "yogo.csv"][0].right) == ("くろーど", "Claude")
+    assert (rows[tmp_path / "yogo.csv"][0].wrong, rows[tmp_path / "yogo.csv"][0].right) == (
+        "くろーど",
+        "Claude",
+    )
 
 
 # === glossary_entry_remove_{n} ===
@@ -4303,7 +4406,10 @@ def test_glossary_entry_remove_action(open_window: Callable[..., Opened], tmp_pa
     """行を表から削除する。保存するまで CSV には書かず、保存で削除した行を除いて書き戻す。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
-    assert find(opened.window, QPushButton, "glossary_entry_remove_0").accessibleName() == "1 行目を削除"
+    assert (
+        find(opened.window, QPushButton, "glossary_entry_remove_0").accessibleName()
+        == "1 行目を削除"
+    )
     assert find(opened.window, QPushButton, "glossary_entry_remove_0").toolTip() == "1 行目を削除"
     assert find(opened.window, QPushButton, "glossary_entry_remove_0").text() == ""
 
@@ -4311,16 +4417,25 @@ def test_glossary_entry_remove_action(open_window: Callable[..., Opened], tmp_pa
     _click(opened.window, "glossary_entry_remove_0")
 
     # 検証
-    assert [edit.text() for edit in _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")] == ["い", "う", "え", "お"]
+    assert [
+        edit.text() for edit in _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")
+    ] == ["い", "う", "え", "お"]
     assert (tmp_path / "yogo.csv").read_text(encoding="utf-8") == CSV_FIVE_ROWS
     _click(opened.window, "save_button")
-    assert [entry.wrong for entry in _saved(opened)[1][tmp_path / "yogo.csv"]] == ["い", "う", "え", "お"]
+    assert [entry.wrong for entry in _saved(opened)[1][tmp_path / "yogo.csv"]] == [
+        "い",
+        "う",
+        "え",
+        "お",
+    ]
 
 
 # === add_glossary_entry_button ===
 
 
-def test_add_glossary_entry_button_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_add_glossary_entry_button_action(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """誤変換と正しい表記が空でオンの行を表の末尾に追加し、その行の誤変換の欄へフォーカスを移す。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -4332,7 +4447,10 @@ def test_add_glossary_entry_button_action(open_window: Callable[..., Opened], tm
     # 検証
     assert _entry_checks(opened.window) == [True, True, False, True, False, True]
     wrong = find(opened.window, QLineEdit, "glossary_entry_wrong_5")
-    assert (wrong.text(), find(opened.window, QLineEdit, "glossary_entry_right_5").text()) == ("", "")
+    assert (wrong.text(), find(opened.window, QLineEdit, "glossary_entry_right_5").text()) == (
+        "",
+        "",
+    )
     assert opened.window.focusWidget() is wrong
 
 
@@ -4374,8 +4492,14 @@ def test_glossary_legend_initial_value(open_window: Callable[..., Opened], tmp_p
     ("content", "reason"),
     [
         pytest.param(SJIS_CSV, "文字コードが UTF-8 ではありません", id="not_utf8"),
-        pytest.param("くろーど,Claude\n", "見出しに「誤変換」「正しい表記」の列がありません", id="no_header"),
-        pytest.param('誤変換,正しい表記\nあ,"' + "x" * 200000, "CSV の書式が正しくありません（", id="malformed"),
+        pytest.param(
+            "くろーど,Claude\n", "見出しに「誤変換」「正しい表記」の列がありません", id="no_header"
+        ),
+        pytest.param(
+            '誤変換,正しい表記\nあ,"' + "x" * 200000,
+            "CSV の書式が正しくありません（",
+            id="malformed",
+        ),
     ],
 )
 def test_glossary_unreadable_initial_value(
@@ -4411,7 +4535,9 @@ def test_glossary_unreadable_when_cannot_open(
     assert text.startswith("この用語集の CSV を読めませんでした（ファイルを開けません（")
 
 
-def test_glossary_unreadable_when_readable(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_glossary_unreadable_when_readable(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """読めた用語集の行の表を出しているときは、読めない用語集のメッセージを出さない。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV})
@@ -4423,7 +4549,9 @@ def test_glossary_unreadable_when_readable(open_window: Callable[..., Opened], t
 def test_glossary_unreadable_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
     """読めない用語集も、名前を変える・プリセットの使う用語集に追加する・一覧から削除することはできる。保存してもその CSV には触れない。"""
     # 準備
-    opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV, "予備": CSV_TWO_ROWS})
+    opened = _open_glossaries(
+        open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV, "予備": CSV_TWO_ROWS}
+    )
     _click(opened.window, "glossary_pick_1")
     find(opened.window, QLineEdit, "glossary_name_1").setText("変更した名前")
     _add_use(opened.window, "変更した名前")
@@ -4443,7 +4571,9 @@ def test_glossary_unreadable_when_saved(open_window: Callable[..., Opened], tmp_
 # === input_checks（用語集） ===
 
 
-def test_input_check_when_glossary_name_empty(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_input_check_when_glossary_name_empty(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """用語集の名前が空: 「名前を入れてください。」をその欄の下とエラーの一覧に出す。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
@@ -4473,7 +4603,9 @@ def test_input_check_when_glossary_name_overlap(
     _click(opened.window, "glossary_pick_1")
 
     # 検証
-    assert _field_errors(opened.window) == ["用語集「yogo」と同じ名前です。別の名前にしてください。"]
+    assert _field_errors(opened.window) == [
+        "用語集「yogo」と同じ名前です。別の名前にしてください。"
+    ]
     assert "用語集 2 件目の名前: 用語集「yogo」と同じ名前です" in _error_rows(opened.window)
     opened.deps.save_settings.assert_not_called()
 
@@ -4520,7 +4652,10 @@ def test_input_check_when_glossary_preset_name_differs_in_case(
     """大文字と小文字だけが違う名前は、重なりにしない。"""
     # 準備
     opened = _open_glossaries(
-        open_window, tmp_path, TWO_GLOSSARIES, presets=[("Meeting", ["yogo"]), ("meeting", ["yogo"])]
+        open_window,
+        tmp_path,
+        TWO_GLOSSARIES,
+        presets=[("Meeting", ["yogo"]), ("meeting", ["yogo"])],
     )
 
     # 実行
@@ -4668,14 +4803,18 @@ def test_error_summary_row_action_when_glossary(
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     links = [
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     ]
 
     # 実行・検証（1 件目の名前、続けて 2 件目の 2 行目の誤変換）
     links[0].linkActivated.emit("glossaries[0].name")
     assert find(opened.window, QListWidget, "group_menu").currentRow() == GLOSSARY_GROUP_ROW
-    assert find(opened.window, QLabel, "glossary_detail_title").text() == "用語集「（名前未入力）」の行"
+    assert (
+        find(opened.window, QLabel, "glossary_detail_title").text()
+        == "用語集「（名前未入力）」の行"
+    )
     assert opened.window.focusWidget() is find(opened.window, QLineEdit, "glossary_name_0")
     links[1].linkActivated.emit("glossaries[1].rows[1].wrong")
     assert find(opened.window, QLabel, "glossary_detail_title").text() == "用語集「会議用」の行"
@@ -4685,7 +4824,9 @@ def test_error_summary_row_action_when_glossary(
 # === save_button・reset_button（用語集） ===
 
 
-def test_save_button_when_glossary_changed(open_window: Callable[..., Opened], tmp_path: Path) -> None:
+def test_save_button_when_glossary_changed(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
     """用語集の一覧・用語集のプリセット・補正に使うプリセット・行を、保存で settings.yaml と CSV へ書く。行を変えた用語集の CSV だけを書き戻しに渡す。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
@@ -4703,7 +4844,10 @@ def test_save_button_when_glossary_changed(open_window: Callable[..., Opened], t
     assert saved.glossary_path is None
     assert _saved_presets(opened) == TWO_PRESETS
     assert list(rows) == [tmp_path / "会議用.csv"]
-    assert [(entry.wrong, entry.enabled) for entry in rows[tmp_path / "会議用.csv"]] == [("か", False), ("き", True)]
+    assert [(entry.wrong, entry.enabled) for entry in rows[tmp_path / "会議用.csv"]] == [
+        ("か", False),
+        ("き", True),
+    ]
     opened.saved.assert_called_once()
 
 
@@ -4752,10 +4896,15 @@ def _hint_presets(*presets: tuple[str, list[str], bool]) -> list[Any]:
     """（名前, 語の並び, 有効か）から HintPresetSettings の並びを作る。"""
     from voice_paste.shared.settings import HintPresetSettings
 
-    return [HintPresetSettings(name=name, words=words, enabled=enabled) for name, words, enabled in presets]
+    return [
+        HintPresetSettings(name=name, words=words, enabled=enabled)
+        for name, words, enabled in presets
+    ]
 
 
-def _open_hints(open_window: Callable[..., Opened], *presets: tuple[str, list[str], bool]) -> Opened:
+def _open_hints(
+    open_window: Callable[..., Opened], *presets: tuple[str, list[str], bool]
+) -> Opened:
     """表記のヒントのプリセットを持つ設定で設定画面を開いて、表記のヒントのまとまりを選ぶ。"""
     opened = open_window(make_settings(hint_presets=_hint_presets(*presets)))
     find(opened.window, QListWidget, "group_menu").setCurrentRow(HINT_GROUP_ROW)
@@ -4769,7 +4918,11 @@ def _hint_length_texts(window: QWidget) -> list[str]:
 
 def _hint_words(window: QWidget) -> list[str]:
     """画面に出ている語の欄の文字を、プリセットと語の順で並べる。"""
-    return [edit.text() for edit in _widgets(window, QLineEdit, "hint_word_") if edit.objectName()[len("hint_word_")].isdigit()]
+    return [
+        edit.text()
+        for edit in _widgets(window, QLineEdit, "hint_word_")
+        if edit.objectName()[len("hint_word_")].isdigit()
+    ]
 
 
 def _hint_over_message(length: int) -> str:
@@ -4813,7 +4966,10 @@ def test_hint_preset_empty_when_no_presets(open_window: Callable[..., Opened]) -
     # 検証
     empty = find(opened.window, QLabel, "hint_preset_empty")
     assert empty.isVisible()
-    assert empty.text() == "ヒントのプリセットはまだありません。無い間は、ヒントを渡さずに文字を起こします。"
+    assert (
+        empty.text()
+        == "ヒントのプリセットはまだありません。無い間は、ヒントを渡さずに文字を起こします。"
+    )
     assert "0 / 222 バイト" in _hint_length_texts(opened.window)
 
 
@@ -4832,13 +4988,21 @@ def test_hint_preset_empty_when_presets_exist(open_window: Callable[..., Opened]
 def test_hint_preset_list_initial_value(open_window: Callable[..., Opened]) -> None:
     """settings.yaml の hint_presets の並びのとおりに、名前・語・有効かを出す。"""
     # 実行
-    opened = _open_hints(open_window, ("開発", ["voice-paste", "Whisper"], True), ("会議", ["議事録"], False))
+    opened = _open_hints(
+        open_window, ("開発", ["voice-paste", "Whisper"], True), ("会議", ["議事録"], False)
+    )
 
     # 検証
     window = opened.window
-    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["開発", "会議"]
+    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == [
+        "開発",
+        "会議",
+    ]
     assert _hint_words(window) == ["voice-paste", "Whisper", "議事録"]
-    assert [box.isChecked() for box in _widgets(window, QCheckBox, "hint_preset_enabled_")] == [True, False]
+    assert [box.isChecked() for box in _widgets(window, QCheckBox, "hint_preset_enabled_")] == [
+        True,
+        False,
+    ]
     assert find(window, QLineEdit, "hint_word_0_1").accessibleName() == "2 つ目の単語"
 
 
@@ -4863,7 +5027,10 @@ def test_hint_preset_enabled_initial_value(open_window: Callable[..., Opened]) -
     # 検証
     boxes = _widgets(opened.window, QCheckBox, "hint_preset_enabled_")
     assert [box.text() for box in boxes] == ["有効", "無効"]
-    assert [box.accessibleName() for box in boxes] == ["開発を有効にする", "プリセット 2 件目を有効にする"]
+    assert [box.accessibleName() for box in boxes] == [
+        "開発を有効にする",
+        "プリセット 2 件目を有効にする",
+    ]
 
 
 def test_hint_preset_enabled_action(open_window: Callable[..., Opened]) -> None:
@@ -4898,7 +5065,10 @@ def test_hint_preset_enabled_when_saved(open_window: Callable[..., Opened]) -> N
 
     # 検証
     saved = opened.deps.save_settings.call_args.args[0]
-    assert [(preset.name, preset.enabled) for preset in saved.hint_presets] == [("開発", False), ("会議", False)]
+    assert [(preset.name, preset.enabled) for preset in saved.hint_presets] == [
+        ("開発", False),
+        ("会議", False),
+    ]
 
 
 # === hint_length ===
@@ -5014,7 +5184,10 @@ def test_hint_preset_name_action(open_window: Callable[..., Opened]) -> None:
     assert "会議" in [label.text() for label in window.findChildren(QLabel)]
     name_edit.setText("")
     assert "（名前未入力）" in [label.text() for label in window.findChildren(QLabel)]
-    assert find(window, QPushButton, "hint_preset_remove_0").accessibleName() == "プリセット 1 件目を削除"
+    assert (
+        find(window, QPushButton, "hint_preset_remove_0").accessibleName()
+        == "プリセット 1 件目を削除"
+    )
     name_edit.setText("あ" * 30)
     assert ("あ" * 19 + "…") in [label.text() for label in window.findChildren(QLabel)]
     assert name_edit.text() == "あ" * 30
@@ -5028,15 +5201,27 @@ def test_hint_preset_move_action(open_window: Callable[..., Opened]) -> None:
     # 準備
     opened = _open_hints(open_window, ("A", ["a"], True), ("B", ["b"], True), ("C", ["c"], True))
     window = opened.window
-    assert [find(window, QPushButton, f"hint_preset_up_{n}").isEnabled() for n in range(3)] == [False, True, True]
-    assert [find(window, QPushButton, f"hint_preset_down_{n}").isEnabled() for n in range(3)] == [True, True, False]
+    assert [find(window, QPushButton, f"hint_preset_up_{n}").isEnabled() for n in range(3)] == [
+        False,
+        True,
+        True,
+    ]
+    assert [find(window, QPushButton, f"hint_preset_down_{n}").isEnabled() for n in range(3)] == [
+        True,
+        True,
+        False,
+    ]
 
     # 実行（A の「下へ」、続けて C の「上へ」）
     _click(window, "hint_preset_down_0")
     _click(window, "hint_preset_up_2")
 
     # 検証
-    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["B", "C", "A"]
+    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == [
+        "B",
+        "C",
+        "A",
+    ]
     _click(window, "save_button")
     saved = opened.deps.save_settings.call_args.args[0]
     assert [preset.name for preset in saved.hint_presets] == ["B", "C", "A"]
@@ -5087,7 +5272,10 @@ def test_hint_preset_add_action(open_window: Callable[..., Opened]) -> None:
     _click(window, "hint_preset_add")
 
     # 検証
-    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["開発", ""]
+    assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == [
+        "開発",
+        "",
+    ]
     assert find(window, QCheckBox, "hint_preset_enabled_1").isChecked()
     assert find(window, QCheckBox, "hint_preset_enabled_1").text() == "有効"
     assert window.focusWidget() is find(window, QLineEdit, "hint_preset_name_1")
@@ -5152,8 +5340,13 @@ def test_hint_word_remove_action(open_window: Callable[..., Opened]) -> None:
     """単語を 1 つ削除する。読み上げの名前とツールチップは「{何つ目か} つ目の単語を削除」。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b", "c"], True))
-    assert find(opened.window, QPushButton, "hint_word_remove_0_1").accessibleName() == "2 つ目の単語を削除"
-    assert find(opened.window, QPushButton, "hint_word_remove_0_1").toolTip() == "2 つ目の単語を削除"
+    assert (
+        find(opened.window, QPushButton, "hint_word_remove_0_1").accessibleName()
+        == "2 つ目の単語を削除"
+    )
+    assert (
+        find(opened.window, QPushButton, "hint_word_remove_0_1").toolTip() == "2 つ目の単語を削除"
+    )
     assert find(opened.window, QPushButton, "hint_word_remove_0_1").text() == ""
 
     # 実行
@@ -5226,7 +5419,9 @@ def test_hint_words_head_when_words_exist(open_window: Callable[..., Opened]) ->
     titles = {label.text(): label for label in head.findChildren(QLabel)}
     assert set(titles) == {"単語", "読み"}
     for title, edit_name in (("単語", "hint_word_0_0"), ("読み", "hint_reading_0_0")):
-        assert _left_of(titles[title], window) == _left_of(find(window, QLineEdit, edit_name), window)
+        assert _left_of(titles[title], window) == _left_of(
+            find(window, QLineEdit, edit_name), window
+        )
 
 
 def test_hint_words_head_when_no_words(open_window: Callable[..., Opened]) -> None:
@@ -5318,7 +5513,8 @@ def test_error_summary_row_action_when_hint_reading(open_window: Callable[..., O
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -5367,7 +5563,9 @@ def test_input_check_when_hint_too_long(open_window: Callable[..., Opened]) -> N
     opened.deps.save_settings.assert_not_called()
 
 
-def test_input_check_when_hint_too_long_in_disabled_preset(open_window: Callable[..., Opened]) -> None:
+def test_input_check_when_hint_too_long_in_disabled_preset(
+    open_window: Callable[..., Opened],
+) -> None:
     """無効のプリセットの語は長さに数えないので、長くても保存できる。"""
     # 準備
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 10)
@@ -5397,7 +5595,9 @@ def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) ->
 
 
 @pytest.mark.parametrize("word", ["A、B", "C。", "D\nE"])
-def test_input_check_when_hint_word_has_separator(open_window: Callable[..., Opened], word: str) -> None:
+def test_input_check_when_hint_word_has_separator(
+    open_window: Callable[..., Opened], word: str
+) -> None:
     """読点（、）・句点（。）・改行を含む単語: 「読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。」を出す。"""
     # 準備（改行は 1 行の欄に入れられないため、欄の文字を直接差し替える）
     opened = _open_hints(open_window, ("開発", ["a"], True))
@@ -5438,7 +5638,9 @@ def test_input_check_when_hint_preset_name_overlap(open_window: Callable[..., Op
     _click(opened.window, "save_button")
 
     # 検証
-    assert "プリセット「開発」と同じ名前です。別の名前にしてください。" in _field_errors(opened.window)
+    assert "プリセット「開発」と同じ名前です。別の名前にしてください。" in _field_errors(
+        opened.window
+    )
     assert "プリセット 2 件目の名前: プリセット「開発」と同じ名前です" in _error_rows(opened.window)
     opened.deps.save_settings.assert_not_called()
 
@@ -5477,11 +5679,14 @@ def test_error_summary_row_action_when_hint_length(open_window: Callable[..., Op
     """有効なヒントの長さの行を押すと、表記のヒントのまとまりへ切り替えて長さの行へフォーカスを移す。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
-    find(opened.window, QLineEdit, "hint_word_0_0").setText("あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 1))
+    find(opened.window, QLineEdit, "hint_word_0_0").setText(
+        "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 1)
+    )
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -5501,7 +5706,8 @@ def test_error_summary_row_action_when_hint_word(open_window: Callable[..., Open
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(11)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -5787,13 +5993,18 @@ def test_edge_phrase_group_when_visible(open_window: Callable[..., Opened]) -> N
 def test_edge_phrase_list_initial_value(open_window: Callable[..., Opened]) -> None:
     """settings.yaml の edge_phrases の値と並びのとおりに、文言と位置を出す。読み上げの表の名前は「文頭・文末から削除する文言（上の行から順に当てる）」。"""
     # 実行
-    opened = _open_edge(open_window, ("えーと", "start"), ("ありがとうございました", "both"), ("字幕*", "end"))
+    opened = _open_edge(
+        open_window, ("えーと", "start"), ("ありがとうございました", "both"), ("字幕*", "end")
+    )
 
     # 検証
     window = opened.window
     assert _edge_texts(window) == ["えーと", "ありがとうございました", "字幕*"]
     assert _edge_positions(window) == ["文頭", "両方", "文末"]
-    assert find(window, QWidget, "edge_phrase_list").accessibleName() == "文頭・文末から削除する文言（上の行から順に当てる）"
+    assert (
+        find(window, QWidget, "edge_phrase_list").accessibleName()
+        == "文頭・文末から削除する文言（上の行から順に当てる）"
+    )
     assert find(window, QLineEdit, "edge_phrase_text_1").accessibleName() == "2 行目の文言"
     assert find(window, QComboBox, "edge_phrase_position_1").accessibleName() == "2 行目の位置"
     assert not find(window, QLabel, "edge_phrase_empty").isVisible()
@@ -5806,7 +6017,11 @@ def test_edge_phrase_list_when_not_in_settings(open_window: Callable[..., Opened
     find(opened.window, QListWidget, "group_menu").setCurrentRow(EDGE_GROUP_ROW)
 
     # 検証
-    assert _edge_texts(opened.window) == ["チャンネル登録*", "ご視聴ありがとうございました", "ありがとうございました"]
+    assert _edge_texts(opened.window) == [
+        "チャンネル登録*",
+        "ご視聴ありがとうございました",
+        "ありがとうございました",
+    ]
     assert _edge_positions(opened.window) == ["文末", "文末", "文末"]
 
 
@@ -5847,7 +6062,9 @@ def test_edge_phrase_empty_when_no_phrases(open_window: Callable[..., Opened]) -
     # 検証
     empty = find(opened.window, QLabel, "edge_phrase_empty")
     assert empty.isVisible()
-    assert empty.text() == "削除する文言はまだありません。無い間は、文頭・文末から何も削除しません。"
+    assert (
+        empty.text() == "削除する文言はまだありません。無い間は、文頭・文末から何も削除しません。"
+    )
     assert not find(opened.window, QWidget, "edge_phrase_list").isVisible()
 
 
@@ -5903,7 +6120,9 @@ def test_edge_phrase_grip_action_when_dropped_above(open_window: Callable[..., O
     assert _edge_texts(window) == ["C", "A", "B"]
 
 
-def test_edge_phrase_grip_action_when_dropped_in_between(open_window: Callable[..., Opened]) -> None:
+def test_edge_phrase_grip_action_when_dropped_in_between(
+    open_window: Callable[..., Opened],
+) -> None:
     """1 行目のつまみを、2 行目と 3 行目の間で離すと、2 行目の次へ動く。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
@@ -5917,7 +6136,9 @@ def test_edge_phrase_grip_action_when_dropped_in_between(open_window: Callable[.
     assert _edge_texts(window) == ["B", "A", "C"]
 
 
-def test_edge_phrase_grip_action_when_dropped_on_own_row(open_window: Callable[..., Opened]) -> None:
+def test_edge_phrase_grip_action_when_dropped_on_own_row(
+    open_window: Callable[..., Opened],
+) -> None:
     """自分の行の上で離すと、動かさない。変えた件数も増やさない。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
@@ -6115,7 +6336,10 @@ def test_save_button_when_edge_phrases_changed(open_window: Callable[..., Opened
     """一覧の順に edge_phrases を書く。文言が空の行は捨て、前後の空白は除く。再起動せずに効く値として書き、窓を開いたまま保存したメッセージを出す。"""
     # 準備（「お疲れ様でした」（文頭）を追加して先頭へ動かし、空の行を追加したままにして、「ありがとうございました」の行を削除する）
     opened = _open_edge(
-        open_window, ("チャンネル登録*", "end"), ("ご視聴ありがとうございました", "end"), ("ありがとうございました", "end")
+        open_window,
+        ("チャンネル登録*", "end"),
+        ("ご視聴ありがとうございました", "end"),
+        ("ありがとうございました", "end"),
     )
     window = opened.window
     _click(window, "add_edge_phrase_button")
@@ -6155,13 +6379,19 @@ def test_reset_dialog_when_edge_phrases(open_window: Callable[..., Opened]) -> N
 
     # 検証
     driver.verify()
-    assert _edge_texts(opened.window) == ["チャンネル登録*", "ご視聴ありがとうございました", "ありがとうございました"]
+    assert _edge_texts(opened.window) == [
+        "チャンネル登録*",
+        "ご視聴ありがとうございました",
+        "ありがとうございました",
+    ]
     assert _edge_positions(opened.window) == ["文末", "文末", "文末"]
 
 
 # === input_checks（ハルシネーション） ===
 
-WILDCARD_ONLY_MESSAGE = "* だけの文言は、文頭・文末の行を丸ごと削除します。削除したい文言を入れてください。"
+WILDCARD_ONLY_MESSAGE = (
+    "* だけの文言は、文頭・文末の行を丸ごと削除します。削除したい文言を入れてください。"
+)
 """文言が `*` だけのときの文言。"""
 
 
@@ -6181,7 +6411,9 @@ def test_input_check_when_edge_phrase_wildcard_only(open_window: Callable[..., O
     assert find(opened.window, QLineEdit, "edge_phrase_text_1").text() == "*"
 
 
-def test_input_check_when_edge_phrase_wildcard_only_with_spaces(open_window: Callable[..., Opened]) -> None:
+def test_input_check_when_edge_phrase_wildcard_only_with_spaces(
+    open_window: Callable[..., Opened],
+) -> None:
     """前後に空白のある `*` だけの文言も止める。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
@@ -6195,7 +6427,9 @@ def test_input_check_when_edge_phrase_wildcard_only_with_spaces(open_window: Cal
     assert f"ハルシネーションの 1 行目の文言: {WILDCARD_ONLY_MESSAGE}" in _error_rows(opened.window)
 
 
-def test_input_check_when_edge_phrase_wildcard_with_text(open_window: Callable[..., Opened]) -> None:
+def test_input_check_when_edge_phrase_wildcard_with_text(
+    open_window: Callable[..., Opened],
+) -> None:
     """`*` を含む文言は止めない（文言を持つ `*` は書ける）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
@@ -6232,7 +6466,8 @@ def test_error_summary_row_action_when_edge_phrase(open_window: Callable[..., Op
     _click(opened.window, "save_button")
     find(opened.window, QListWidget, "group_menu").setCurrentRow(1)
     link = next(
-        label for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
+        label
+        for label in find(opened.window, QFrame, "error_summary").findChildren(QLabel)
         if "href" in label.text()
     )
 
@@ -6493,7 +6728,9 @@ def test_shortcut_head_when_visible(open_window: Callable[..., Opened]) -> None:
     head = find(opened.window, QWidget, "shortcut_head")
     assert head.isVisible()
     assert not head.visibleRegion().isEmpty()
-    assert [label.text() for label in head.findChildren(QLabel)] == ["用語集のプリセットを切り替える"]
+    assert [label.text() for label in head.findChildren(QLabel)] == [
+        "用語集のプリセットを切り替える"
+    ]
     assert find(opened.window, QPushButton, "add_shortcut_button").text() == "行追加"
 
 
@@ -6530,11 +6767,16 @@ def test_shortcut_list_initial_value(open_window: Callable[..., Opened]) -> None
     shortcut_list = find(opened.window, QFrame, "shortcut_list")
     assert shortcut_list.isVisible()
     assert shortcut_list.accessibleName() == "用語集のプリセットを切り替えるショートカットの一覧"
-    assert [edit.text() for edit in _shortcut_hotkeys(opened.window)] == ["Ctrl+Alt+1", "Ctrl+Alt+2"]
+    assert [edit.text() for edit in _shortcut_hotkeys(opened.window)] == [
+        "Ctrl+Alt+1",
+        "Ctrl+Alt+2",
+    ]
     assert [combo.currentText() for combo in _shortcut_presets(opened.window)] == ["会議", "既定"]
     assert not find(opened.window, QLabel, "shortcut_empty").isVisible()
     note = "押すと、補正に使用する用語集のプリセットを切り替えます。ほかのホットキーと同じ組み合わせは登録できません。"
-    assert any(label.text() == note and label.isVisible() for label in opened.window.findChildren(QLabel))
+    assert any(
+        label.text() == note and label.isVisible() for label in opened.window.findChildren(QLabel)
+    )
 
 
 def test_shortcut_row_accessible_names(open_window: Callable[..., Opened]) -> None:
@@ -6665,7 +6907,9 @@ def test_add_shortcut_button_action(open_window: Callable[..., Opened]) -> None:
     assert find(opened.window, QFrame, "shortcut_row_0").property("added") is False
 
 
-def test_add_shortcut_button_action_when_default_key_used(open_window: Callable[..., Opened]) -> None:
+def test_add_shortcut_button_action_when_default_key_used(
+    open_window: Callable[..., Opened],
+) -> None:
     """初期値のキーをほかの行が使用していれば、追加した行のキーは空にする。"""
     # 準備
     opened = _open_shortcuts(open_window)
@@ -6746,7 +6990,9 @@ def test_error_summary_row_action_when_shortcut(open_window: Callable[..., Opene
     find(opened.window, QListWidget, "group_menu").setCurrentRow(1)
     summary = find(opened.window, QFrame, "error_summary")
     link = next(
-        label for label in summary.findChildren(QLabel) if "glossary_preset_hotkeys[0]" in label.text()
+        label
+        for label in summary.findChildren(QLabel)
+        if "glossary_preset_hotkeys[0]" in label.text()
     )
 
     # 実行
@@ -7086,7 +7332,9 @@ def test_check_indicator_when_combo_arrow(
 
     # 実行
     arrow_count = count_near(crop_logical(image, area), load_tokens()["color"][theme]["text_muted"])
-    divider_count = count_near(crop_logical(image, divider), load_tokens()["color"][theme]["border"])
+    divider_count = count_near(
+        crop_logical(image, divider), load_tokens()["color"][theme]["border"]
+    )
 
     # 検証
     assert arrow_count > 0

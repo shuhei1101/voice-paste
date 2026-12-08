@@ -23,8 +23,8 @@ from voice_paste.features.transcription.registry import ENGINES
 from voice_paste.main import _wire_outputs, build_hotkey_bindings
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
-    EngineChoice,
     RELOAD_IMMEDIATE,
+    EngineChoice,
     OutputSettingsBase,
     build_settings_model,
     load_settings,

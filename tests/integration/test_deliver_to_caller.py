@@ -264,16 +264,12 @@ def test_error_when_continuous_segment_unreachable(
     assert stack.wait_for_received(1 + (1 + CALLBACK_RETRY_COUNT) + 1)
     numbers = [payload["segment_number"] for payload in stack.receiver.received]
     assert numbers == [1] + [2] * (1 + CALLBACK_RETRY_COUNT) + [3]
-    errors = [
-        record.getMessage() for record in caplog.records if record.levelno == logging.ERROR
-    ]
+    errors = [record.getMessage() for record in caplog.records if record.levelno == logging.ERROR]
     assert any(session_id in message and "区間: 2" in message for message in errors)
     assert stack.state() == "recording"
 
 
-def test_error_when_callback_unreachable(
-    stack: Stack, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_error_when_callback_unreachable(stack: Stack, caplog: pytest.LogCaptureFixture) -> None:
     """決めた回数まで再送しても届かなければログに書いて終える（異常系）。"""
     # 準備
     caplog.set_level(logging.WARNING)
@@ -285,9 +281,7 @@ def test_error_when_callback_unreachable(
     # 検証
     assert stack.wait_for_idle()
     assert len(stack.receiver.received) == 1 + CALLBACK_RETRY_COUNT
-    errors = [
-        record.getMessage() for record in caplog.records if record.levelno == logging.ERROR
-    ]
+    errors = [record.getMessage() for record in caplog.records if record.levelno == logging.ERROR]
     assert any(session_id in message for message in errors)
 
 

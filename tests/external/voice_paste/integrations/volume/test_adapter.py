@@ -16,8 +16,8 @@ import pytest
 if sys.platform != "win32":
     pytest.skip("音量の契約テストは Windows の実機でだけ実行する", allow_module_level=True)
 
-import comtypes  # noqa: E402 Windows 以外では読み込めないため、skip の後に置く
-from comtypes import COMError  # noqa: E402
+import comtypes
+from comtypes import COMError
 
 E_NOTFOUND = 0x80070490
 """既定の再生デバイスが無いときに GetSpeakers が送出する COMError の hresult（符号なし）。"""
@@ -100,8 +100,7 @@ def test_ext_lower_volume_when_fade(master_volume: MasterVolume) -> None:
     deadline = time.monotonic() + FADE_DEADLINE_SEC
     # 目標の音量に届くまで（上限まで）待つ
     while (
-        time.monotonic() < deadline
-        and abs(master_volume.get() - LOWERED_VOLUME) > VOLUME_TOLERANCE
+        time.monotonic() < deadline and abs(master_volume.get() - LOWERED_VOLUME) > VOLUME_TOLERANCE
     ):
         time.sleep(POLL_SEC)
 

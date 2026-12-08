@@ -48,7 +48,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture(scope="session")
-def qapp() -> "QApplication":
+def qapp() -> QApplication:
     """offscreen の QApplication を、テスト全体で 1 つだけ作って返す（最後の窓を閉じても終わらない）。"""
     from PySide6.QtWidgets import QApplication
 

@@ -94,7 +94,9 @@ def _read_config(stdin: TextIO) -> dict[str, Any]:
 
 
 def _serve(
-    stdin: TextIO, stdout: TextIO, model: Any  # noqa: ANN401 faster-whisper のモデル
+    stdin: TextIO,
+    stdout: TextIO,
+    model: Any,  # noqa: ANN401 faster-whisper のモデル
 ) -> None:
     """transcribe を 1 件ずつ処理する。標準入力が閉じたら戻る。"""
     for line in iter(stdin.readline, ""):
@@ -109,7 +111,7 @@ def _serve(
         except (ValidationError, ValueError) as error:
             logger.warning(f"読めない行を断った（{error}）")
             _send(stdout, "error", message=f"{type(error).__name__}: {error}")
-        except Exception as error:  # noqa: BLE001 最上位で受け、常駐側へ error として返す
+        except Exception as error:
             logger.exception("文字起こしに失敗した")
             _send(stdout, "error", message=f"{type(error).__name__}: {error}")
 
@@ -135,7 +137,7 @@ def run_worker(
         try:
             try:
                 model = load_model(config)
-            except Exception as error:  # noqa: BLE001 モデルを読めない理由は何でも error として返す
+            except Exception as error:
                 logger.exception("モデルを読めなかった")
                 _send(stdout, "error", message=f"{type(error).__name__}: {error}")
                 return EXIT_STARTUP_FAILED

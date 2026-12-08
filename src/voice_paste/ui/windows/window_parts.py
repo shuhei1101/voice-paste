@@ -184,7 +184,9 @@ class IconButton(QPushButton):
             painter.drawLine(QLineF(cx + 1.5, body_top + 2, cx + 1.5, body_bottom - 2))
         elif self._icon in ("arrow_up", "arrow_down"):
             # 上下の矢印: 縦の軸と、先端の折れ線
-            tip, tail = (cy - half, cy + half) if self._icon == "arrow_up" else (cy + half, cy - half)
+            tip, tail = (
+                (cy - half, cy + half) if self._icon == "arrow_up" else (cy + half, cy - half)
+            )
             wing = tip + (half * 0.8 if self._icon == "arrow_up" else -half * 0.8)
             painter.drawLine(QLineF(cx, tail, cx, tip))
             painter.drawLine(QLineF(cx - half * 0.8, wing, cx, tip))

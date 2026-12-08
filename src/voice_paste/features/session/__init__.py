@@ -11,4 +11,10 @@ from voice_paste.features.session.types import (
 
 __all__ = [
     "IDLE_DETAIL",
-    "Session", "SessionApiDeps", "SessionDeps", "SessionManager", "SessionState", "router"]
+    "Session",
+    "SessionApiDeps",
+    "SessionDeps",
+    "SessionManager",
+    "SessionState",
+    "router",
+]

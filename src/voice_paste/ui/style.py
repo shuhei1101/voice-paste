@@ -246,7 +246,7 @@ def apply_theme(
     app: QApplication, theme: Literal["system", "light", "dark"], *, image_dir: Path
 ) -> None:
     """ui.theme で決めた明暗のスタイルシートをアプリ全体に当て、開いている窓を描き直す。メインスレッドから呼ぶ。"""
-    global _current_dark, _indicator_style  # noqa: PLW0603
+    global _current_dark, _indicator_style
     # スタイルシートで塗らない部品（スクロールバーなど）は style がパレットで描くため、Qt の明暗も揃える
     hints = app.styleHints()
     if theme == "system":

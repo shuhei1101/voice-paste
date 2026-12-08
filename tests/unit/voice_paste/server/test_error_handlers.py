@@ -43,9 +43,7 @@ def test_register_exception_handlers_when_busy() -> None:
     session_manager.start.side_effect = SessionBusyError("処理中")
 
     # 実行
-    response = client.post(
-        "/sessions", json={"callback_url": CALLBACK_URL}, headers=AUTHORIZATION
-    )
+    response = client.post("/sessions", json={"callback_url": CALLBACK_URL}, headers=AUTHORIZATION)
 
     # 検証
     assert response.status_code == 409
@@ -100,7 +98,9 @@ def _fail_probe(_queue: MagicMock, probe_audio: MagicMock, error: Exception) -> 
     ("error_name", "fail", "send", "status"),
     [
         pytest.param("WebJobNotFoundError", _fail_get, _get_job, 404, id="job_not_found"),
-        pytest.param("RequestBodyTooLargeError", _fail_submit, _post_audio, 413, id="body_too_large"),
+        pytest.param(
+            "RequestBodyTooLargeError", _fail_submit, _post_audio, 413, id="body_too_large"
+        ),
         pytest.param("AudioUnreadableError", _fail_probe, _post_audio, 415, id="audio_unreadable"),
         pytest.param("WebQueueFullError", _fail_submit, _post_audio, 503, id="queue_full"),
     ],

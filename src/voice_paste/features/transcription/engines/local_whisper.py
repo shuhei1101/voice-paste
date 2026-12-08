@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from voice_paste.features.transcription.types import EngineDeps, EngineFn
-from voice_paste.integrations.whisper.client import WhisperWorkerClient, ensure_local_whisper_installed
+from voice_paste.integrations.whisper.client import (
+    WhisperWorkerClient,
+    ensure_local_whisper_installed,
+)
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 WORKER_READY_TIMEOUT_SEC: float = 27.0

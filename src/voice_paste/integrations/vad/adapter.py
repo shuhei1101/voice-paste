@@ -44,7 +44,7 @@ def load_vad_session() -> ort.InferenceSession:
             return ort.InferenceSession(
                 str(model_path), sess_options=options, providers=["CPUExecutionProvider"]
             )
-        except Exception as error:  # noqa: BLE001 onnxruntime が送出する例外の型は決まっていない
+        except Exception as error:
             logger.exception(f"VAD を読めなかった（{error}）")
             raise StartupError(f"VAD のモデルを開けませんでした: {error}") from error
 

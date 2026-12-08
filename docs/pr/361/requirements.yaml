@@ -1,0 +1,7 @@
+scope_out:
+  - item: 点検で見つけた箇所のコード・設計書の修正
+    reason: 起点 Issue が、この Issue ではコードを修正せず改善の Issue として起票すると定めている
+    plan: to_file
+  - item: 型のルール（python-core-type-hint・python-architecture-typescript-style）が rule-inject の索引に無く案内されない問題
+    reason: knowledge のリポジトリの shuhei1101/knowledge#634 で扱い、voice-paste では対応しない
+    plan: none

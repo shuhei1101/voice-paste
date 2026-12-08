@@ -215,7 +215,7 @@ def test_error_when_glossary_preset_not_found(
     assert response.headers["content-type"].startswith("application/problem+json")
     assert "無いプリセット" in response.json()["detail"]
     assert list(stack.web_tmp_dir.iterdir()) == []
-    assert stack.web_queue._jobs == {}
+    assert stack.web_queue._jobs == {}  # 積んだジョブが無いことを確かめる
 
 
 @pytest.mark.parametrize(

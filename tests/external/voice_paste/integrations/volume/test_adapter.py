@@ -16,7 +16,7 @@ import pytest
 if sys.platform != "win32":
     pytest.skip("音量の契約テストは Windows の実機でだけ実行する", allow_module_level=True)
 
-import comtypes
+import comtypes  # Windows 以外では読み込めないため、skip の後に置く
 from comtypes import COMError
 
 E_NOTFOUND = 0x80070490

@@ -29,3 +29,16 @@ override-dependencies = [
 
 [tool.uv.sources]
 haas-asr = { git = "https://github.com/third-intelligence/Haas-ASR", rev = "acc614f68769dcbfae9dba96b48439c4a66295af" }
+
+[tool.ruff]
+extend = "../pyproject.toml"
+# サーバーは haas-asr の対応する Python 3.11 で動かす
+target-version = "py311"
+
+[tool.pyright]
+typeCheckingMode = "strict"
+reportExplicitAny = "error"   # 型引数の中を含む明示した Any
+pythonVersion = "3.11"
+# haas-asr・torch はリポジトリの直下の .venv に入れないため、単体テストと同じ環境で検査する
+venvPath = ".."
+venv = ".venv"

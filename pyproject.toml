@@ -29,6 +29,7 @@ dependencies = [
     "python-multipart~=0.0.32",
     "ruamel-yaml~=0.19.1",
     "jinja2~=3.1.6",
+    "typing-extensions>=4.16,<5",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,8 @@ dev = [
     "import-linter~=2.15",
     "pywin32~=312.0; sys_platform == \"win32\"",
     "pytest-timeout~=2.4",
+    "ruff>=0.17.6,<0.18",
+    "basedpyright>=1.40.2,<2",
 ]
 
 [project.scripts]
@@ -68,6 +71,45 @@ voice_paste = [
 [tool.pytest]
 # Haas の文字起こしのサーバーは別の Python のプロジェクトで、この環境には入れないため、テストから import できるようにする
 pythonpath = ["haas_server/src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+# PR ドキュメントの集計・反映作業のスクリプトは、その PR の間だけ使用する
+extend-exclude = ["docs/pr"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "I", "B", "UP", "SIM", "RUF",
+    "N",   # 命名
+    "ANN", "TC",      # 型注釈と TYPE_CHECKING
+    "C901", "PLR2004",   # 複雑度とマジックナンバー
+    "G004", "T20", "LOG",   # logger への f-string・print・logging の使い方
+    "BLE001", "TRY002", "TRY400", "EM",   # 例外の捕まえ方・投げ方・出し方
+    "DTZ",   # 保存する日時はタイムゾーン付き
+    "ASYNC",   # async の中でブロックする処理を呼ばない
+    "FAST",   # FastAPI の書き方
+    "S",   # セキュリティ（assert・シェル・pickle・yaml.load など）
+    "PT",   # pytest の書き方
+]
+ignore = [
+    "E501",   # 行長は formatter に任せる
+    "RUF001", "RUF002", "RUF003",   # 日本語の文字列 / docstring / コメントの全角記号を紛らわしい Unicode として指すため除外する
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許可する
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pyright]
+include = ["src", "tests"]
+# Haas の文字起こしのサーバーは haas_server/pyproject.toml の設定で別に検査する。テストは pytest と同じく import する
+extraPaths = ["haas_server/src"]
+typeCheckingMode = "strict"
+reportExplicitAny = "error"   # 型引数の中を含む明示した Any
 
 [tool.importlinter]
 root_package = "voice_paste"

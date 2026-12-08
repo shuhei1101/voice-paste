@@ -128,7 +128,7 @@ entries:
       - manifest
   - type: file
     name: pyproject.toml
-    contents: 常駐アプリの Python の依存・起動の入口・pytest・ruff の設定
+    contents: 常駐アプリの Python の依存・起動の入口・pytest・ruff・basedpyright・import-linter の設定
     content_types:
       - manifest
   - type: file
@@ -778,7 +778,7 @@ entries:
     children:
       - type: file
         name: pyproject.toml
-        contents: Haas の文字起こしのサーバーの依存
+        contents: Haas の文字起こしのサーバーの依存・ruff・basedpyright の設定
         content_types:
           - manifest
       - type: file

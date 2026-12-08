@@ -22,15 +22,21 @@ docs:
   - page: docs/library/LIB-40.yaml
     new: true
     change: 外部ライブラリ ruff の設計書を新規作成する（使用する範囲・設定の配置先・ANN401 を含む select・per-file-ignores での既存の違反の記録の方法）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
   - page: docs/library/LIB-41.yaml
     new: true
     change: 外部ライブラリ basedpyright の設計書を新規作成する（使用する範囲・設定の配置先・strict と reportExplicitAny・ベースラインでの既存の違反の記録の方法）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
   - page: docs/library/index.yaml
     new: false
     change: ruff・basedpyright・typing_extensions の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:22.124505+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 環境構築の確認の記録の dev グループの道具に ruff・basedpyright を加え、Haas の文字起こしのサーバーの dev の依存の入れ方が変わる場合は追記する

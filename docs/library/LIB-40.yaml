@@ -1,0 +1,66 @@
+id: LIB-40
+visibility: internal
+title: ruff
+kind: CLI
+lead: linter と formatter を兼ねる Python の静的検査のツール。
+version:
+  current: 0.17.6
+  latest: 0.17.6
+  checked_on: '2026-12-08'
+  source: pyproject.toml・haas_server/pyproject.toml の dev グループと uv.lock
+  pinning: 0.x の間は minor のバージョンに既定の規則・整形の書式の変更が入るため、`>=0.17.6,<0.18` で固定する
+catalogs:
+  - name: コマンド
+    version: 0.17.6
+    entries:
+      - name: ruff check
+        kind: コマンド
+        purpose: 規則の違反を検出する
+        description: 違反があれば終了コード 1、設定・内部のエラーなら 2。ファイルごとに最も近い `[tool.ruff]` を持つ `pyproject.toml` の設定を適用するため、リポジトリの直下から回すと `haas_server/` には `haas_server/pyproject.toml` の設定を適用する
+      - name: ruff format --check
+        kind: コマンド
+        purpose: 整形の差分があるファイルを挙げる（ファイルは書き換えない）
+        description: 差分があれば終了コード 1
+  - name: 設定
+    version: 0.17.6
+    entries:
+      - name: '[tool.ruff]'
+        kind: 設定
+        purpose: 行の長さ・対象の Python のバージョン
+      - name: '[tool.ruff.lint]'
+        kind: 設定
+        purpose: 有効にする規則と除外する規則
+        description: '`select` に `ANN` を含め、`ANN401` を `ignore` に入れない'
+      - name: '[tool.ruff.lint.per-file-ignores]'
+        kind: 設定
+        purpose: 既存の違反をファイルと規則の組で許可する
+        description: 違反を修正したファイルの行は除外する
+      - name: '[tool.ruff.format]'
+        kind: 設定
+        purpose: 整形の書式
+purl: pkg:pypi/ruff
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - haas_server/pyproject.toml
+  - docs/test-procedure/TP-1.yaml
+upstream: astral-sh/ruff
+verification:
+  state: 未確認
+  detail: 実装の工程で、設定を適用した `ruff check`・`ruff format --check` が既存の違反を `per-file-ignores` で許可した状態で終了コード 0 になり、許可していないファイルに違反を入れると終了コード 1 になることを確認する
+license: MIT（商用利用可）
+official_url: https://github.com/astral-sh/ruff
+docs_url: https://docs.astral.sh/ruff/
+selection:
+  candidates: knowledge の規約『スタイル』（python-core-style）が linter と formatter を ruff に決めており、ほかの候補は比べていない
+  decision: 1 つで linter と formatter の check を賄い、設定の原本を `pyproject.toml` に持てる
+install: |-
+  ```bash
+  uv add --group dev "ruff>=0.17.6,<0.18"
+  ```
+tags:
+  - name: tool:ruff
+  - name: topic:lint
+  - name: action:検査
+  - name: tool:python

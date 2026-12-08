@@ -84,8 +84,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T13:13:14.911883+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: テスト実行方法 TP-1 の lint 層・外部ライブラリ ruff・basedpyright の新規作成・開発コマンド CMD-1
+    status: done
+    note: 外部ライブラリ ruff・basedpyright を新規作成。テスト実行方法 TP-1 の lint 層と開発コマンド CMD-1 は、設定とコマンドが定まる実装で修正する
+    updated_by: planner
+    updated_at: '2026-12-08T13:32:24.173863+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

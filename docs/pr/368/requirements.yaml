@@ -101,7 +101,7 @@ docs:
 scope_out:
   - item: basedpyright のベースラインと ruff の per-file-ignores を空にし切ること
     reason: 要望は新規の違反を止めてから既存の違反を段階的に減らすことで、既存の違反の記録の全ての解消は含まない。この PR で解消し切れなかった記録の残りは、今回入れる検査の設定を前提にした後続になる
-    plan: to_file
+    plan: '#369'
   - item: TypeScript（src/voice_paste/server/web/assets/app.ts）の any の検査
     reason: eslint の recommendedTypeChecked で no-explicit-any が有効で、any は 0 か所のため要らない
     plan: none

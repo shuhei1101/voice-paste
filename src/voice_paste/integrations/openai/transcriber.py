@@ -14,7 +14,8 @@ from pydantic import SecretStr
 
 from voice_paste.shared.errors import EngineError, PromptError
 from voice_paste.shared.prompts import render_prompt
-from voice_paste.shared.settings import HINT_SEPARATOR, OpenAISettings
+from voice_paste.integrations.openai.settings import OpenAISettings
+from voice_paste.shared.settings import HINT_SEPARATOR
 from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)

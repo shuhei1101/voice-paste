@@ -22,6 +22,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -42,17 +43,12 @@ from voice_paste.shared.os_kind import CURRENT_OS, OsKind
 from voice_paste.shared.settings import (
     EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE,
     EDGE_PHRASES_FIELD_NAME,
-    ENGINE_LABELS,
     GLOSSARIES_FIELD_NAME,
     GLOSSARY_NAME_OVERLAP_ERROR_TYPE,
     GLOSSARY_PRESET_HOTKEYS_FIELD_NAME,
     GLOSSARY_PRESET_MISSING_ERROR_TYPE,
     GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE,
     GLOSSARY_PRESETS_FIELD_NAME,
-    HAAS_DEVICE_FORM_ERROR_TYPE,
-    HAAS_MODEL_EMPTY_ERROR_TYPE,
-    HAAS_PORT_OVERLAP_ERROR_TYPE,
-    HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE,
     HINT_MAX_BYTES,
     HINT_PRESET_NAME_OVERLAP_ERROR_TYPE,
     HINT_PRESETS_FIELD_NAME,
@@ -63,9 +59,8 @@ from voice_paste.shared.settings import (
     HINT_WORD_EMPTY_ERROR_TYPE,
     HINT_WORD_SEPARATOR_ERROR_TYPE,
     HOTKEY_OVERLAP_ERROR_TYPE,
-    OPENAI_BASE_URL_DEFAULT,
-    OPENAI_BASE_URL_KEY,
     OUTPUTS_FIELD_NAME,
+    PRESET_OPTIONS_FIELD_NAME,
     PRESETS_FIELD_NAME,
     RELOAD_IMMEDIATE,
     RELOAD_RESTART,
@@ -102,11 +97,7 @@ from voice_paste.ui.windows.settings_glossaries import (
 )
 from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
 from voice_paste.ui.windows.settings_hints import HintPresetPanel
-from voice_paste.ui.windows.settings_presets import (
-    PRESET_FIELD_LABELS,
-    PRESET_MODELS,
-    PresetListPanel,
-)
+from voice_paste.ui.windows.settings_presets import PRESET_FIELD_LABELS, PresetListPanel
 from voice_paste.ui.windows.settings_shortcuts import ShortcutPanel
 
 if TYPE_CHECKING:
@@ -126,52 +117,8 @@ GROUP_MENU_MIN_WIDTH_PX: int = 160
 GROUP_MENU_MARGIN_PX: int = 4
 """まとまりのメニューの最も長い項目の幅に加える余白（px）。項目の末尾が枠に触れないようにする。"""
 
-PRESET_KIND_NAMES: dict[str, str] = {"browser": "ブラウザ添付", "endpoint": "エンドポイントへ送信"}
-"""カスタムプリセットの種類ごとの画面の名前（設定画面のタブの名前）。種類の並びが、タブと録音の画面のボタンの並びになる。"""
-
 ENGINE_TABS_FIELD_NAME: str = "engine_tabs"
 """FIELD_LAYOUT「文字起こし」の並びで、エンジンのタブを配置する位置を示す名前（_populate が _add_engine_tabs を呼ぶ）。"""
-
-ENGINE_TAB_LAYOUT: dict[str, tuple[str, ...]] = {
-    "local_whisper": (
-        "transcription.local_whisper.model",
-        "transcription.local_whisper.device",
-        "transcription.local_whisper.compute_type",
-        "transcription.local_whisper.language",
-        "transcription.local_whisper.cpu_threads",
-        "transcription.local_whisper.num_workers",
-        "transcription.local_whisper.beam_size",
-        "transcription.local_whisper.best_of",
-        "transcription.local_whisper.temperature",
-        "transcription.local_whisper.no_speech_threshold",
-        "transcription.local_whisper.vad_filter",
-        "transcription.local_whisper.vad_threshold",
-        "transcription.local_whisper.vad_min_speech_ms",
-        "transcription.local_whisper.vad_min_silence_ms",
-        "transcription.local_whisper.condition_on_previous_text",
-    ),
-    "openai": (
-        "transcription.openai.model",
-        "transcription.openai.language",
-        "transcription.openai.base_url",
-    ),
-    "haas": (
-        "transcription.haas.distribution",
-        "transcription.haas.port",
-        "transcription.haas.model",
-        "transcription.haas.dtype",
-        "transcription.haas.device",
-        "transcription.haas.alpha",
-        "transcription.haas.guard",
-        "transcription.haas.short_audio_limit_sec",
-        "transcription.haas.chunk_sec",
-        "transcription.haas.search_sec",
-        "transcription.haas.window_sec",
-        "transcription.haas.separator",
-        "transcription.haas.batch_size",
-    ),
-}
-"""エンジンの値 → そのタブに並べる欄のキー。並びがタブの並びになる。"""
 
 ENGINE_KEY: str = "transcription.engine"
 """文字起こしのエンジンの選択の欄の設定のキー。"""
@@ -185,7 +132,6 @@ DEFAULT_GROUP: str = "出力先"
 GROUP_NAMES: tuple[str, ...] = (
     SHORTCUT_GROUP,
     DEFAULT_GROUP,
-    *PRESET_KIND_NAMES.values(),
     "ホットキー",
     "録音",
     "文字起こし",
@@ -196,13 +142,11 @@ GROUP_NAMES: tuple[str, ...] = (
     "履歴とログ",
     "API",
 )
-"""まとまりのメニューの並び（開いたときは DEFAULT_GROUP を選ぶ）。"""
+"""まとまりのメニューの並び（開いたときは DEFAULT_GROUP を選ぶ）。プリセットの種類のまとまりは、DEFAULT_GROUP のすぐ下に UiDeps.preset_kind_titles の並びで差し込む。"""
 
 FIELD_LAYOUT: dict[str, tuple[str, ...]] = {
     SHORTCUT_GROUP: (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME,),
     DEFAULT_GROUP: (OUTPUTS_FIELD_NAME,),
-    PRESET_KIND_NAMES["browser"]: (PRESETS_FIELD_NAME, "preset_options.browser.open_delay_sec"),
-    PRESET_KIND_NAMES["endpoint"]: (PRESETS_FIELD_NAME, "preset_options.endpoint.timeout_sec"),
     "ホットキー": ("hotkeys.start", "hotkeys.pause", "hotkeys.cancel", "keyboard.paste_key"),
     "録音": (
         "recording.keep_display_on",
@@ -473,7 +417,7 @@ def _field_info_at(
             discriminated: Mapping[str, Any] = (
                 settings_model.output_models
                 if list_name == OUTPUTS_FIELD_NAME
-                else PRESET_MODELS
+                else settings_model.preset_models
             )
             if part in discriminated:
                 model = discriminated[part]
@@ -578,14 +522,6 @@ def to_field_message(
         return "同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。"
     if error_type == HINT_READINGS_LENGTH_ERROR_TYPE:
         return "読みの数が単語の数と合いません。settings.yaml の readings を修正してください。"
-    if error_type == HAAS_PORT_OVERLAP_ERROR_TYPE:
-        return "API を待ち受けるポートと同じ番号です。別の番号を入れてください。"
-    if error_type == HAAS_MODEL_EMPTY_ERROR_TYPE:
-        return "モデルの名前かパスを入れてください。"
-    if error_type == HAAS_DEVICE_FORM_ERROR_TYPE:
-        return "cuda・cuda:0 のような番号つきの cuda・cpu のどれかを入れてください。"
-    if error_type == HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE:
-        return "16 文字以内で入れてください。"
     if error_type == EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE:
         return EDGE_WILDCARD_ONLY_MESSAGE
     if error_type == HINT_PRESET_NAME_OVERLAP_ERROR_TYPE:
@@ -599,8 +535,9 @@ def to_field_message(
     if error_type == "string_pattern_mismatch":
         # 空なら入れてもらい、空でなければ形式を修正してもらう
         if not error.get("input"):
-            if format_error_location(tuple(error["loc"])) == OPENAI_BASE_URL_KEY:
-                return f"API の URL を入れてください（例: {OPENAI_BASE_URL_DEFAULT}）。"
+            # 既定値を持つ項目（エンジンの API の URL）はその値を例にし、持たない項目（プリセットの URL）は例の URL を示す
+            if info is not None and not info.is_required():
+                return f"API の URL を入れてください（例: {info.get_default()}）。"
             return f"URL を入れてください（例: {PRESET_URL_EXAMPLE}）。"
         return "http:// か https:// で始まる URL を入れてください。"
     if error_type == HOTKEY_OVERLAP_ERROR_TYPE:
@@ -762,11 +699,51 @@ def _literal_choices(annotation: Any) -> tuple[str, ...] | None:
     return None
 
 
+def _group_names(preset_kind_titles: Mapping[str, str]) -> tuple[str, ...]:
+    """まとまりのメニューの並び（GROUP_NAMES の DEFAULT_GROUP のすぐ下に、プリセットの種類の名前を並べる）を返却する。"""
+    position = GROUP_NAMES.index(DEFAULT_GROUP) + 1
+    return (*GROUP_NAMES[:position], *preset_kind_titles.values(), *GROUP_NAMES[position:])
+
+
+def _field_layout(
+    settings_model: type[Settings], preset_kind_titles: Mapping[str, str]
+) -> dict[str, tuple[str, ...]]:
+    """まとまりごとの欄の並び（FIELD_LAYOUT に、プリセットの種類ごとの一覧とオプションの欄を加える）を返却する。"""
+    options_fields = settings_model.model_fields[PRESET_OPTIONS_FIELD_NAME].annotation
+    option_models = getattr(options_fields, "model_fields", {})
+    layout = dict(FIELD_LAYOUT)
+    for kind, title in preset_kind_titles.items():
+        # オプションのモデルを持つ種類だけ、その項目の欄を一覧の下に並べる
+        option_model = option_models[kind].annotation if kind in option_models else None
+        option_keys = tuple(
+            f"{PRESET_OPTIONS_FIELD_NAME}.{kind}.{name}"
+            for name in getattr(option_model, "model_fields", {})
+        )
+        layout[title] = (PRESETS_FIELD_NAME, *option_keys)
+    return layout
+
+
+def _engine_labels(settings_model: type[Settings]) -> dict[str, str]:
+    """`transcription.engine` の choice_labels（エンジンの名前 → 画面の名前。登録の並び）を返却する。"""
+    transcription = settings_model.model_fields["transcription"].annotation
+    engine_field = getattr(transcription, "model_fields", {})["engine"]
+    extra = engine_field.json_schema_extra
+    labels = extra.get(CHOICE_LABELS_KEY, {}) if isinstance(extra, dict) else {}
+    return dict(labels)
+
+
+def _engine_keys(settings_model: type[Settings], engine: str) -> tuple[str, ...]:
+    """エンジンの欄のキー（`transcription.{エンジン}.{項目}`。並びはエンジンの設定のモデルの項目の並び）を返却する。"""
+    transcription = settings_model.model_fields["transcription"].annotation
+    engine_model = getattr(transcription, "model_fields", {})[engine].annotation
+    return tuple(f"transcription.{engine}.{name}" for name in engine_model.model_fields)
+
+
 class SettingsWindow(QWidget):
     """Settings のモデルから欄を組み立て、まとまりに並べ、保存で確かめてから書く設定画面。
 
     欄の名前は各項目の description、「再起動で反映」のマーカーは json_schema_extra の reload から出す。
-    まとまりと型から決まらない部品は FIELD_LAYOUT と各キーの集合で決める。
+    まとまりと型から決まらない部品は FIELD_LAYOUT・UiDeps.preset_kind_titles と各キーの集合で決める。
     """
 
     saved = Signal()
@@ -787,19 +764,22 @@ class SettingsWindow(QWidget):
         self._deps = deps
         self._original = deps.get_settings()
         self._settings_model = type(self._original)
+        # プリセットの種類のまとまりは、「出力先」のすぐ下に種類の並びで差し込む
+        self._group_names = _group_names(deps.preset_kind_titles)
+        self._field_layout = _field_layout(self._settings_model, deps.preset_kind_titles)
         self._fields: list[Field] = []
         self._static: dict[str, Any] = {}
         self._hidden_values: dict[str, Any] = {}
         self._panels: dict[str, PresetListPanel] = {}
         self._panel_groups: dict[str, int] = {}
         self._glossary_panel: GlossaryPanel | None = None
-        self._glossary_group = GROUP_NAMES.index("用語集")
+        self._glossary_group = self._group_names.index("用語集")
         self._shortcut_panel: ShortcutPanel | None = None
-        self._shortcut_group = GROUP_NAMES.index(SHORTCUT_GROUP)
+        self._shortcut_group = self._group_names.index(SHORTCUT_GROUP)
         self._hint_panel: HintPresetPanel | None = None
-        self._hint_group = GROUP_NAMES.index("表記のヒント")
+        self._hint_group = self._group_names.index("表記のヒント")
         self._edge_panel: EdgePhrasePanel | None = None
-        self._edge_group = GROUP_NAMES.index("ハルシネーション")
+        self._edge_group = self._group_names.index("ハルシネーション")
         self._engine_tabs: QTabWidget | None = None
         self._engine_tab_engines: list[str] = []
         self._engine_tab_of_key: dict[str, int] = {}
@@ -832,8 +812,8 @@ class SettingsWindow(QWidget):
         self._group_menu = QListWidget()
         self._group_menu.setObjectName("group_menu")
         self._group_menu.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._group_menu.addItems(GROUP_NAMES)
-        self._group_menu.setCurrentRow(GROUP_NAMES.index(DEFAULT_GROUP))
+        self._group_menu.addItems(self._group_names)
+        self._group_menu.setCurrentRow(self._group_names.index(DEFAULT_GROUP))
         self._fit_group_menu()
         # 窓の高さで縦のスクロールバーが出る・消えるのに合わせて幅を決め直す
         self._group_menu.verticalScrollBar().rangeChanged.connect(self._fit_group_menu)
@@ -932,10 +912,10 @@ class SettingsWindow(QWidget):
         }
 
         # 2. まとまりごとの頁に、並びのとおり欄を追加する
-        for group, name in enumerate(GROUP_NAMES):
+        for group, name in enumerate(self._group_names):
             layout = QVBoxLayout()
             layout.setSpacing(12)
-            for key in FIELD_LAYOUT[name]:
+            for key in self._field_layout[name]:
                 if key in self._hidden_values:
                     # 出さない設定: 欄を置かない
                     continue
@@ -985,7 +965,7 @@ class SettingsWindow(QWidget):
         extras: tuple[QWidget, ...] = (),
     ) -> Field:
         """欄 1 つ（名前・再起動で反映のマーカー・設定のキー・部品・欄の下のエラー）を layout に追加して登録する。"""
-        reload = reload_of(key)
+        reload = reload_of(key, self._settings_model)
         widget.setObjectName(field_object_name(key, widget))
         row = QWidget()
         column = QVBoxLayout(row)
@@ -1123,7 +1103,8 @@ class SettingsWindow(QWidget):
         """「文字起こし」のまとまりに、エンジンごとの欄を並べたタブ（engine_tabs）を追加する。"""
         tabs = QTabWidget()
         tabs.setObjectName(ENGINE_TABS_FIELD_NAME)
-        for engine, keys in ENGINE_TAB_LAYOUT.items():
+        for engine, title in _engine_labels(self._settings_model).items():
+            keys = _engine_keys(self._settings_model, engine)
             shown_keys = [key for key in keys if key not in self._hidden_values]
             # 動いている OS で全ての欄を出さないエンジン（Linux の Haas）: タブを置かない
             if not shown_keys:
@@ -1136,7 +1117,7 @@ class SettingsWindow(QWidget):
             page_layout.addStretch(1)
             page = QWidget()
             page.setLayout(page_layout)
-            index = tabs.addTab(page, ENGINE_LABELS[engine])
+            index = tabs.addTab(page, title)
             self._engine_tab_engines.append(engine)
             for key in shown_keys:
                 self._engine_tab_of_key[key] = index
@@ -1167,7 +1148,18 @@ class SettingsWindow(QWidget):
         self._refresh_engine_in_use()
         for field in self._fields:
             if field.key == ENGINE_KEY:
+                self._drop_engine_choices_without_tab(field.widget, current)
                 connect_changed(field.widget, self._refresh_engine_in_use)
+
+    def _drop_engine_choices_without_tab(self, widget: QWidget, current: str) -> None:
+        """エンジンの選択の欄から、タブを配置しないエンジンの選択肢を除く（今の値のエンジンは残す）。"""
+        # 選択の欄でなければ何もしない
+        if not isinstance(widget, QComboBox):
+            return
+        for index in reversed(range(widget.count())):
+            engine = widget.itemData(index)
+            if engine not in self._engine_tab_engines and engine != current:
+                widget.removeItem(index)
 
     def _refresh_engine_in_use(self) -> None:
         """エンジンの選択の欄で選んでいるエンジンのタブにだけ「使用中」を出す。"""
@@ -1305,8 +1297,10 @@ class SettingsWindow(QWidget):
         self, layout: QVBoxLayout, settings: Settings, group_name: str, group: int
     ) -> None:
         """タブの種類のカスタムプリセットの一覧（追加・削除・並べ替え）を追加する。"""
-        kind = next(kind for kind, name in PRESET_KIND_NAMES.items() if name == group_name)
-        panel = PresetListPanel(kind)
+        kind = next(
+            kind for kind, title in self._deps.preset_kind_titles.items() if title == group_name
+        )
+        panel = PresetListPanel(kind, self._settings_model.preset_models[kind], group_name)
         panel.set_presets([preset for preset in settings.presets if preset.kind == kind])
         panel.changed.connect(self._on_field_changed)
         panel.capturing.connect(self.hotkey_capturing)
@@ -1352,7 +1346,7 @@ class SettingsWindow(QWidget):
         """全てのプリセットを（種類, そのタブの中の何件目か, 値）で、設定の presets の並び（種類の並びの順）で返す。"""
         return [
             (kind, position, item)
-            for kind in PRESET_KIND_NAMES
+            for kind in self._deps.preset_kind_titles
             if kind in self._panels
             for position, item in enumerate(self._panels[kind].collect())
         ]
@@ -1518,7 +1512,7 @@ class SettingsWindow(QWidget):
             name = self._preset_name(position, title)
             own = self._locate_preset(relative_to) if relative_to is not None else None
             if own is not None and own[0] != kind:
-                return f"「{PRESET_KIND_NAMES[kind]}」の{name}"
+                return f"「{self._deps.preset_kind_titles[kind]}」の{name}"
             return name
         for field in self._all_fields():
             if field.key == key:
@@ -1846,7 +1840,7 @@ class SettingsWindow(QWidget):
 
     def show_group(self, group: str, *, add_shortcut_row: bool = False) -> None:
         """まとまりのメニューで指定のまとまりを選び、add_shortcut_row ならショートカットの行を 1 つ追加してキーの欄へフォーカスを移す。"""
-        self._group_menu.setCurrentRow(GROUP_NAMES.index(group))
+        self._group_menu.setCurrentRow(self._group_names.index(group))
         if add_shortcut_row:
             self._shortcuts_panel.add_row()
 

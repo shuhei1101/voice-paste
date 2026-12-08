@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from voice_paste.shared.settings import LocalWhisperSettings
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "nfr" / "fixtures"
 RECORDINGS_DIR = FIXTURES_DIR / "recordings"
@@ -86,7 +86,7 @@ def _read_env_values(path: Path) -> dict[str, str]:
 
 def load_local_whisper_settings() -> LocalWhisperSettings:
     """固めた設定（whisper.env）を、ローカルの Whisper の設定にして返す。"""
-    from voice_paste.shared.settings import LocalWhisperSettings
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
     from tests.support.settings import load_test_default_settings
 

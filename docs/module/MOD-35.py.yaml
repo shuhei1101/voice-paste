@@ -143,7 +143,7 @@ classes:
         title: 今の出力先の反映
         kind: メソッド
         scope: public
-        summary: 切り替えのボタンのマーカーと貼り付けの案内を、引き渡された出力先に替える
+        summary: 切り替えのボタンのマーカーと貼り付けの案内を、引き渡された出力先に替える（案内の文言は UiDeps.output_hints のその出力先の値で、値を持たない出力先では案内を隠す。出力先の ID ごとの分け方を持たない）
         args:
           - name: output_id
             type: str

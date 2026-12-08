@@ -213,13 +213,93 @@ files:
       - to: MOD-83
         type: implements
   - path: voice_paste/features/transcription/types.py
-    description: "設定で選ぶ文字起こしのエンジンの名前と、エンジン 1 つの関数型を受け持ち、エンジンを追加するときに参照する。"
+    description: "文字起こしのエンジン 1 つの関数型と、エンジンの登録の行・起動に引き渡す依存の型を受け持ち、エンジンを追加するときに参照する。"
     tags:
       - topic:エンジン
       - topic:文字起こし
       - topic:型
     related:
       - to: MOD-82
+        type: implements
+  - path: voice_paste/features/transcription/registry.py
+    description: "登録した文字起こしのエンジンの一覧と、名前からのエンジンと設定の取得を受け持ち、エンジンを追加するときに参照する。"
+    tags:
+      - topic:エンジン
+      - topic:文字起こし
+      - topic:一覧
+    related:
+      - to: MOD-107
+        type: implements
+  - path: voice_paste/features/transcription/engines/local_whisper.py
+    description: "ローカルの Whisper のエンジンを文字起こしワーカーの子プロセスで準備する処理を受け持ち、ローカルの Whisper の起動を変えるときに参照する。"
+    tags:
+      - topic:エンジン
+      - topic:ワーカー
+      - tool:faster-whisper
+    related:
+      - to: MOD-108
+        type: implements
+  - path: voice_paste/features/transcription/engines/openai.py
+    description: "OpenAI API のエンジンを API キーで準備する処理を受け持ち、OpenAI API の起動を変えるときに参照する。"
+    tags:
+      - topic:エンジン
+      - tool:openai
+    related:
+      - to: MOD-109
+        type: implements
+  - path: voice_paste/features/transcription/engines/haas.py
+    description: "Haas のエンジンをサーバーを確認して準備する処理を受け持ち、Haas の起動と切り戻しの通知を変えるときに参照する。"
+    tags:
+      - topic:エンジン
+      - topic:サーバー
+      - tool:haas-asr
+    related:
+      - to: MOD-110
+        type: implements
+  - path: voice_paste/features/outputs/browser/settings.py
+    description: "プリセットの種類「ブラウザ添付」のプリセットとオプションの設定のモデルを受け持ち、その種類の設定のキーを変えるときに参照する。"
+    tags:
+      - topic:プリセット
+      - topic:ブラウザ
+      - topic:設定
+    related:
+      - to: MOD-111
+        type: implements
+  - path: voice_paste/features/outputs/endpoint/settings.py
+    description: "プリセットの種類「エンドポイントへ送信」のプリセットとオプションの設定のモデルを受け持ち、その種類の設定のキーを変えるときに参照する。"
+    tags:
+      - topic:プリセット
+      - topic:エンドポイント
+      - topic:設定
+    related:
+      - to: MOD-112
+        type: implements
+  - path: voice_paste/integrations/whisper/settings.py
+    description: "ローカルの Whisper のエンジンの設定のモデルを受け持ち、そのエンジンの設定のキーを変えるときに参照する。"
+    tags:
+      - topic:設定
+      - topic:エンジン
+      - tool:faster-whisper
+    related:
+      - to: MOD-113
+        type: implements
+  - path: voice_paste/integrations/openai/settings.py
+    description: "OpenAI API の文字起こしのエンジンの設定のモデルを受け持ち、そのエンジンの設定のキーを変えるときに参照する。"
+    tags:
+      - topic:設定
+      - topic:エンジン
+      - tool:openai
+    related:
+      - to: MOD-114
+        type: implements
+  - path: voice_paste/integrations/haas/settings.py
+    description: "Haas の文字起こしのエンジンの設定のモデルと項目の確認を受け持ち、そのエンジンの設定のキーを変えるときに参照する。"
+    tags:
+      - topic:設定
+      - topic:エンジン
+      - tool:haas-asr
+    related:
+      - to: MOD-115
         type: implements
   - path: voice_paste/features/web_transcription/route.py
     description: "ブラウザの音声の受け付け・結果の取得・用語集のプリセットの一覧の API のルートを受け持ち、`/web/` の下の API を変えるときに参照する。"
@@ -896,6 +976,12 @@ files:
     tags:
       - topic:パッケージ
       - topic:文字起こし
+  - path: "voice_paste/features/transcription/engines/__init__.py"
+    name: "文字起こしのエンジンのパッケージの入口"
+    description: "文字起こしのエンジンごとの起動する関数のパッケージの入口を受け持ち、エンジンの起動する関数の置き場所を確かめるときに参照する。"
+    tags:
+      - topic:パッケージ
+      - topic:エンジン
   - path: "voice_paste/features/web_transcription/__init__.py"
     name: "外の端末の文字起こしの機能のパッケージの入口"
     description: "外の端末のブラウザから受けた音声をジョブに積んで起こす機能のパッケージの入口を受け持ち、外の端末のブラウザから受けた音声をジョブに積んで起こす機能のモジュールの置き場所を確かめるときに参照する。"

@@ -1,0 +1,43 @@
+id: MOD-109
+visibility: internal
+title: 常駐アプリ / 文字起こし / openai.py
+lead: OpenAI API のエンジンを API キーで準備する処理を受け持ち、OpenAI API の起動を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/transcription/engines/test_openai.py
+functions:
+  - name: start_openai
+    title: OpenAI API の起動
+    kind: 関数
+    container: features/transcription/engines/openai.py
+    usecase: 常駐アプリを起動する
+    scope: public
+    summary: API キーを参照して OpenAI API の文字起こしを作る（EngineStartFn。文字起こしワーカーは起動せず、止めるものも無い）
+    args:
+      - name: deps
+        type: EngineDeps
+        required: true
+        passing: positional
+        description: 起動時の設定・配置先・環境変数・止める関数を受け取る関数
+    returns:
+      type: tuple[EngineFn, Callable[[], None]]
+      description: OpenAITranscriber の transcribe と、何もしない関数
+    process: |-
+      1. read_openai_api_key（deps.paths.openai_api_key_file・deps.environ）で API キーを参照する（StartupError はそのまま送出する）
+      2. get_engine_settings(deps.settings, "openai", OpenAISettings) と API キーで OpenAITranscriber を作る
+         - `[INFO]` 文字起こしのエンジンは OpenAI API（モデル）
+      3. deps.on_engine_created に何もしない関数を引き渡し、transcribe と何もしない関数を返却する
+    exceptions:
+      - name: StartupError
+        condition: API キーが無い
+    unit_tests:
+      - name: test_start_openai
+        case: 正常
+        summary: API キーで文字起こしを作る
+        condition: OPENAI_API_KEY を持つ environ の deps で start_openai を呼ぶ
+        mock: OpenAITranscriber・on_engine_created
+        expected: OpenAITranscriber が設定の transcription.openai と API キーで作られ、返却値の 1 つ目がその transcribe、on_engine_created に 2 つ目と同じ関数が渡る
+tags:
+  - name: topic:文字起こし
+  - name: topic:エンジン
+  - name: tool:openai
+  - name: action:起動

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from http import HTTPStatus
 
-from voice_paste.features.outputs.types import ResultPayload
+from voice_paste.features.outputs.endpoint.settings import EndpointPreset, EndpointPresetOptions
+from voice_paste.features.outputs.types import OutputDeps, ResultPayload
 from voice_paste.integrations.http.types import PostJsonFn
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.settings import EndpointPreset, Preset
+from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import TranscriptionOutcome
 
 logger = logging.getLogger(__name__)
@@ -20,7 +21,7 @@ AUTHORIZATION_HEADER: str = "Authorization"
 
 def deliver_to_endpoint(
     outcome: TranscriptionOutcome,
-    preset: Preset,
+    preset: PresetBase,
     *,
     post: PostJsonFn,
     get_timeout_sec: Callable[[], float],
@@ -45,3 +46,14 @@ def deliver_to_endpoint(
     logger.info(
         f"エンドポイントへ届けた（{outcome.session_id}・{preset.title}・ステータス {result.status}）"
     )
+
+
+def inject_endpoint(deps: OutputDeps) -> Mapping[str, object]:
+    """deliver_to_endpoint に部分適用する post・get_timeout_sec を返却する。"""
+
+    def get_timeout_sec() -> float:
+        """呼ぶたびに今の設定のエンドポイントへ送信のタイムアウトの秒数を返却する。"""
+        options: EndpointPresetOptions = deps.get_settings().preset_options.endpoint  # type: ignore[attr-defined] 種類のオプションは組み立てたモデルが持つ
+        return options.timeout_sec
+
+    return {"post": deps.post, "get_timeout_sec": get_timeout_sec}

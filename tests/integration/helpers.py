@@ -44,7 +44,8 @@ from voice_paste.features.history import (
     save_recording,
     store_web_audio,
 )
-from voice_paste.features.outputs import OUTPUTS, deliver, is_callback_allowed
+from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_callback_allowed
+from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
 from voice_paste.features.recording import Recorder
 from voice_paste.features.session import (
@@ -83,7 +84,7 @@ from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import Preset, Settings
+from voice_paste.shared.settings import PresetBase, Settings
 from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
 SAMPLE_RATE = 16000
@@ -741,7 +742,7 @@ class OutputStack:
     notify: MagicMock
     engine: FakeEngine
 
-    def confirm(self, output_id: str | None = None, preset: Preset | None = None) -> None:
+    def confirm(self, output_id: str | None = None, preset: PresetBase | None = None) -> None:
         """ホットキーの録音セッションを始め、固定の出力先かカスタムプリセットを選んで確定する。"""
         self.manager.start("hotkey")
         self.manager.complete(output_id=output_id, preset=preset)
@@ -794,14 +795,14 @@ def build_output_stack(
         post=post_json,
         get_settings=lambda: settings,
         notify_copied=lambda text: None,
+        open_window=adapters.open_app_window,
+        get_enter_delay_sec=lambda: read_enter_delay_sec(settings),
     )
     deliver_session = partial(
         _deliver_session,
         enabled_ids=enabled_ids,
         outputs=_wire_outputs(output_deps, OUTPUTS),
-        preset_kinds=_wire_preset_kinds(
-            lambda: settings, open_window=adapters.open_app_window, send_paste=adapters.send_paste
-        ),
+        preset_kinds=_wire_preset_kinds(output_deps, PRESET_KINDS),
     )
     deps = SessionDeps(
         start_recording=recorder.start,

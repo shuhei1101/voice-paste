@@ -19,10 +19,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import Preset, Settings
+from voice_paste.shared.settings import PresetBase, Settings
 from voice_paste.ui.placement import move_to_configured_position
 from voice_paste.ui.style import theme_color
-from voice_paste.ui.windows.settings_window import PRESET_KIND_NAMES, format_hotkey
+from voice_paste.ui.windows.settings_window import format_hotkey
 from voice_paste.ui.windows.window_parts import GripIcon, HeadRow, HotkeyButton, clear_layout
 
 if TYPE_CHECKING:
@@ -302,10 +302,10 @@ class RecordingWindow(QWidget):
             self._outputs_layout.addWidget(button)
             shown_outputs += 1
 
-        # カスタムプリセットのボタン（有効なものを、種類の並び（PRESET_KIND_NAMES）の順に、種類の中は設定の並びで。
+        # カスタムプリセットのボタン（有効なものを、種類の並び（UiDeps.preset_kind_titles）の順に、種類の中は設定の並びで。
         # 3 件ずつ横に並べ、種類の境目でも行を変えない。タイトルは幅で省略し、かざすと全体を出す）
         shown_presets = 0
-        for kind in PRESET_KIND_NAMES:
+        for kind in self._deps.preset_kind_titles:
             for preset in settings.presets:
                 if preset.kind != kind or not preset.enabled:
                     continue
@@ -346,7 +346,7 @@ class RecordingWindow(QWidget):
 
     # --- 操作 ---
 
-    def _complete(self, output_id: str | None, preset: Preset | None) -> None:
+    def _complete(self, output_id: str | None, preset: PresetBase | None) -> None:
         """押したボタンの出力先かプリセットで録音を確定し、窓を閉じる。"""
         self._deps.complete(output_id, preset)
         self.close_window()

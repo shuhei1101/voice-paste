@@ -1,4 +1,4 @@
-"""main.py（parse_args・main・_StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・_wire_outputs・_wire_preset_kinds）の単体テスト。
+"""main.py（parse_args・main・_StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・_wire_outputs・_wire_preset_kinds・_build_engine）の単体テスト。
 
 main の配線（build_handlers）・API サーバー（ApiServerRunner）・上限の打ち切りのタイマー（RepeatingTimer）・
 ホットキーの受付（PlatformAdapters.create_hotkey_listener）・トレイ（Tray）・再起動（PlatformAdapters.relaunch）は偽物に差し替え、
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from voice_paste.features.session.types import Session
     from voice_paste.shared.constants import AppPaths
     from voice_paste.main import Handlers
+    from voice_paste.features.transcription.types import EngineDeps, EngineSpec
     from voice_paste.shared.os_kind import DisplaySession, Feature, OsKind
     from voice_paste.shared.settings import Settings
     from voice_paste.shared.types import TranscriptionOutcome
@@ -166,7 +167,6 @@ def install_wiring(
     build_hook を渡すと、build_handlers の偽物が Handlers を返す前に、on_engine_created を渡して呼ぶ（待ち・例外を差し込む）。
     """
     import voice_paste.main as main_module
-    from voice_paste.features.transcription import EngineName
     from voice_paste.main import Handlers
     from voice_paste.runtime.settings_store import SettingsStore
     from voice_paste.shared.os_kind import Feature
@@ -206,7 +206,7 @@ def install_wiring(
             start_local_session=MagicMock(),
             recorder_level=lambda: 0.0,
             stop_engine=_record("stop_engine"),
-            active_engine=EngineName.LOCAL_WHISPER,
+            active_engine="local_whisper",
         )
 
     web_api = MagicMock()
@@ -1512,25 +1512,6 @@ def test_pin_settings_while_recording_when_restart_within_grace(
 # === _wire_outputs ===
 
 
-def _install_adapters(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    """main が出力先・プリセットの種類へ渡す外部連携と time.sleep を偽物に差し替え、呼ばれた順を持つ親の Mock を返す。
-
-    親の `copy_to_clipboard`・`send_paste`・`send_enter`・`open_app_window`・`post_json`・`sleep` がそれぞれの偽物。
-    `open_app_window`・`send_paste` は main が OS ごとの実装として受け取るため、差し替えず、テストが `open_window`・`send_paste` に渡す。
-    `post_json` は 200 を返す。
-    """
-    import voice_paste.main as main_module
-    from voice_paste.integrations.http.types import PostResult
-
-    adapters = MagicMock()
-    adapters.post_json.return_value = PostResult(status=200, retry_after_sec=None)
-    monkeypatch.setattr(main_module, "copy_to_clipboard", adapters.copy_to_clipboard)
-    monkeypatch.setattr(main_module, "send_enter", adapters.send_enter)
-    monkeypatch.setattr(main_module, "post_json", adapters.post_json)
-    monkeypatch.setattr("time.sleep", adapters.sleep)
-    return adapters
-
-
 def _outputs_by_id(wired: tuple[OutputSpec, ...]) -> dict[str, OutputSpec]:
     """配線した出力先の一覧を、出力先の ID で引ける dict にする。"""
     return {spec.id: spec for spec in wired}
@@ -1550,6 +1531,7 @@ def _outcome() -> TranscriptionOutcome:
 
 def _make_output_deps(adapters: MagicMock, get_settings: Callable[[], Settings]) -> OutputDeps:
     """外部連携を adapters の偽物にした OutputDeps を作る。paste は呼ぶたびに今の設定の paste_key で send_paste を呼ぶ。"""
+    from voice_paste.features.outputs.paste_and_send.service import read_enter_delay_sec
     from voice_paste.features.outputs.types import OutputDeps as OutputDepsModel
 
     return OutputDepsModel(
@@ -1561,6 +1543,8 @@ def _make_output_deps(adapters: MagicMock, get_settings: Callable[[], Settings])
         post=adapters.post_json,
         get_settings=get_settings,
         notify_copied=adapters.notify_copied,
+        open_window=adapters.open_app_window,
+        get_enter_delay_sec=lambda: read_enter_delay_sec(get_settings()),
     )
 
 
@@ -1664,17 +1648,24 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
 # === _wire_preset_kinds ===
 
 
-def test_wire_preset_kinds(
-    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings]
+def _trial_preset_handler(
+    outcome: TranscriptionOutcome, preset: object, *, copy: Callable[[str], None]
 ) -> None:
+    """試しのプリセットの種類の届ける関数。起こした文字をクリップボードへ書き込むだけ。"""
+    copy(outcome.text)
+
+
+def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     """各種類に設定の値を配線する（正常系）。"""
-    from voice_paste.features.outputs import PRESET_KINDS
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+    from voice_paste.features.outputs.registry import PRESET_KINDS
+    from voice_paste.integrations.http.types import PostResult
     from voice_paste.main import _wire_preset_kinds
-    from voice_paste.shared.settings import BrowserPreset, EndpointPreset
-    from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
-    adapters = _install_adapters(monkeypatch)
+    adapters = MagicMock()
+    adapters.post_json.return_value = PostResult(status=200, retry_after_sec=None)
     settings = make_settings(
         {
             "outputs": [
@@ -1686,21 +1677,17 @@ def test_wire_preset_kinds(
             },
         }
     )
-    outcome = TranscriptionOutcome(
-        session_id="session-1", result="transcribed", text="テスト", error=None
-    )
+    deps = _make_output_deps(adapters, lambda: settings)
 
     # 実行
-    wired = _wire_preset_kinds(
-        lambda: settings, open_window=adapters.open_app_window, send_paste=adapters.send_paste
-    )
+    wired = _wire_preset_kinds(deps, PRESET_KINDS)
     by_kind = _kinds_by_name(wired)
     by_kind["browser"].handler(
-        outcome, BrowserPreset(title="ChatGPT", url="https://chatgpt.com", send_enter=True)
+        _outcome(), BrowserPreset(title="ChatGPT", url="https://chatgpt.com", send_enter=True)
     )
     browser_sleeps = list(adapters.sleep.mock_calls)
     by_kind["endpoint"].handler(
-        outcome, EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
+        _outcome(), EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
     )
 
     # 検証
@@ -1712,24 +1699,19 @@ def test_wire_preset_kinds(
 
 
 def test_wire_preset_kinds_when_settings_changed(
-    monkeypatch: pytest.MonkeyPatch,
-    default_settings: Settings,
-    make_settings: Callable[..., Settings],
+    default_settings: Settings, make_settings: Callable[..., Settings]
 ) -> None:
-    """配線の後に変えたタイムアウトが次の送信に効く（正常系）。"""
+    """配線の後に変えたタイムアウトが次の送信に有効になる（正常系）。"""
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+    from voice_paste.features.outputs.registry import PRESET_KINDS
+    from voice_paste.integrations.http.types import PostResult
     from voice_paste.main import _wire_preset_kinds
-    from voice_paste.shared.settings import EndpointPreset
-    from voice_paste.shared.types import TranscriptionOutcome
 
     # 準備
-    adapters = _install_adapters(monkeypatch)
+    adapters = MagicMock()
+    adapters.post_json.return_value = PostResult(status=200, retry_after_sec=None)
     get_settings = MagicMock(return_value=default_settings)
-    outcome = TranscriptionOutcome(
-        session_id="session-1", result="transcribed", text="テスト", error=None
-    )
-    wired = _wire_preset_kinds(
-        get_settings, open_window=adapters.open_app_window, send_paste=adapters.send_paste
-    )
+    wired = _wire_preset_kinds(_make_output_deps(adapters, get_settings), PRESET_KINDS)
 
     # 配線の後に設定を差し替える
     get_settings.return_value = make_settings(
@@ -1738,12 +1720,39 @@ def test_wire_preset_kinds_when_settings_changed(
 
     # 実行
     _kinds_by_name(wired)["endpoint"].handler(
-        outcome, EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
+        _outcome(), EndpointPreset(title="受信先", url="http://127.0.0.1:9000/hook")
     )
 
     # 検証
     adapters.post_json.assert_called_once()
     assert adapters.post_json.call_args.args[2] == 5.0
+
+
+def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> None:
+    """登録しただけの種類も、その inject が選んだもので配線される（正常系）。"""
+    from voice_paste.features.outputs import PresetKindSpec
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.registry import PRESET_KINDS
+    from voice_paste.main import _wire_preset_kinds
+
+    # 準備: PRESET_KINDS の後ろに、inject が copy だけを選ぶ試しの種類を追加する
+    adapters = MagicMock()
+    deps = _make_output_deps(adapters, lambda: default_settings)
+    trial = PresetKindSpec(
+        kind="trial",
+        title="試し",
+        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は _wire_preset_kinds が部分適用する
+        settings_model=BrowserPreset,
+        inject=lambda output_deps: {"copy": output_deps.copy},
+    )
+
+    # 実行
+    wired = _wire_preset_kinds(deps, (*PRESET_KINDS, trial))
+    wired[-1].handler(_outcome(), BrowserPreset(title="試し", url="https://example.com"))
+
+    # 検証
+    assert wired[-1].kind == "trial"
+    adapters.copy_to_clipboard.assert_called_once_with("テスト")
 
 
 # === build_hotkey_bindings ===
@@ -1842,7 +1851,7 @@ def test_build_hotkey_bindings_when_recording_without_confirm_output(
 def test_build_hotkey_bindings_when_preset(default_settings: Settings) -> None:
     """プリセットのホットキーはそのプリセットで確定する（正常系）。"""
     from voice_paste.main import build_hotkey_bindings
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
     preset = BrowserPreset(title="ChatGPT", url="https://chatgpt.com", hotkey="<ctrl>+<alt>+1")
@@ -1866,7 +1875,8 @@ def test_build_hotkey_bindings_when_preset(default_settings: Settings) -> None:
 def test_build_hotkey_bindings_when_preset_not_bound(default_settings: Settings) -> None:
     """無効のプリセットとホットキーが空のプリセットは登録しない（正常系）。"""
     from voice_paste.main import build_hotkey_bindings
-    from voice_paste.shared.settings import BrowserPreset, EndpointPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     # 準備
     settings = default_settings.model_copy(
@@ -2435,31 +2445,198 @@ def test_purge_old_files_when_history_disabled(
     purge_expired.assert_not_called()
 
 
-# === build_handlers（Haas のエンジン） ===
+# === _build_engine ===
 
 
-def _build_haas_handlers(
-    monkeypatch: pytest.MonkeyPatch,
-    make_settings: Callable[..., Settings],
-    tmp_path: Path,
+def _trial_engine(
+    name: str,
     *,
-    server_error: Exception | None = None,
-    mismatch: tuple[str, ...] = (),
-    unavailable: frozenset[Feature] = frozenset(),
-) -> tuple[Handlers, MagicMock, MagicMock, MagicMock]:
-    """エンジンが haas の設定で build_handlers を呼び、結果と HaasServer・WhisperWorkerClient・notify の偽物を返す。"""
-    import voice_paste.main as main_module
-    from voice_paste.shared.constants import resolve_app_paths
+    start: MagicMock,
+    fallback: str | None = None,
+    fallback_message: str | None = None,
+    unavailable_on: frozenset[OsKind] = frozenset(),
+) -> EngineSpec:
+    """start を起動する関数に持つ、名前が name の試しのエンジンを作る（設定のモデルはローカルの Whisper のもの）。"""
+    from voice_paste.features.transcription.types import EngineSpec as EngineSpecModel
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
-    server = MagicMock()
-    server.return_value.ensure_started.side_effect = server_error
-    server.return_value.ensure_started.return_value = mismatch
-    worker = MagicMock()
+    return EngineSpecModel(
+        name=name,
+        title=name,
+        settings_model=LocalWhisperSettings,
+        start=start,
+        reports_progress=False,
+        fallback=fallback,
+        fallback_message=fallback_message,
+        unavailable_on=unavailable_on,
+    )
+
+
+def _install_engines(monkeypatch: pytest.MonkeyPatch, *engines: EngineSpec) -> None:
+    """ENGINES を試しのエンジンの一覧に差し替える。"""
+    monkeypatch.setattr("voice_paste.features.transcription.registry.ENGINES", engines)
+
+
+def _engine_deps_for(tmp_path: Path, engine_name: str, **overrides: Any) -> EngineDeps:
+    """設定の transcription.engine を engine_name に替えた EngineDeps を作る（試しのエンジンの名前は設定の検証を通さない）。"""
+    from tests.unit.voice_paste.features.transcription.helpers import make_engine_deps
+    from tests.unit.voice_paste.settings_helpers import load_test_default_settings
+
+    defaults = load_test_default_settings()
+    settings = defaults.model_copy(
+        update={"transcription": defaults.transcription.model_copy(update={"engine": engine_name})}
+    )
+    return make_engine_deps(tmp_path, settings=settings, **overrides)
+
+
+def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """設定のエンジンを起動する（正常系）。"""
+    from voice_paste.main import _build_engine
+
+    # 準備
+    engine, stop = MagicMock(), MagicMock()
+    spec_a = _trial_engine("a", start=MagicMock(return_value=(engine, stop)))
+    _install_engines(monkeypatch, spec_a)
+    deps = _engine_deps_for(tmp_path, "a")
+
+    # 実行
+    result = _build_engine(deps)
+
+    # 検証
+    assert result == (engine, stop, spec_a)
+    spec_a.start.assert_called_once_with(deps)  # type: ignore[attr-defined] Mock の関数
+
+
+def test_build_engine_when_fallback(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """EngineError なら fallback のエンジンへ切り戻す（正常系）。"""
+    from voice_paste.main import _build_engine
+    from voice_paste.shared.errors import EngineError
+
+    # 準備
+    engine, stop = MagicMock(), MagicMock()
+    spec_a = _trial_engine(
+        "a",
+        start=MagicMock(side_effect=EngineError("接続できない")),
+        fallback="b",
+        fallback_message="切り戻す",
+    )
+    spec_b = _trial_engine("b", start=MagicMock(return_value=(engine, stop)))
+    _install_engines(monkeypatch, spec_a, spec_b)
     notify = MagicMock()
-    monkeypatch.setattr(main_module, "HaasServer", server)
-    monkeypatch.setattr(main_module, "WhisperWorkerClient", worker)
-    monkeypatch.setattr(main_module, "ensure_local_whisper_installed", lambda: None)
+    deps = _engine_deps_for(tmp_path, "a", notify=notify)
+    caplog.set_level(logging.WARNING, logger="voice_paste.main")
+
+    # 実行
+    result = _build_engine(deps)
+
+    # 検証
+    assert result == (engine, stop, spec_b)
+    notify.assert_called_once_with("engine_fallback", "切り戻す")
+    assert [record.levelno for record in caplog.records] == [logging.WARNING]
+
+
+def test_build_engine_when_unavailable_on_os(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """使用できない OS では start を呼ばずに切り戻す（正常系）。"""
+    from voice_paste.main import _build_engine
+    from voice_paste.shared.os_kind import OsKind as OsKindEnum
+
+    # 準備
+    engine, stop = MagicMock(), MagicMock()
+    spec_a = _trial_engine(
+        "a",
+        start=MagicMock(),
+        fallback="b",
+        fallback_message="切り戻す",
+        unavailable_on=frozenset({OsKindEnum.LINUX}),
+    )
+    spec_b = _trial_engine("b", start=MagicMock(return_value=(engine, stop)))
+    _install_engines(monkeypatch, spec_a, spec_b)
+    notify = MagicMock()
+    deps = _engine_deps_for(tmp_path, "a", notify=notify, os_kind=OsKindEnum.LINUX)
+
+    # 実行
+    result = _build_engine(deps)
+
+    # 検証
+    spec_a.start.assert_not_called()  # type: ignore[attr-defined] Mock の関数
+    assert result == (engine, stop, spec_b)
+    notify.assert_called_once_with("engine_fallback", "切り戻す")
+
+
+def test_build_engine_when_no_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """切り戻し先が無ければ起動を止める（異常系）。"""
+    from voice_paste.main import _build_engine
+    from voice_paste.shared.errors import EngineError
+
+    # 準備
+    _install_engines(
+        monkeypatch, _trial_engine("a", start=MagicMock(side_effect=EngineError("接続できない")))
+    )
+    deps = _engine_deps_for(tmp_path, "a")
+
+    # 実行・検証
+    with pytest.raises(StartupError, match="接続できない"):
+        _build_engine(deps)
+
+
+def test_build_engine_when_fallback_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """切り戻した先も起動できなければ起動を止める（異常系）。"""
+    from voice_paste.main import _build_engine
+    from voice_paste.shared.errors import EngineError
+
+    # 準備
+    _install_engines(
+        monkeypatch,
+        _trial_engine("a", start=MagicMock(side_effect=EngineError("接続できない")), fallback="b"),
+        _trial_engine("b", start=MagicMock(side_effect=EngineError("ready にならない"))),
+    )
+    deps = _engine_deps_for(tmp_path, "a")
+
+    # 実行・検証
+    with pytest.raises(StartupError, match="ready にならない"):
+        _build_engine(deps)
+
+
+# === build_handlers（エンジンの切り戻し） ===
+
+
+def test_build_handlers_when_engine_falls_back(
+    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
+) -> None:
+    """設定のエンジンから切り戻した先を動いているエンジンにする（正常系）。"""
+    import voice_paste.main as main_module
+    from voice_paste.features.transcription.types import EngineSpec as EngineSpecModel
+    from voice_paste.integrations.haas.settings import HaasSettings
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+    from voice_paste.shared.constants import resolve_app_paths
+    from voice_paste.shared.errors import EngineError
+
+    # 準備: haas の起動が EngineError を送出し、local_whisper へ切り戻す一覧に差し替える
+    _install_engines(
+        monkeypatch,
+        EngineSpecModel(
+            name="local_whisper",
+            title="ローカルの Whisper",
+            settings_model=LocalWhisperSettings,
+            start=MagicMock(return_value=(MagicMock(), MagicMock())),
+            reports_progress=True,
+        ),
+        EngineSpecModel(
+            name="haas",
+            title="Haas（WSL）",
+            settings_model=HaasSettings,
+            start=MagicMock(side_effect=EngineError("接続できない")),
+            reports_progress=False,
+            fallback="local_whisper",
+            fallback_message="切り戻す",
+        ),
+    )
     monkeypatch.setattr(main_module, "load_vad_session", MagicMock())
+    notify = MagicMock()
+
+    # 実行
     handlers = main_module.build_handlers(
         make_settings({"transcription": {"engine": "haas"}}),
         resolve_app_paths(tmp_path),
@@ -2468,80 +2645,11 @@ def _build_haas_handlers(
         MagicMock(),
         adapters=MagicMock(),
         environ={},
-        unavailable=unavailable,
-    )
-    return handlers, server, worker, notify
-
-
-def test_build_handlers_when_haas(
-    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
-) -> None:
-    """設定が haas でサーバーが応答する（正常系）。"""
-    from voice_paste.features.transcription import EngineName
-
-    # 実行
-    handlers, server, worker, _notify = _build_haas_handlers(monkeypatch, make_settings, tmp_path)
-
-    # 検証
-    assert handlers.active_engine is EngineName.HAAS
-    assert handlers.stop_engine == server.return_value.stop
-    worker.assert_not_called()
-
-
-def test_build_handlers_when_haas_settings_mismatch(
-    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
-) -> None:
-    """動いている Haas のサーバーが設定と違う（正常系）。"""
-    from voice_paste.features.transcription import EngineName
-
-    # 実行
-    handlers, _server, worker, notify = _build_haas_handlers(
-        monkeypatch, make_settings, tmp_path, mismatch=("dtype", "device")
+        unavailable=frozenset(),
     )
 
     # 検証
-    notify.assert_called_once_with("engine_settings_mismatch", "計算の精度・装置")
-    assert handlers.active_engine is EngineName.HAAS
-    worker.assert_not_called()
-
-
-def test_build_handlers_when_haas_unavailable(
-    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
-) -> None:
-    """サーバーへ接続できなければローカルの Whisper へ切り戻す（正常系）。"""
-    from voice_paste.features.transcription import EngineName
-    from voice_paste.shared.errors import EngineError
-
-    # 実行
-    handlers, _server, worker, notify = _build_haas_handlers(
-        monkeypatch, make_settings, tmp_path, server_error=EngineError("接続できない")
-    )
-
-    # 検証
-    notify.assert_called_once()
-    assert "Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。" in notify.call_args.args
-    assert handlers.active_engine is EngineName.LOCAL_WHISPER
-    worker.return_value.start.assert_called_once()
+    assert handlers.active_engine == "local_whisper"
     assert handlers.web_api is not None
     assert handlers.web_api.reports_progress is True
-
-
-def test_build_handlers_when_haas_not_supported_on_os(
-    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
-) -> None:
-    """Haas を使えない OS では接続先を確かめずに切り戻す（正常系）。"""
-    from voice_paste.features.transcription import EngineName
-    from voice_paste.shared.os_kind import Feature
-
-    # 実行
-    handlers, server, worker, _notify = _build_haas_handlers(
-        monkeypatch,
-        make_settings,
-        tmp_path,
-        unavailable=frozenset({Feature.HAAS_ENGINE}),
-    )
-
-    # 検証
-    server.return_value.ensure_started.assert_not_called()
-    assert handlers.active_engine is EngineName.LOCAL_WHISPER
-    worker.return_value.start.assert_called_once()
+    notify.assert_called_once_with("engine_fallback", "切り戻す")

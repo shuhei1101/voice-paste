@@ -1,29 +1,12 @@
 id: MOD-82
 visibility: internal
 title: 常駐アプリ / 文字起こし / types.py
-enums:
-  - name: EngineName
-    title: エンジンの種類
-    container: features/transcription/types.py
-    usecase: 録音を文字に起こす
-    summary: 設定で選ぶ文字起こしのエンジン
-    values:
-      - value: local_whisper
-        title: ローカルの Whisper
-        description: 文字起こしワーカーの子プロセスで起こす
-      - value: openai
-        title: OpenAI API
-        description: OpenAI API の文字起こしのエンドポイントへ送信して起こす（文字起こしワーカーを起動しない）
-      - value: haas
-        title: Haas
-        description: WSL の中の Haas の文字起こしのサーバーへ HTTP で送信して起こす（文字起こしワーカーを起動しない）
-    status: implemented
 function_types:
   - name: EngineFn
     title: エンジン
     container: features/transcription/types.py
     usecase: 録音を文字に起こす
-    summary: 1 つのエンジンで録音を起こす。エンジンを 1 つ追加するときはこの型の実装を追加して main.py で登録する
+    summary: 1 つのエンジンで録音を起こす。エンジンを 1 つ追加するときは、この型の関数を返却する EngineStartFn を作って ENGINES に登録する
     args:
       - name: audio_path
         type: Path
@@ -45,9 +28,102 @@ function_types:
       - target: 外部連携の HaasTranscriber.transcribe
         notes: エンジンが haas のとき。on_progress を呼ばず（サーバーは途中の進みを返却しない）、hint を使用しない（表記と読みの組を get_vocabulary で読み込む）
     status: implemented
-lead: 設定で選ぶ文字起こしのエンジンの名前と、エンジン 1 つの関数型を受け持ち、エンジンを追加するときに参照する。
+  - name: EngineStartFn
+    title: エンジンの起動
+    container: features/transcription/types.py
+    usecase: 録音を文字に起こす
+    summary: 1 つのエンジンを準備して、起こす関数と止める関数を返却する。準備できなければ StartupError（起動を止める）か EngineError（EngineSpec.fallback のエンジンへ切り戻す）
+    args:
+      - name: deps
+        type: EngineDeps
+        description: 起動時の設定・配置先・外部連携の関数
+    returns:
+      type: tuple[EngineFn, Callable[[], None]]
+      description: 起こす関数と、エンジンを止める関数
+    implementations:
+      - target: start_local_whisper
+        notes: ローカルの Whisper
+      - target: start_openai
+        notes: OpenAI API
+      - target: start_haas
+        notes: Haas
+lead: 文字起こしのエンジンの定義・起動に指定するもの・エンジン 1 つの関数型を受け持ち、エンジンを追加するときに参照する。
 tags:
   - name: topic:エンジン
     main: true
   - name: topic:文字起こし
   - name: topic:型
+data_models:
+  - name: EngineSpec
+    title: エンジンの定義
+    container: features/transcription/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: エンジンの名前・画面の名前・起動する関数・進みを通知するか・使用できないときに切り戻す先の組。エンジンを追加するときに既存のモジュールが要る知識はここに全て持たせる
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。エンジンの設定のモデルは外部連携が持ち、settings_model に指定する（build_settings_model が、名前と同じ `transcription` の項目にする）。'
+    properties:
+      - name: name
+        type: str
+        description: エンジンの名前。設定の transcription.engine の値と、そのエンジンの設定を持つ transcription の項目の名前
+        example: local_whisper
+      - name: title
+        type: str
+        description: 画面に出す名前（設定画面の transcription.engine の選択肢とエンジンのタブの名前）
+        example: ローカルの Whisper
+      - name: settings_model
+        type: type[EngineSettingsBase]
+        description: エンジンの設定のモデル（`integrations/{エンジン}/settings.py`）。設定の transcription のエンジンの名前の項目の型と既定値になる
+        example: LocalWhisperSettings
+      - name: start
+        type: EngineStartFn
+        description: エンジンを準備して、起こす関数と止める関数を返却する
+      - name: reports_progress
+        type: bool
+        description: 起こしている途中の進み（on_progress）を通知するか。文字起こし中の表示とブラウザの文字起こしが残りの時間を出すかを決める
+      - name: fallback
+        type: str | None
+        default: None
+        description: start が EngineError を送出したときに代わりに起動するエンジンの名前。None なら EngineError を StartupError にして起動を止める
+      - name: fallback_message
+        type: str | None
+        default: None
+        description: fallback へ切り戻すときに通知する文（_build_engine が engine_fallback で通知する）。fallback を持つエンジンだけが持つ
+      - name: unavailable_on
+        type: frozenset[OsKind]
+        default: frozenset()
+        description: エンジンを使用できない OS。その OS では start を呼ばずに fallback へ切り戻し、設定画面にそのエンジンの欄を出さない（hidden_engine_setting_keys）
+  - name: EngineDeps
+    title: エンジンの起動に指定するもの
+    container: features/transcription/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: main.py が組み、各エンジンの start が使用するものを選ぶ、起動時の設定・配置先・外部連携の関数の束
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。エンジンが増えても、追加するエンジンが使用するものがここに無いときだけ項目を追加する。'
+    properties:
+      - name: settings
+        type: Settings
+        description: 起動時の設定（エンジンの設定は get_engine_settings で取得する）
+      - name: get_settings
+        type: Callable[[], Settings]
+        description: 今の設定を返却する（SettingsStore.get。起こすたびに設定を参照するエンジンが使用する）
+      - name: paths
+        type: AppPaths
+        description: 配置先（ログのフォルダ・OpenAI の API キーのファイル）
+      - name: environ
+        type: Mapping[str, str]
+        description: 環境変数（OpenAI の API キーを参照する）
+      - name: worker_creationflags
+        type: int
+        description: 文字起こしワーカーの子プロセスを作るときのフラグ（PlatformAdapters.worker_creationflags）
+      - name: on_engine_created
+        type: Callable[[Callable[[], None]], None]
+        description: エンジンを止める関数を、準備（ワーカーの ready の待ち）を始める前に受け取る関数
+      - name: get_vocabulary
+        type: Callable[[], list[HintVocabularyWord]]
+        description: 今の設定の表記のヒントから表記と読みの組を集める（SettingsStore.get の hint_presets を collect_hint_vocabulary に引き渡す）
+      - name: notify
+        type: Callable[[str, str | None], None]
+        description: 利用者への通知（録音セッションの notify と同じ。engine_fallback・engine_settings_mismatch に使用する）
+      - name: os_kind
+        type: OsKind
+        description: 動いている OS（_build_engine が EngineSpec.unavailable_on と比べる）

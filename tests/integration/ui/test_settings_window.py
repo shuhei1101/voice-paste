@@ -625,10 +625,11 @@ def test_field_haas_fields_when_saved(open_window: Callable[..., Opened]) -> Non
 
 def test_field_when_hidden_keys_of_haas(open_window: Callable[..., Opened]) -> None:
     """Haas のエンジンを使えない OS では、Haas の欄を置かない。"""
-    from voice_paste.shared.os_kind import Feature, hidden_setting_keys
+    from voice_paste.features.transcription.registry import hidden_engine_setting_keys
+    from voice_paste.shared.os_kind import OsKind
 
     # 実行
-    opened = open_window(hidden_setting_keys=hidden_setting_keys({Feature.HAAS_ENGINE}))
+    opened = open_window(hidden_setting_keys=hidden_engine_setting_keys(OsKind.LINUX))
 
     # 検証
     assert opened.window.findChild(QWidget, "field_transcription.haas.distribution") is None
@@ -711,10 +712,11 @@ def test_engine_tabs_action(open_window: Callable[..., Opened]) -> None:
 
 def test_engine_tabs_when_haas_hidden(open_window: Callable[..., Opened]) -> None:
     """Haas のエンジンを使えない OS では、Haas（WSL）のタブを置かない。"""
-    from voice_paste.shared.os_kind import Feature, hidden_setting_keys
+    from voice_paste.features.transcription.registry import hidden_engine_setting_keys
+    from voice_paste.shared.os_kind import OsKind
 
     # 実行
-    window = open_window(hidden_setting_keys=hidden_setting_keys({Feature.HAAS_ENGINE})).window
+    window = open_window(hidden_setting_keys=hidden_engine_setting_keys(OsKind.LINUX)).window
 
     # 検証
     assert _tab_titles(_engine_tabs(window)) == ["ローカルの Whisper", "OpenAI API"]
@@ -832,7 +834,8 @@ def test_field_haas_tuning_fields_when_saved(open_window: Callable[..., Opened])
 
 def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened]) -> None:
     """Haas のエンジンを使えない OS では、Haas の調整の欄も置かない。"""
-    from voice_paste.shared.os_kind import Feature, hidden_setting_keys
+    from voice_paste.features.transcription.registry import hidden_engine_setting_keys
+    from voice_paste.shared.os_kind import OsKind
 
     # 準備
     keys = (
@@ -850,7 +853,7 @@ def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened
     )
 
     # 実行
-    opened = open_window(hidden_setting_keys=hidden_setting_keys({Feature.HAAS_ENGINE}))
+    opened = open_window(hidden_setting_keys=hidden_engine_setting_keys(OsKind.LINUX))
 
     # 検証
     assert _existing_fields(opened.window, keys) == []
@@ -1079,7 +1082,8 @@ KINDS = ("browser", "endpoint")
 
 def _settings_with_presets() -> Settings:
     """ブラウザ添付 2 件とエンドポイントへ送信 1 件のプリセットを持つ設定を作る。"""
-    from voice_paste.shared.settings import BrowserPreset, EndpointPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     return make_settings(
         presets=[
@@ -2161,11 +2165,13 @@ def test_field_keep_display_on_when_saved(open_window: Callable[..., Opened]) ->
 
 def test_field_keep_display_on_when_linux(open_window: Callable[..., Opened]) -> None:
     """Linux で出さないキーを渡しても、「録音中に画面を暗くしない」の欄は出す（正常系）。"""
+    from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind, hidden_setting_keys, unavailable_features
 
     # 実行
     window = open_window(
         hidden_setting_keys=hidden_setting_keys(unavailable_features(OsKind.LINUX))
+        | hidden_engine_setting_keys(OsKind.LINUX)
     ).window
 
     # 検証
@@ -2173,11 +2179,14 @@ def test_field_keep_display_on_when_linux(open_window: Callable[..., Opened]) ->
 
 
 def test_field_when_hidden_keys_of_linux(open_window: Callable[..., Opened]) -> None:
-    """動いている OS で使えない機能（Linux の録音中の音量と外の端末のブラウザの機能）の設定のキーは欄を置かず、保存しても settings.yaml のその値を変えない。"""
+    """動いている OS で使えない機能（Linux の録音中の音量と外の端末のブラウザの機能）とエンジン（Haas）の設定のキーは欄を置かず、保存しても settings.yaml のその値を変えない。"""
+    from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind, hidden_setting_keys, unavailable_features
 
     # 準備: 既定と違う値の設定を、Linux で出さないキーを渡した UiDeps で開く
-    hidden_keys = hidden_setting_keys(unavailable_features(OsKind.LINUX))
+    hidden_keys = hidden_setting_keys(
+        unavailable_features(OsKind.LINUX)
+    ) | hidden_engine_setting_keys(OsKind.LINUX)
     settings = make_settings(
         recording=dict(lower_volume=False, volume_percent=40, fade_sec=1.5),
         api=dict(allowed_web_origins=["https://voice.example.com"]),
@@ -6243,7 +6252,7 @@ KIND_GROUP_ROWS = {"browser": 1, "endpoint": 2}
 
 def _three_browser_presets() -> Settings:
     """ブラウザ添付 3 件のプリセットを持つ設定を作る。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     return make_settings(
         presets=[

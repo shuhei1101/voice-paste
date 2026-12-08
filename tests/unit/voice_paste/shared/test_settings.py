@@ -15,7 +15,14 @@ from voice_paste.shared.os_kind import OsKind
 if TYPE_CHECKING:
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.constants import AppPaths
-    from voice_paste.shared.settings import OutputSettingsBase, Settings
+    from pydantic import BaseModel
+
+    from voice_paste.shared.settings import (
+        EngineSettingsBase,
+        OutputSettingsBase,
+        PresetBase,
+        Settings,
+    )
 
 LOCAL_SETTINGS_FILE_NAME = "settings.local.yaml"
 """checkout の上書きのファイル名。"""
@@ -302,11 +309,14 @@ def test_load_settings_when_invalid_value_paths(
     from voice_paste.shared.errors import SettingsError
     from voice_paste.shared.settings import load_settings
 
-    # 準備（既定値を一時フォルダへ写して beam_size を合わない値にし、渡したファイルにも合わない値を置く）
+    # 準備（既定値を一時フォルダへ写して beam_size に合わない値を加え、渡したファイルにも合わない値を置く）
     copied = dataclasses.replace(paths, defaults_file=tmp_path / "config" / "defaults.yaml")
     copied.defaults_file.parent.mkdir(parents=True)
     copied.defaults_file.write_text(
-        DEFAULTS_FILE.read_text(encoding="utf-8").replace("beam_size: 10", 'beam_size: "x"'),
+        DEFAULTS_FILE.read_text(encoding="utf-8").replace(
+            "  engine: local_whisper\n",
+            '  engine: local_whisper\n  local_whisper:\n    beam_size: "x"\n',
+        ),
         encoding="utf-8",
     )
     for field in written_fields:
@@ -440,7 +450,8 @@ def test_load_settings_when_ai_chat_remains(
     paths: AppPaths, settings_model: type[Settings]
 ) -> None:
     """古い AI チャットの設定が残っていても読め、プリセットに読み替える（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset, load_settings
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.shared.settings import load_settings
 
     # 準備
     _write(paths.settings_file, AI_CHAT_SETTINGS_YAML)
@@ -1221,7 +1232,8 @@ def test_find_hotkey_overlaps(default_settings: Settings) -> None:
     from voice_paste.features.outputs.copy_only.settings import CopyOnlySettings
     from voice_paste.features.outputs.paste_and_send.settings import PasteAndSendSettings
     from voice_paste.features.outputs.paste_only.settings import PasteOnlySettings
-    from voice_paste.shared.settings import BrowserPreset, find_hotkey_overlaps
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.shared.settings import find_hotkey_overlaps
 
     # 準備: 2 件目のプリセットの hotkey を、貼り付けのみと同じにする（確かめを飛ばして作る）
     settings = default_settings.model_copy(
@@ -1267,7 +1279,9 @@ def test_find_hotkey_overlaps_when_glossary_preset_hotkey(default_settings: Sett
 
 def test_find_hotkey_overlaps_when_presets_of_different_kinds(default_settings: Settings) -> None:
     """種類をまたいだプリセットどうしの重なりを返す（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset, EndpointPreset, find_hotkey_overlaps
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
+    from voice_paste.shared.settings import find_hotkey_overlaps
 
     # 準備
     settings = default_settings.model_copy(
@@ -1348,7 +1362,8 @@ def test_find_hotkey_overlaps_when_disabled_output(
 
 def test_find_hotkey_overlaps_when_empty_preset_hotkeys(default_settings: Settings) -> None:
     """空のホットキーのプリセットどうしは重なりにしない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset, find_hotkey_overlaps
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
+    from voice_paste.shared.settings import find_hotkey_overlaps
 
     # 準備
     settings = default_settings.model_copy(
@@ -2029,14 +2044,63 @@ def _output_model(output_id: str, *, delay_sec: float | None = None) -> type[Out
     return create_model(f"Output_{output_id}", __base__=OutputSettingsBaseModel, **fields)
 
 
+def _preset_model(kind: str) -> type[PresetBase]:
+    """種類が kind で、count: int = 1 を持つ試しのプリセットのモデルを作る。"""
+    from pydantic import create_model
+
+    from voice_paste.shared.settings import PresetBase as PresetBaseModel
+
+    return create_model(
+        f"Preset_{kind}",
+        __base__=PresetBaseModel,
+        kind=(Literal[kind], kind),
+        count=(int, 1),
+    )
+
+
+def _option_model(*, delay_sec: float | None = None) -> type[BaseModel]:
+    """delay_sec: float を持つ試しのオプションのモデルを作る。delay_sec を渡すと、その値を既定値にする。"""
+    from pydantic import BaseModel as PydanticBaseModel
+    from pydantic import create_model
+
+    field: Any = (float, ...) if delay_sec is None else (float, delay_sec)
+    return create_model("Options_trial", __base__=PydanticBaseModel, delay_sec=field)
+
+
+def _engine_model(name: str, **fields: Any) -> type[EngineSettingsBase]:
+    """EngineSettingsBase を継ぎ、fields（項目の名前 → (型, 既定値)）を持つ試しのエンジンの設定のモデルを作る。"""
+    from pydantic import create_model
+
+    from voice_paste.shared.settings import EngineSettingsBase as EngineSettingsBaseModel
+
+    return create_model(f"Engine_{name}", __base__=EngineSettingsBaseModel, **fields)
+
+
+def _registered_kwargs() -> dict[str, Any]:
+    """PRESET_KINDS・ENGINES から作った、build_settings_model のプリセットの種類とエンジンの引数を返す。"""
+    from voice_paste.features.outputs.registry import PRESET_KINDS
+    from voice_paste.features.transcription.registry import ENGINES
+    from voice_paste.shared.settings import EngineChoice
+
+    return {
+        "preset_models": [spec.settings_model for spec in PRESET_KINDS],
+        "preset_option_models": {
+            spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None
+        },
+        "engines": [
+            EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES
+        ],
+    }
+
+
 def test_build_settings_model() -> None:
-    """渡したモデルで outputs を検証する（正常系）。"""
+    """引き渡したモデルで outputs を検証する（正常系）。"""
     from voice_paste.shared.settings import _read_defaults, build_settings_model
 
     # 準備
     model_a = _output_model("a")
     model_b = _output_model("b", delay_sec=1.0)
-    model = build_settings_model([model_a, model_b])
+    model = build_settings_model([model_a, model_b], **_registered_kwargs())
     document = _read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "b", "hotkey": "<ctrl>+<alt>+b", "delay_sec": 2.0}]
 
@@ -2051,7 +2115,7 @@ def test_build_settings_model() -> None:
 
 
 def test_build_settings_model_when_unknown_output() -> None:
-    """渡していない出力先の ID を断る（異常系）。"""
+    """引き渡していない出力先の ID を断る（異常系）。"""
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
@@ -2061,7 +2125,7 @@ def test_build_settings_model_when_unknown_output() -> None:
     )
 
     # 準備
-    model = build_settings_model([_output_model("a"), _output_model("b")])
+    model = build_settings_model([_output_model("a"), _output_model("b")], **_registered_kwargs())
     document = _read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "c"}]
 
@@ -2084,7 +2148,7 @@ def test_build_settings_model_when_single_output() -> None:
     )
 
     # 準備（hotkey が文字列でない）
-    model = build_settings_model([_output_model("a")])
+    model = build_settings_model([_output_model("a")], **_registered_kwargs())
     document = _read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a", "hotkey": 1}]
 
@@ -2105,7 +2169,208 @@ def test_build_settings_model_when_duplicate_id() -> None:
 
     # 実行・検証
     with pytest.raises(ValueError, match="dup_id"):
-        build_settings_model(models)
+        build_settings_model(models, **_registered_kwargs())
+
+
+def test_build_settings_model_when_presets() -> None:
+    """引き渡した種類のモデルで presets と preset_options を検証する（正常系）。"""
+    from voice_paste.shared.settings import _read_defaults, build_settings_model
+
+    # 準備
+    preset_x = _preset_model("x")
+    kwargs = {
+        **_registered_kwargs(),
+        "preset_models": [preset_x],
+        "preset_option_models": {"x": _option_model()},
+    }
+    model = build_settings_model([_output_model("a")], **kwargs)
+    document = _read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    document["presets"] = [{"kind": "x", "title": "t", "url": "https://example.com"}]
+    document["preset_options"] = {"x": {"delay_sec": 2.0}}
+
+    # 実行
+    validated = model.model_validate(document)
+
+    # 検証
+    assert type(validated.presets[0]) is preset_x
+    assert validated.presets[0].count == 1
+    assert validated.preset_options.x.delay_sec == 2.0
+    assert validated.model_dump(mode="json")["presets"][0]["count"] == 1
+    assert model.preset_models == {"x": preset_x}
+
+
+def test_build_settings_model_when_unknown_preset_kind() -> None:
+    """引き渡していない種類のプリセットを断る（異常系）。"""
+    from pydantic import ValidationError
+
+    from voice_paste.shared.settings import (
+        _read_defaults,
+        build_settings_model,
+        list_validation_failures,
+    )
+
+    # 準備
+    kwargs = {
+        **_registered_kwargs(),
+        "preset_models": [_preset_model("x")],
+        "preset_option_models": {"x": _option_model()},
+    }
+    model = build_settings_model([_output_model("a")], **kwargs)
+    document = _read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    document["presets"] = [{"kind": "y", "title": "t", "url": "https://example.com"}]
+    document["preset_options"] = {"x": {"delay_sec": 2.0}}
+
+    # 実行・検証
+    with pytest.raises(ValidationError) as exc_info:
+        model.model_validate(document)
+    keys = [key for key, _reason in list_validation_failures(exc_info.value)]
+    assert keys != []
+    assert all(key.startswith("presets[0]") for key in keys)
+
+
+def test_build_settings_model_when_option_kind_unknown() -> None:
+    """登録していない種類のオプションを断る（異常系）。"""
+    from voice_paste.shared.settings import build_settings_model
+
+    # 準備
+    kwargs = {
+        **_registered_kwargs(),
+        "preset_models": [_preset_model("x")],
+        "preset_option_models": {"y": _option_model()},
+    }
+
+    # 実行・検証
+    with pytest.raises(ValueError, match="y"):
+        build_settings_model([_output_model("a")], **kwargs)
+
+
+def test_build_settings_model_when_preset_options_omitted() -> None:
+    """省いたプリセットの種類のオプションを既定値で補う（正常系）。"""
+    from voice_paste.shared.settings import _read_defaults, build_settings_model
+
+    # 準備
+    kwargs = {
+        **_registered_kwargs(),
+        "preset_models": [_preset_model("x")],
+        "preset_option_models": {"x": _option_model(delay_sec=1.0)},
+    }
+    model = build_settings_model([_output_model("a")], **kwargs)
+    document = _read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    document["presets"] = []
+    document.pop("preset_options", None)
+
+    # 実行
+    validated = model.model_validate(document)
+
+    # 検証
+    assert validated.preset_options.x.delay_sec == 1.0
+
+
+def test_build_settings_model_when_engines() -> None:
+    """引き渡したエンジンだけを選べ、選択肢の名前を引き渡した並びで持つ（正常系）。"""
+    from pydantic import ValidationError
+
+    from voice_paste.shared.settings import (
+        RELOAD_RESTART,
+        EngineChoice,
+        _read_defaults,
+        build_settings_model,
+        list_validation_failures,
+    )
+
+    # 準備
+    model_o = _engine_model("o", model=(str, "m"))
+    model_w = _engine_model("w")
+    kwargs = {
+        **_registered_kwargs(),
+        "engines": [
+            EngineChoice("openai", "OpenAI API", model_o),
+            EngineChoice("local_whisper", "ローカルの Whisper", model_w),
+        ],
+    }
+    model = build_settings_model([_output_model("a")], **kwargs)
+    document = _read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    openai_document = {**document, "transcription": {"engine": "openai"}}
+    haas_document = {**document, "transcription": {"engine": "haas"}}
+    transcription_model = model.model_fields["transcription"].annotation
+    engine_extra = transcription_model.model_fields["engine"].json_schema_extra
+
+    # 実行
+    validated = model.model_validate(openai_document)
+    with pytest.raises(ValidationError) as exc_info:
+        model.model_validate(haas_document)
+
+    # 検証
+    assert type(validated.transcription.openai) is model_o
+    assert validated.transcription.openai.model == "m"
+    assert [key for key, _reason in list_validation_failures(exc_info.value)] == [
+        "transcription.engine"
+    ]
+    assert list(engine_extra["choice_labels"].items()) == [
+        ("openai", "OpenAI API"),
+        ("local_whisper", "ローカルの Whisper"),
+    ]
+    assert engine_extra["reload"] == RELOAD_RESTART
+
+
+def test_build_settings_model_when_engine_name_reserved() -> None:
+    """TranscriptionSettings の項目と重なる名前のエンジンの登録を断る（異常系）。"""
+    from voice_paste.shared.settings import EngineChoice, build_settings_model
+
+    # 準備
+    kwargs = {
+        **_registered_kwargs(),
+        "engines": [
+            EngineChoice("local_whisper", "ローカルの Whisper", _engine_model("w")),
+            EngineChoice("engine", "不明", _engine_model("e")),
+        ],
+    }
+
+    # 実行・検証
+    with pytest.raises(ValueError, match="engine"):
+        build_settings_model([_output_model("a")], **kwargs)
+
+
+def test_settings_when_engine_port_overlap() -> None:
+    """エンジンの待ち受けのポートが API のポートと同じなら断る（異常系）。"""
+    from typing import ClassVar
+
+    from pydantic import ValidationError
+
+    from voice_paste.shared.settings import (
+        EngineChoice,
+        EngineSettingsBase,
+        _read_defaults,
+        build_settings_model,
+    )
+
+    # 準備: 待ち受けのポートを持つ試しのエンジン x を登録する
+    class EngineX(EngineSettingsBase):
+        """port を待ち受けのポートに持つ試しのエンジンの設定。"""
+
+        port_field: ClassVar[str | None] = "port"
+        port: int = 47824
+
+    engines = [*_registered_kwargs()["engines"], EngineChoice("x", "試し", EngineX)]
+    model = build_settings_model(
+        [_output_model("a")], **{**_registered_kwargs(), "engines": engines}
+    )
+    document = _read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    document["api"] = {**document["api"], "port": 47900}
+    document["transcription"] = {"engine": "x", "x": {"port": 47900}}
+
+    # 実行・検証
+    with pytest.raises(ValidationError) as exc_info:
+        model.model_validate(document)
+    error = exc_info.value.errors()[0]
+    assert error["type"] == "engine_port_overlap"
+    assert error["loc"] == ("transcription", "x", "port")
+    assert error["msg"] == "API を待ち受けるポートと同じ番号です。別の番号を入れてください。"
 
 
 # === Haas と表記のヒントの読み ===
@@ -2204,79 +2469,3 @@ def test_settings_when_hint_reading_blank_on_duplicate_word(settings_model: type
 
     # 検証
     assert settings.hint_presets[0].readings == ["とつごう", ""]
-
-
-def test_settings_when_haas_port_overlap(settings_model: type[Settings]) -> None:
-    """Haas のポートが API のポートと同じなら断る（異常系）。"""
-    from pydantic import ValidationError
-
-    # 実行・検証
-    with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(
-            make_test_document(
-                {"api": {"port": 47900}, "transcription": {"haas": {"port": 47900}}}
-            )
-        )
-    error = exc_info.value.errors()[0]
-    assert error["type"] == "haas_port_overlap"
-    assert error["loc"] == ("transcription", "haas", "port")
-
-
-def test_settings_when_haas_model_empty(settings_model: type[Settings]) -> None:
-    """Haas のモデルが空白だけなら断る（異常系）。"""
-    from pydantic import ValidationError
-
-    # 実行・検証
-    with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(make_test_document({"transcription": {"haas": {"model": "  "}}}))
-    error = exc_info.value.errors()[0]
-    assert error["type"] == "haas_model_empty"
-    assert error["loc"] == ("transcription", "haas", "model")
-
-
-def test_settings_when_haas_device_invalid(settings_model: type[Settings]) -> None:
-    """Haas の装置の形式が違えば断る（異常系）。"""
-    from pydantic import ValidationError
-
-    # 実行・検証
-    with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(make_test_document({"transcription": {"haas": {"device": "gpu"}}}))
-    error = exc_info.value.errors()[0]
-    assert error["type"] == "haas_device_form"
-    assert error["loc"] == ("transcription", "haas", "device")
-
-
-def test_settings_when_haas_device_numbered(settings_model: type[Settings]) -> None:
-    """番号つきの cuda は通る（正常系）。"""
-    # 実行
-    settings = settings_model.model_validate(
-        make_test_document({"transcription": {"haas": {"device": "cuda:1"}}})
-    )
-
-    # 検証
-    assert settings.transcription.haas.device == "cuda:1"
-
-
-def test_settings_when_haas_separator_too_long(settings_model: type[Settings]) -> None:
-    """Haas の区切りをつなぐ文字が 16 文字を超えれば断る（異常系）。"""
-    from pydantic import ValidationError
-
-    # 実行・検証
-    with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(
-            make_test_document({"transcription": {"haas": {"separator": "あ" * 17}}})
-        )
-    error = exc_info.value.errors()[0]
-    assert error["type"] == "haas_separator_too_long"
-    assert error["loc"] == ("transcription", "haas", "separator")
-
-
-def test_settings_when_haas_out_of_range(settings_model: type[Settings]) -> None:
-    """Haas の数値が範囲の外なら断る（異常系）。"""
-    from pydantic import ValidationError
-
-    # 実行・検証
-    with pytest.raises(ValidationError) as exc_info:
-        settings_model.model_validate(make_test_document({"transcription": {"haas": {"chunk_sec": 0.5}}}))
-    error = exc_info.value.errors()[0]
-    assert error["loc"] == ("transcription", "haas", "chunk_sec")

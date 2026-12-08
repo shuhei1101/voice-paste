@@ -1,4 +1,4 @@
-"""features/outputs/endpoint/service.py（deliver_to_endpoint）の単体テスト。
+"""features/outputs/endpoint/service.py（deliver_to_endpoint・inject_endpoint）の単体テスト。
 
 POST（post）とタイムアウトを返す関数（get_timeout_sec）は Mock にして、送信する内容・ヘッダー・回数を確かめる。
 """
@@ -11,12 +11,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.unit.voice_paste.features.outputs.helpers import make_output_deps
 from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
+    from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.integrations.http.types import PostResult
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
 URL = "http://127.0.0.1:9000/hook"
 TIMEOUT_SEC = 1.5
@@ -38,7 +40,7 @@ def _outcome() -> TranscriptionOutcome:
 
 def _preset(*, authorization: str = "") -> EndpointPreset:
     """URL が http://127.0.0.1:9000/hook のエンドポイントへ送信のプリセットを作る。"""
-    from voice_paste.shared.settings import EndpointPreset
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     return EndpointPreset(title="受信先", url=URL, authorization=authorization)
 
@@ -113,3 +115,29 @@ def test_deliver_to_endpoint_when_unreachable() -> None:
     with pytest.raises(DeliveryError):
         deliver_to_endpoint(_outcome(), _preset(), post=post, get_timeout_sec=get_timeout_sec)
     assert post.call_count == 1
+
+
+# === inject_endpoint ===
+
+
+def test_inject_endpoint(make_settings: MakeSettings) -> None:
+    """post と、タイムアウトを呼ぶたびに設定から読み込む関数を引き渡す（正常系）。"""
+    from voice_paste.features.outputs.endpoint.service import inject_endpoint
+
+    # 準備
+    get_settings = MagicMock(
+        return_value=make_settings({"preset_options": {"endpoint": {"timeout_sec": 2.0}}})
+    )
+    deps = make_output_deps(get_settings=get_settings)
+
+    # 実行: 取り出した後に設定を差し替え、前後でタイムアウトを取得する
+    injected = inject_endpoint(deps)
+    seconds_before = injected["get_timeout_sec"]()
+    get_settings.return_value = make_settings({"preset_options": {"endpoint": {"timeout_sec": 5.0}}})
+    seconds_after = injected["get_timeout_sec"]()
+
+    # 検証
+    assert set(injected) == {"post", "get_timeout_sec"}
+    assert injected["post"] is deps.post
+    assert seconds_before == 2.0
+    assert seconds_after == 5.0

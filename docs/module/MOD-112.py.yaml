@@ -1,0 +1,60 @@
+id: MOD-112
+visibility: internal
+title: 常駐アプリ / 出力先 / settings.py
+lead: プリセットの種類「エンドポイントへ送信」のプリセットとオプションの設定のモデルを受け持ち、その種類の設定のキーを変えるときに参照する。
+data_models:
+  - name: EndpointPreset
+    title: エンドポイントへ送信のプリセット
+    container: features/outputs/endpoint/settings.py
+    usecase: 起こした文字を届ける
+    role: 設定のモデル
+    summary: エンドポイントへ送信の種類のプリセット 1 件
+    inherits: PresetBase
+    description: authorization は `Field(repr=False)` にして、設定や録音セッションを repr でログに出しても値が出ないようにする（SecretStr は model_dump(mode="json") で伏せ字になり settings.toml へ書き戻せないため使わない）。
+    properties:
+      - name: kind
+        type: Literal["endpoint"]
+        default: endpoint
+        description: プリセットの種類（設定の presets[] の判別子）
+      - name: url
+        type: str
+        description: 起こした文字を POST する送信先（`^https?://`）
+      - name: authorization
+        type: str
+        default: '""'
+        description: 空でなければ `Authorization` ヘッダーにそのまま入れる値（秘密。repr に出さない）
+    refs:
+      - to: CFG-1
+        item: settings[presets[].authorization]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「presets[].authorization」の既定値と意味を確認するとき。'
+  - name: EndpointPresetOptions
+    title: エンドポイントへ送信のオプション
+    container: features/outputs/endpoint/settings.py
+    usecase: 起こした文字を届ける
+    role: 設定のモデル
+    summary: エンドポイントへ送信の全てのプリセットで使用する、送信するときのタイムアウト
+    inherits: pydantic.BaseModel
+    properties:
+      - name: timeout_sec
+        type: float
+        default: '1.5'
+        description: 送信するときのタイムアウトの秒数（`ge=0.5, le=10`。既定・範囲は非機能要件）
+    refs:
+      - to: CFG-1
+        item: settings[preset_options.endpoint.timeout_sec]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「preset_options.endpoint.timeout_sec」の既定値と意味を確認するとき。'
+      - to: NFR-1
+        item: requirements[エンドポイントへ送信するときのタイムアウト]
+        type: requires
+        when: 『非機能要件』の要件「エンドポイントへ送信するときのタイムアウト」の決定値を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | EndpointPreset・EndpointPresetOptions | endpoint・preset・options・エンドポイント | shared/settings.py の EndpointPreset・EndpointPresetOptions | 既存を移す。項目は変えず、共通の項目を PresetBase へ分けて、種類の知識を出力先のフォルダに持たせる |
+tags:
+  - name: topic:プリセット
+  - name: topic:エンドポイント
+  - name: topic:設定

@@ -9,7 +9,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from voice_paste.shared.settings import Preset
+from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import (
     Entry,
     OnContinuousFailedFn,
@@ -67,7 +67,7 @@ class Session:
     output_id: str | None
     """ホットキー・トレイから始めた録音で、確定の操作で選んだ出力先の ID。"""
 
-    output_preset: Preset | None
+    output_preset: PresetBase | None
     """ホットキー・トレイから始めた録音で、確定の操作で選んだカスタムプリセット（確定したときの設定のコピー）。固定の出力先を選んだときと API のときは None。"""
 
     recording: Recording | None = None

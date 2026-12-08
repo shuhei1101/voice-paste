@@ -1,0 +1,92 @@
+id: MOD-110
+visibility: internal
+title: 常駐アプリ / 文字起こし / haas.py
+lead: Haas のエンジンをサーバーを確認して準備する処理を受け持ち、Haas の起動と切り戻しの通知を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/transcription/engines/test_haas.py
+constants:
+  - name: HAAS_SETTING_LABELS
+    title: Haas の起動の値の名前
+    container: features/transcription/engines/haas.py
+    usecase: 常駐アプリを起動する
+    summary: 動いている Haas のサーバーが設定と違うときの通知に出す項目の名前（画面設計『トレイの通知』の {違う項目}。main.py から移す）
+    entries:
+      - key: model
+        value: モデル
+      - key: dtype
+        value: 計算の精度
+      - key: device
+        value: 装置
+    refs:
+      - to: SCR-2
+        type: requires
+        when: 『トレイの通知』の表示と振る舞いを確認するとき。
+    status: implemented
+  - name: HAAS_SETTING_SEPARATOR
+    title: 違う項目の区切り
+    container: features/transcription/engines/haas.py
+    usecase: 常駐アプリを起動する
+    summary: 違う項目の名前をつなぐ文字（main.py から移す）
+    value: '"・"'
+    status: implemented
+  - name: HAAS_FALLBACK_MESSAGE
+    title: 切り戻しの通知の文
+    container: features/transcription/engines/haas.py
+    usecase: 常駐アプリを起動する
+    summary: Haas のサーバーへ接続できない・Haas を使用できない OS でローカルの Whisper へ切り戻すときの通知の文（main.py から移す。文言は変えない）。ENGINES の haas の fallback_message に指定する
+    value: '"Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"'
+    refs:
+      - to: SCR-2
+        type: requires
+        when: 『トレイの通知』の表示と振る舞いを確認するとき。
+    status: implemented
+functions:
+  - name: start_haas
+    title: Haas の起動
+    kind: 関数
+    container: features/transcription/engines/haas.py
+    usecase: 常駐アプリを起動する
+    scope: public
+    summary: Haas のサーバーを確認して文字起こしを作る（EngineStartFn）。サーバーへ接続できなければ EngineError を送出する（切り戻しの通知は _build_engine）
+    args:
+      - name: deps
+        type: EngineDeps
+        required: true
+        passing: positional
+        description: 起動時の設定・今の設定・表記と読みの組を集める関数・通知
+    returns:
+      type: tuple[EngineFn, Callable[[], None]]
+      description: HaasTranscriber の transcribe と HaasServer.stop
+    process: |-
+      1. get_engine_settings(deps.settings, "haas", HaasSettings) で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
+      2. ensure_started を呼ぶ（EngineError はそのまま送出し、_build_engine が切り戻しを通知して EngineSpec.fallback のエンジンを起動する）
+      3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
+      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作り、transcribe と HaasServer.stop を返却する
+    exceptions:
+      - name: EngineError
+        condition: サーバーへ接続できない
+    unit_tests:
+      - name: test_start_haas
+        case: 正常
+        summary: サーバーが応答すれば Haas で起こす
+        condition: HaasServer.ensure_started が空のタプルを返却する
+        mock: HaasServer・HaasTranscriber・notify
+        expected: 返却値が (HaasTranscriber.transcribe, HaasServer.stop)、notify が呼ばれない
+      - name: test_start_haas_when_unavailable
+        case: 異常
+        summary: サーバーへ接続できなければ EngineError を送出する
+        condition: ensure_started が EngineError を送出する
+        mock: HaasServer・notify
+        expected: EngineError で、notify が呼ばれない
+        exception: サーバーへ接続できない
+      - name: test_start_haas_when_settings_mismatch
+        case: 正常
+        summary: 動いているサーバーが設定と違えば通知する
+        condition: ensure_started が ("dtype", "device") を返却する
+        mock: HaasServer・HaasTranscriber・notify
+        expected: notify に engine_settings_mismatch と「計算の精度・装置」が渡り、返却値の 2 つ目が HaasServer.stop
+tags:
+  - name: topic:文字起こし
+  - name: topic:エンジン
+  - name: tool:haas-asr
+  - name: action:起動

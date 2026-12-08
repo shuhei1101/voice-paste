@@ -18,9 +18,12 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from tests.integration.ui.helpers import button_texts
 from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, OutputSpec, deliver
+from voice_paste.features.outputs.registry import PRESET_KINDS
+from voice_paste.features.transcription.registry import ENGINES
 from voice_paste.main import _wire_outputs, build_hotkey_bindings
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
+    EngineChoice,
     RELOAD_IMMEDIATE,
     OutputSettingsBase,
     build_settings_model,
@@ -93,7 +96,12 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     )
     outputs = (*OUTPUTS, trial)
     settings_model = build_settings_model(
-        [spec.settings_model for spec in outputs if spec.settings_model is not None]
+        [spec.settings_model for spec in outputs if spec.settings_model is not None],
+        preset_models=[spec.settings_model for spec in PRESET_KINDS],
+        preset_option_models={
+            spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None
+        },
+        engines=[EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES],
     )
     paths = resolve_app_paths(tmp_path)
 
@@ -150,6 +158,8 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         post=MagicMock(),
         get_settings=lambda: reloaded,
         notify_copied=MagicMock(),
+        open_window=MagicMock(),
+        get_enter_delay_sec=MagicMock(),
     )
     outcome = TranscriptionOutcome(
         session_id="session-1", result="transcribed", text="テスト", error=None

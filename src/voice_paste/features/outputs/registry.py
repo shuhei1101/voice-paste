@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
-from voice_paste.features.outputs.browser import send_to_browser
+from voice_paste.features.outputs.browser import (
+    BrowserPreset,
+    BrowserPresetOptions,
+    inject_browser,
+    send_to_browser,
+)
 from voice_paste.features.outputs.callback import deliver_to_caller, inject_callback
 from voice_paste.features.outputs.copy_only import CopyOnlySettings, copy_only, inject_copy_only
-from voice_paste.features.outputs.endpoint import deliver_to_endpoint
+from voice_paste.features.outputs.endpoint import (
+    EndpointPreset,
+    EndpointPresetOptions,
+    deliver_to_endpoint,
+    inject_endpoint,
+)
 from voice_paste.features.outputs.paste_and_send import (
     PasteAndSendSettings,
     inject_paste_and_send,
@@ -17,6 +27,12 @@ from voice_paste.features.outputs.types import OutputSpec, PresetKindSpec
 CALLBACK_OUTPUT_ID: str = "callback"
 """呼び出し元へ返す出力先の ID。"""
 
+PASTE_HINT_TEXT: str = "貼り付けたい場所にカーソルを合わせてください"
+"""貼り付ける出力先（貼り付けて送信・貼り付けのみ）の、文字起こし中の画面の案内の文言。"""
+
+COPY_HINT_TEXT: str = "起こした文字をクリップボードにコピーします"
+"""コピーのみの、文字起こし中の画面の案内の文言。"""
+
 # 各 handler が受けるクリップボード・キー・ブラウザの操作と設定の値は、各出力先の inject が OutputDeps から選び、main.py が部分適用する
 OUTPUTS: tuple[OutputSpec, ...] = (
     OutputSpec(
@@ -25,6 +41,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
         handler=paste_and_send,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
         settings_model=PasteAndSendSettings,
         inject=inject_paste_and_send,
+        hint=PASTE_HINT_TEXT,
     ),
     OutputSpec(
         id="paste_only",
@@ -32,6 +49,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
         handler=paste_only,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
         settings_model=PasteOnlySettings,
         inject=inject_paste_only,
+        hint=PASTE_HINT_TEXT,
     ),
     OutputSpec(
         id="copy_only",
@@ -39,6 +57,7 @@ OUTPUTS: tuple[OutputSpec, ...] = (
         handler=copy_only,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
         settings_model=CopyOnlySettings,
         inject=inject_copy_only,
+        hint=COPY_HINT_TEXT,
     ),
     OutputSpec(
         id=CALLBACK_OUTPUT_ID,
@@ -50,17 +69,23 @@ OUTPUTS: tuple[OutputSpec, ...] = (
 )
 """登録した出力先。"""
 
-# 各 handler が受けるクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、main.py が種類ごとに部分適用する
+# 各 handler が受けるクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、各種類の inject が OutputDeps から選び、main.py が部分適用する
 PRESET_KINDS: tuple[PresetKindSpec, ...] = (
     PresetKindSpec(
         kind="browser",
         title="ブラウザ添付",
         handler=send_to_browser,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        settings_model=BrowserPreset,
+        options_model=BrowserPresetOptions,
+        inject=inject_browser,
     ),
     PresetKindSpec(
         kind="endpoint",
         title="エンドポイントへ送信",
         handler=deliver_to_endpoint,  # type: ignore[arg-type] 注入する関数は main.py が部分適用する
+        settings_model=EndpointPreset,
+        options_model=EndpointPresetOptions,
+        inject=inject_endpoint,
     ),
 )
 """登録したカスタムプリセットの種類。"""

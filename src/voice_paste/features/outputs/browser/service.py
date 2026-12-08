@@ -3,18 +3,23 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.settings import BrowserPreset, Preset
+from voice_paste.features.outputs.browser.settings import BrowserPreset, BrowserPresetOptions
+from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from voice_paste.features.outputs.types import OutputDeps
 
 logger = logging.getLogger(__name__)
 
 
 def send_to_browser(
     outcome: TranscriptionOutcome,
-    preset: Preset,
+    preset: PresetBase,
     *,
     copy: Callable[[str], None],
     open_window: Callable[[str], None],
@@ -44,3 +49,22 @@ def send_to_browser(
     logger.info(
         f"ブラウザ添付で届けた（{outcome.session_id}・{preset.title}・Enter まで送信した: {preset.send_enter}）"
     )
+
+
+def inject_browser(deps: OutputDeps) -> Mapping[str, object]:
+    """send_to_browser に部分適用する copy・open_window・paste・send_enter・sleep・get_open_delay_sec・get_enter_delay_sec を返却する。"""
+
+    def get_open_delay_sec() -> float:
+        """呼ぶたびに今の設定のブラウザ添付の、開いてから貼り付けるまでの秒数を返却する。"""
+        options: BrowserPresetOptions = deps.get_settings().preset_options.browser  # type: ignore[attr-defined] 種類のオプションは組み立てたモデルが持つ
+        return options.open_delay_sec
+
+    return {
+        "copy": deps.copy,
+        "open_window": deps.open_window,
+        "paste": deps.paste,
+        "send_enter": deps.send_enter,
+        "sleep": deps.sleep,
+        "get_open_delay_sec": get_open_delay_sec,
+        "get_enter_delay_sec": deps.get_enter_delay_sec,
+    }

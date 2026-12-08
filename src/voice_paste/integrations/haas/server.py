@@ -16,7 +16,7 @@ import httpx
 from voice_paste.integrations.haas.transcriber import HAAS_CONNECT_TIMEOUT_SEC, HTTP_OK
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import HaasSettings
+from voice_paste.integrations.haas.settings import HaasSettings
 
 logger = logging.getLogger(__name__)
 

@@ -17,6 +17,15 @@ if TYPE_CHECKING:
     from voice_paste.ui.windows.settings_presets import PresetListPanel
 
 
+def _make_panel(kind: str) -> PresetListPanel:
+    """種類の設定のモデルと名前（PRESET_KINDS のもの）を引き渡して、その種類の一覧を作る。"""
+    from voice_paste.features.outputs.registry import PRESET_KINDS
+    from voice_paste.ui.windows.settings_presets import PresetListPanel as Panel
+
+    spec = next(spec for spec in PRESET_KINDS if spec.kind == kind)
+    return Panel(kind, spec.settings_model, spec.title)
+
+
 def _buttons(panel: PresetListPanel, prefix: str) -> list[QAbstractButton]:
     """一覧の中の objectName が prefix で始まるボタンを、名前の順で返す。"""
     pattern = QRegularExpression(f"^{prefix}")
@@ -26,11 +35,10 @@ def _buttons(panel: PresetListPanel, prefix: str) -> list[QAbstractButton]:
 
 def test_preset_list_panel_collect(qapp: QApplication) -> None:
     """入れたプリセットをそのまま集める（正常系）。"""
-    from voice_paste.shared.settings import EndpointPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     # 準備
-    panel = PresetListPanel("endpoint")
+    panel = _make_panel("endpoint")
     panel.set_presets(
         [
             EndpointPreset(
@@ -56,11 +64,10 @@ def test_preset_list_panel_collect(qapp: QApplication) -> None:
 
 def test_preset_list_panel_move(qapp: QApplication) -> None:
     """下へで並びを入れ替える（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets(
         [
             BrowserPreset(title="A", url="https://a.example"),
@@ -77,10 +84,9 @@ def test_preset_list_panel_move(qapp: QApplication) -> None:
 
 def test_preset_list_panel_add_preset(qapp: QApplication) -> None:
     """追加したプリセットは有効で Enter まで送信する（正常系）。"""
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     changed_count: list[int] = []
     panel.changed.connect(lambda: changed_count.append(1))
 
@@ -101,10 +107,9 @@ def test_preset_list_panel_add_preset(qapp: QApplication) -> None:
 
 def test_preset_list_panel_title_field_has_name(qapp: QApplication) -> None:
     """タイトルの欄は「タイトル」の名前を見せ、プレースホルダは画面設計の文言（正常系）。"""
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
 
     # 実行
     panel.add_preset()
@@ -113,23 +118,27 @@ def test_preset_list_panel_title_field_has_name(qapp: QApplication) -> None:
     title_edit = panel.findChild(QLineEdit, "preset_title_0")
     assert title_edit is not None
     assert title_edit.placeholderText() == "録音の画面のボタンに出す名前"
-    labels = [label for label in panel.findChildren(QLabel) if label.buddy() is title_edit]
+    labels = [
+        label for label in panel.findChildren(QLabel) if label.buddy() is title_edit
+    ]
     assert [label.text() for label in labels] == ["タイトル"]
 
 
 def test_preset_list_panel_heading_follows_title(qapp: QApplication) -> None:
     """頭の表示と操作の読み上げの名前は、入れたタイトルに合わせて替わる（正常系）。"""
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.add_preset()
     heading = panel.findChild(QLabel, "preset_heading_0")
     title_edit = panel.findChild(QLineEdit, "preset_title_0")
     assert heading is not None
     assert title_edit is not None
     assert heading.text() == "（タイトル未入力）"
-    assert _buttons(panel, "preset_remove_")[0].accessibleName() == "プリセット 1 件目を削除"
+    assert (
+        _buttons(panel, "preset_remove_")[0].accessibleName()
+        == "プリセット 1 件目を削除"
+    )
 
     # 実行
     title_edit.setText("ChatGPT")
@@ -146,11 +155,10 @@ def test_preset_list_panel_heading_follows_title(qapp: QApplication) -> None:
 
 def test_preset_list_panel_hotkey_clear_button(qapp: QApplication) -> None:
     """「空にする」はホットキーの欄が空でないときだけ押せ、押すと空になる（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets(
         [
             BrowserPreset(title="A", url="https://a.example", hotkey="<ctrl>+<alt>+4"),
@@ -173,11 +181,10 @@ def test_preset_list_panel_hotkey_clear_button(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values(qapp: QApplication) -> None:
     """プリセットごとの値と並びの値を返す（正常系）。"""
-    from voice_paste.shared.settings import EndpointPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.endpoint.settings import EndpointPreset
 
     # 準備
-    panel = PresetListPanel("endpoint")
+    panel = _make_panel("endpoint")
     panel.set_presets(
         [
             EndpointPreset(title="A", url="http://127.0.0.1:9000/a"),
@@ -212,11 +219,10 @@ def test_preset_list_panel_change_values(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values_when_moved(qapp: QApplication) -> None:
     """並べ替えるとプリセットの値は変わらず、並びの値だけが変わる（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets(
         [
             BrowserPreset(title="A", url="https://a.example"),
@@ -239,11 +245,10 @@ def test_preset_list_panel_change_values_when_moved(qapp: QApplication) -> None:
 
 def test_preset_list_panel_change_values_when_removed(qapp: QApplication) -> None:
     """途中のプリセットを削除しても並びの値は変わらない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets(
         [
             BrowserPreset(title="A", url="https://a.example"),
@@ -257,7 +262,11 @@ def test_preset_list_panel_change_values_when_removed(qapp: QApplication) -> Non
 
     # 検証
     values = panel.change_values()
-    assert set(values) == {"presets.browser[0]", "presets.browser[2]", "presets.browser.order"}
+    assert set(values) == {
+        "presets.browser[0]",
+        "presets.browser[2]",
+        "presets.browser.order",
+    }
     assert values["presets.browser[2]"] == {
         "kind": "browser",
         "enabled": True,
@@ -271,11 +280,10 @@ def test_preset_list_panel_change_values_when_removed(qapp: QApplication) -> Non
 
 def test_preset_list_panel_change_values_when_added(qapp: QApplication) -> None:
     """追加したプリセットは新しい番号で返し、並びの値に入れない（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets([BrowserPreset(title="A", url="https://a.example")])
 
     # 実行（追加してから、追加したプリセットの「上へ」を押す）
@@ -305,11 +313,10 @@ def test_preset_list_panel_change_values_when_added(qapp: QApplication) -> None:
 
 def test_preset_list_panel_mark_saved(qapp: QApplication) -> None:
     """保存した並びと追加したプリセットを基準にする（正常系）。"""
-    from voice_paste.shared.settings import BrowserPreset
-    from voice_paste.ui.windows.settings_presets import PresetListPanel
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備（B を上へ動かし、プリセットを 1 つ追加する）
-    panel = PresetListPanel("browser")
+    panel = _make_panel("browser")
     panel.set_presets(
         [
             BrowserPreset(title="A", url="https://a.example"),

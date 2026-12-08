@@ -7,6 +7,7 @@ import logging
 import operator
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from functools import reduce
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, NamedTuple, Protocol
@@ -123,23 +124,8 @@ HINT_READING_CONFLICT_ERROR_TYPE: str = "hint_reading_conflict"
 HINT_READING_PATTERN: re.Pattern[str] = re.compile(r"[ぁ-ゖゝゞァ-ヺーヽヾ]*")
 """読みに使えるひらがな・カタカナ・長音符の並び。"""
 
-HAAS_PORT_OVERLAP_ERROR_TYPE: str = "haas_port_overlap"
-"""Haas のサーバーのポートが API のポートと同じときの、失敗の種類。"""
-
-HAAS_MODEL_EMPTY_ERROR_TYPE: str = "haas_model_empty"
-"""Haas のモデルが空のときの、失敗の種類。"""
-
-HAAS_DEVICE_FORM_ERROR_TYPE: str = "haas_device_form"
-"""Haas の装置が HAAS_DEVICE_PATTERN に合わないときの、失敗の種類。"""
-
-HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE: str = "haas_separator_too_long"
-"""Haas の区切りをつなぐ文字が HAAS_SEPARATOR_MAX_LENGTH 文字を超えるときの、失敗の種類。"""
-
-HAAS_DEVICE_PATTERN: re.Pattern[str] = re.compile(r"\A(cuda(:\d+)?|cpu)\Z")
-"""transcription.haas.device に許す形式（cuda・cuda:{番号}・cpu）。"""
-
-HAAS_SEPARATOR_MAX_LENGTH: int = 16
-"""transcription.haas.separator の文字数の上限（Haas のサーバーの要求の制約と同じ）。"""
+ENGINE_PORT_OVERLAP_ERROR_TYPE: str = "engine_port_overlap"
+"""エンジンの待ち受けのポートが API のポートと同じときの、失敗の種類。"""
 
 HINT_PRESET_NAME_OVERLAP_ERROR_TYPE: str = "hint_preset_name_overlap"
 """表記のヒントのプリセットの名前が重なるときの ValidationError の種類。理由の文に重なった名前を `name` として持つ。"""
@@ -222,211 +208,21 @@ class _SettingsModel(BaseModel):
 # === 文字起こし ===
 
 
-class LocalWhisperSettings(_SettingsModel):
-    """ローカルの Whisper の設定。"""
+class EngineSettingsBase(_SettingsModel):
+    """エンジンの設定のモデルが継ぐ基底。知らないキーを断り、待ち受けのポートを持つ項目の名前を示す。"""
 
-    model: str = _required("faster-whisper のモデル", reload=RELOAD_RESTART)
-    device: Literal["cuda", "cpu"] = _required(
-        "動かすデバイス",
-        reload=RELOAD_RESTART,
-    )
-    compute_type: Literal["float16", "int8", "float32"] = _required(
-        "計算の精度",
-        reload=RELOAD_RESTART,
-    )
-    cpu_threads: int = _required("CPU のスレッド数（0 は自動）", reload=RELOAD_RESTART, ge=0)
-    num_workers: int = _required("並列のデコードの数", reload=RELOAD_RESTART, ge=1)
-    beam_size: int = _required("ビームサーチの幅", reload=RELOAD_RESTART, ge=1)
-    best_of: int = _required("サンプリングの候補の数", reload=RELOAD_RESTART, ge=1)
-    language: str = _required("認識する言語", reload=RELOAD_RESTART)
-    vad_filter: bool = _required("無音の区間を除くか", reload=RELOAD_RESTART)
-    vad_threshold: float = _required("音声とみなす確信度の閾値", reload=RELOAD_RESTART, ge=0, le=1)
-    vad_min_speech_ms: int = _required(
-        "これより短い音を雑音として除く（ミリ秒）", reload=RELOAD_RESTART, ge=0
-    )
-    vad_min_silence_ms: int = _required(
-        "これ以上の無音で区間を区切る（ミリ秒）", reload=RELOAD_RESTART, ge=0
-    )
-    condition_on_previous_text: bool = _required(
-        "前の区間の文字を次の区間の文脈に使うか", reload=RELOAD_RESTART
-    )
-    temperature: float = _required("サンプリングの温度", reload=RELOAD_RESTART, ge=0)
-    no_speech_threshold: float = _required(
-        "区間を無音とみなす確信度の閾値", reload=RELOAD_RESTART, ge=0, le=1
-    )
-
-
-ENGINE_LABELS: dict[str, str] = {
-    "local_whisper": "ローカルの Whisper",
-    "openai": "OpenAI API",
-    "haas": "Haas（WSL）",
-}
-"""文字起こしのエンジンの値 → 設定画面の選択欄の名前。"""
-
-OPENAI_BASE_URL_DEFAULT: str = "https://api.openai.com/v1"
-"""OpenAI API の送信先のベース URL の既定。"""
-
-OPENAI_BASE_URL_KEY: str = "transcription.openai.base_url"
-"""OpenAI API のベース URL の設定のキー。"""
-
-OPENAI_NOTE: str = (
-    "文字起こしのエンジンが OpenAI API のときに使う。"
-    "API キーはここでは入れず、環境変数 OPENAI_API_KEY か、"
-    "settings.yaml と同じフォルダの secrets/openai_api_key に置く。"
-)
-"""設定画面で OpenAI API の欄の下に出す補助文。"""
-
-
-class OpenAISettings(_SettingsModel):
-    """OpenAI API の文字起こしへ渡すモデル・言語・送信先のベース URL。API キーは持たない。"""
-
-    model: str = Field(
-        description="OpenAI のモデル",
-        json_schema_extra={"reload": RELOAD_RESTART, "note": OPENAI_NOTE},
-    )
-    language: str = _required("OpenAI の言語（ISO-639-1）", reload=RELOAD_RESTART)
-    base_url: str = _required(
-        "OpenAI のベース URL",
-        reload=RELOAD_RESTART,
-        pattern=URL_PATTERN,
-    )
-
-
-HAAS_NOTE: str = (
-    "文字起こしのエンジンが Haas（WSL）のときに使う。"
-    "WSL2 のネットワークを mirrored にし、このディストリビューションにサーバーの環境を作っておく。"
-    "空なら WSL の既定のディストリビューションを使う。"
-)
-"""Haas の設定のまとまりの欄の下に出す補助文。"""
-
-HAAS_DTYPE_LABELS: dict[str, str] = {
-    "auto": "自動",
-    "bfloat16": "bfloat16",
-    "float16": "float16",
-    "float32": "float32",
-}
-"""Haas の計算の精度の値 → 設定画面のラジオボタンの名前。"""
-
-
-def _haas_field(
-    description: str, note: str | None, *, reload: str, **constraints: Any
-) -> Any:
-    """説明・補助文・再起動が要るかのマーカー・範囲を持つ、既定値の無い Haas の設定の項目を作る。"""
-    extra: dict[str, Any] = {"reload": reload}
-    if note is not None:
-        extra["note"] = note
-    return Field(description=description, json_schema_extra=extra, **constraints)
-
-
-class HaasSettings(_SettingsModel):
-    """Haas の文字起こしのサーバーを動かす WSL のディストリビューション・待ち受けのポートと、認識の調整の値。
-
-    model・dtype・device はサーバーの起動で決まるため restart、ほかの調整の値は送信するたびに読むため immediate。
-    範囲は Haas のサーバーの要求の制約と同じにする（サーバーは別のサブシステムで import できないため、値は両方に持つ）。
-    """
-
-    distribution: str = Field(
-        description="WSL のディストリビューション",
-        json_schema_extra={"reload": RELOAD_RESTART, "note": HAAS_NOTE},
-    )
-    port: int = _required("サーバーのポート", reload=RELOAD_RESTART, ge=1024, le=65535)
-    model: str = _haas_field(
-        "モデル",
-        "Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。",
-        reload=RELOAD_RESTART,
-    )
-    dtype: Literal["auto", "bfloat16", "float16", "float32"] = Field(
-        description="計算の精度",
-        json_schema_extra={
-            "reload": RELOAD_RESTART,
-            "choice_labels": HAAS_DTYPE_LABELS,
-            "note": "自動は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。",
-        },
-    )
-    device: str = _haas_field("装置", "cuda・cuda:{番号}・cpu のどれか。", reload=RELOAD_RESTART)
-    alpha: float = _haas_field(
-        "手がかりの強さ",
-        "表記のヒントの単語をどれだけ強く優先するか。"
-        "上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える。",
-        reload=RELOAD_IMMEDIATE,
-        ge=0.0,
-        le=10.0,
-    )
-    guard: bool = _haas_field(
-        "手がかりの採否を確認する",
-        "手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する。",
-        reload=RELOAD_IMMEDIATE,
-    )
-    short_audio_limit_sec: float = _haas_field(
-        "一度に起こす長さの上限（秒）",
-        "これより長い音声は静かな箇所で区切って起こす。モデルが学習した発話は約 30 秒まで。",
-        reload=RELOAD_IMMEDIATE,
-        ge=1.0,
-        le=60.0,
-    )
-    chunk_sec: float = _haas_field(
-        "区切る長さ（秒）",
-        "区切る位置は、この長さの前後でいちばん静かな箇所にずらす。",
-        reload=RELOAD_IMMEDIATE,
-        ge=1.0,
-        le=60.0,
-    )
-    search_sec: float = _haas_field(
-        "静かな箇所を探す幅（秒）", None, reload=RELOAD_IMMEDIATE, ge=0.0, le=10.0
-    )
-    window_sec: float = _haas_field(
-        "静かさを測る窓（秒）", None, reload=RELOAD_IMMEDIATE, ge=0.01, le=1.0
-    )
-    separator: str = _haas_field(
-        "区切りをつなぐ文字",
-        "既定は空（日本語は単語の間を空けない）。",
-        reload=RELOAD_IMMEDIATE,
-    )
-    batch_size: int = _haas_field(
-        "まとめて起こす数",
-        "長い音声の区切りをいくつまとめて起こすか。変えると紙一重の箇所の結果がまれに変わる。",
-        reload=RELOAD_IMMEDIATE,
-        ge=1,
-        le=256,
-    )
-
-    @field_validator("model")
-    @classmethod
-    def _model_must_not_be_empty(cls, value: str) -> str:
-        """前後の空白を除いて空のモデルを断る。"""
-        if not value.strip():
-            raise PydanticCustomError(HAAS_MODEL_EMPTY_ERROR_TYPE, "モデルが空")
-        return value
-
-    @field_validator("device")
-    @classmethod
-    def _device_must_match_form(cls, value: str) -> str:
-        """cuda・cuda:{番号}・cpu 以外の装置を断る。"""
-        if HAAS_DEVICE_PATTERN.match(value) is None:
-            raise PydanticCustomError(HAAS_DEVICE_FORM_ERROR_TYPE, "装置の形式が違う")
-        return value
-
-    @field_validator("separator")
-    @classmethod
-    def _separator_must_be_short(cls, value: str) -> str:
-        """HAAS_SEPARATOR_MAX_LENGTH 文字を超える区切りをつなぐ文字を断る。"""
-        if len(value) > HAAS_SEPARATOR_MAX_LENGTH:
-            raise PydanticCustomError(
-                HAAS_SEPARATOR_TOO_LONG_ERROR_TYPE, "区切りをつなぐ文字が長い"
-            )
-        return value
+    port_field: ClassVar[str | None] = None
+    """待ち受けのポートを持つ項目の名前。Settings の確認が `api.port` との重なりを断る。ポートを持たないエンジンは None。"""
 
 
 class TranscriptionSettings(_SettingsModel):
-    """使うエンジンと、エンジンごとの設定。"""
+    """使用するエンジン。エンジンごとの設定は build_settings_model がエンジンの名前の項目として追加する。"""
 
-    engine: Literal["local_whisper", "openai", "haas"] = Field(
-        description="使う文字起こしのエンジン",
-        json_schema_extra={"reload": RELOAD_RESTART, "choice_labels": ENGINE_LABELS},
+    engine: str = Field(
+        "local_whisper",
+        description="使用する文字起こしのエンジン",
+        json_schema_extra={"reload": RELOAD_RESTART},
     )
-    local_whisper: LocalWhisperSettings = _group("ローカルの Whisper の設定")
-    openai: OpenAISettings = _group("OpenAI API の設定")
-    haas: HaasSettings = _group("Haas の文字起こしのサーバーの設定")
 
 
 # === 録音・ホットキー・キーボード ===
@@ -494,26 +290,20 @@ class OutputSettingsBase(_SettingsModel):
 # === カスタムプリセット ===
 
 
-class _PresetModel(_SettingsModel):
-    """録音セッションが確定したときのコピーとして持つため、変えられないカスタムプリセットの共通の親。"""
+class PresetBase(_SettingsModel):
+    """プリセットの種類ごとの設定のモデルが継ぐ、どの種類も持つ種類・名前・URL・確定のホットキー・有効か。
+
+    録音セッションが確定したときのコピーとして持つため、変えられないようにする。
+    """
 
     model_config = ConfigDict(frozen=True)
 
-
-class BrowserPreset(_PresetModel):
-    """ブラウザ添付の種類のプリセット 1 件。"""
-
-    kind: Literal["browser"] = _item(
-        "browser", "プリセットの種類（Preset の判別子）", reload=RELOAD_IMMEDIATE
-    )
+    kind: str = _item(..., "プリセットの種類（設定の presets[] の判別子）", reload=RELOAD_IMMEDIATE)
     title: str = _item(
         ..., "録音の画面のボタンに出す名前（1 文字以上）", reload=RELOAD_IMMEDIATE, min_length=1
     )
     url: str = _item(
-        ...,
-        "Microsoft Edge の `--app` で開く URL（http か https）",
-        reload=RELOAD_IMMEDIATE,
-        pattern=URL_PATTERN,
+        ..., "種類ごとの宛先の URL（http か https）", reload=RELOAD_IMMEDIATE, pattern=URL_PATTERN
     )
     hotkey: str = _item(
         "", "このプリセットで確定するホットキー。空なら登録しない", reload=RELOAD_IMMEDIATE
@@ -521,69 +311,6 @@ class BrowserPreset(_PresetModel):
     enabled: bool = _item(
         True, "録音の画面にボタンを出し、ホットキーを登録するか", reload=RELOAD_IMMEDIATE
     )
-    send_enter: bool = _item(
-        True, "貼り付けた後に Enter まで送信するか", reload=RELOAD_IMMEDIATE
-    )
-
-
-class EndpointPreset(_PresetModel):
-    """エンドポイントへ送信の種類のプリセット 1 件。"""
-
-    kind: Literal["endpoint"] = _item(
-        "endpoint", "プリセットの種類（Preset の判別子）", reload=RELOAD_IMMEDIATE
-    )
-    title: str = _item(
-        ..., "録音の画面のボタンに出す名前（1 文字以上）", reload=RELOAD_IMMEDIATE, min_length=1
-    )
-    url: str = _item(
-        ...,
-        "起こした文字を POST する送信先（http か https）",
-        reload=RELOAD_IMMEDIATE,
-        pattern=URL_PATTERN,
-    )
-    hotkey: str = _item(
-        "", "このプリセットで確定するホットキー。空なら登録しない", reload=RELOAD_IMMEDIATE
-    )
-    enabled: bool = _item(
-        True, "録音の画面にボタンを出し、ホットキーを登録するか", reload=RELOAD_IMMEDIATE
-    )
-    # repr に出さない: 設定や録音セッションを repr でログに出しても値が出ないようにする
-    authorization: str = _item(
-        "",
-        "空でなければ Authorization ヘッダーにそのまま入れる値（秘密）",
-        reload=RELOAD_IMMEDIATE,
-        repr=False,
-    )
-
-
-Preset = Annotated[BrowserPreset | EndpointPreset, Field(discriminator="kind")]
-"""カスタムプリセットの種類ごとの設定の判別共用体（`kind` で見分ける）。"""
-
-
-class BrowserPresetOptions(_SettingsModel):
-    """ブラウザ添付の全てのプリセットで使う、開いてから貼り付けるまでの間。"""
-
-    open_delay_sec: float = _required(
-        "画面を開いてから貼り付けるまで待つ秒数", reload=RELOAD_IMMEDIATE, ge=0
-    )
-
-
-class EndpointPresetOptions(_SettingsModel):
-    """エンドポイントへ送信の全てのプリセットで使う、送信のタイムアウト。"""
-
-    timeout_sec: float = _required(
-        "送信のタイムアウトの秒数",
-        reload=RELOAD_IMMEDIATE,
-        ge=ENDPOINT_TIMEOUT_MIN_SEC,
-        le=ENDPOINT_TIMEOUT_MAX_SEC,
-    )
-
-
-class PresetOptions(_SettingsModel):
-    """プリセットの種類ごとに、その種類の全てのプリセットで使う設定。"""
-
-    browser: BrowserPresetOptions = _group("ブラウザ添付のオプション")
-    endpoint: EndpointPresetOptions = _group("エンドポイントへ送信のオプション")
 
 
 # === 履歴・ログ・画面・API ===
@@ -924,14 +651,17 @@ class Settings(_SettingsModel):
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     api: ApiSettings = _group("待ち受けのポート・返送を許すホスト")
-    presets: list[Preset] = Field(
+    presets: list[SerializeAsAny[PresetBase]] = Field(
         description="カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    preset_options: PresetOptions = _group("プリセットの種類ごとのオプション")
+    preset_options: BaseModel = _group("プリセットの種類ごとのオプション")
 
     output_models: ClassVar[Mapping[str, type[OutputSettingsBase]]] = {}
     """出力先の ID → 設定のモデル。build_settings_model が組み立てたモデルに入る。"""
+
+    preset_models: ClassVar[Mapping[str, type[PresetBase]]] = {}
+    """プリセットの種類 → 設定のモデル。build_settings_model が組み立てたモデルに入る。"""
 
     @field_validator(EDGE_PHRASES_FIELD_NAME)
     @classmethod
@@ -1046,17 +776,19 @@ class Settings(_SettingsModel):
             }
             for location, name in _find_hint_preset_name_overlap_locations(self)
         ]
-        # Haas のサーバーのポートが API のポートと同じなら、Haas のポートの場所で断る
-        if self.transcription.haas.port == self.api.port:
-            line_errors.append(
-                {
-                    "type": PydanticCustomError(
-                        HAAS_PORT_OVERLAP_ERROR_TYPE, "API のポートと同じ番号"
-                    ),
-                    "loc": ("transcription", "haas", "port"),
-                    "input": self.transcription.haas.port,
-                }
-            )
+        # エンジンの待ち受けのポートが API のポートと同じなら、そのエンジンのポートの場所で断る
+        line_errors += [
+            {
+                "type": PydanticCustomError(
+                    ENGINE_PORT_OVERLAP_ERROR_TYPE,
+                    "API を待ち受けるポートと同じ番号です。別の番号を入れてください。",
+                ),
+                "loc": ("transcription", name, port_field),
+                "input": self.api.port,
+            }
+            for name, port_field in _engine_port_fields(self.transcription)
+            if getattr(getattr(self.transcription, name), port_field) == self.api.port
+        ]
         # 有効な語をつないだ長さが上限を超えたら、一覧の場所で、今のバイト数を添える
         hint_length = len(join_hint_words(self.hint_presets).encode("utf-8"))
         if hint_length > HINT_MAX_BYTES:
@@ -1080,32 +812,154 @@ class Settings(_SettingsModel):
 # === 設定のモデルの組み立て ===
 
 
-def build_settings_model(output_models: Sequence[type[OutputSettingsBase]]) -> type[Settings]:
-    """出力先の設定のモデルを受け、outputs をその判別共用体の一覧にした Settings の子のモデルを返す。"""
-    # 1. 各モデルの id の既定値を集める（空か重なるなら登録の誤りなので断る）
-    ids = [model.model_fields["id"].default for model in output_models]
-    duplicated = sorted({output_id for output_id in ids if ids.count(output_id) > 1})
-    if not ids:
-        raise ValueError("出力先の設定のモデルが 1 つも無い")
-    if duplicated:
-        raise ValueError(f"出力先の設定のモデルの ID が重なる（{', '.join(duplicated)}）")
+def _engine_port_fields(transcription: TranscriptionSettings) -> list[tuple[str, str]]:
+    """transcription のエンジンの項目のうち、待ち受けのポートを持つものの（エンジンの名前, ポートの項目名）を返却する。"""
+    return [
+        (name, value.port_field)
+        for name in type(transcription).model_fields
+        if isinstance(value := getattr(transcription, name), EngineSettingsBase)
+        and value.port_field is not None
+    ]
 
-    # 2. outputs の型を判別共用体にする（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる）
-    union = reduce(operator.or_, output_models)
-    outputs_type = list[Annotated[union, Field(discriminator="id")]]
 
-    # 3. outputs を既定値の無い必須の項目にする（既定の一覧は config/defaults.yaml が持つ。説明・反映のマーカーは Settings のものを引き継ぐ）
-    base_field = Settings.model_fields[OUTPUTS_FIELD_NAME]
-    outputs_field = Field(
+@dataclass(frozen=True, slots=True)
+class EngineChoice:
+    """build_settings_model が transcription を組み立てる、エンジンの名前・画面の名前・設定のモデルの組。"""
+
+    name: str
+    """エンジンの名前（EngineSpec.name）。"""
+
+    title: str
+    """画面に出す名前（EngineSpec.title）。"""
+
+    settings_model: type[EngineSettingsBase]
+    """エンジンの設定のモデル（EngineSpec.settings_model）。"""
+
+
+def _default_of(model: type[BaseModel], field_name: str) -> str:
+    """モデルの項目の既定値（出力先の ID・プリセットの種類）を返却する。"""
+    return model.model_fields[field_name].default
+
+
+def _duplicates(values: Sequence[str]) -> list[str]:
+    """2 回以上出る値を並べて返却する。"""
+    return sorted({value for value in values if values.count(value) > 1})
+
+
+def _discriminated_list(models: Sequence[type[BaseModel]], discriminator: str) -> Any:
+    """モデルの判別共用体の一覧の型を返却する（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる）。"""
+    union = reduce(operator.or_, models)
+    return list[Annotated[union, Field(discriminator=discriminator)]]
+
+
+def _inherited_field(name: str, **kwargs: Any) -> Any:
+    """Settings の項目の説明・反映のマーカーを引き継いだ項目を作る。"""
+    base_field = Settings.model_fields[name]
+    return Field(
         description=base_field.description,
         json_schema_extra=base_field.json_schema_extra,
+        **kwargs,
     )
 
-    # 4. Settings を継いだモデルを作り、ID → モデルを入れる
-    settings_model = create_model(
-        "AppSettings", __base__=Settings, outputs=(outputs_type, outputs_field)
+
+def _build_preset_options_model(
+    preset_option_models: Mapping[str, type[BaseModel]], kinds: Sequence[str]
+) -> type[BaseModel]:
+    """種類の名前を項目名に、オプションのモデルを型と既定値に持つ PresetOptions を作る。"""
+    unknown = sorted(set(preset_option_models) - set(kinds))
+    # 登録していない種類のオプションは登録の誤り
+    if unknown:
+        raise ValueError(f"オプションの種類がプリセットの種類に無い（{', '.join(unknown)}）")
+    fields: dict[str, Any] = {
+        kind: (
+            option_model,
+            Field(default_factory=option_model, description=option_model.__doc__),
+        )
+        for kind, option_model in preset_option_models.items()
+    }
+    return create_model("PresetOptions", __base__=_SettingsModel, **fields)
+
+
+def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[TranscriptionSettings]:
+    """engine を登録したエンジンの名前に絞り、エンジンの名前の項目を追加した TranscriptionSettings の子を作る。"""
+    names = [engine.name for engine in engines]
+    reserved = sorted(set(names) & set(TranscriptionSettings.model_fields))
+    if not names:
+        raise ValueError("エンジンが 1 つも無い")
+    if _duplicates(names):
+        raise ValueError(f"エンジンの名前が重なる（{', '.join(_duplicates(names))}）")
+    if reserved:
+        raise ValueError(f"エンジンの名前が TranscriptionSettings の項目と重なる（{', '.join(reserved)}）")
+
+    base_field = TranscriptionSettings.model_fields["engine"]
+    base_extra = base_field.json_schema_extra if isinstance(base_field.json_schema_extra, dict) else {}
+    engine_field = Field(
+        base_field.default,
+        description=base_field.description,
+        json_schema_extra={
+            **base_extra,
+            "choice_labels": {engine.name: engine.title for engine in engines},
+        },
     )
+    fields: dict[str, Any] = {
+        engine.name: (
+            engine.settings_model,
+            Field(default_factory=engine.settings_model, description=engine.title),
+        )
+        for engine in engines
+    }
+    return create_model(
+        "AppTranscriptionSettings",
+        __base__=TranscriptionSettings,
+        engine=(Literal[tuple(names)], engine_field),
+        **fields,
+    )
+
+
+def build_settings_model(
+    output_models: Sequence[type[OutputSettingsBase]],
+    *,
+    preset_models: Sequence[type[PresetBase]],
+    preset_option_models: Mapping[str, type[BaseModel]],
+    engines: Sequence[EngineChoice],
+) -> type[Settings]:
+    """登録した出力先・プリセットの種類・エンジンから、Settings の子のモデルを組み立てて返却する。"""
+    # 1. 出力先の各モデルの id の既定値を集める（空か重なるなら登録の誤りなので断る）
+    ids = [_default_of(model, "id") for model in output_models]
+    if not ids:
+        raise ValueError("出力先の設定のモデルが 1 つも無い")
+    if _duplicates(ids):
+        raise ValueError(f"出力先の設定のモデルの ID が重なる（{', '.join(_duplicates(ids))}）")
+
+    # 2. プリセットの種類の各モデルの kind の既定値を集める（空か重なるなら断る）
+    kinds = [_default_of(model, "kind") for model in preset_models]
+    if not kinds:
+        raise ValueError("プリセットの種類の設定のモデルが 1 つも無い")
+    if _duplicates(kinds):
+        raise ValueError(f"プリセットの種類が重なる（{', '.join(_duplicates(kinds))}）")
+
+    # 3. outputs・presets を判別共用体の一覧にし、preset_options・transcription を登録したものから組み立てる
+    settings_model = create_model(
+        "AppSettings",
+        __base__=Settings,
+        outputs=(_discriminated_list(output_models, "id"), _inherited_field(OUTPUTS_FIELD_NAME)),
+        presets=(
+            _discriminated_list(preset_models, "kind"),
+            _inherited_field(PRESETS_FIELD_NAME, default_factory=list),
+        ),
+        preset_options=(
+            (options_model := _build_preset_options_model(preset_option_models, kinds)),
+            Field(default_factory=options_model, description="プリセットの種類ごとのオプション"),
+        ),
+        transcription=(
+            _build_transcription_model(engines),
+            Field(description="使用するエンジンと、エンジンごとの設定"),
+        ),
+    )
+
+    # 4. ID → モデル、種類 → モデルを入れる
     settings_model.output_models = dict(zip(ids, output_models, strict=True))
+    settings_model.preset_models = dict(zip(kinds, preset_models, strict=True))
     return settings_model
 
 

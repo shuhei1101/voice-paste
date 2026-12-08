@@ -28,13 +28,13 @@ data_models:
         description: 録音中の音量（Recorder.level）。録音の画面の波形に使用する
       - name: stop_engine
         type: Callable[[], None]
-        description: 文字起こしのエンジンを止める（local_whisper は WhisperWorkerClient.stop、openai は何もしない）。終了時に呼ぶ
+        description: 文字起こしのエンジンを止める（エンジンの start が返却した止める関数）。終了時に呼ぶ
       - name: web_api
         type: WebApiDeps | None
         description: API サーバーへ引き渡すブラウザの API の依存（WebJobQueue・probe_audio・一時のフォルダ）。WebJobQueue の開始と終了は main が呼ぶ。外の端末のブラウザの機能を使用できない OS では None
       - name: active_engine
-        type: EngineName
-        description: 実際に動いているエンジン。設定が haas で切り戻した起動では local_whisper
+        type: str
+        description: 実際に動いているエンジンの名前（ENGINES の名前）。設定のエンジンから切り戻した起動では切り戻した先（設定が haas なら local_whisper）
     status: implemented
   - name: CliArgs
     title: 起動の引数
@@ -293,7 +293,7 @@ constants:
     container: main.py
     usecase: 常駐アプリを起動する
     summary: OUTPUTS のうち settings_model を持つ出力先のモデルを OUTPUTS の並びで build_settings_model に引き渡して組み立てた設定のモデル。load_settings と既定の設定はこれを使用する
-    value: build_settings_model([spec.settings_model for spec in OUTPUTS if spec.settings_model is not None])
+    value: 'build_settings_model([spec.settings_model for spec in OUTPUTS if spec.settings_model is not None], preset_models=[spec.settings_model for spec in PRESET_KINDS], preset_option_models={spec.kind: spec.options_model for spec in PRESET_KINDS if spec.options_model is not None}, engines=[EngineChoice(spec.name, spec.title, spec.settings_model) for spec in ENGINES])'
     status: planned
   - name: GLOSSARIES_DIR_NAME
     title: 追加した用語集の CSV を置くフォルダの名前
@@ -302,23 +302,6 @@ constants:
     summary: 設定画面で追加した用語集の CSV を配置する、settings.yaml と同じフォルダの下のフォルダの名前。next_glossary_path の directory に引き渡す
     value: '"glossaries"'
     status: implemented
-  - name: HAAS_SETTING_LABELS
-    title: Haas の起動の値の名前
-    container: main.py
-    usecase: 常駐アプリを起動する
-    summary: 動いている Haas のサーバーが設定と違うときの通知に出す項目の名前（画面設計『トレイの通知』の {違う項目}）
-    entries:
-      - key: model
-        value: モデル
-      - key: dtype
-        value: 計算の精度
-      - key: device
-        value: 装置
-    refs:
-      - to: SCR-2
-        type: requires
-        when: "『トレイの通知』の表示と振る舞いを確認するとき。"
-    status: planned
 functions:
   - name: build_handlers
     title: 配線
@@ -381,55 +364,22 @@ functions:
     process: |-
       1. 設定を SettingsStore に入れる。以降の配線は設定を値でなく SettingsStore.get から読み込む（保存した immediate の項目を次の回から有効にする）
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
-      2. 設定のエンジンで文字起こしの engine と stop_engine を作り、engine を文字起こしに引き渡す。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す
-         - local_whisper の場合、ensure_local_whisper_installed で確認（StartupError はそのまま送出する）、WhisperWorkerClient を adapters.worker_creationflags で作り、on_engine_created にその stop を引き渡してから起動する。engine はその transcribe、stop_engine はその stop
-           - EngineError の場合、StartupError を送出する
-         - openai の場合、read_openai_api_key（paths.openai_api_key_file・environ）で読み込んだ API キーと設定の transcription.openai で OpenAITranscriber を作る（文字起こしワーカーは起動しない）。engine はその transcribe、stop_engine は何もしない関数（StartupError はそのまま送出する）。on_engine_created には stop_engine を引き渡す
-         - haas の場合、設定の transcription.haas で HaasServer を作り、on_engine_created にその stop を引き渡してから ensure_started を呼ぶ。unavailable に Feature.HAAS_ENGINE があれば ensure_started を呼ばずに次の切り戻しへ進む
-           - 通った場合、ensure_started が返却した違う項目があれば、notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を「・」でつないで引き渡す。HaasTranscriber（SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数を get_vocabulary、SettingsStore.get の transcription.haas を返却する関数を get_settings に引き渡す）を作る。engine はその transcribe、stop_engine は HaasServer.stop、動いているエンジンは haas
-           - EngineError の場合、ローカルの Whisper へ切り戻す。notify（engine_fallback）で「Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。」を通知し、上の local_whisper の場合と同じ流れで作る。動いているエンジンは local_whisper
-             - `[WARNING]` Haas のサーバーへ接続できないためローカルの Whisper で起こす（理由）
+      2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、_build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
       4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
-      5. 出力先の deliver に、配線した OUTPUTS（_wire_outputs）・配線した PRESET_KINDS（_wire_preset_kinds。open_window に adapters.open_app_window、send_paste に adapters.send_paste、send_enter_fn に adapters.send_enter）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
-         - 出力先には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied）を引き渡し、各出力先の inject が選ぶ
-         - ブラウザ添付（種類）: copy_to_clipboard・adapters.open_app_window・adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・設定の preset_options.browser.open_delay_sec を返却する関数・貼り付けて送信の enter_delay_sec を返却する関数（read_enter_delay_sec）
-         - エンドポイントへ送信（種類）: post_json・設定の preset_options.endpoint.timeout_sec を返却する関数
+      5. 出力先の deliver に、配線した OUTPUTS（_wire_outputs）・配線した PRESET_KINDS（_wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
+         - 出力先とプリセットの種類には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied・adapters.open_app_window・SettingsStore.get の設定で read_enter_delay_sec を呼ぶ関数）を引き渡し、各出力先・各種類の inject が選ぶ
       6. 文字起こしのたびに、SettingsStore の設定の edge_phrases で文頭・文末の文言を削除してから（strip_edge_phrases）用語集を読み込み直して置き換える correct（起こした文字と用語集のプリセットの名前か None を受ける）を作る。そのたびに、SettingsStore の設定と settings.yaml のフォルダから pick_glossary_preset（requested に受けた名前）でプリセットを引き、list_preset_glossaries（用語集の一覧は resolve_glossaries）の順に load_glossary した行を 1 本の並びにつないで apply_glossary を適用する（読み込めない CSV は load_glossary が空を返却するので飛ばされる。使用する用語集が無ければ置き換えない）
          - `[INFO]` 用語集で補正する（用語集のプリセットの名前・用語集ごとの名前と補正に使用する行数）
       7. SessionDeps を組み（report_progress、起動時の設定の api.continuous.min_silence_sec を部分適用した Recorder.start_continuous、Recorder.stop_continuous、Recorder.restore_volume・lower_volume・clear、SettingsStore.get の recording.cancel_grace_sec を秒数にする get_cancel_grace、threading.Timer を daemon で始めて cancel を返す start_cancel_timer、ファイルを開いて probe_audio を呼ぶ probe_audio_file を含む）、API の録音セッションの上限時間と、起動時の設定の api.continuous.session_limit_sec の連続録音の上限時間と共に SessionManager を作る（api.continuous.* は再起動で有効になる）
       8. SessionManager と、設定の許可ホストを部分適用した is_callback_allowed と、SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した一覧にその名前があるかを返却する glossary_preset_exists を SessionApiDeps にまとめる
       9. start_local_session に SessionManager と notify を部分適用する
-      10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、7 と同じ transcribe、6 の correct（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンが local_whisper か（reports_progress。build_ui_deps の reports_progress と同じ判定）を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
+      10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、7 と同じ transcribe、6 の correct（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンの EngineSpec.reports_progress（reports_progress。build_ui_deps の reports_progress と同じ判定）を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
     exceptions:
       - name: StartupError
-        condition: 文字起こしのエンジンを準備できない（ローカルの Whisper の依存が無い（Haas から切り戻した先でも同じ）・ワーカーが立たない・OpenAI の API キーが無い・VAD を読み込めない）
+        condition: 文字起こしのエンジンを準備できない（_build_engine が StartupError を送出する）・VAD を読み込めない
     status: implemented
     unit_tests:
-      - name: test_build_handlers_when_haas
-        case: 正常
-        summary: 設定が haas でサーバーが応答する
-        condition: transcription.engine=haas、HaasServer.ensure_started が通る
-        mock: HaasServer・WhisperWorkerClient
-        expected: active_engine が haas、stop_engine が HaasServer.stop、WhisperWorkerClient が作られない
-      - name: test_build_handlers_when_haas_unavailable
-        case: 正常
-        summary: サーバーへ接続できなければローカルの Whisper へ切り戻す
-        condition: transcription.engine=haas、ensure_started が EngineError を送出する
-        mock: HaasServer・WhisperWorkerClient・notify
-        expected: notify に切り戻しの文が渡り、active_engine が local_whisper、WhisperWorkerClient が起動され、reports_progress が True
-      - name: test_build_handlers_when_haas_not_supported_on_os
-        case: 正常
-        summary: Haas を使用できない OS では接続先を確認せずに切り戻す
-        condition: transcription.engine=haas、unavailable に Feature.HAAS_ENGINE がある
-        mock: HaasServer・WhisperWorkerClient・notify
-        expected: ensure_started が呼ばれず、active_engine が local_whisper
-      - name: test_build_handlers_when_haas_settings_mismatch
-        case: 正常
-        summary: 動いている Haas のサーバーが設定と違う
-        condition: transcription.engine=haas、HaasServer.ensure_started が ("dtype", "device") を返却する
-        mock: HaasServer・WhisperWorkerClient・notify
-        expected: notify に engine_settings_mismatch と「計算の精度・装置」が渡り、active_engine が haas
       - name: test_pin_settings_while_recording_when_cancel_pending
         case: 正常
         summary: 取り消しの猶予にしたら設定の固定を解く
@@ -442,6 +392,12 @@ functions:
         condition: '`recording`・`cancel_pending` を通知し、設定を replace してから `recording` を通知し、もう一度 replace する'
         mock: notify
         expected: 2 回目の `recording` の後の SettingsStore.get が 1 回目の replace の設定を返却する（2 回目の replace の設定ではない）
+      - name: test_build_handlers_when_engine_falls_back
+        case: 正常
+        summary: 設定のエンジンから切り戻した先を動いているエンジンにする
+        condition: transcription.engine=haas、ENGINES を、haas の start が EngineError を送出し fallback が local_whisper、local_whisper の start が通る試しの一覧に差し替える
+        mock: ENGINES の start・notify
+        expected: active_engine が local_whisper、web_api の reports_progress が True
   - name: main
     title: 起動
     kind: 関数
@@ -1075,12 +1031,12 @@ functions:
       1. start に start_local_session(tray)、start_audio_file に SessionManager・引数の notify・SettingsStore.latest を部分適用した start_audio_file_session（エンジンを準備できなかった起動の UiDeps では何もしない関数）、pause・resume・cancel・current_session・switch_output に SessionManager のメソッド、complete に output_id・preset で SessionManager.complete を呼ぶ関数、level に recorder_level、get_settings に SettingsStore.latest を引き渡す（エンジンを準備できなかった起動の UiDeps の switch_output は、ほかの録音の関数と同じく何もしない関数）
       2. set_hotkey_capturing に hotkey_listener.set_suspended、reload_hotkeys に SettingsStore.latest の設定と show_recording_window と request_glossary_preset_switch（UiBridge を部分適用したもの）で build_hotkey_bindings して hotkey_listener.start を呼ぶ関数、switch_glossary_preset に paths と SettingsStore を部分適用した switch_glossary_preset を引き渡す（エンジンを準備できなかった起動の UiDeps の switch_glossary_preset は False を返却する関数）（Wayland のセッションの GnomeShortcutListener では、入力待ちの間だけカスタムショートカットの登録を解除する）
       3. settings_dir に settings.yaml のフォルダ、log_dir にログのフォルダ、history_dir に履歴の配置先を引き渡す
-      4. output_titles に、OUTPUTS のうち api_only でない出力先の ID → title を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
+      4. output_titles に、OUTPUTS のうち api_only でない出力先の ID → title、output_hints に同じ出力先の ID → hint、preset_kind_titles に PRESET_KINDS の kind → title（PRESET_KINDS の並び）を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       5. apply_theme に引数の apply_theme を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       6. list_glossaries に SettingsStore.get の設定と settings.yaml のフォルダで resolve_glossaries を呼ぶ関数、list_glossary_presets に同じ設定とフォルダで resolve_glossary_presets を呼ぶ関数、read_glossary に read_glossary_rows、new_glossary_path に settings.yaml のフォルダの `glossaries` を部分適用した next_glossary_path を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       7. copy に copy_to_clipboard、reset_settings に引数の reset_settings、default_settings に paths.defaults_file と SETTINGS_MODEL で load_default_settings を呼ぶ関数を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
-      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
-      9. reports_progress に、Handlers.active_engine が local_whisper かを引き渡す（切り戻した起動では進みを通知する。エンジンを準備できなかった起動の UiDeps は、このときの SettingsStore.get の transcription.engine が local_whisper か）
+      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS) をつないだ集合を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
+      9. reports_progress に、Handlers.active_engine の EngineSpec（find_engine）の reports_progress を引き渡す（切り戻した起動では切り戻した先の値。エンジンを準備できなかった起動の UiDeps は、このときの SettingsStore.get の transcription.engine の EngineSpec の reports_progress）
     status: implemented
   - name: reset_applied_settings
     title: 設定を既定に戻して反映
@@ -1179,70 +1135,6 @@ functions:
         condition: history.enabled=false
         mock: purge_old_logs・purge_expired
         expected: purge_old_logs が 1 回呼ばれ、purge_expired が呼ばれない
-    status: implemented
-  - name: _wire_preset_kinds
-    title: プリセットの種類の配線
-    kind: 関数
-    container: main.py
-    usecase: 常駐アプリを起動する
-    role: composition root
-    scope: internal
-    summary: PRESET_KINDS の各種類の handler に、種類ごとの外部連携の関数と設定の値を部分適用して返却する
-    args:
-      - name: get_settings
-        type: Callable[[], Settings]
-        required: true
-        passing: positional
-        description: 今の設定を返却する（keyboard.paste_key・outputs[]・preset_options を読み込む）
-      - name: open_window
-        type: Callable[[str], None]
-        required: true
-        passing: keyword
-        description: ブラウザ添付の画面を開く（PlatformAdapters.open_app_window）
-      - name: send_paste
-        type: Callable[[str], None]
-        required: true
-        passing: keyword
-        description: 貼り付けのキーの送信（PlatformAdapters.send_paste）
-      - name: send_enter_fn
-        type: SendEnterFn | None
-        required: false
-        default: None
-        passing: keyword
-        description: ブラウザ添付が Enter を送信する関数（PlatformAdapters.send_enter）。None なら sender.py の send_enter を使用する
-    returns:
-      type: tuple[PresetKindSpec, ...]
-      description: handler を配線した種類の一覧（PRESET_KINDS と同じ並び）
-    process: |-
-      1. 呼ぶたびに get_settings() を読み込む関数を作る（届けるたびに読み込む）
-
-         | 関数 | 中身 |
-         | --- | --- |
-         | paste | keyboard.paste_key で引数の send_paste を呼ぶ |
-         | get_enter_delay_sec | read_enter_delay_sec(get_settings())（貼り付けて送信の秒数） |
-         | get_open_delay_sec | preset_options.browser.open_delay_sec を返却する |
-         | get_timeout_sec | preset_options.endpoint.timeout_sec を返却する |
-
-      2. PRESET_KINDS を順に確認して、種類ごとに build_handlers の 4 のとおり部分適用した handler に差し替える
-         - 部分適用の対象に無い種類はそのまま残す
-    unit_tests:
-      - name: test_wire_preset_kinds
-        case: 正常
-        summary: 各種類に設定の値を配線する
-        condition: preset_options.browser.open_delay_sec が 1.5、paste_and_send の enter_delay_sec が 0.2、preset_options.endpoint.timeout_sec が 2.0
-        mock: copy_to_clipboard・send_paste・send_enter・open_app_window・time.sleep・post_json
-        expected: 返った一覧の kind が PRESET_KINDS と同じ並びで、browser の handler を send_enter True のプリセットで呼ぶと sleep に 1.5・0.2 がこの順に渡り、endpoint の handler を呼ぶと post_json の timeout_sec に 2.0 が渡る
-      - name: test_wire_preset_kinds_when_settings_changed
-        case: 正常
-        summary: 配線の後に変えたタイムアウトが次の送信に有効になる
-        condition: 配線の後に get_settings が返却する設定の preset_options.endpoint.timeout_sec を 5.0 に差し替える
-        mock: post_json
-        expected: endpoint の handler を呼ぶと post_json の timeout_sec に 5.0 が渡る
-    refs:
-      - to: MOD-58
-        item: "constants[PRESET_KINDS]"
-        type: references
-        when: "『常駐アプリ / 出力先 / registry.py』の定数「PRESET_KINDS」の値を確認するとき。"
     status: implemented
   - name: select_platform_adapters
     title: OS ごとの実装の選択
@@ -1355,6 +1247,117 @@ functions:
         condition: start_audio_file が SessionBusyError を送出し、今の録音セッションの入口が api・audio_file・hotkey（parametrize）
         mock: SessionManager・notify
         expected: notify が busy と、それぞれ BUSY_REASON_API・BUSY_REASON_AUDIO_FILE・BUSY_REASON_FINISHING で呼ばれる
+  - name: _build_engine
+    title: エンジンの起動
+    kind: 関数
+    container: main.py
+    usecase: 常駐アプリを起動する
+    role: composition root
+    scope: internal
+    summary: 設定の transcription.engine のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す（エンジンの名前ごとの分岐を持たない）
+    args:
+      - name: deps
+        type: EngineDeps
+        required: true
+        passing: positional
+        description: 起動に指定するもの（build_handlers が組む）
+    returns:
+      type: tuple[EngineFn, Callable[[], None], EngineSpec]
+      description: 文字起こしの関数・エンジンを止める関数・動いているエンジンの EngineSpec
+    process: |-
+      1. find_engine(deps.settings.transcription.engine) で EngineSpec を検索し、deps.os_kind が unavailable_on にあれば start を呼ばずに EngineError（この OS では使用できない）として扱い、無ければ start(deps) を呼ぶ（StartupError はそのまま送出する）
+         - EngineError で fallback がある場合、fallback_message があれば deps.notify（engine_fallback）で通知し、find_engine(fallback) の start(deps) を呼ぶ
+           - `[WARNING]` エンジンを切り戻す（設定のエンジン・切り戻した先・理由）
+         - EngineError で fallback が無いか、切り戻した先も EngineError の場合、StartupError を送出する
+      2. start が返却した engine・stop と、その start を持つ EngineSpec を返却する
+    exceptions:
+      - name: StartupError
+        condition: 登録していないエンジンの名前・エンジンが StartupError を送出する・切り戻せない EngineError
+    unit_tests:
+      - name: test_build_engine
+        case: 正常
+        summary: 設定のエンジンを起動する
+        condition: transcription.engine が a、ENGINES を start が (engine, stop) を返却する試しのエンジン a に差し替える
+        mock: 試しのエンジンの start
+        expected: (engine, stop, a の EngineSpec) を返却し、start に deps が渡る
+      - name: test_build_engine_when_fallback
+        case: 正常
+        summary: EngineError なら fallback のエンジンへ切り戻す
+        condition: a の start が EngineError を送出し、a の fallback が b・fallback_message が「切り戻す」、b の start が通る
+        mock: 試しのエンジンの start・deps.notify
+        expected: b の engine・stop と b の EngineSpec を返却し、notify に engine_fallback と「切り戻す」が渡り、WARNING のログが 1 行出る
+      - name: test_build_engine_when_unavailable_on_os
+        case: 正常
+        summary: 使用できない OS では start を呼ばずに切り戻す
+        condition: a の unavailable_on が frozenset({OsKind.LINUX})・fallback が b・fallback_message が「切り戻す」、deps.os_kind が OsKind.LINUX
+        mock: 試しのエンジンの start・deps.notify
+        expected: a の start が呼ばれず、b の engine・stop と b の EngineSpec を返却し、notify に engine_fallback と「切り戻す」が渡る
+      - name: test_build_engine_when_no_fallback
+        case: 異常
+        summary: 切り戻し先が無ければ起動を止める
+        condition: a の start が EngineError を送出し、a に fallback が無い
+        mock: 試しのエンジンの start
+        expected: StartupError
+        exception: 切り戻せない EngineError
+      - name: test_build_engine_when_fallback_failed
+        case: 異常
+        summary: 切り戻した先も起動できなければ起動を止める
+        condition: a の start が EngineError、a の fallback が b、b の start も EngineError を送出する
+        mock: 試しのエンジンの start
+        expected: StartupError
+        exception: 切り戻せない EngineError
+    refs:
+      - to: MOD-107
+        item: constants[ENGINES]
+        type: references
+        when: 『常駐アプリ / 文字起こし / registry.py』の定数「ENGINES」の値を確認するとき。
+  - name: _wire_preset_kinds
+    title: プリセットの種類の配線
+    kind: 関数
+    container: main.py
+    usecase: 常駐アプリを起動する
+    role: composition root
+    scope: internal
+    summary: PRESET_KINDS の各種類の handler に、その種類の inject が OutputDeps から選んだものを部分適用して返却する（種類ごとの表を持たない）
+    args:
+      - name: deps
+        type: OutputDeps
+        required: true
+        passing: positional
+        description: 外部連携の関数と今の設定（build_handlers が組む。出力先と同じもの）
+      - name: preset_kinds
+        type: Sequence[PresetKindSpec]
+        required: true
+        passing: positional
+        description: 配線する種類の一覧（PRESET_KINDS。テストでは試しの種類を引き渡す）
+    returns:
+      type: tuple[PresetKindSpec, ...]
+      description: handler を配線した種類の一覧（preset_kinds と同じ並び）
+    process: 1. preset_kinds を順に確認して、spec.inject(deps) が返却したものを spec.handler に部分適用した handler に差し替える（何も返却しない種類はそのまま残る）
+    unit_tests:
+      - name: test_wire_preset_kinds
+        case: 正常
+        summary: 各種類に設定の値を配線する
+        condition: preset_options.browser.open_delay_sec が 1.5、paste_and_send の enter_delay_sec が 0.2、preset_options.endpoint.timeout_sec が 2.0 の設定を返却する OutputDeps と PRESET_KINDS を引き渡す
+        mock: copy_to_clipboard・send_paste・send_enter・open_app_window・time.sleep・post_json
+        expected: 返った一覧の kind が PRESET_KINDS と同じ並びで、browser の handler を send_enter True のプリセットで呼ぶと sleep に 1.5・0.2 がこの順に渡り、endpoint の handler を呼ぶと post_json の timeout_sec に 2.0 が渡る
+      - name: test_wire_preset_kinds_when_settings_changed
+        case: 正常
+        summary: 配線の後に変えたタイムアウトが次の送信に有効になる
+        condition: 配線の後に get_settings が返却する設定の preset_options.endpoint.timeout_sec を 5.0 に差し替える
+        mock: post_json
+        expected: endpoint の handler を呼ぶと post_json の timeout_sec に 5.0 が渡る
+      - name: test_wire_preset_kinds_when_registered_kind
+        case: 正常
+        summary: 登録しただけの種類も、その inject が選んだもので配線される
+        condition: 'PRESET_KINDS の後ろに、inject が {"copy": deps.copy} を返却する試しの種類を追加した一覧を引き渡す'
+        mock: copy_to_clipboard
+        expected: 返った一覧の最後が試しの種類で、その handler を呼ぶと copy_to_clipboard に受けた文字が渡る
+    refs:
+      - to: MOD-58
+        item: constants[PRESET_KINDS]
+        type: references
+        when: 『常駐アプリ / 出力先 / registry.py』の定数「PRESET_KINDS」の値を確認するとき。
 lead: 常駐サービスの起動と、設定から feature・外部連携・画面を配線する処理を受け持ち、起動の流れや配線を変えるときに参照する。
 tags:
   - name: topic:起動

@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
 from voice_paste.shared.errors import EngineError, StartupError
-from voice_paste.shared.settings import LocalWhisperSettings
+from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)

@@ -1,4 +1,4 @@
-"""features/outputs/browser/service.py（send_to_browser）の単体テスト。
+"""features/outputs/browser/service.py（send_to_browser・inject_browser）の単体テスト。
 
 クリップボード（copy）・画面を開く（open_window）・貼り付けのキー（paste）・Enter（send_enter）・間（sleep）は、
 呼ばれた順を 1 本の列で見られる Mock にして、順序と引数を確かめる。
@@ -11,11 +11,13 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests.unit.voice_paste.features.outputs.helpers import make_output_deps
 from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
-    from voice_paste.shared.settings import BrowserPreset
+    from tests.unit.voice_paste.settings_helpers import MakeSettings
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
 URL = "https://chatgpt.com"
 OPEN_DELAY_SEC = 3.0
@@ -31,7 +33,7 @@ def _outcome() -> TranscriptionOutcome:
 
 def _preset(*, send_enter: bool) -> BrowserPreset:
     """URL が https://chatgpt.com のブラウザ添付のプリセットを作る。"""
-    from voice_paste.shared.settings import BrowserPreset
+    from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     return BrowserPreset(title="ChatGPT", url=URL, send_enter=send_enter)
 
@@ -128,3 +130,42 @@ def test_send_to_browser_when_open_failed() -> None:
         )
     paste.assert_not_called()
     send_enter.assert_not_called()
+
+
+# === inject_browser ===
+
+
+def test_inject_browser(make_settings: MakeSettings) -> None:
+    """ブラウザ添付が使用するものだけを引き渡し、開いてから貼り付けるまでの秒数を呼ぶたびに設定から読み込む（正常系）。"""
+    from voice_paste.features.outputs.browser.service import inject_browser
+
+    # 準備
+    get_settings = MagicMock(
+        return_value=make_settings({"preset_options": {"browser": {"open_delay_sec": 1.5}}})
+    )
+    deps = make_output_deps(get_settings=get_settings)
+
+    # 実行: 取り出した後に設定を差し替え、前後で秒数を取得する
+    injected = inject_browser(deps)
+    seconds_before = injected["get_open_delay_sec"]()
+    get_settings.return_value = make_settings({"preset_options": {"browser": {"open_delay_sec": 2.5}}})
+    seconds_after = injected["get_open_delay_sec"]()
+
+    # 検証
+    assert set(injected) == {
+        "copy",
+        "open_window",
+        "paste",
+        "send_enter",
+        "sleep",
+        "get_open_delay_sec",
+        "get_enter_delay_sec",
+    }
+    assert injected["copy"] is deps.copy
+    assert injected["open_window"] is deps.open_window
+    assert injected["paste"] is deps.paste
+    assert injected["send_enter"] is deps.send_enter
+    assert injected["sleep"] is deps.sleep
+    assert injected["get_enter_delay_sec"] is deps.get_enter_delay_sec
+    assert seconds_before == 1.5
+    assert seconds_after == 2.5

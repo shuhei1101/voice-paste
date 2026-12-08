@@ -17,17 +17,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import PRESETS_FIELD_NAME, BrowserPreset, EndpointPreset, Preset
+from voice_paste.shared.settings import PRESETS_FIELD_NAME, PresetBase
 from voice_paste.ui.windows.settings_fields import connect_changed, set_invalid
 from voice_paste.ui.windows.window_parts import IconButton
 
-PRESET_MODELS: dict[str, type[BrowserPreset] | type[EndpointPreset]] = {
-    "browser": BrowserPreset,
-    "endpoint": EndpointPreset,
-}
-"""プリセットの種類ごとの設定のモデル（種類ごとに違う欄をここから組み立てる）。"""
-
-COMMON_ATTRIBUTES: tuple[str, ...] = ("kind", "title", "url", "hotkey", "enabled")
+COMMON_ATTRIBUTES: tuple[str, ...] = tuple(PresetBase.model_fields)
 """どの種類のプリセットも持つ項目（種類ごとに違う欄はこれ以外の項目）。"""
 
 PRESET_FIELD_LABELS: dict[str, str] = {
@@ -74,14 +68,13 @@ class PresetListPanel(QWidget):
     capturing = Signal(bool)
     """確定のホットキーの欄が入力待ちに入った（True）・抜けた（False）。"""
 
-    def __init__(self, kind: str, parent: QWidget | None = None) -> None:
-        """この一覧が受け持つプリセットの種類で、空の一覧を作る。"""
+    def __init__(
+        self, kind: str, model: type[PresetBase], title: str, parent: QWidget | None = None
+    ) -> None:
+        """この一覧が受け持つプリセットの種類・その種類の設定のモデル・種類の名前で、空の一覧を作る。"""
         super().__init__(parent)
-        # 設定画面と相互に import するため、種類の名前はここで引く
-        from voice_paste.ui.windows.settings_window import PRESET_KIND_NAMES
-
         self.kind = kind
-        self._model = PRESET_MODELS[kind]
+        self._model = model
         self._rows: list[_PresetRow] = []
         self._ids: list[int] = []
         self._baseline_count = 0
@@ -95,7 +88,7 @@ class PresetListPanel(QWidget):
         outer.addWidget(heading)
 
         self._empty_label = QLabel(
-            f"{PRESET_KIND_NAMES[kind]}のプリセットはまだありません。"
+            f"{title}のプリセットはまだありません。"
             "追加すると、録音の画面の「カスタムプリセット」にボタンが出ます。"
         )
         self._empty_label.setObjectName(f"preset_empty_{kind}")
@@ -112,7 +105,7 @@ class PresetListPanel(QWidget):
 
     # --- 値の出し入れ ---
 
-    def set_presets(self, presets: Sequence[Preset]) -> None:
+    def set_presets(self, presets: Sequence[PresetBase]) -> None:
         """渡したプリセット（この種類のものだけ）で一覧を作り直す。空なら空の案内を出す。"""
         self._rebuild([preset.model_dump() for preset in presets], self._number_saved(len(presets)))
 

@@ -9,13 +9,13 @@ constants:
     summary: 登録した出力先。出力先を 1 つ追加するときに既存のモジュールで変えるのはここだけ（品質シナリオ 5）
     entries:
       - key: '0'
-        value: OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send, settings_model=PasteAndSendSettings, inject=inject_paste_and_send)
+        value: OutputSpec(id="paste_and_send", title="貼り付けて送信", handler=paste_and_send, settings_model=PasteAndSendSettings, inject=inject_paste_and_send, hint=PASTE_HINT_TEXT)
         description: 貼り付けて送信
       - key: '1'
-        value: OutputSpec(id="paste_only", title="貼り付けのみ", handler=paste_only, settings_model=PasteOnlySettings, inject=inject_paste_only)
+        value: OutputSpec(id="paste_only", title="貼り付けのみ", handler=paste_only, settings_model=PasteOnlySettings, inject=inject_paste_only, hint=PASTE_HINT_TEXT)
         description: 貼り付けのみ
       - key: '2'
-        value: OutputSpec(id="copy_only", title="コピーのみ", handler=copy_only, settings_model=CopyOnlySettings, inject=inject_copy_only)
+        value: OutputSpec(id="copy_only", title="コピーのみ", handler=copy_only, settings_model=CopyOnlySettings, inject=inject_copy_only, hint=COPY_HINT_TEXT)
         description: コピーのみ
       - key: '3'
         value: OutputSpec(id="callback", title="呼び出し元へ返す", handler=deliver_to_caller, inject=inject_callback, api_only=True)
@@ -23,22 +23,35 @@ constants:
     status: implemented
     notes:
       配線: 各 handler が受け取るクリップボード・キー・HTTP の操作と設定の値は、各出力先の inject が OutputDeps から選び、main.py の _wire_outputs が部分適用する（main.py は出力先の ID ごとの表を持たない）。
-      一覧から組み立てるもの: 設定のモデル（main.py の SETTINGS_MODEL = build_settings_model(settings_model を持つ出力先のモデルを OUTPUTS の並びで)）・既定の出力先の一覧（同じ並び）・画面に出す出力先の名前（UiDeps.output_titles）・配線。設定画面の出力先固有の欄は設定のモデルの項目から組み立てる。
+      一覧から組み立てるもの: 設定のモデル（main.py の SETTINGS_MODEL = build_settings_model(settings_model を持つ出力先のモデルを OUTPUTS の並びで)）・既定の出力先の一覧（同じ並び）・画面に出す出力先の名前（UiDeps.output_titles）・文字起こし中の画面の案内（UiDeps.output_hints）・配線。設定画面の出力先固有の欄は設定のモデルの項目から組み立てる。
   - name: PRESET_KINDS
     title: プリセットの種類の一覧
     container: features/outputs/registry.py
     usecase: 起こした文字を届ける
-    summary: 登録したカスタムプリセットの種類。種類を追加するときはここと、設定のプリセットのモデルの判別共用体と、画面の種類の名前に 1 行ずつ追加する
+    summary: 登録したカスタムプリセットの種類。種類を 1 つ追加するときに既存のモジュールで変えるのはここだけ
     entries:
       - key: '0'
-        value: PresetKindSpec(kind="browser", title="ブラウザ添付", handler=send_to_browser)
+        value: PresetKindSpec(kind="browser", title="ブラウザ添付", handler=send_to_browser, settings_model=BrowserPreset, options_model=BrowserPresetOptions, inject=inject_browser)
         description: ブラウザ添付
       - key: '1'
-        value: PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=deliver_to_endpoint)
+        value: PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=deliver_to_endpoint, settings_model=EndpointPreset, options_model=EndpointPresetOptions, inject=inject_endpoint)
         description: エンドポイントへ送信
     notes:
-      配線: 各 handler が受け取るクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、main.py が種類ごとに部分適用する（起動と配線の _wire_preset_kinds）。
+      配線: 各 handler が受け取るクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、各種類の inject が OutputDeps から選び、main.py の _wire_preset_kinds が部分適用する（main.py は種類ごとの表を持たない）。
+      一覧から組み立てるもの: 設定のモデル（main.py の SETTINGS_MODEL に settings_model と options_model を PRESET_KINDS の並びで指定する）・設定画面の種類のタブと名前（UiDeps.preset_kind_titles）・録音の画面のプリセットのボタンの並び・配線。設定画面の種類固有の欄は設定のモデルの項目から組み立てる。
     status: implemented
+  - name: PASTE_HINT_TEXT
+    title: 貼り付けの案内
+    container: features/outputs/registry.py
+    usecase: 起こした文字を届ける
+    summary: 貼り付ける出力先（貼り付けて送信・貼り付けのみ）の、文字起こし中の画面の案内の文言
+    value: '"貼り付けたい場所にカーソルを合わせてください"'
+  - name: COPY_HINT_TEXT
+    title: コピーの案内
+    container: features/outputs/registry.py
+    usecase: 起こした文字を届ける
+    summary: コピーのみの、文字起こし中の画面の案内の文言
+    value: '"起こした文字をクリップボードにコピーします"'
 lead: 登録した出力先とカスタムプリセットの種類の一覧を受け持ち、出力先やプリセットの種類を追加するときに参照する。
 tags:
   - name: topic:出力先

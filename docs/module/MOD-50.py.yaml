@@ -14,11 +14,12 @@ data_models:
     description: |-
       キーの一つ一つ（型・既定値・範囲・反映）は設計書『設定』の行が持つ。
       表のまとまりのモデル（このモデルと、TranscriptionSettings・HotkeySettings など表で持つモデル）は既定値を持たず、全ての項目を必須にする。既定値は `config/defaults.yaml` が持ち（既定値のファイルにキーが欠けていれば、起動の検証で分かる）、これらのモデルの項目の `default` はそのファイルに書き込む値を示す。
-      一覧の要素のモデル（出力先の設定のモデル・BrowserPreset・EndpointPreset・GlossarySettings・GlossaryPresetSettings・HintPresetSettings・EdgePhraseSettings）は、項目の既定値をモデルに持つ。一覧はレイヤーの間で丸ごと置き換わり、`config/defaults.yaml` に行ごとの既定を設定できないため、項目を省いた行（前のバージョンの settings.toml の行・手で書き込んだ行）を既定値で補う。ただし出力先の `hotkey` は OS で既定が変わるため既定値を持たず必須にし、出力先の `id` は判別子として既定値を持つ。
+      一覧の要素のモデル（出力先の設定のモデル・プリセットの種類の設定のモデル・GlossarySettings・GlossaryPresetSettings・HintPresetSettings・EdgePhraseSettings）は、項目の既定値をモデルに持つ。一覧はレイヤーの間で丸ごと置き換わり、`config/defaults.yaml` に行ごとの既定を設定できないため、項目を省いた行（前のバージョンの settings.toml の行・手で書き込んだ行）を既定値で補う。ただし出力先の `hotkey` は OS で既定が変わるため既定値を持たず必須にし、出力先の `id` は判別子として既定値を持つ。`config/defaults.yaml` の outputs の行は `id` と `hotkey` だけを持ち、ほかの項目はモデルの既定値で補う（既定値を 2 か所に持たない）。
+      エンジンの設定のモデル（EngineSettingsBase を継ぐモデル）とプリセットの種類のオプションのモデルも、項目の既定値をモデルに持ち、transcription・preset_options のその項目を省いた設定を既定値で補う（エンジン・プリセットの種類を追加するときに `config/defaults.yaml` を変えない）。
       まとまりのモデルも全て `pydantic.BaseModel` で、どれも `model_config = ConfigDict(extra="forbid")` にして知らないキー（綴りの誤り）を断る。
       各項目は `Field(description=..., json_schema_extra={"reload": "immediate" | "restart"})` で再起動が要るかのマーカーを持つ。
-      出力先ごとの設定のモデルは出力先が持ち（shared は features を import しない）、アプリが使用する設定のモデルは build_settings_model がこのモデルを継いで組み立てる（main.py の SETTINGS_MODEL）。既定の設定は load_default_settings で既定値のファイルから作る。
-      `model_validator(mode="after")` が、`transcription.haas.port` と `api.port` が同じ番号の設定を `PydanticCustomError`（type `haas_port_overlap`、場所 `transcription.haas.port`）にする。
+      出力先ごとの設定のモデルと、プリセットの種類ごとの設定・オプションのモデルは出力先が持ち、エンジンの設定のモデルは外部連携が持ち（shared は features・integrations を import しない）、アプリが使用する設定のモデルは build_settings_model がこのモデルを継いで、登録した出力先・プリセットの種類・エンジンから組み立てる（main.py の SETTINGS_MODEL）。既定の設定は load_default_settings で既定値のファイルから作る。
+      `model_validator(mode="after")` が、transcription のエンジンの設定のうち port_field の項目が `api.port` と同じ番号の設定を `PydanticCustomError`（type `engine_port_overlap`、message は「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」、場所 `transcription.{エンジンの名前}.{port_field}`）にする。
       設定を受ける関数・画面は型としては Settings を使用し、検証には受けた設定のモデル（`type(settings)`）を使用する。
     properties:
       - name: transcription
@@ -53,12 +54,12 @@ data_models:
         type: ApiSettings
         description: 待ち受けのポート・返送を許すホスト
       - name: presets
-        type: list[Preset]
+        type: list[PresetBase]
         default: '[]'
-        description: カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる
+        description: カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる。このモデルでは要素の型が PresetBase で、build_settings_model がプリセットの種類の設定のモデルの判別共用体（`kind` で見分ける）に差し替える。値は `SerializeAsAny` で各種類のモデルの項目ごと書き出す
       - name: preset_options
-        type: PresetOptions
-        description: プリセットの種類ごとのオプション
+        type: BaseModel
+        description: プリセットの種類ごとのオプション。build_settings_model が、オプションのモデルを持つ種類ごとに種類の名前の項目を持つモデル（PresetOptions）に差し替える（既定値は各オプションのモデルが持つ）
       - name: output_models
         type: ClassVar[Mapping[str, type[OutputSettingsBase]]]
         default: '{}'
@@ -91,6 +92,10 @@ data_models:
         type: list[GlossaryPresetHotkeySettings]
         default: '[]'
         description: 用語集のプリセットを切り替えるショートカットの一覧。並びが設定画面の一覧の並びになる。キーは find_hotkey_overlaps で重なりを確かめ、preset が用語集のプリセットの一覧（resolve_glossary_presets の名前）に無い行は `model_validator(mode="after")` が `PydanticCustomError`（type `glossary_preset_missing`、場所 `glossary_preset_hotkeys[{n}].preset`）で断る
+      - name: preset_models
+        type: ClassVar[Mapping[str, type[PresetBase]]]
+        default: '{}'
+        description: プリセットの種類 → 設定のモデル。build_settings_model が組み立てたモデルに入る。設定画面が種類ごとに違う欄と、追加するときの空のプリセットをここから組み立てる
     refs:
       - to: LIB-18
         type: requires
@@ -108,88 +113,25 @@ data_models:
     inherits: pydantic.BaseModel
     properties:
       - name: engine
-        type: Literal["local_whisper", "openai", "haas"]
+        type: str
         default: local_whisper
-        description: 使用する文字起こしのエンジン（文字起こしの EngineName）。反映は restart。設定画面は `json_schema_extra` の choice_labels（local_whisper → ローカルの Whisper・openai → OpenAI API・haas → Haas（WSL））で選択の欄の名前を出す
-      - name: local_whisper
-        type: LocalWhisperSettings
-        description: ローカルの Whisper の設定
-      - name: openai
-        type: OpenAISettings
-        description: OpenAI API の設定（engine が openai のときだけ使う）
-      - name: haas
-        type: HaasSettings
-        description: Haas の文字起こしのサーバーの設定（engine が haas のときだけ使う）
+        description: 使用する文字起こしのエンジン（ENGINES の名前）。反映は restart。このモデルでは型が str で、build_settings_model が登録したエンジンの名前の Literal と、`json_schema_extra` の choice_labels（名前 → 画面の名前。ENGINES の並び）に差し替える。設定画面は choice_labels で選択肢とエンジンのタブを出す。エンジンの設定は、build_settings_model がエンジンの名前の項目として追加する
     status: implemented
-  - name: LocalWhisperSettings
-    title: ローカルの Whisper の設定
+  - name: EngineSettingsBase
+    title: エンジンの設定の基底
     container: shared/settings.py
     usecase: 共通
     role: 設定のモデル
-    summary: 文字起こしワーカーへ引き渡すモデル・デバイス・量子化・言語・ビーム幅・温度・VAD
+    summary: エンジンの設定のモデルが継ぐ基底。知らないキーを断り、待ち受けのポートを持つ項目の名前を示す
     inherits: pydantic.BaseModel
+    description: |-
+      `model_config = ConfigDict(extra="forbid")`。エンジンの設定のモデルは外部連携のフォルダ（`integrations/{エンジン}/settings.py`）が持ち、項目の既定値をモデルに持つ。
+      shared はエンジンの設定のモデルを import せず、build_settings_model が EngineChoice の settings_model から transcription の項目を組み立てる。
     properties:
-      - name: model
-        type: str
-        default: large-v3
-        description: faster-whisper のモデル
-      - name: device
-        type: Literal["cuda", "cpu"]
-        default: cuda（Linux は cpu。os_overrides）
-        description: 動かすデバイス
-      - name: compute_type
-        type: Literal["float16", "int8", "float32"]
-        default: float16（Linux は int8。os_overrides）
-        description: 計算の精度
-      - name: cpu_threads
-        type: int
-        default: '0'
-        description: CPU のスレッド数（0 は自動）
-      - name: num_workers
-        type: int
-        default: '1'
-        description: 並列のデコードの数
-      - name: beam_size
-        type: int
-        default: '10'
-        description: ビームサーチの幅
-      - name: best_of
-        type: int
-        default: '5'
-        description: サンプリングの候補の数
-      - name: language
-        type: str
-        default: ja
-        description: 認識する言語
-      - name: vad_filter
-        type: bool
-        default: 'True'
-        description: 無音の区間を除くか
-      - name: vad_threshold
-        type: float
-        default: '0.5'
-        description: 音声とみなす確信度の閾値
-      - name: vad_min_speech_ms
-        type: int
-        default: '250'
-        description: これより短い音を雑音として除く（ミリ秒）
-      - name: vad_min_silence_ms
-        type: int
-        default: '2000'
-        description: これ以上の無音で区間を区切る（ミリ秒）
-      - name: condition_on_previous_text
-        type: bool
-        default: 'False'
-        description: 前の区間の文字を次の区間の文脈に使用するか
-      - name: temperature
-        type: float
-        default: '0.0'
-        description: サンプリングの温度
-      - name: no_speech_threshold
-        type: float
-        default: '0.6'
-        description: 区間を無音とみなす確信度の閾値
-    status: implemented
+      - name: port_field
+        type: ClassVar[str | None]
+        default: None
+        description: 待ち受けのポートを持つ項目の名前。Settings の確認が `api.port` との重なりを断る。ポートを持たないエンジンは None
   - name: RecordingSettings
     title: 録音の設定
     container: shared/settings.py
@@ -394,142 +336,13 @@ data_models:
             condition: Settings の api.allowed_web_origins が ["https://voice.example.com/", "https://ok.example.com", "voice.example.com"]
             mock: なし
             expected: ValidationError。失敗の type が WEB_ORIGIN_FORM_ERROR_TYPE、場所が ("api", "allowed_web_origins")、ctx の invalid が ("https://voice.example.com/", "voice.example.com")
-  - name: BrowserPreset
-    title: ブラウザ添付のプリセット
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: ブラウザ添付の種類のプリセット 1 件
-    inherits: pydantic.BaseModel
-    description: '`model_config = ConfigDict(extra="forbid", frozen=True)`（録音セッションがコピーとして持つため変えられないようにする）。'
-    properties:
-      - name: kind
-        type: Literal["browser"]
-        default: browser
-        description: プリセットの種類（Preset の判別子）
-      - name: title
-        type: str
-        description: 録音の画面のボタンに出す名前（1 文字以上）
-      - name: url
-        type: str
-        description: Microsoft Edge の `--app` で開く URL（`^https?://`）
-      - name: hotkey
-        type: str
-        default: '""'
-        description: このプリセットで確定するホットキー。空なら登録しない
-      - name: enabled
-        type: bool
-        default: 'True'
-        description: 録音の画面にボタンを出し、ホットキーを登録するか
-      - name: send_enter
-        type: bool
-        default: 'True'
-        description: 貼り付けた後に Enter まで送信するか
-    refs:
-      - to: CFG-1
-        item: "settings[presets[].kind]"
-        type: references
-        when: "『設定: 常駐アプリ』の設定「presets[].kind」の既定値と意味を確認するとき。"
-    status: implemented
-  - name: EndpointPreset
-    title: エンドポイントへ送信のプリセット
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: エンドポイントへ送信の種類のプリセット 1 件
-    inherits: pydantic.BaseModel
-    description: '`model_config = ConfigDict(extra="forbid", frozen=True)`。authorization は `Field(repr=False)` にして、設定や録音セッションを repr でログに出しても値が出ないようにする（SecretStr は model_dump(mode="json") で伏せ字になり settings.toml へ書き戻せないため使わない）。'
-    properties:
-      - name: kind
-        type: Literal["endpoint"]
-        default: endpoint
-        description: プリセットの種類（Preset の判別子）
-      - name: title
-        type: str
-        description: 録音の画面のボタンに出す名前（1 文字以上）
-      - name: url
-        type: str
-        description: 起こした文字を POST する送信先（`^https?://`）
-      - name: hotkey
-        type: str
-        default: '""'
-        description: このプリセットで確定するホットキー。空なら登録しない
-      - name: enabled
-        type: bool
-        default: 'True'
-        description: 録音の画面にボタンを出し、ホットキーを登録するか
-      - name: authorization
-        type: str
-        default: '""'
-        description: 空でなければ `Authorization` ヘッダーにそのまま入れる値（秘密。repr に出さない）
-    refs:
-      - to: CFG-1
-        item: "settings[presets[].authorization]"
-        type: references
-        when: "『設定: 常駐アプリ』の設定「presets[].authorization」の既定値と意味を確認するとき。"
-    status: implemented
-  - name: PresetOptions
-    title: プリセットの種類のオプション
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: 種類ごとに、その種類の全てのプリセットで使用する設定
-    inherits: pydantic.BaseModel
-    properties:
-      - name: browser
-        type: BrowserPresetOptions
-        description: ブラウザ添付のオプション
-      - name: endpoint
-        type: EndpointPresetOptions
-        description: エンドポイントへ送信のオプション
-    status: implemented
-  - name: BrowserPresetOptions
-    title: ブラウザ添付のオプション
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: ブラウザ添付の全てのプリセットで使用する、開いてから貼り付けるまでの間
-    inherits: pydantic.BaseModel
-    properties:
-      - name: open_delay_sec
-        type: float
-        default: '3.0'
-        description: 画面を開いてから貼り付けるまで待つ秒数（0 以上）
-    refs:
-      - to: CFG-1
-        item: "settings[preset_options.browser.open_delay_sec]"
-        type: references
-        when: "『設定: 常駐アプリ』の設定「preset_options.browser.open_delay_sec」の既定値と意味を確認するとき。"
-    status: implemented
-  - name: EndpointPresetOptions
-    title: エンドポイントへ送信のオプション
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: エンドポイントへ送信の全てのプリセットで使用する、送信するときのタイムアウト
-    inherits: pydantic.BaseModel
-    properties:
-      - name: timeout_sec
-        type: float
-        default: '1.5'
-        description: 送信するときのタイムアウトの秒数（`ge=0.5, le=10`。既定・範囲は非機能要件）
-    refs:
-      - to: CFG-1
-        item: "settings[preset_options.endpoint.timeout_sec]"
-        type: references
-        when: "『設定: 常駐アプリ』の設定「preset_options.endpoint.timeout_sec」の既定値と意味を確認するとき。"
-      - to: NFR-1
-        item: "requirements[エンドポイントへ送信するときのタイムアウト]"
-        type: requires
-        when: "『非機能要件』の要件「エンドポイントへ送信するときのタイムアウト」の決定値を確認するとき。"
-    status: implemented
   - name: OutputSettingsBase
     title: 出力先の設定の共通の親
     container: shared/settings.py
     usecase: 共通
     role: 設定のモデル
     summary: 出力先ごとの設定のモデルが継ぐ、どの出力先も持つ ID・オン・オフ・確定のホットキー
-    description: 出力先のモデルは `id` を `Literal["{出力先の ID}"]` に絞り、全ての項目に既定値を持たせる（既定の出力先の一覧は各モデルを引数なしで作る）。ホットキーの重なり・確定のホットキー・設定画面の共通の欄はこの 3 項目だけを読み込む。このほかの項目は設定画面が型から欄を組み立て、`json_schema_extra` の note があれば欄の下に出す
+    description: 出力先のモデルは `id` を `Literal["{出力先の ID}"]` に絞り、hotkey 以外の全ての項目に既定値を持たせる（`config/defaults.yaml` の outputs の行は id と hotkey だけを持ち、ほかの項目はモデルの既定値で補う）。ホットキーの重なり・確定のホットキー・設定画面の共通の欄はこの 3 項目だけを読み込む。このほかの項目は設定画面が型から欄を組み立て、`json_schema_extra` の note があれば欄の下に出す
     inherits: pydantic.BaseModel
     properties:
       - name: id
@@ -755,97 +568,6 @@ data_models:
         type: references
         when: "『設定: 常駐アプリ』の設定「glossary_preset_hotkeys[].preset」の既定値と意味を確認するとき。"
     status: planned
-  - name: OpenAISettings
-    title: OpenAI API の設定
-    container: shared/settings.py
-    usecase: 共通
-    role: 設定のモデル
-    summary: OpenAI API の文字起こしへ引き渡すモデル・言語・送信先のベース URL。API キーは持たない
-    inherits: pydantic.BaseModel
-    description: API キーは設定のファイルに配置せず、起動の配線が外部連携の read_openai_api_key で環境変数か秘匿のファイルから読み込む。反映は全て restart。
-    properties:
-      - name: model
-        type: str
-        default: gpt-transcribe
-        description: 文字起こしに使用するモデル。設定画面は `json_schema_extra` の note で、まとまりの補助文（「文字起こしのエンジンが OpenAI API のときに使う。API キーはここでは入れず、環境変数 OPENAI_API_KEY か、settings.toml と同じフォルダの secrets/openai_api_key に置く。」）を欄の下に出す
-      - name: language
-        type: str
-        default: ja
-        description: 文字起こしの言語（ISO-639-1）
-      - name: base_url
-        type: str
-        default: https://api.openai.com/v1
-        description: 送信先のベース URL。`pattern=URL_PATTERN`（http:// か https:// で始まる）。テストでは 127.0.0.1 のテスト用のエンドポイントへ向ける
-    status: planned
-  - name: HaasSettings
-    title: Haas の文字起こしのサーバーの設定
-    container: shared/settings.py
-    usecase: 常駐アプリを起動する
-    role: 設定のモデル
-    summary: Haas の文字起こしのサーバーを動かす WSL のディストリビューション・待ち受けのポートと、認識の調整の値
-    description: |-
-      反映は distribution・port・model・dtype・device が restart（サーバーの起動で決まる）、ほかは immediate（送信するたびに読み込む）。設定画面は `json_schema_extra` の note で、欄ごとの補助文（画面設計『設定画面』の補足『まとまりと欄』）を欄の下に出し、dtype は choice_labels（HAAS_DTYPE_LABELS）でラジオボタンの名前を出す。
-      `field_validator` が、前後の空白を除いて空の model を `PydanticCustomError`（type `haas_model_empty`）、HAAS_DEVICE_PATTERN に合わない device を（type `haas_device_form`）、HAAS_SEPARATOR_MAX_LENGTH 文字を超える separator を（type `haas_separator_too_long`）にする。数値の範囲は `Field` の ge・le で断る。
-      範囲はインターフェース定義『音声を文字に起こす』『準備できたかを返す』の制約と同じにする（サーバーは別のサブシステムで import できないため、値は両方に持つ）。
-    inherits: pydantic.BaseModel
-    properties:
-      - name: distribution
-        type: str
-        default: "''"
-        description: '`wsl.exe -d` に引き渡すディストリビューションの名前。空なら `-d` を付けない'
-      - name: port
-        type: int
-        default: '47824'
-        description: サーバーが待ち受けるポート。`ge=1024`・`le=65535`
-      - name: model
-        type: str
-        default: third-intelligence/Haas-ja-v1.0
-        description: サーバーが読み込むモデル（Hugging Face Hub の名前か WSL の中の .nemo のパス）。restart
-      - name: dtype
-        type: Literal["auto", "bfloat16", "float16", "float32"]
-        default: auto
-        description: 計算の精度。restart
-      - name: device
-        type: str
-        default: cuda
-        description: 装置（cuda・cuda:{番号}・cpu）。restart
-      - name: short_audio_limit_sec
-        type: float
-        default: '30.0'
-        description: 一度に起こす音声の長さの上限。`ge=1.0`・`le=60.0`
-      - name: batch_size
-        type: int
-        default: '64'
-        description: まとめて起こす区切りの数。`ge=1`・`le=256`
-      - name: alpha
-        type: float
-        default: '2.0'
-        description: 手がかりの強さ。`ge=0.0`・`le=10.0`
-      - name: guard
-        type: bool
-        default: 'true'
-        description: 手がかりの採否の守り
-      - name: chunk_sec
-        type: float
-        default: '30.0'
-        description: 長い音声を区切る長さ。`ge=1.0`・`le=60.0`
-      - name: search_sec
-        type: float
-        default: '2.0'
-        description: 静かな箇所を探す幅。`ge=0.0`・`le=10.0`
-      - name: window_sec
-        type: float
-        default: '0.1'
-        description: 静かさを測る窓。`ge=0.01`・`le=1.0`
-      - name: separator
-        type: str
-        default: "''"
-        description: 区切って起こした文字をつなぐ文字
-    refs:
-      - to: CFG-1
-        type: references
-        when: "『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）の既定値と意味を確認するとき。"
-    status: planned
   - name: HintVocabularyWord
     title: 表記のヒントの表記と読み
     container: shared/settings.py
@@ -861,28 +583,59 @@ data_models:
         type: str | None
         description: 読み。読みの無い単語は None
     status: planned
-enums:
-  - name: Preset
-    title: カスタムプリセット
+  - name: PresetBase
+    title: プリセットの共通の親
     container: shared/settings.py
     usecase: 共通
-    summary: プリセットの種類ごとの設定の判別共用体（`Annotated[... | ..., Field(discriminator="kind")]`）
-    description: |-
-      種類を追加するときは、種類の設定のモデルを 1 つ作ってここに追加し、出力先の PRESET_KINDS と画面の種類の名前に登録する。
-      録音セッションは確定の操作で選んだプリセットをこの型のコピーとして持ち、出力先へ引き渡す。
-    values:
-      - value: browser
-        title: ブラウザ添付
-        description: BrowserPreset
-      - value: endpoint
-        title: エンドポイントへ送信
-        description: EndpointPreset
+    role: 設定のモデル
+    summary: プリセットの種類ごとの設定のモデルが継ぐ、どの種類も持つ種類・名前・URL・確定のホットキー・有効か
+    description: '`model_config = ConfigDict(extra="forbid", frozen=True)`（録音セッションがコピーとして持つため変えられないようにする）。種類のモデルは `kind` を `Literal["{種類}"]` に絞って既定値にし、追加する項目にも既定値を持たせる（一覧の要素のため）。ホットキーの重なり・録音の画面のボタン・設定画面の共通の欄はこの項目だけを参照し、このほかの項目は設定画面が型から欄を組み立てる。'
+    inherits: pydantic.BaseModel
+    properties:
+      - name: kind
+        type: str
+        description: プリセットの種類（設定の presets[] の判別子）
+      - name: title
+        type: str
+        description: 録音の画面のボタンに出す名前（1 文字以上）
+      - name: url
+        type: str
+        description: 種類ごとの宛先の URL（`^https?://`。ブラウザ添付は開く画面、エンドポイントへ送信は POST する送信先）
+      - name: hotkey
+        type: str
+        default: '""'
+        description: このプリセットで確定するホットキー。空なら登録しない
+      - name: enabled
+        type: bool
+        default: 'True'
+        description: 録音の画面にボタンを出し、ホットキーを登録するか
     refs:
       - to: CFG-1
-        item: "settings[presets[].kind]"
+        item: settings[presets[].kind]
         type: references
-        when: "『設定: 常駐アプリ』の設定「presets[].kind」の既定値と意味を確認するとき。"
-    status: implemented
+        when: '『設定: 常駐アプリ』の設定「presets[].kind」の既定値と意味を確認するとき。'
+    status: planned
+  - name: EngineChoice
+    title: エンジンの選択肢
+    container: shared/settings.py
+    usecase: 共通
+    role: DTO
+    summary: build_settings_model が transcription.engine の選べる値・選択肢の名前と、エンジンの設定の項目を組み立てる、エンジンの名前・画面の名前・設定のモデルの組
+    description: '`@dataclass(frozen=True, slots=True)`。shared は features を import しないため、main.py が ENGINES の各 EngineSpec から作って指定する。'
+    properties:
+      - name: name
+        type: str
+        description: エンジンの名前（EngineSpec.name）
+        example: local_whisper
+      - name: title
+        type: str
+        description: 画面に出す名前（EngineSpec.title）
+        example: ローカルの Whisper
+      - name: settings_model
+        type: type[EngineSettingsBase]
+        description: エンジンの設定のモデル（EngineSpec.settings_model）
+        example: LocalWhisperSettings
+    status: planned
 constants:
   - name: HINT_MAX_BYTES
     title: 表記のヒントの長さの上限
@@ -984,49 +737,6 @@ constants:
     usecase: 設定を変える
     summary: api.allowed_web_origins に `scheme://host[:port]` の形式でない行があるときの PydanticCustomError の type。設定画面の to_field_message がエラーの文に変える
     value: '"web_origin_form"'
-    status: planned
-  - name: HAAS_DEVICE_PATTERN
-    title: Haas の装置の形式
-    container: shared/settings.py
-    usecase: 常駐アプリを起動する
-    summary: transcription.haas.device に許す形式（cuda・cuda:{番号}・cpu）
-    value: r"\A(cuda(:\d+)?|cpu)\Z"
-    refs:
-      - to: IF-13
-        item: "constraints[起動の引数]"
-        type: requires
-        when: "『準備できたかを返す』の制約「起動の引数」と突き合わせるとき。"
-    status: planned
-  - name: HAAS_SEPARATOR_MAX_LENGTH
-    title: Haas の区切りをつなぐ文字の長さの上限
-    container: shared/settings.py
-    usecase: 録音を文字に起こす
-    summary: transcription.haas.separator の文字数の上限
-    value: '16'
-    refs:
-      - to: IF-12
-        item: "request[separator]"
-        type: requires
-        when: "『音声を文字に起こす』の要求「separator」と突き合わせるとき。"
-    status: planned
-  - name: HAAS_DTYPE_LABELS
-    title: Haas の計算の精度の名前
-    container: shared/settings.py
-    usecase: 常駐アプリを起動する
-    summary: 設定画面の計算の精度のラジオボタンの名前（choice_labels）
-    entries:
-      - key: auto
-        value: 自動
-      - key: bfloat16
-        value: bfloat16
-      - key: float16
-        value: float16
-      - key: float32
-        value: float32
-    refs:
-      - to: SCR-9
-        type: requires
-        when: "『設定画面』の表示と振る舞いを確認するとき。"
     status: planned
 functions:
   - name: load_settings
@@ -1704,58 +1414,6 @@ functions:
         mock: なし
         expected: document と同じ中身が返る
     status: implemented
-  - name: build_settings_model
-    title: 設定のモデルの組み立て
-    kind: 関数
-    container: shared/settings.py
-    usecase: 共通
-    scope: public
-    summary: 出力先の設定のモデルを受け、outputs をその判別共用体にした Settings の子のモデルを返却する
-    args:
-      - name: output_models
-        type: Sequence[type[OutputSettingsBase]]
-        required: true
-        passing: positional
-        description: 出力先の設定のモデル（OUTPUTS の並び）
-    returns:
-      type: type[Settings]
-      description: 組み立てた設定のモデル
-    process: |-
-      1. 各モデルの id の既定値を集める
-         - 空か、重なる ID がある場合、ValueError を送出する（登録の誤り。起動の前に単体テストで止める）
-      2. outputs の型を、モデルの数によらず `list[Annotated[Union[...], Field(discriminator="id")]]` にする（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる。format_error_location がそれを除外する）
-      3. outputs は既定値を持たない必須の項目にする（既定の一覧は `config/defaults.yaml` が持つ）。説明・反映のマーカーは Settings の outputs のものを引き継ぐ
-      4. Settings を継いだモデルを `pydantic.create_model` で作り、output_models に ID → モデルを入れて返却する（確認は Settings のものを引き継ぐ）
-    exceptions:
-      - name: ValueError
-        condition: モデルが空か、ID が重なる
-    unit_tests:
-      - name: test_build_settings_model
-        case: 正常
-        summary: 引き渡したモデルで outputs を検証する
-        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）を引き渡し、リポジトリの config/defaults.yaml を _read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
-        mock: なし
-        expected: 'model_validate の outputs[0] が b のモデル（delay_sec 2.0）、model_dump(mode="json") の outputs[0] に delay_sec があり、output_models が {a: a のモデル, b: b のモデル}'
-      - name: test_build_settings_model_when_unknown_output
-        case: 異常
-        summary: 引き渡していない出力先の ID を断る
-        condition: '試しのモデル a・b で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
-        mock: なし
-        expected: ValidationError。list_validation_failures のキーが outputs[0] で始まる
-      - name: test_build_settings_model_when_single_output
-        case: 正常
-        summary: 出力先が 1 つでも組み立てられる
-        condition: '試しのモデル a だけを引き渡して組み立て、_read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
-        mock: なし
-        expected: model_validate は ValidationError で、list_validation_failures のキーが outputs[0].hotkey
-      - name: test_build_settings_model_when_duplicate_id
-        case: 異常
-        summary: ID が重なる登録を断る
-        condition: ID がどちらも a の試しのモデル 2 つを引き渡す
-        mock: なし
-        expected: ValueError
-        exception: ID が重なる
-    status: planned
   - name: find_glossary_name_overlaps
     title: 用語集の名前の重なりの検出
     container: shared/settings.py
@@ -1903,42 +1561,12 @@ functions:
         condition: words が 突合・突合、readings が とつごう・空文字
         mock: なし
         expected: 検証を通る
-      - name: test_settings_when_haas_port_overlap
+      - name: test_settings_when_engine_port_overlap
         case: 異常
-        summary: Haas のポートが API のポートと同じ
-        condition: transcription.haas.port と api.port が同じ番号
+        summary: エンジンの待ち受けのポートが API のポートと同じ
+        condition: 'port_field が port の試しのエンジンのモデル（EngineSettingsBase を継ぎ、port: int = 47824 を持つ）を名前 x で engines に引き渡して組み立て、transcription.x.port と api.port を同じ番号にする'
         mock: なし
-        expected: ValidationError。type が haas_port_overlap、失敗の場所が transcription.haas.port
-      - name: test_settings_when_haas_model_empty
-        case: 異常
-        summary: Haas のモデルが空
-        condition: transcription.haas.model が空白だけ
-        mock: なし
-        expected: ValidationError。type が haas_model_empty、失敗の場所が transcription.haas.model
-      - name: test_settings_when_haas_device_invalid
-        case: 異常
-        summary: Haas の装置の形式が違う
-        condition: transcription.haas.device が gpu
-        mock: なし
-        expected: ValidationError。type が haas_device_form、失敗の場所が transcription.haas.device
-      - name: test_settings_when_haas_separator_too_long
-        case: 異常
-        summary: Haas の区切りをつなぐ文字が長い
-        condition: transcription.haas.separator が 17 文字
-        mock: なし
-        expected: ValidationError。type が haas_separator_too_long、失敗の場所が transcription.haas.separator
-      - name: test_settings_when_haas_out_of_range
-        case: 異常
-        summary: Haas の数値が範囲の外
-        condition: transcription.haas.chunk_sec が 0.5
-        mock: なし
-        expected: ValidationError。失敗の場所が transcription.haas.chunk_sec
-      - name: test_settings_when_haas_device_numbered
-        case: 正常
-        summary: 番号つきの cuda は通る
-        condition: transcription.haas.device が cuda:1
-        mock: なし
-        expected: 検証を通り、device が cuda:1
+        expected: ValidationError。type が engine_port_overlap、失敗の場所が transcription.x.port、msg が「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」
     refs:
       - to: CFG-1
         item: "settings[hint_presets[].words]"
@@ -2110,6 +1738,116 @@ functions:
         mock: なし
         expected: '[("突合", "とつごう")]'
     status: planned
+  - name: build_settings_model
+    title: 設定のモデルの組み立て
+    kind: 関数
+    container: shared/settings.py
+    usecase: 共通
+    scope: public
+    summary: 登録した出力先・プリセットの種類・エンジンを受け、outputs・presets を判別共用体に、preset_options・transcription を登録したものから組み立てた Settings の子のモデルを返却する
+    args:
+      - name: output_models
+        type: Sequence[type[OutputSettingsBase]]
+        required: true
+        passing: positional
+        description: 出力先の設定のモデル（OUTPUTS の並び）
+      - name: preset_models
+        type: Sequence[type[PresetBase]]
+        required: true
+        passing: keyword
+        description: プリセットの種類の設定のモデル（PRESET_KINDS の並び）
+      - name: preset_option_models
+        type: Mapping[str, type[BaseModel]]
+        required: true
+        passing: keyword
+        description: プリセットの種類 → オプションのモデル（オプションを持たない種類は含めない。PRESET_KINDS の並び）
+      - name: engines
+        type: Sequence[EngineChoice]
+        required: true
+        passing: keyword
+        description: エンジンの名前・画面の名前・設定のモデル（ENGINES の並び）
+    returns:
+      type: type[Settings]
+      description: 組み立てた設定のモデル
+    process: |-
+      1. 出力先の各モデルの id の既定値を集める
+         - 空か、重なる ID がある場合、ValueError を送出する（登録の誤り。起動の前に単体テストで止める。以降の ValueError も同じ）
+      2. outputs の型を、モデルの数によらず `list[Annotated[Union[...], Field(discriminator="id")]]` にする（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる。format_error_location がそれを除外する）
+      3. outputs は既定値を持たない必須の項目にする（既定の一覧は `config/defaults.yaml` が持つ）。説明・反映のマーカーは Settings の outputs のものを引き継ぐ
+      4. プリセットの種類の各モデルの kind の既定値を集め、presets の要素の型を 2 と同じく `kind` の判別共用体にする（既定値は空の一覧のまま。説明・反映のマーカーは Settings の presets のものを引き継ぐ）
+         - 空か、重なる種類がある場合、ValueError を送出する
+      5. preset_option_models の種類ごとに、種類の名前を項目名にし、そのオプションのモデルを型と `default_factory` に持つ PresetOptions を `pydantic.create_model` で作り、preset_options の型にする（既定値はオプションのモデルが持つ。項目の説明は種類のモデルのもの）
+         - 4 で集めた種類に無い種類がある場合、ValueError を送出する
+      6. TranscriptionSettings を継いで、engine を engines の名前の `Literal[...]` にし、`json_schema_extra` に TranscriptionSettings の engine の反映のマーカーと choice_labels（名前 → title。engines の並び）を持たせ、engines の並びでエンジンの名前を項目名・settings_model を型と `default_factory`・title を説明にした項目を追加したモデルを作り、transcription の型にする
+         - engines が空か、名前が重なるか、名前が TranscriptionSettings の項目と重なる場合、ValueError を送出する
+      7. Settings を継いだモデルを `pydantic.create_model` で作り、output_models に ID → モデル、preset_models に種類 → モデルを入れて返却する（確認は Settings のものを引き継ぐ）
+    exceptions:
+      - name: ValueError
+        condition: 出力先・プリセットの種類・エンジンが空か重なる、オプションの種類が登録した種類に無い、エンジンの名前が TranscriptionSettings の項目と重なる
+    unit_tests:
+      - name: test_build_settings_model
+        case: 正常
+        summary: 引き渡したモデルで outputs を検証する
+        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）と、PRESET_KINDS・ENGINES から作ったプリセットの種類とエンジンを引き渡し、リポジトリの config/defaults.yaml を _read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
+        mock: なし
+        expected: 'model_validate の outputs[0] が b のモデル（delay_sec 2.0）、model_dump(mode="json") の outputs[0] に delay_sec があり、output_models が {a: a のモデル, b: b のモデル}'
+      - name: test_build_settings_model_when_unknown_output
+        case: 異常
+        summary: 引き渡していない出力先の ID を断る
+        condition: '試しのモデル a・b と、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
+        mock: なし
+        expected: ValidationError。list_validation_failures のキーが outputs[0] で始まる
+      - name: test_build_settings_model_when_single_output
+        case: 正常
+        summary: 出力先が 1 つでも組み立てられる
+        condition: '試しのモデル a だけと、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
+        mock: なし
+        expected: model_validate は ValidationError で、list_validation_failures のキーが outputs[0].hotkey
+      - name: test_build_settings_model_when_duplicate_id
+        case: 異常
+        summary: ID が重なる登録を断る
+        condition: ID がどちらも a の試しのモデル 2 つを引き渡す
+        mock: なし
+        expected: ValueError
+        exception: ID が重なる
+      - name: test_build_settings_model_when_presets
+        case: 正常
+        summary: 引き渡した種類のモデルで presets と preset_options を検証する
+        condition: '試しのプリセットのモデル x（PresetBase を継ぎ、kind x・count: int = 1 を持つ）とオプションのモデル（delay_sec: float）を {x: オプションのモデル} で引き渡し、_read_defaults で読み込んだ dict の presets を [{kind: x, title: t, url: https://example.com}]、preset_options を {x: {delay_sec: 2.0}} に替えて model_validate する'
+        mock: なし
+        expected: 'presets[0] が x のモデル（count 1）、preset_options.x.delay_sec が 2.0、model_dump(mode="json") の presets[0] に count があり、preset_models が {x: x のモデル}'
+      - name: test_build_settings_model_when_unknown_preset_kind
+        case: 異常
+        summary: 引き渡していない種類のプリセットを断る
+        condition: 'test_build_settings_model_when_presets と同じ引数で組み立て、presets を [{kind: y, title: t, url: https://example.com}] に替えて model_validate する'
+        mock: なし
+        expected: ValidationError。list_validation_failures のキーが presets[0] で始まる
+      - name: test_build_settings_model_when_option_kind_unknown
+        case: 異常
+        summary: 登録していない種類のオプションを断る
+        condition: '試しのプリセットのモデル x と、オプションのモデルを {y: オプションのモデル} で引き渡す'
+        mock: なし
+        expected: ValueError
+        exception: オプションの種類が登録した種類に無い
+      - name: test_build_settings_model_when_preset_options_omitted
+        case: 正常
+        summary: 省いたプリセットの種類のオプションを既定値で補う
+        condition: 'test_build_settings_model_when_presets のオプションのモデルを delay_sec: float = 1.0 にして組み立て、_read_defaults で読み込んだ dict から preset_options を削除して model_validate する'
+        mock: なし
+        expected: preset_options.x.delay_sec が 1.0
+      - name: test_build_settings_model_when_engines
+        case: 正常
+        summary: 引き渡したエンジンだけを選べ、選択肢の名前を引き渡した並びで持つ
+        condition: 'engines を [EngineChoice("openai", "OpenAI API", 試しのモデル o), EngineChoice("local_whisper", "ローカルの Whisper", 試しのモデル w)]（どちらも EngineSettingsBase を継ぎ、o は model: str = "m" を持つ）にして組み立て、_read_defaults で読み込んだ dict の transcription を {engine: openai} と {engine: haas} にそれぞれ替えて model_validate する'
+        mock: なし
+        expected: 'openai は通り、transcription.openai が o のモデル（model が m）。haas は ValidationError で list_validation_failures のキーが transcription.engine。transcription のモデルの engine の choice_labels が {openai: OpenAI API, local_whisper: ローカルの Whisper}（この並び）で、反映のマーカーが restart'
+      - name: test_build_settings_model_when_engine_name_reserved
+        case: 異常
+        summary: TranscriptionSettings の項目と重なる名前のエンジンの登録を断る
+        condition: engines に EngineChoice("engine", "不明", 試しのモデル) を含めて引き渡す
+        mock: なし
+        expected: ValueError
+        exception: エンジンの名前が TranscriptionSettings の項目と重なる
 lead: 既定値・環境の値・checkout の上書きを重ねた設定のモデルと、設定の読み込み・保存・移行を受け持ち、設定のキーや読み書きを変えるときに参照する。
 tags:
   - name: topic:設定

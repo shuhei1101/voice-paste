@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T09:09:41.551491+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 要件.mark.md の進め方で点検し、PR ドキュメントに点検結果.mark.md を作成して、改善の Issue を起票する
+    updated_by: planner
+    updated_at: '2026-12-08T09:16:17.048141+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを変更しないため対象外

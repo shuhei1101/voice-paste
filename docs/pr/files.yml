@@ -2440,3 +2440,9 @@ files:
   tags:
   - topic:pr
   - pr:367
+- path: 368/README.md
+  name: 'PR #368 目次と概要'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:368

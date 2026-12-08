@@ -1,0 +1,1 @@
+# Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす

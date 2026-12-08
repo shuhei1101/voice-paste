@@ -313,8 +313,7 @@ class TranscribingIndicator(QWidget):
             else 0
         )
         self._mark_current()
-        self._paste_hint.setText(self._hint_text(self._output_id))
-        self._paste_hint.show()
+        self._show_hint(self._output_id)
 
     def _widest_switch_hint(self) -> int:
         """切り替えのボタンの sizeHint の幅のうち最も大きい値を返す（ボタンが無ければ 0）。"""
@@ -416,11 +415,15 @@ class TranscribingIndicator(QWidget):
         """切り替えのボタンのマーカーと貼り付けの案内を、切り替えた先の出力先に替える。"""
         self._output_id = output_id
         self._mark_current()
-        self._paste_hint.setText(self._hint_text(output_id))
+        # カスタムプリセットで確定した回は案内を出さない（名前だけのまま）
+        if not self._preset_label.isVisibleTo(self):
+            self._show_hint(output_id)
 
-    def _hint_text(self, output_id: str | None) -> str:
-        """出力先の案内の文言（UiDeps.output_hints の値。出力先が無ければ空）を返却する。"""
-        return self._deps.output_hints.get(output_id, "") if output_id is not None else ""
+    def _show_hint(self, output_id: str | None) -> None:
+        """出力先の案内の文言（UiDeps.output_hints の値）を出し、案内を持たない出力先（API 専用の出力先・出力先の無い回）では隠す。"""
+        text = self._deps.output_hints.get(output_id, "") if output_id is not None else ""
+        self._paste_hint.setText(text)
+        self._paste_hint.setVisible(bool(text))
 
     def close_window(self) -> None:
         """タイマーと回るマーカーを止めて窓を隠す。"""

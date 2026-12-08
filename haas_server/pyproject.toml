@@ -40,6 +40,6 @@ typeCheckingMode = "strict"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any
 pythonVersion = "3.11"
 pythonPlatform = "All"
-# haas-asr・torch はリポジトリの直下の .venv に入れないため、単体テストと同じ環境で検査する
+# haas-asr・torch は入れないため、リポジトリの直下の WSL の lint の環境で検査する
 venvPath = ".."
-venv = ".venv"
+venv = ".venv-wsl"

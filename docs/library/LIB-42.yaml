@@ -33,3 +33,5 @@ tags:
   - name: tool:typing-extensions
     main: true
   - name: topic:型
+aliases:
+  - typing-extensions

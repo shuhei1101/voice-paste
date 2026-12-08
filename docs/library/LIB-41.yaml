@@ -54,7 +54,11 @@ install: |-
   ```
 tags:
   - name: tool:basedpyright
+    main: true
   - name: tool:pyright
   - name: topic:型
   - name: action:検査
   - name: tool:python
+  - name: topic:ベースライン
+aliases:
+  - pyright

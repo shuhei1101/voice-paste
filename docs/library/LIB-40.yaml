@@ -61,6 +61,8 @@ install: |-
   ```
 tags:
   - name: tool:ruff
+    main: true
   - name: topic:lint
   - name: action:検査
   - name: tool:python
+  - name: topic:整形

@@ -69,7 +69,7 @@ class IndicatorStyle(QProxyStyle):
     ) -> int:
         """マーカーの幅・高さは tokens.toml の shape.indicator にし、ほかの大きさは包んだスタイルの値を返す。"""
         if metric in INDICATOR_METRICS:
-            return int(load_tokens()["shape"]["indicator"])
+            return load_tokens().shape["indicator"]
         return super().pixelMetric(metric, option, widget)
 
     def _draw_check_box(self, option: QStyleOption, painter: QPainter) -> None:
@@ -111,7 +111,7 @@ class IndicatorStyle(QProxyStyle):
             painter.setBrush(theme_color("sunken") if enabled else Qt.BrushStyle.NoBrush)
             painter.drawEllipse(circle)
             # 中心に点を描く（使えなければ text_muted）
-            dot = float(load_tokens()["shape"]["indicator_dot"])
+            dot = float(load_tokens().shape["indicator_dot"])
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(theme_color("accent_fg" if enabled else "text_muted"))
             painter.drawEllipse(circle.center(), dot / 2, dot / 2)

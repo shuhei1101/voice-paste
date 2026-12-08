@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
 import pytest
@@ -1246,7 +1246,9 @@ def test_close_button_action(make_ui: Callable[..., Ui]) -> None:
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_recording_window_colors_when_theme(
-    make_ui: Callable[..., Ui], apply_theme_to_app: Callable[[str], None], theme: str
+    make_ui: Callable[..., Ui],
+    apply_theme_to_app: Callable[[str], None],
+    theme: Literal["light", "dark"],
 ) -> None:
     """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（* は ui.theme で決まる明暗）。"""
     from voice_paste.ui.style import load_tokens
@@ -1260,6 +1262,6 @@ def test_recording_window_colors_when_theme(
     edge, face = edge_and_face_colors(ui.recording_window)
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     assert edge == QColor(colors["frame"])
     assert face == QColor(colors["surface"])

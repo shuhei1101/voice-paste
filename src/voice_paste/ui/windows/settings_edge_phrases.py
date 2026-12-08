@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import (
@@ -28,6 +28,17 @@ from PySide6.QtWidgets import (
 from voice_paste.shared.settings import EdgePhraseSettings
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton
+
+
+class EdgePhraseValues(TypedDict):
+    """一覧の 1 行の、設定の検証の前の値（edge_phrases[] の 1 件と同じ構造）。"""
+
+    text: str
+    """文言の欄の値（空の文言もそのまま入れる）。"""
+
+    position: str
+    """位置の選択の値（start / end / both）。"""
+
 
 HEADING_TEXT: str = "ハルシネーション"
 """まとまりの見出し。"""
@@ -194,19 +205,24 @@ class EdgePhrasePanel(QWidget):
 
     def set_phrases(self, phrases: Sequence[EdgePhraseSettings]) -> None:
         """渡した行で一覧を作り直す。空なら空の文を出す。"""
-        self._rebuild([phrase.model_dump() for phrase in phrases], self._number_saved(len(phrases)))
+        self._rebuild(
+            [EdgePhraseValues(text=phrase.text, position=phrase.position) for phrase in phrases],
+            self._number_saved(len(phrases)),
+        )
 
-    def collect(self) -> list[dict[str, Any]]:
+    def collect(self) -> list[EdgePhraseValues]:
         """今の並びの行を 設定と同じ構造の dict（text・position）の並びにする。空の文言の行もそのまま入れる。"""
         return [
-            {"text": row.text_edit.text(), "position": str(row.position_box.currentData())}
+            EdgePhraseValues(
+                text=row.text_edit.text(), position=str(row.position_box.currentData())
+            )
             for row in self._rows
         ]
 
     def add_phrase(self) -> None:
         """末尾に文言が空で位置が文末の行を追加し、文言の欄へフォーカスを移して changed を emit する。"""
         values = self.collect()
-        values.append({"text": "", "position": DEFAULT_POSITION})
+        values.append(EdgePhraseValues(text="", position=DEFAULT_POSITION))
         # 追加した行には、振ったどの番号より大きい番号を振る
         added_id = self._next_id
         self._next_id += 1
@@ -279,7 +295,7 @@ class EdgePhrasePanel(QWidget):
         self._next_id = count
         return list(range(count))
 
-    def _rebuild(self, values: list[dict[str, Any]], ids: list[int]) -> None:
+    def _rebuild(self, values: list[EdgePhraseValues], ids: list[int]) -> None:
         """行の値の並びと番号の並びで、一覧を全て作り直す。"""
         self._ids = ids
         while self._rows_layout.count():
@@ -366,7 +382,7 @@ class EdgePhrasePanel(QWidget):
         """列の見出しの行を、行があって横 1 列の組みのときだけ出す（上下 2 つの並びの組みでは各欄の読み上げの名前に任せる）。"""
         self._header.setVisible(bool(self._rows) and not self._narrow)
 
-    def _add_row(self, position: int, value: dict[str, Any]) -> None:
+    def _add_row(self, position: int, value: EdgePhraseValues) -> None:
         """行 1 つ（左端のつまみ・文言の欄・位置の選択・削除ボタンと、欄の下のエラーの文）を追加する。"""
         frame = QFrame()
         frame.setProperty("role", "surface")
@@ -374,7 +390,7 @@ class EdgePhrasePanel(QWidget):
 
         grip = RowGrip()
         grip.setObjectName(f"edge_phrase_grip_{position}")
-        text_edit = _PhraseEdit(str(value["text"]))
+        text_edit = _PhraseEdit(value["text"])
         text_edit.setObjectName(f"edge_phrase_text_{position}")
         text_edit.setPlaceholderText(TEXT_PLACEHOLDER)
         text_edit.setAccessibleName(f"{position + 1} 行目の文言")
@@ -383,7 +399,7 @@ class EdgePhrasePanel(QWidget):
         position_box.setAccessibleName(f"{position + 1} 行目の位置")
         for key, label in POSITION_LABELS:
             position_box.addItem(label, key)
-        position_box.setCurrentIndex(max(position_box.findData(str(value["position"])), 0))
+        position_box.setCurrentIndex(max(position_box.findData(value["position"]), 0))
         remove_button = IconButton(
             f"edge_phrase_remove_{position}", "trash", f"{position + 1} 行目を削除"
         )

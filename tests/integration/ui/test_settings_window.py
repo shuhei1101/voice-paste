@@ -11,7 +11,7 @@ import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -59,6 +59,7 @@ if TYPE_CHECKING:
 
     from voice_paste.shared.settings import Settings
     from voice_paste.ui.controller import UiDeps
+    from voice_paste.ui.windows.settings_presets import PresetValues
     from voice_paste.ui.windows.settings_window import SettingsWindow
 
 RESTART_KEY = "transcription.local_whisper.beam_size"
@@ -1013,7 +1014,7 @@ def test_hotkey_field_initial_value_when_cmd_on_windows(open_window: Callable[..
     # 検証
     assert _field(window, "hotkeys.start", QLineEdit).text() == "Win+Alt+D"
     assert _field(window, "keyboard.paste_key", QLineEdit).text() == "Win+V"
-    assert window.collect()["hotkeys"]["start"] == "<cmd>+<alt>+d"
+    assert cast("dict[str, str]", window.collect()["hotkeys"])["start"] == "<cmd>+<alt>+d"
 
 
 @pytest.mark.skipif(
@@ -1033,7 +1034,7 @@ def test_hotkey_field_initial_value_when_cmd_on_linux(open_window: Callable[...,
     # 検証
     assert _field(window, "hotkeys.start", QLineEdit).text() == "Super+Alt+D"
     assert _field(window, "keyboard.paste_key", QLineEdit).text() == "Super+V"
-    assert window.collect()["hotkeys"]["start"] == "<cmd>+<alt>+d"
+    assert cast("dict[str, str]", window.collect()["hotkeys"])["start"] == "<cmd>+<alt>+d"
 
 
 def test_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
@@ -1052,7 +1053,7 @@ def test_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     assert _field(window, "hotkeys.start", QLineEdit).text() == "Ctrl+Shift+S"
-    assert window.collect()["hotkeys"]["start"] == "<ctrl>+<shift>+s"
+    assert cast("dict[str, str]", window.collect()["hotkeys"])["start"] == "<ctrl>+<shift>+s"
 
 
 def test_hotkey_field_when_modifier_only(open_window: Callable[..., Opened]) -> None:
@@ -1203,7 +1204,7 @@ def test_preset_enabled_switch(open_window: Callable[..., Opened]) -> None:
 
     # 検証（切り替えた後）
     assert switch.text() == "無効"
-    assert window.collect()["presets"][0]["enabled"] is False
+    assert cast("list[PresetValues]", window.collect()["presets"])[0]["enabled"] is False
 
 
 def test_preset_authorization_field(open_window: Callable[..., Opened]) -> None:
@@ -1254,7 +1255,7 @@ def test_preset_move_buttons_action(open_window: Callable[..., Opened]) -> None:
     _panel(window, "browser").findChild(QAbstractButton, "preset_down_0").click()
 
     # 検証（ブラウザ添付のタブの中だけが入れ替わる）
-    assert [item["title"] for item in window.collect()["presets"]] == [
+    assert [item["title"] for item in cast("list[PresetValues]", window.collect()["presets"])] == [
         "Claude",
         "ChatGPT",
         "受信先",
@@ -1272,7 +1273,10 @@ def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None
     _panel(window, "endpoint").findChild(QAbstractButton, "preset_remove_0").click()
 
     # 検証
-    assert [item["title"] for item in window.collect()["presets"]] == ["ChatGPT", "Claude"]
+    assert [item["title"] for item in cast("list[PresetValues]", window.collect()["presets"])] == [
+        "ChatGPT",
+        "Claude",
+    ]
     assert find(window, QLabel, "preset_empty_endpoint").isVisible()
     opened.deps.save_settings.assert_not_called()
 
@@ -1298,7 +1302,7 @@ def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
 
     # 検証（押した後）
     assert edit.text() == "Ctrl+Alt+5"
-    assert window.collect()["presets"][0]["hotkey"] == "<ctrl>+<alt>+5"
+    assert cast("list[PresetValues]", window.collect()["presets"])[0]["hotkey"] == "<ctrl>+<alt>+5"
     assert clear.isEnabled()
 
     # 実行（空にする）
@@ -1306,7 +1310,7 @@ def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
 
     # 検証（空にした後）
     assert edit.text() == ""
-    assert window.collect()["presets"][0]["hotkey"] == ""
+    assert cast("list[PresetValues]", window.collect()["presets"])[0]["hotkey"] == ""
 
 
 def test_preset_options_fields(open_window: Callable[..., Opened]) -> None:
@@ -7151,7 +7155,7 @@ def _show_field(window: QWidget, key: str, cls: type = QWidget) -> Any:
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_checkbox_on(
-    themed_window: Callable[..., SettingsWindow], theme: str
+    themed_window: Callable[..., SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """オンのチェックボックスは、箱を accent_fg で塗り、チェックを surface で描く（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7164,7 +7168,7 @@ def test_check_indicator_when_checkbox_on(
     image = indicator_image(checkbox)
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     assert checkbox.isChecked()
     assert count_near(image, colors["accent_fg"]) > 0
     assert count_closer(image, colors["surface"], colors["accent_fg"]) > 0
@@ -7172,7 +7176,7 @@ def test_check_indicator_when_checkbox_on(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_checkbox_off(
-    themed_window: Callable[[str], SettingsWindow], theme: str
+    themed_window: Callable[[str], SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """オフのチェックボックスは、箱を text_muted の線で囲み、accent_fg の画素が無い（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7185,7 +7189,7 @@ def test_check_indicator_when_checkbox_off(
     image = indicator_image(checkbox)
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     assert not checkbox.isChecked()
     assert count_near(image, colors["text_muted"]) > 0
     assert count_near(image, colors["accent_fg"]) == 0
@@ -7193,7 +7197,7 @@ def test_check_indicator_when_checkbox_off(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_checkbox_disabled(
-    themed_window: Callable[..., SettingsWindow], theme: str
+    themed_window: Callable[..., SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """使えないオンのチェックボックスは、箱を border で塗りチェックを text_muted で描き、名前を text_muted にする（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7208,7 +7212,7 @@ def test_check_indicator_when_checkbox_disabled(
     name_image = checkbox.grab().toImage()
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     assert count_near(image, colors["border"]) > 0
     assert count_closer(image, colors["text_muted"], colors["border"]) > 0
     assert count_near(image, colors["accent_fg"]) == 0
@@ -7217,7 +7221,7 @@ def test_check_indicator_when_checkbox_disabled(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_radio_checked(
-    themed_window: Callable[[str], SettingsWindow], theme: str
+    themed_window: Callable[[str], SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """選んだラジオボタンの丸の中心は accent_fg の点で、選んでいないラジオボタンの中心は accent_fg でない（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7233,7 +7237,7 @@ def test_check_indicator_when_radio_checked(
     unchecked_image = indicator_image(unchecked)
 
     # 検証
-    accent_fg = load_tokens()["color"][theme]["accent_fg"]
+    accent_fg = load_tokens().color[theme]["accent_fg"]
     center = (checked_image.width() // 2, checked_image.height() // 2)
     assert color_distance(checked_image.pixelColor(*center), accent_fg) <= COLOR_TOLERANCE
     assert count_near(unchecked_image, accent_fg) == 0
@@ -7241,7 +7245,7 @@ def test_check_indicator_when_radio_checked(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_radio_disabled(
-    themed_window: Callable[[str], SettingsWindow], theme: str
+    themed_window: Callable[[str], SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """使えない選んだラジオボタンは、丸の中を塗らず、点を text_muted で描く（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7256,7 +7260,7 @@ def test_check_indicator_when_radio_disabled(
     image = indicator_image(checked)
 
     # 検証
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
     center = (image.width() // 2, image.height() // 2)
     assert color_distance(image.pixelColor(*center), colors["text_muted"]) <= COLOR_TOLERANCE
     assert count_near(image, colors["accent_fg"]) == 0
@@ -7265,7 +7269,7 @@ def test_check_indicator_when_radio_disabled(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_focused(
-    themed_window: Callable[[str], SettingsWindow], theme: str
+    themed_window: Callable[[str], SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """フォーカスを受けると、マーカーと名前の組を accent_fg の枠で囲む。枠はマーカーと名前の幅に収まる（正常系）。"""
     from voice_paste.ui.style import load_tokens
@@ -7273,7 +7277,7 @@ def test_check_indicator_when_focused(
     # 準備: オフのチェックボックス（マーカーの中に accent_fg が出ない）
     window = themed_window(theme)
     checkbox = _show_field(window, "recording.hide_window", QCheckBox)
-    accent_fg = load_tokens()["color"][theme]["accent_fg"]
+    accent_fg = load_tokens().color[theme]["accent_fg"]
     before = count_near(checkbox.grab().toImage(), accent_fg)
 
     # 実行
@@ -7315,7 +7319,7 @@ def test_check_indicator_when_indicator_gap(
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
 def test_check_indicator_when_combo_arrow(
-    themed_window: Callable[[str], SettingsWindow], theme: str
+    themed_window: Callable[[str], SettingsWindow], theme: Literal["light", "dark"]
 ) -> None:
     """選択欄は、右端に別の枠を持たせず、text_muted の線の V 字を置く（正常系）。"""
     from PySide6.QtCore import QRect
@@ -7331,10 +7335,8 @@ def test_check_indicator_when_combo_arrow(
     divider = QRect(area.x(), ARROW_AREA_INSET, 4, combo.height() - 2 * ARROW_AREA_INSET)
 
     # 実行
-    arrow_count = count_near(crop_logical(image, area), load_tokens()["color"][theme]["text_muted"])
-    divider_count = count_near(
-        crop_logical(image, divider), load_tokens()["color"][theme]["border"]
-    )
+    arrow_count = count_near(crop_logical(image, area), load_tokens().color[theme]["text_muted"])
+    divider_count = count_near(crop_logical(image, divider), load_tokens().color[theme]["border"])
 
     # 検証
     assert arrow_count > 0
@@ -7342,12 +7344,12 @@ def test_check_indicator_when_combo_arrow(
 
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)
-def test_check_indicator_when_contrast(theme: str) -> None:
+def test_check_indicator_when_contrast(theme: Literal["light", "dark"]) -> None:
     """マーカーの色と背景の明るさの比が 3:1 以上（正常系）。"""
     from voice_paste.ui.style import load_tokens
 
     # 準備
-    colors = load_tokens()["color"][theme]
+    colors = load_tokens().color[theme]
 
     # 実行
     ratios = [

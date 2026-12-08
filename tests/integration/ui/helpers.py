@@ -120,7 +120,7 @@ def face_range(button: QPushButton) -> QRect:
     """出力先の切り替えのボタンの、右と上の余白（マーカーがはみ出す分）を除いた枠の範囲を、ボタンの座標で返す。"""
     from voice_paste.ui.style import load_tokens
 
-    overhang: int = load_tokens()["shape"]["badge_overhang"]
+    overhang: int = load_tokens().shape["badge_overhang"]
     return button.rect().adjusted(0, overhang, -overhang, 0)
 
 

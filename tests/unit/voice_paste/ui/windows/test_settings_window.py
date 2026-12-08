@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -996,9 +996,9 @@ def test_collect_when_hidden_keys(
 
     # 検証
     assert _existing_fields(window, VOLUME_KEYS) == []
-    assert collected["recording"]["volume_percent"] == 40
-    assert collected["recording"]["lower_volume"] is False
-    assert collected["recording"]["fade_sec"] == 1.5
+    assert cast("dict[str, object]", collected["recording"])["volume_percent"] == 40
+    assert cast("dict[str, object]", collected["recording"])["lower_volume"] is False
+    assert cast("dict[str, object]", collected["recording"])["fade_sec"] == 1.5
 
 
 # === _add_engine_tabs・_refresh_engine_in_use ===
@@ -1308,7 +1308,7 @@ def test_make_radio_group_when_spacing(qapp: QApplication) -> None:
     # 検証
     layout = group.layout()
     assert layout is not None
-    assert layout.spacing() == load_tokens()["shape"]["choice_gap"]
+    assert layout.spacing() == load_tokens().shape["choice_gap"]
 
 
 # === selected_radio ===
@@ -1369,7 +1369,9 @@ def test_value_at_when_index(make_settings: MakeSettings) -> None:
     from voice_paste.ui.windows.settings_fields import value_at
 
     # 準備: outputs の 1 件目の enter_delay_sec が 0.5 の設定
-    settings = make_settings({"outputs": [{"id": "paste_and_send", "enter_delay_sec": 0.5}]})
+    settings = make_settings(
+        {"outputs": [{"id": "paste_and_send", "hotkey": "<ctrl>+<alt>+d", "enter_delay_sec": 0.5}]}
+    )
 
     # 実行
     result = value_at(settings, "outputs[0].enter_delay_sec")

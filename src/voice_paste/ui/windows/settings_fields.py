@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import cast
 
+from pydantic import BaseModel
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -54,7 +55,7 @@ class Field:
     widget: QWidget
     """値を持つ部品。objectName は `field_{key}`。"""
 
-    get: Callable[[], Any]
+    get: Callable[[], object]
     """部品の今の値を、Settings.model_validate へ渡す値で返す。"""
 
     group: int
@@ -69,45 +70,57 @@ def key_tokens(key: str) -> list[int | str]:
     return [int(index) if index else name for index, name in KEY_TOKEN_PATTERN.findall(key)]
 
 
-def set_nested(data: dict[str, Any], key: str, value: Any) -> None:
-    """設定のキーの場所に value を置く（途中の dict・list は無ければ作る）。添字は前から順に埋まる前提。"""
+def set_nested(data: dict[str, object], key: str, value: object) -> None:
+    """設定のキーの場所に value を置く（途中の dict・list は無ければ作る）。添字は前から順に埋まる前提。
+
+    組み立てる値は設定のモデルの model_validate へ渡す検証の前の値のため、値の型を object にする。
+    """
     tokens = key_tokens(key)
-    container: Any = data
+    # 辿る途中の値は dict・list のどちらにもなるため、data の型に絞らず object で持つ
+    container: object = cast("object", data)
     for position, token in enumerate(tokens):
         is_last = position == len(tokens) - 1
         next_token = None if is_last else tokens[position + 1]
         if isinstance(token, int):
-            # 添字: 足りない分の要素を作ってから、その要素を辿る
-            while len(container) <= token:
-                container.append({})
+            # 添字: 足りない分の要素を作ってから、その要素を辿る（添字の前は一覧）
+            items = cast("list[object]", container)
+            while len(items) <= token:
+                items.append({})
             if is_last:
-                container[token] = value
+                items[token] = value
             else:
-                container = container[token]
-        elif is_last:
-            container[token] = value
+                container = items[token]
         else:
-            # 名前: 無ければ次が添字なら list、そうでなければ dict を作って辿る
-            container = container.setdefault(token, [] if isinstance(next_token, int) else {})
+            # 名前の前は dict
+            mapping = cast("dict[str, object]", container)
+            if is_last:
+                mapping[token] = value
+            else:
+                # 名前: 無ければ次が添字なら list、そうでなければ dict を作って辿る
+                container = mapping.setdefault(token, [] if isinstance(next_token, int) else {})
 
 
-def value_at(settings: Settings, key: str) -> Any:
+def value_at(settings: Settings, key: str) -> object:
     """設定のキーの値を引く（`outputs[0].enter_delay_sec` のように添字を含んでよい）。"""
-    value: Any = settings
+    value: object = settings
     for token in key_tokens(key):
-        value = value[token] if isinstance(token, int) else getattr(value, token)
+        if isinstance(token, int):
+            value = cast("Sequence[object]", value)[token]
+        else:
+            value = getattr(value, token)
     return value
 
 
 def reload_of(key: str, settings_model: type[Settings]) -> str:
     """設定のキーの反映の仕方を、設定のモデル（組み立てたモデル）の項目のマーカーから引く（マーカーが無ければ immediate）。"""
-    model: Any = settings_model
+    model: object = settings_model
     reload = RELOAD_IMMEDIATE
     for token in key_tokens(key):
-        fields = getattr(model, "model_fields", None)
-        if isinstance(token, int) or fields is None or token not in fields:
+        if isinstance(token, int) or not (isinstance(model, type) and issubclass(model, BaseModel)):
             break
-        info = fields[token]
+        info = model.model_fields.get(token)
+        if info is None:
+            break
         extra = info.json_schema_extra
         if isinstance(extra, dict) and "reload" in extra:
             reload = str(extra["reload"])
@@ -208,7 +221,7 @@ def make_radio_group(
     layout = QHBoxLayout(container)
     layout.setContentsMargins(0, 0, 0, 0)
     # 選択肢の間は、マーカーと名前の間より広くして、丸がどの名前のマーカーかを距離で分ける
-    layout.setSpacing(int(load_tokens()["shape"]["choice_gap"]))
+    layout.setSpacing(load_tokens().shape["choice_gap"])
     group = QButtonGroup(container)
     for choice in choices:
         button = QRadioButton((labels or {}).get(choice, choice))

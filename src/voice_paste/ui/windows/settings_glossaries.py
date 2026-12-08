@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QKeyEvent
@@ -40,6 +40,27 @@ type RowField = Literal["wrong"]
 
 type GlossaryField = Literal["name", "wrong", "right"]
 """エラーを出す・フォーカスを移す欄の種類（用語集の名前・行の誤変換・行の正しい表記）。"""
+
+
+class GlossaryValues(TypedDict):
+    """一覧の 1 件の用語集の、設定の検証の前の値（glossaries[] の 1 件と同じ構造）。"""
+
+    name: str
+    """名前の欄の値（前後の空白を除く）。"""
+
+    path: Path
+    """用語集の CSV の場所。"""
+
+
+class GlossaryPresetValues(TypedDict):
+    """一覧の 1 件の用語集のプリセットの、設定の検証の前の値（glossary_presets[] の 1 件と同じ構造）。"""
+
+    name: str
+    """名前の欄の値（前後の空白を除く）。"""
+
+    glossaries: list[str]
+    """使用する用語集の今の名前（前後の空白を除く）を表の順に。"""
+
 
 UNNAMED_TEXT: str = "（名前未入力）"
 """名前が空の用語集を、一覧と行の見出しに出す表示。"""
@@ -398,19 +419,20 @@ class GlossaryPanel(QWidget):
         self._rebuild_detail()
         self._emit_presets()
 
-    def collect(self) -> list[dict[str, Any]]:
+    def collect(self) -> list[GlossaryValues]:
         """今の並びの用語集を、設定と同じ構造の dict（name・path）の並びにする。name は前後の空白を除く。"""
         return [
-            {"name": glossary.name.strip(), "path": glossary.path} for glossary in self._glossaries
+            GlossaryValues(name=glossary.name.strip(), path=glossary.path)
+            for glossary in self._glossaries
         ]
 
-    def collect_presets(self) -> list[dict[str, Any]]:
+    def collect_presets(self) -> list[GlossaryPresetValues]:
         """今の並びの用語集のプリセットを、設定と同じ構造の dict（name・glossaries）の並びにする。glossaries は使う用語集の今の名前を表の順に並べる。"""
         return [
-            {
-                "name": preset.name.strip(),
-                "glossaries": [self._glossary_at(path).name.strip() for path in preset.paths],
-            }
+            GlossaryPresetValues(
+                name=preset.name.strip(),
+                glossaries=[self._glossary_at(path).name.strip() for path in preset.paths],
+            )
             for preset in self._presets
         ]
 

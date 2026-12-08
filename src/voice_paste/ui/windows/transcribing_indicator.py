@@ -117,7 +117,7 @@ class Spinner(QWidget):
         super().__init__()
         self.setFixedSize(SPINNER_SIZE_PX, SPINNER_SIZE_PX)
         self._angle = 0
-        spinner_msec = load_tokens()["motion"]["spinner_ms"]
+        spinner_msec = load_tokens().motion["spinner_ms"]
         self._step = round(FULL_CIRCLE_DEGREES * SPINNER_FRAME_MSEC / spinner_msec)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._advance)
@@ -162,7 +162,7 @@ class SwitchButton(HotkeyButton):
         # 地と枠は、スタイルシートの margin で右と上の余白の内側に描かせる
         self.setProperty("overhang", True)
         # 名前とホットキーも余白の分だけ内側に寄せ、枠の中央に置く
-        overhang: int = load_tokens()["shape"]["badge_overhang"]
+        overhang = load_tokens().shape["badge_overhang"]
         margins = self.layout().contentsMargins()
         self.layout().setContentsMargins(
             margins.left(), margins.top() + overhang, margins.right() + overhang, margins.bottom()

@@ -92,7 +92,7 @@ data_models:
         description: 今の設定の用語集のプリセットの一覧（glossary_presets が空なら「既定」の 1 件。一覧に無い用語集の名前は除外する。resolve_glossary_presets）
       - name: hidden_setting_keys
         type: frozenset[str]
-        description: 設定画面で出さない設定のキー（hidden_setting_keys(unavailable_features(CURRENT_OS))）。Linux では録音中の音量のキーと api.allowed_web_origins
+        description: 設定画面で出さない設定のキー（hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS)）。Linux では録音中の音量のキーと api.allowed_web_origins と transcription.haas のキー
       - name: reports_progress
         type: bool
         description: 動いているエンジンが区間ごとの進みを通知するか（local_whisper は True、openai・haas は False。haas から切り戻した起動は local_whisper として True）。engine の反映は再起動のため、保存した設定ではなく起動の配線で決めた値を持つ

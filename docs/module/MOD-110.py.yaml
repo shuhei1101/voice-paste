@@ -33,7 +33,7 @@ constants:
     title: 切り戻しの通知の文
     container: features/transcription/engines/haas.py
     usecase: 常駐アプリを起動する
-    summary: Haas のサーバーへ接続できずにローカルの Whisper へ切り戻すときの通知の文（main.py から移す。文言は変えない）
+    summary: Haas のサーバーへ接続できない・Haas を使用できない OS でローカルの Whisper へ切り戻すときの通知の文（main.py から移す。文言は変えない）。ENGINES の haas の fallback_message に指定する
     value: '"Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"'
     refs:
       - to: SCR-2
@@ -47,26 +47,24 @@ functions:
     container: features/transcription/engines/haas.py
     usecase: 常駐アプリを起動する
     scope: public
-    summary: Haas のサーバーを確認して文字起こしを作る（EngineStartFn）。使用できなければ切り戻しを通知して EngineError を送出する
+    summary: Haas のサーバーを確認して文字起こしを作る（EngineStartFn）。サーバーへ接続できなければ EngineError を送出する（切り戻しの通知は _build_engine）
     args:
       - name: deps
         type: EngineDeps
         required: true
         passing: positional
-        description: 起動時の設定・今の設定・表記と読みの組を集める関数・通知・OS で使用できない機能
+        description: 起動時の設定・今の設定・表記と読みの組を集める関数・通知
     returns:
       type: tuple[EngineFn, Callable[[], None]]
       description: HaasTranscriber の transcribe と HaasServer.stop
     process: |-
       1. get_engine_settings(deps.settings, "haas", HaasSettings) で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
-      2. deps.unavailable に Feature.HAAS_ENGINE があれば EngineError（この OS では使用できない）、無ければ ensure_started を呼ぶ
-         - EngineError の場合、deps.notify（engine_fallback）で HAAS_FALLBACK_MESSAGE を通知し、EngineError を送出する（_build_engine が EngineSpec.fallback のエンジンを起動する）
-           - `[WARNING]` Haas のサーバーへ接続できないためローカルの Whisper で起こす（理由）
+      2. ensure_started を呼ぶ（EngineError はそのまま送出し、_build_engine が切り戻しを通知して EngineSpec.fallback のエンジンを起動する）
       3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
       4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作り、transcribe と HaasServer.stop を返却する
     exceptions:
       - name: EngineError
-        condition: この OS で使用できない・サーバーへ接続できない
+        condition: サーバーへ接続できない
     unit_tests:
       - name: test_start_haas
         case: 正常
@@ -76,18 +74,11 @@ functions:
         expected: 返却値が (HaasTranscriber.transcribe, HaasServer.stop)、notify が呼ばれない
       - name: test_start_haas_when_unavailable
         case: 異常
-        summary: サーバーへ接続できなければ切り戻しを通知して EngineError を送出する
+        summary: サーバーへ接続できなければ EngineError を送出する
         condition: ensure_started が EngineError を送出する
         mock: HaasServer・notify
-        expected: notify に engine_fallback と HAAS_FALLBACK_MESSAGE が渡り、EngineError
+        expected: EngineError で、notify が呼ばれない
         exception: サーバーへ接続できない
-      - name: test_start_haas_when_not_supported_on_os
-        case: 異常
-        summary: Haas を使用できない OS では接続先を確認せずに EngineError を送出する
-        condition: deps.unavailable に Feature.HAAS_ENGINE がある
-        mock: HaasServer・notify
-        expected: ensure_started が呼ばれず、notify に engine_fallback が渡り、EngineError
-        exception: この OS では使用できない
       - name: test_start_haas_when_settings_mismatch
         case: 正常
         summary: 動いているサーバーが設定と違えば通知する

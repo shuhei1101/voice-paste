@@ -85,6 +85,14 @@ data_models:
         type: str | None
         default: None
         description: start が EngineError を送出したときに代わりに起動するエンジンの名前。None なら EngineError を StartupError にして起動を止める
+      - name: fallback_message
+        type: str | None
+        default: None
+        description: fallback へ切り戻すときに通知する文（_build_engine が engine_fallback で通知する）。fallback を持つエンジンだけが持つ
+      - name: unavailable_on
+        type: frozenset[OsKind]
+        default: frozenset()
+        description: エンジンを使用できない OS。その OS では start を呼ばずに fallback へ切り戻し、設定画面にそのエンジンの欄を出さない（hidden_engine_setting_keys）
     status: planned
   - name: EngineDeps
     title: エンジンの起動に指定するもの
@@ -118,7 +126,7 @@ data_models:
       - name: notify
         type: Callable[[str, str | None], None]
         description: 利用者への通知（録音セッションの notify と同じ。engine_fallback・engine_settings_mismatch に使用する）
-      - name: unavailable
-        type: frozenset[Feature]
-        description: OS で使用できない機能
+      - name: os_kind
+        type: OsKind
+        description: 動いている OS（_build_engine が EngineSpec.unavailable_on と比べる）
     status: planned

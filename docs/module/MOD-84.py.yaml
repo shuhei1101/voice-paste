@@ -364,7 +364,7 @@ functions:
     process: |-
       1. 設定を SettingsStore に入れる。以降の配線は設定を値でなく SettingsStore.get から読み込む（保存した immediate の項目を次の回から有効にする）
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
-      2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・unavailable）を組み、_build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
+      2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、_build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
       4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
       5. 出力先の deliver に、配線した OUTPUTS（_wire_outputs）・配線した PRESET_KINDS（_wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
@@ -1035,7 +1035,7 @@ functions:
       5. apply_theme に引数の apply_theme を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       6. list_glossaries に SettingsStore.get の設定と settings.yaml のフォルダで resolve_glossaries を呼ぶ関数、list_glossary_presets に同じ設定とフォルダで resolve_glossary_presets を呼ぶ関数、read_glossary に read_glossary_rows、new_glossary_path に settings.yaml のフォルダの `glossaries` を部分適用した next_glossary_path を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       7. copy に copy_to_clipboard、reset_settings に引数の reset_settings、default_settings に paths.defaults_file と SETTINGS_MODEL で load_default_settings を呼ぶ関数を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
-      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
+      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS) をつないだ集合を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       9. reports_progress に、Handlers.active_engine の EngineSpec（find_engine）の reports_progress を引き渡す（切り戻した起動では切り戻した先の値。エンジンを準備できなかった起動の UiDeps は、このときの SettingsStore.get の transcription.engine の EngineSpec の reports_progress）
     status: implemented
   - name: reset_applied_settings
@@ -1254,7 +1254,7 @@ functions:
     usecase: 常駐アプリを起動する
     role: composition root
     scope: internal
-    summary: 設定の transcription.engine のエンジンを ENGINES から検索して起動し、EngineError なら fallback のエンジンへ切り戻す（エンジンの名前ごとの分岐を持たない）
+    summary: 設定の transcription.engine のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す（エンジンの名前ごとの分岐を持たない）
     args:
       - name: deps
         type: EngineDeps
@@ -1265,8 +1265,8 @@ functions:
       type: tuple[EngineFn, Callable[[], None], EngineSpec]
       description: 文字起こしの関数・エンジンを止める関数・動いているエンジンの EngineSpec
     process: |-
-      1. find_engine(deps.settings.transcription.engine) で EngineSpec を検索し、その start(deps) を呼ぶ（StartupError はそのまま送出する）
-         - EngineError で fallback がある場合、find_engine(fallback) の start(deps) を呼ぶ
+      1. find_engine(deps.settings.transcription.engine) で EngineSpec を検索し、deps.os_kind が unavailable_on にあれば start を呼ばずに EngineError（この OS では使用できない）として扱い、無ければ start(deps) を呼ぶ（StartupError はそのまま送出する）
+         - EngineError で fallback がある場合、fallback_message があれば deps.notify（engine_fallback）で通知し、find_engine(fallback) の start(deps) を呼ぶ
            - `[WARNING]` エンジンを切り戻す（設定のエンジン・切り戻した先・理由）
          - EngineError で fallback が無いか、切り戻した先も EngineError の場合、StartupError を送出する
       2. start が返却した engine・stop と、その start を持つ EngineSpec を返却する
@@ -1283,9 +1283,15 @@ functions:
       - name: test_build_engine_when_fallback
         case: 正常
         summary: EngineError なら fallback のエンジンへ切り戻す
-        condition: a の start が EngineError を送出し、a の fallback が b、b の start が通る
-        mock: 試しのエンジンの start
-        expected: b の engine・stop と b の EngineSpec を返却し、WARNING のログが 1 行出る
+        condition: a の start が EngineError を送出し、a の fallback が b・fallback_message が「切り戻す」、b の start が通る
+        mock: 試しのエンジンの start・deps.notify
+        expected: b の engine・stop と b の EngineSpec を返却し、notify に engine_fallback と「切り戻す」が渡り、WARNING のログが 1 行出る
+      - name: test_build_engine_when_unavailable_on_os
+        case: 正常
+        summary: 使用できない OS では start を呼ばずに切り戻す
+        condition: a の unavailable_on が frozenset({OsKind.LINUX})・fallback が b・fallback_message が「切り戻す」、deps.os_kind が OsKind.LINUX
+        mock: 試しのエンジンの start・deps.notify
+        expected: a の start が呼ばれず、b の engine・stop と b の EngineSpec を返却し、notify に engine_fallback と「切り戻す」が渡る
       - name: test_build_engine_when_no_fallback
         case: 異常
         summary: 切り戻し先が無ければ起動を止める

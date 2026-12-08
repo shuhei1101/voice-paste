@@ -671,6 +671,44 @@ requirements:
         type: requires
         when: "『音声を文字に起こす』の入出力とフローと突き合わせるとき。"
     status: planned
+  - id: NFR-33
+    name: エンジンを追加するときに変える既存のモジュール
+    english_name: engine_extensibility
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/voice-paste/issues/362
+    value: '1'
+    unit: か所
+    rationale: 既存のモジュールの変更はエンジンの一覧（ENGINES）への登録だけにする。エンジンの設定のモデル（既定値を持つ）は `integrations/{エンジン}/settings.py` に、起動の関数は `features/transcription/engines/` に新規作成し、shared/settings.py・config/defaults.yaml・main.py・設定画面は変えない
+    measurement: 試しのエンジンを ENGINES への登録だけで追加したときに、設定・設定画面・起動・OS で出さない欄に乗ることを確認する
+    test_file: tests/nfr/test_engine_extensibility.py
+    tests:
+      - name: test_engine_extensibility
+        summary: 試しのエンジンを ENGINES の並びへの登録だけで追加すると、設定の読み書き・ポートの重なりの確認・設定画面のタブと欄・起動・OS で出さない欄に乗る
+        condition: 'ENGINES の後ろに、試しの設定のモデル（EngineSettingsBase を継ぐ。port_field が port・port: int = 47830・delay_sec: float = 1.0）と、試しの engine・stop を返却する start を持つ EngineSpec（name try_engine・title 試しのエンジン・reports_progress True・unavailable_on frozenset({OsKind.LINUX})）を追加した一覧に差し替え、main.py と同じ手順で設定のモデル・UiDeps・_build_engine を組む。src/ のファイルは変えない'
+        measurement: 既定の設定（transcription.try_engine を持たない config/defaults.yaml）を一時フォルダで読み込み、transcription.engine を try_engine にして保存・再読み込みし、設定画面（offscreen）・_build_engine・hidden_engine_setting_keys(OsKind.LINUX) にその設定を指定する
+        expected: 再読み込みした設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）で、port を api.port と同じ値にした設定は transcription.try_engine.port の engine_port_overlap で断られ、設定画面の transcription.engine の選択肢に「試しのエンジン」とそのタブがあり、タブに transcription.try_engine.port・transcription.try_engine.delay_sec の欄があり、_build_engine が試しの engine・stop と試しの EngineSpec を返却し、hidden_engine_setting_keys(OsKind.LINUX) が transcription.try_engine.port・transcription.try_engine.delay_sec を含む
+    status: planned
+  - id: NFR-34
+    name: プリセットの種類を追加するときに変える既存のモジュール
+    english_name: preset_kind_extensibility
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/voice-paste/issues/363
+    value: '1'
+    unit: か所
+    rationale: 既存のモジュールの変更はプリセットの種類の一覧（PRESET_KINDS）への登録だけにする。プリセットとオプションの設定のモデル（既定値を持つ）と届ける関数は `features/outputs/{種類}/` に新規作成し、shared/settings.py・config/defaults.yaml・main.py・設定画面・録音の画面は変えない
+    measurement: 試しのプリセットの種類を PRESET_KINDS への登録だけで追加したときに、設定・設定画面・録音の画面・届けに乗ることを確認する
+    test_file: tests/nfr/test_preset_kind_extensibility.py
+    tests:
+      - name: test_preset_kind_extensibility
+        summary: 試しのプリセットの種類を PRESET_KINDS の並びへの登録だけで追加すると、設定の読み書き・オプションの既定値・設定画面のタブと欄・録音の画面のボタン・届けに乗る
+        condition: 'PRESET_KINDS の後ろに、試しのプリセットの設定のモデル（PresetBase を継ぐ。kind が try_kind・url: str）とオプションのモデル（delay_sec: float = 1.0）・handler・inject を持つ PresetKindSpec（kind try_kind・title 試しの種類）を追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。src/ のファイルは変えない'
+        measurement: 既定の設定（preset_options.try_kind を持たない config/defaults.yaml）を一時フォルダで読み込み、試しの種類のプリセットを 1 件加えて保存・再読み込みし、設定画面・録音の画面（offscreen）・deliver にその設定を指定する
+        expected: 再読み込みした設定の presets の最後が試しのプリセットの設定のモデルで、preset_options.try_kind が既定値（delay_sec 1.0）で補われ、設定画面に試しの種類のタブと presets の url の欄があり、録音の画面に試しのプリセットのボタンが出て、そのプリセットで deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
+    status: planned
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

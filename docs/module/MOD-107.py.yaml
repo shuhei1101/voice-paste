@@ -18,11 +18,11 @@ constants:
         value: EngineSpec(name="openai", title="OpenAI API", settings_model=OpenAISettings, start=start_openai, reports_progress=False)
         description: OpenAI API
       - key: '2'
-        value: EngineSpec(name="haas", title="Haas（WSL）", settings_model=HaasSettings, start=start_haas, reports_progress=False, fallback="local_whisper")
-        description: Haas。使用できなければローカルの Whisper へ切り戻す
+        value: EngineSpec(name="haas", title="Haas（WSL）", settings_model=HaasSettings, start=start_haas, reports_progress=False, fallback="local_whisper", fallback_message=HAAS_FALLBACK_MESSAGE, unavailable_on=frozenset({OsKind.LINUX}))
+        description: Haas。使用できなければローカルの Whisper へ切り戻す。Linux では使用できない
     status: planned
     notes:
-      一覧から組み立てるもの: 設定の transcription.engine の選べる値と選択肢の名前・transcription のエンジンの設定の項目（main.py の SETTINGS_MODEL に ENGINES の名前・title・settings_model を指定する）・設定画面のエンジンのタブ（選べる値の並びと、そのエンジンの設定のモデルの項目の並び）・起動するエンジン（main.py の _build_engine）・進みを通知するか（UiDeps.reports_progress・WebApiDeps.reports_progress）。
+      一覧から組み立てるもの: 設定の transcription.engine の選べる値と選択肢の名前・transcription のエンジンの設定の項目（main.py の SETTINGS_MODEL に ENGINES の名前・title・settings_model を指定する）・設定画面のエンジンのタブ（選べる値の並びと、そのエンジンの設定のモデルの項目の並び）・起動するエンジンと切り戻し（main.py の _build_engine）・OS で出さない設定画面の欄（hidden_engine_setting_keys）・進みを通知するか（UiDeps.reports_progress・WebApiDeps.reports_progress）。
       並び: 並びが、設定画面の選択肢とタブの並びになる。
 functions:
   - name: find_engine
@@ -110,6 +110,43 @@ functions:
         expected: TypeError
         exception: 値が model のインスタンスでない
     status: planned
+  - name: hidden_engine_setting_keys
+    title: OS で出さないエンジンの設定のキーの導出
+    kind: 関数
+    container: features/transcription/registry.py
+    usecase: 設定を変える
+    scope: public
+    summary: os_kind で使用できないエンジンの設定のキー（transcription.{エンジンの名前}.{設定のモデルの項目}）を返却する（設定画面で出さない欄）
+    args:
+      - name: os_kind
+        type: OsKind
+        required: true
+        passing: positional
+        description: 動いている OS（main は CURRENT_OS を指定する）
+      - name: engines
+        type: Sequence[EngineSpec]
+        required: false
+        default: ENGINES
+        passing: keyword
+        description: エンジンの一覧
+    returns:
+      type: frozenset[str]
+      description: 出さない設定のキー（無ければ空）
+    process: 1. engines のうち unavailable_on に os_kind を持つエンジンごとに、settings_model.model_fields の項目の名前を `transcription.{name}.{項目}` にした集合をつないで返却する
+    unit_tests:
+      - name: test_hidden_engine_setting_keys_when_linux
+        case: 正常
+        summary: Linux では Haas の設定の全てのキーを出さない
+        condition: os_kind=OsKind.LINUX
+        mock: なし
+        expected: HaasSettings.model_fields の全ての項目の transcription.haas.{項目} の集合（transcription.haas.port を含む）で、transcription.local_whisper・transcription.openai のキーを含まない
+      - name: test_hidden_engine_setting_keys_when_windows
+        case: 正常
+        summary: Windows では全てのエンジンの欄を出す
+        condition: os_kind=OsKind.WINDOWS
+        mock: なし
+        expected: 空の frozenset
+    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -118,6 +155,7 @@ notes:
     | EngineDeps（起動に指定するものの束） | deps・engine・起動・依存 | OutputDeps（出力先の配線に指定するもの）・build_handlers の引数 | 別に新規作成する。OutputDeps は届ける操作の束で、起動時の設定・配置先・ワーカーのフラグを持たない |
     | EngineStartFn（エンジンの起動の関数型） | start・engine・起動・準備 | _build_engine・_start_local_whisper（main.py） | 既存を広げる。main.py の名前ごとの分岐をエンジンごとの関数に分け、同じ型にする |
     | ENGINES・find_engine（エンジンの一覧と検索） | ENGINES・registry・エンジン・一覧 | OUTPUTS・PRESET_KINDS（出力先の一覧）・ENGINE_LABELS・ENGINE_TAB_LAYOUT・EngineName | 既存を広げる。ENGINE_LABELS・ENGINE_TAB_LAYOUT・EngineName が別々に持つエンジンの知識を 1 つの一覧にまとめ、3 つは削除する |
+    | hidden_engine_setting_keys（OS で出さないエンジンの設定のキー） | hidden・setting_keys・unavailable・OS・出さない | hidden_setting_keys・FEATURE_SETTING_KEYS・Feature.HAAS_ENGINE（shared/os_kind.py） | 別に新規作成する。FEATURE_SETTING_KEYS はキーを手で並べるため、エンジンの設定の項目を増やすたびに直す必要がある。エンジンの設定のモデルの項目から組み立て、エンジンの知識を ENGINES と設定のモデルにまとめる（Feature.HAAS_ENGINE と表の行は削除する） |
     | get_engine_settings（エンジンの設定の取得） | engine・settings・get・取得・設定 | find_engine・各エンジンの start の deps.settings.transcription.{名前} | 別に新規作成する。find_engine はエンジンの定義を返却し、設定の値を持たない |
 tags:
   - name: topic:エンジン

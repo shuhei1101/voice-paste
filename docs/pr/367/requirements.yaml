@@ -88,7 +88,7 @@ docs:
     updated_at: '2026-12-08T10:11:53.626932+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
-    change: 出力先の設定の既定値の持ち場所と、エンジン・プリセットの種類の一覧の参照元の記述を修正（キーと値は変えない）
+    change: 出力先・エンジン・プリセットの種類のオプションの設定の既定値の持ち場所（各モデル）と、エンジン・プリセットの種類の一覧の参照元の記述を修正（キーと値は変えない）
     status: todo
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
@@ -174,6 +174,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-08T10:11:53.626932+00:00'
+  - page: docs/module/MOD-113.py.yaml
+    new: true
+    change: ローカルの Whisper の設定のモデルを外部連携へ移し、既定値をモデルに持たせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:31:02.561416+00:00'
+  - page: docs/module/MOD-114.py.yaml
+    new: true
+    change: OpenAI API の設定のモデルを外部連携へ移し、既定値をモデルに持たせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:31:02.561416+00:00'
+  - page: docs/module/MOD-115.py.yaml
+    new: true
+    change: Haas の設定のモデルと項目の確認を外部連携へ移し、既定値と失敗の文をモデルに持たせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:31:02.561416+00:00'
 scope_out:
   - item: ruff・pyright の導入と Any の削減
     reason: 要望に含まれない（同じ点検から起票した別の Issue）

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, cast
 
 from PySide6.QtCore import QMetaObject, QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication
@@ -150,6 +150,7 @@ from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
+    from types import FrameType
 
     from voice_paste.features.recording.types import (
         InhibitDisplayFn,
@@ -162,7 +163,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-STARTUP_LOG_LEVEL: str = "INFO"
+STARTUP_LOG_LEVEL: Literal["INFO"] = "INFO"
 """設定を読むまでのログのレベル。"""
 
 EXIT_OK: int = 0
@@ -371,7 +372,10 @@ def select_platform_adapters(
             relaunch=partial(relaunch, os_kind=OsKind.LINUX),
             send_paste=keyboard.send_paste,
             send_enter=keyboard.send_enter,
-            create_hotkey_listener=GnomeShortcutListener,
+            # GNOME のショートカットは Linux の単一インスタンスの排他のソケットで受ける
+            create_hotkey_listener=lambda name, lock: GnomeShortcutListener(
+                name, cast("LinuxSingleInstanceLock", lock)
+            ),
             qt_platform=QT_PLATFORM_XCB,
             open_key_sender=keyboard.open,
             close_key_sender=keyboard.close,
@@ -606,8 +610,12 @@ def build_handlers(
 
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
     # 音量を下げる機能を使えない OS か
-    if Feature.LOWER_VOLUME in unavailable:
-        # 使えない: 音量を変えない関数を渡す
+    if (
+        Feature.LOWER_VOLUME in unavailable
+        or adapters.lower_volume is None
+        or adapters.restore_volume is None
+    ):
+        # 使えない（OS が機能を持たないか、音量の関数が無い）: 音量を変えない関数を渡す
         lower_volume, restore_volume = lower_volume_noop, restore_volume_noop
     else:
         lower_volume, restore_volume = adapters.lower_volume, adapters.restore_volume
@@ -962,7 +970,21 @@ def build_hotkey_bindings(
         start_hotkey: on_start,
         settings.hotkeys.pause: on_pause,
         settings.hotkeys.cancel: session_manager.cancel,
+        **_destination_bindings(settings, session_manager, on_output, switch_glossary_preset),
     }
+    # 空のホットキーは登録しない（重なりは Settings の確かめが断っている）
+    return {hotkey: handler for hotkey, handler in bindings.items() if hotkey}
+
+
+def _destination_bindings(
+    settings: Settings,
+    session_manager: SessionManager,
+    on_output: Callable[[str], None],
+    switch_glossary_preset: Callable[[str], None],
+) -> dict[str, Callable[[], None]]:
+    """出力先・プリセット・用語集のプリセットのホットキーごとに、押されたときに呼ぶ関数を組む。"""
+    start_hotkey = settings.hotkeys.start
+    bindings: dict[str, Callable[[], None]] = {}
     for output in settings.outputs:
         # オンの出力先のホットキー（録音開始と同じキーを除く）: その出力先で確定する（文字起こし中はその出力先へ差し替える）
         if output.enabled and output.hotkey.lower() != start_hotkey.lower():
@@ -974,8 +996,7 @@ def build_hotkey_bindings(
     for row in settings.glossary_preset_hotkeys:
         # 用語集のプリセットを切り替えるショートカット: 録音セッションの状態によらず、そのプリセットへの切り替えを頼む
         bindings[row.hotkey] = partial(switch_glossary_preset, row.preset)
-    # 空のホットキーは登録しない（重なりは Settings の確かめが断っている）
-    return {hotkey: handler for hotkey, handler in bindings.items() if hotkey}
+    return bindings
 
 
 def apply_settings(
@@ -1160,7 +1181,12 @@ def _apply_current_theme(
 
 def _watch_system_theme(app: QApplication, reapply: Callable[[], None]) -> None:
     """OS の明暗が変わったときに、画面の明暗を当て直す（ui.theme が system のときに配色が替わる）。"""
-    app.styleHints().colorSchemeChanged.connect(lambda _scheme: reapply())
+
+    def on_color_scheme_changed(_scheme: Qt.ColorScheme) -> None:
+        """OS の明暗が変わった: 画面の明暗を当て直す。"""
+        reapply()
+
+    app.styleHints().colorSchemeChanged.connect(on_color_scheme_changed)
 
 
 def _build_idle_ui_deps(
@@ -1368,11 +1394,16 @@ def _install_signal_handlers(app: QApplication) -> QTimer:
     wake_timer = QTimer(app)
     wake_timer.timeout.connect(lambda: None)
     wake_timer.start(WAKE_INTERVAL_MS)
-    signal.signal(signal.SIGINT, lambda *_args: app.quit())
-    signal.signal(signal.SIGTERM, lambda *_args: app.quit())
-    sigbreak = getattr(signal, "SIGBREAK", None)
+
+    def quit_on_signal(_signum: int, _frame: FrameType | None) -> None:
+        """シグナルを受けた: QApplication.quit を呼ぶ。"""
+        app.quit()
+
+    signal.signal(signal.SIGINT, quit_on_signal)
+    signal.signal(signal.SIGTERM, quit_on_signal)
+    sigbreak: int | None = getattr(signal, "SIGBREAK", None)
     if sigbreak is not None:
-        signal.signal(sigbreak, lambda *_args: app.quit())
+        signal.signal(sigbreak, quit_on_signal)
     return wake_timer
 
 
@@ -1436,9 +1467,12 @@ def _run_service(
         os.environ.setdefault(QT_PLATFORM_ENV, adapters.qt_platform)
     app = _create_application()
     # 後から起動したプロセスに終わるよう頼まれたら、メインスレッドで QApplication.quit を呼ぶ
-    lock.on_quit_requested(
-        lambda: QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
-    )
+
+    def request_quit() -> None:
+        """終わるよう頼まれた: メインスレッドで QApplication.quit を呼ぶ。"""
+        QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
+
+    lock.on_quit_requested(request_quit)
     bridge = UiBridge()
     tray = Tray(paths.settings_file.parent, paths.log_dir, paths.history_dir)
     apply_theme(app, "system", image_dir=paths.ui_image_dir)
@@ -1528,10 +1562,13 @@ def _start_services(
     startup = _StartupBuild()
     running.startup = startup
     running.building = True
+
+    def on_startup_done(result: Handlers | StartupError) -> None:
+        """配線が終わった: メインスレッドで起動の続きを行う。"""
+        _finish_startup(result, app, bridge, tray, paths, exit_request, running, platform, settings)
+
     startup.done.connect(
-        lambda result: _finish_startup(
-            result, app, bridge, tray, paths, exit_request, running, platform, settings
-        ),
+        on_startup_done,
         Qt.ConnectionType.QueuedConnection,
     )
     startup.start(lambda register_stop: build(on_engine_created=register_stop))

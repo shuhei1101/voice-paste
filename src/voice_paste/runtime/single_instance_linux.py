@@ -54,7 +54,7 @@ STOP_SIGNAL: bytes = b"x"
 """待つスレッドを止める合図として停止のソケットへ送信するバイト列。"""
 
 
-def _quit_socket_name(name: str) -> str:
+def quit_socket_name(name: str) -> str:
     """排他の名前から、終了の依頼のソケットの抽象名前空間の名前（先頭が NUL）を作る。"""
     return f"\0{name}-quit"
 
@@ -185,7 +185,7 @@ def _request_quit(name: str) -> bool:
     """前のプロセスの終了の依頼のソケットへ接続して QUIT_REQUEST を送信する。接続できなければ False。"""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-            client.connect(_quit_socket_name(name))
+            client.connect(quit_socket_name(name))
             client.sendall(QUIT_REQUEST)
     except OSError:
         return False
@@ -242,7 +242,7 @@ def acquire_single_instance_linux(
         # 3. 終了の依頼のソケットを bind して listen する
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
-            server.bind(_quit_socket_name(name))
+            server.bind(quit_socket_name(name))
             server.listen()
         except OSError as error:
             # 同じ名前のソケットが残っている

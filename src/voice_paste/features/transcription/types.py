@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -50,7 +50,7 @@ class EngineDeps:
     get_vocabulary: Callable[[], list[HintVocabularyWord]]
     """今の設定の表記のヒントから表記と読みの組を集める。"""
 
-    notify: Callable[[str, str | None], None]
+    notify: Callable[[Literal["engine_fallback", "engine_settings_mismatch"], str | None], None]
     """利用者への通知（engine_fallback・engine_settings_mismatch に使用する）。"""
 
     os_kind: OsKind

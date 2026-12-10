@@ -218,7 +218,7 @@ classes:
             passing: positional
             description: 理由
           - name: paths
-            type: Sequence[Path]
+            type: Sequence[PurePath]
             required: false
             default: ()
             passing: keyword

@@ -55,6 +55,9 @@ content_types:
   - name: web_transcription
     group: feature
     summary: 外の端末のブラウザから音声を送信して文字に起こす機能
+  - name: type_stub
+    group: role
+    summary: 型検査が参照する外部ライブラリの型の宣言
 entries:
   - type: file
     name: .gitattributes
@@ -846,6 +849,7 @@ entries:
         naming:
           - test_{requirement}.py
           - __init__.py
+          - conftest.py
         children:
           - type: folder
             name: fixtures
@@ -859,7 +863,7 @@ entries:
           - test
       - type: folder
         name: support
-        contents: 結合・非機能要件のテストが共有する起動と fixture の部品
+        contents: テストの層をまたいで共有する起動と fixture の部品と、Mock・JSON の値を参照する補助
         content_types:
           - test
   - type: folder
@@ -1167,6 +1171,15 @@ entries:
         generated_from:
           path: docs/
           command: CMD-1#categories[ビルド・生成]
+  - type: folder
+    name: typings
+    contents: 型の情報を持たないか WSL の lint の環境に入らない外部ライブラリの、使用する API だけの型の宣言（basedpyright の stubPath の既定）
+    content_types:
+      - type_stub
+    naming:
+      - '{module}.pyi'
+      - '{package}/__init__.pyi'
+      - '{package}/{module}.pyi'
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

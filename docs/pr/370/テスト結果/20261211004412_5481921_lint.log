@@ -1,0 +1,57 @@
+Resolved 82 packages in 0.93ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 133 files, 316 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (1 ignored import)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> lint
+> eslint src/voice_paste/server/web
+
+
+> build
+> tsc -p tsconfig.build.json
+
+474 files already formatted
+All checks passed!
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/volume/adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/volume/adapter.py:9:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/volume/adapter.py:14:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/volume/adapter.py:65:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/whisper/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/src/voice_paste/integrations/whisper/worker.py:115:10 - warning: Import "faster_whisper" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/external/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/external/voice_paste/integrations/volume/test_adapter.py:20:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/external/voice_paste/integrations/volume/test_adapter.py:21:6 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/external/voice_paste/integrations/volume/test_adapter.py:44:14 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/support/inprocess.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/support/inprocess.py:194:12 - warning: Import "win32com.client" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/unit/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/unit/voice_paste/integrations/volume/test_adapter.py:127:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-lint-clear-violation-records/tests/unit/voice_paste/integrations/volume/test_adapter.py:211:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+0 errors, 10 warnings, 0 notes
+0 errors, 0 warnings, 0 notes
+exit=0

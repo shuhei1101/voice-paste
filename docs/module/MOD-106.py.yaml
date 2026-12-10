@@ -124,6 +124,23 @@ functions:
       type: None
       description: なし
     status: implemented
+  - name: without_arguments
+    title: 引数を捨てるシグナルの受け手
+    kind: 関数
+    container: ui/windows/window_parts.py
+    usecase: 設定を変える
+    scope: public
+    summary: シグナルの引数を受けて捨て、引数の無い slot を呼ぶ関数を返却する（引数を持つシグナルに、引数を使用しない処理をつなぐ）
+    args:
+      - name: slot
+        type: Callable[[], object]
+        required: true
+        passing: positional
+        description: シグナルで呼ぶ引数の無い処理
+    returns:
+      type: Callable[..., None]
+      description: 受けた引数を捨てて slot を呼ぶ関数
+    status: implemented
 constants:
   - name: ICON_BUTTON_SIZE_PX
     title: アイコンのボタンの大きさ

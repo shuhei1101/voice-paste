@@ -37,8 +37,8 @@ used_in:
 upstream: DetachHead/basedpyright
 verification:
   state: 済
-  detail: PR [#368](https://github.com/shuhei1101/voice-paste/pull/368) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で、ベースラインを記録した状態の `basedpyright`・`basedpyright -p haas_server` が終了コード 0 で終わり、ベースラインに無い明示の `Any`（reportExplicitAny）を入れると終了コード 1 で終わることを確認した
-  date: '2026-12-08'
+  detail: PR [#370](https://github.com/shuhei1101/voice-paste/pull/370) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で、ベースラインを配置しない状態の `basedpyright`・`basedpyright -p haas_server` が終了コード 0 で終わり、`src/` と `tests/` のファイルに明示の `Any`（reportExplicitAny）を入れると終了コード 1 で終わることを確認した
+  date: '2026-12-11'
 license: MIT（商用利用可）
 official_url: https://github.com/DetachHead/basedpyright
 docs_url: https://docs.basedpyright.com/

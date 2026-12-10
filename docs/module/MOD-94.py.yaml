@@ -10,7 +10,7 @@ data_models:
     summary: 標準入出力でやり取りする 1 行の JSON。type で種類を分ける
     properties:
       - name: type
-        type: Literal["config", "ready", "transcribe", "progress", "result", "error"]
+        type: WorkerMessageType
         description: config（常駐 → ワーカー。モデル・デバイス・量子化）/ ready（ワーカー → 常駐）/ transcribe（常駐 → ワーカー。録音のパスと言語・ビーム幅・温度・VAD）/ progress（区間の終わりの時刻）/ result（区間ごとの文字）/ error（理由）
       - name: payload
         type: dict[str, JsonValue]
@@ -23,3 +23,29 @@ tags:
   - name: topic:ワーカー
   - name: topic:型
   - name: tool:json
+enums:
+  - name: WorkerMessageType
+    title: ワーカーのメッセージの種類
+    container: integrations/whisper/protocol.py
+    usecase: 録音を文字に起こす
+    summary: 標準入出力でやり取りするメッセージの種類（`Literal` の型エイリアス）
+    values:
+      - value: config
+        title: 設定
+        description: 常駐 → ワーカー。モデル・デバイス・量子化
+      - value: ready
+        title: 準備完了
+        description: ワーカー → 常駐
+      - value: transcribe
+        title: 文字起こしの依頼
+        description: 常駐 → ワーカー。録音のパスと言語・ビーム幅・温度・VAD
+      - value: progress
+        title: 進み
+        description: 区間の終わりの時刻
+      - value: result
+        title: 結果
+        description: 区間ごとの文字
+      - value: error
+        title: エラー
+        description: 理由
+    status: implemented

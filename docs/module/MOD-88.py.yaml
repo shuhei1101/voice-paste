@@ -280,6 +280,24 @@ functions:
         mock: なし
         expected: os.getuid()
     status: planned
+  - name: quit_socket_name
+    title: 終了の依頼のソケットの名前
+    kind: 関数
+    container: runtime/single_instance_linux.py
+    usecase: 常駐アプリを起動する
+    role: ランタイム
+    summary: 排他の名前から、終了の依頼のソケットの抽象名前空間の名前 `\0{name}-quit` を作る。send_hotkey も接続先に使用する
+    scope: public
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 排他の名前（instance_name）
+    returns:
+      type: str
+      description: 先頭が NUL のソケットの名前
+    status: implemented
 aliases:
   - LinuxSingleInstanceLock
 lead: Linux でロックファイルとソケットにより単一インスタンスを保ち、前のプロセスに終了を依頼する処理を受け持ち、Linux での多重起動の扱いを変えるときに参照する。

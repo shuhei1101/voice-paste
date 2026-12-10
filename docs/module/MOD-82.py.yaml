@@ -122,7 +122,7 @@ data_models:
         type: Callable[[], list[HintVocabularyWord]]
         description: 今の設定の表記のヒントから表記と読みの組を集める（SettingsStore.get の hint_presets を collect_hint_vocabulary に引き渡す）
       - name: notify
-        type: Callable[[str, str | None], None]
+        type: Callable[[Literal["engine_fallback", "engine_settings_mismatch"], str | None], None]
         description: 利用者への通知（録音セッションの notify と同じ。engine_fallback・engine_settings_mismatch に使用する）
       - name: os_kind
         type: OsKind

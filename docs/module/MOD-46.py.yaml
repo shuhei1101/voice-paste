@@ -145,6 +145,45 @@ functions:
         mock: なし
         expected: '0.5'
     status: implemented
+  - name: field_extra
+    title: 項目の追加の情報
+    container: ui/windows/settings_fields.py
+    usecase: 設定を変える
+    summary: 設定のモデルの項目の `json_schema_extra`（反映のマーカーの reload・選択肢の名前の choice_labels・補助文の note）を返却する。持たない項目は空の dict
+    kind: 関数
+    scope: public
+    args:
+      - name: info
+        type: FieldInfo
+        required: true
+        passing: positional
+        description: 設定のモデルの項目
+    returns:
+      type: JsonDict
+      description: 項目の `json_schema_extra`
+    status: implemented
+  - name: choice_labels
+    title: 選択肢の名前
+    container: ui/windows/settings_fields.py
+    usecase: 設定を変える
+    summary: 項目の `json_schema_extra` の key の値（選択肢の値 → 名前）を返却する。名前は文字にする。key を持たないか値が表でなければ None
+    kind: 関数
+    scope: public
+    args:
+      - name: info
+        type: FieldInfo
+        required: true
+        passing: positional
+        description: 設定のモデルの項目
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: '`json_schema_extra` のキー（choice_labels など）'
+    returns:
+      type: dict[str, str] | None
+      description: 選択肢の値 → 名前
+    status: implemented
 lead: 設定画面の列挙を選ぶラジオボタンの欄の組み立てと選んだ値の読み取り、設定のキーでの値の読み書きを受け持ち、選択の欄の並びや欄と設定のキーの対応を変えるときに参照する。
 tags:
   - name: topic:設定

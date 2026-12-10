@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import copy
 import logging
-import operator
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from functools import reduce
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, NamedTuple, Protocol
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    ClassVar,
+    Literal,
+    LiteralString,
+    NamedTuple,
+    Protocol,
+    cast,
+)
 
 import tomlkit
 from pydantic import (
@@ -41,6 +48,12 @@ from voice_paste.shared.yaml_document import (
 )
 
 if TYPE_CHECKING:
+    from types import UnionType
+
+    from pydantic import JsonValue
+    from pydantic.config import JsonDict
+    from pydantic.fields import FieldInfo
+
     from voice_paste.shared.constants import AppPaths
 
 logger = logging.getLogger(__name__)
@@ -63,16 +76,16 @@ DISCRIMINATED_LIST_FIELD_NAMES: tuple[str, ...] = (OUTPUTS_FIELD_NAME, PRESETS_F
 OUTPUT_DISCRIMINATOR_INDEX: int = 2
 """判別共用体の一覧の失敗の場所（項目名・添字・判別子の値・…）で、判別子の値が入る位置。"""
 
-HOTKEY_OVERLAP_ERROR_TYPE: str = "hotkey_overlap"
+HOTKEY_OVERLAP_ERROR_TYPE: LiteralString = "hotkey_overlap"
 """ホットキーが重なるときの ValidationError の種類。理由の文に先のキーを `other` として持つ。"""
 
-GLOSSARY_NAME_OVERLAP_ERROR_TYPE: str = "glossary_name_overlap"
+GLOSSARY_NAME_OVERLAP_ERROR_TYPE: LiteralString = "glossary_name_overlap"
 """用語集の名前が重なるときの ValidationError の種類。理由の文に重なった名前を `name` として持つ。"""
 
 GLOSSARIES_FIELD_NAME: str = "glossaries"
 """用語集の一覧を持つ Settings の項目名。"""
 
-GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE: str = "glossary_preset_name_overlap"
+GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE: LiteralString = "glossary_preset_name_overlap"
 """用語集のプリセットの名前が重なるときの ValidationError の種類。理由の文に重なった名前を `name` として持つ。"""
 
 GLOSSARY_PRESETS_FIELD_NAME: str = "glossary_presets"
@@ -84,7 +97,7 @@ DEFAULT_GLOSSARY_PRESET_NAME: str = "既定"
 GLOSSARY_PRESET_HOTKEYS_FIELD_NAME: str = "glossary_preset_hotkeys"
 """用語集のプリセットを切り替えるショートカットの一覧を持つ Settings の項目名。"""
 
-GLOSSARY_PRESET_MISSING_ERROR_TYPE: str = "glossary_preset_missing"
+GLOSSARY_PRESET_MISSING_ERROR_TYPE: LiteralString = "glossary_preset_missing"
 """ショートカットの行が用語集のプリセットの一覧に無い名前を指すときの ValidationError の種類。理由の文に名前を `name` として持つ。"""
 
 HINT_PRESETS_FIELD_NAME: str = "hint_presets"
@@ -103,43 +116,43 @@ HINT_SEPARATOR: str = "、"
 HINT_WORD_FORBIDDEN_CHARS: tuple[str, ...] = (HINT_SEPARATOR, "。", "\n", "\r")
 """語に含められない文字（区切り・句点・改行）。"""
 
-HINT_TOO_LONG_ERROR_TYPE: str = "hint_too_long"
+HINT_TOO_LONG_ERROR_TYPE: LiteralString = "hint_too_long"
 """有効な手がかりが上限を超えるときの ValidationError の種類。今のバイト数を `length` として持つ。"""
 
-HINT_WORD_EMPTY_ERROR_TYPE: str = "hint_word_empty"
+HINT_WORD_EMPTY_ERROR_TYPE: LiteralString = "hint_word_empty"
 """手がかりの語が空のときの ValidationError の種類。"""
 
-HINT_WORD_SEPARATOR_ERROR_TYPE: str = "hint_word_separator"
+HINT_WORD_SEPARATOR_ERROR_TYPE: LiteralString = "hint_word_separator"
 """手がかりの語が読点・句点・改行を含むときの ValidationError の種類。"""
 
-HINT_READING_NOT_KANA_ERROR_TYPE: str = "hint_reading_not_kana"
+HINT_READING_NOT_KANA_ERROR_TYPE: LiteralString = "hint_reading_not_kana"
 """読みにひらがな・カタカナ・長音符以外の文字が入っているときの、失敗の種類。"""
 
-HINT_READINGS_LENGTH_ERROR_TYPE: str = "hint_readings_length"
+HINT_READINGS_LENGTH_ERROR_TYPE: LiteralString = "hint_readings_length"
 """読みの数が語の数と合わないときの、失敗の種類。"""
 
-HINT_READING_CONFLICT_ERROR_TYPE: str = "hint_reading_conflict"
+HINT_READING_CONFLICT_ERROR_TYPE: LiteralString = "hint_reading_conflict"
 """同じプリセットの同じ語に違う読みがあるときの、失敗の種類。"""
 
 HINT_READING_PATTERN: re.Pattern[str] = re.compile(r"[ぁ-ゖゝゞァ-ヺーヽヾ]*")
 """読みに使えるひらがな・カタカナ・長音符の並び。"""
 
-ENGINE_PORT_OVERLAP_ERROR_TYPE: str = "engine_port_overlap"
+ENGINE_PORT_OVERLAP_ERROR_TYPE: LiteralString = "engine_port_overlap"
 """エンジンの待ち受けのポートが API のポートと同じときの、失敗の種類。"""
 
-HINT_PRESET_NAME_OVERLAP_ERROR_TYPE: str = "hint_preset_name_overlap"
+HINT_PRESET_NAME_OVERLAP_ERROR_TYPE: LiteralString = "hint_preset_name_overlap"
 """表記のヒントのプリセットの名前が重なるときの ValidationError の種類。理由の文に重なった名前を `name` として持つ。"""
 
 ORIGIN_PATTERN: re.Pattern[str] = re.compile(r"https?://[^/\s?#]+")
 """許す Origin の形式（`scheme://host[:port]`。末尾の `/` とパスは持たない）。"""
 
-WEB_ORIGIN_FORM_ERROR_TYPE: str = "web_origin_form"
+WEB_ORIGIN_FORM_ERROR_TYPE: LiteralString = "web_origin_form"
 """許す Origin に形式の違う行があるときの PydanticCustomError の種類。設定画面がエラーの文に変える。"""
 
 EDGE_PHRASES_FIELD_NAME: str = "edge_phrases"
 """文頭・文末から削除する文言の一覧の設定のキー。"""
 
-EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE: str = "edge_phrase_wildcard_only"
+EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE: LiteralString = "edge_phrase_wildcard_only"
 """文言が `*` だけのときの ValidationError の種類。設定画面がエラーの文に変える。"""
 
 EDGE_PHRASE_WILDCARD: str = "*"
@@ -179,24 +192,33 @@ PRESET_OPTIONS_FIELD_NAME: str = "preset_options"
 type _Location = tuple[int | str, ...]
 
 
-def _required(description: str, *, reload: str, **constraints: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
-    """説明・再起動が要るかのマーカー・範囲を持つ、既定値の無い設定の項目を作る（既定値は config/defaults.yaml が持つ）。"""
-    return Field(description=description, json_schema_extra={"reload": reload}, **constraints)
-
-
-def _item(default: Any, description: str, *, reload: str, **constraints: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
-    """説明・再起動が要るかのマーカー・範囲と既定値を持つ、一覧の要素の設定の項目を作る。"""
-    return Field(
-        default,
+def _field(
+    description: str,
+    *,
+    reload: str,
+    gt: float | None = None,
+    ge: float | None = None,
+    le: float | None = None,
+    min_length: int | None = None,
+    pattern: str | None = None,
+) -> FieldInfo:
+    """説明・再起動が要るかのマーカー・範囲を持つ設定の項目を作る（既定値は宣言の代入か config/defaults.yaml が持つ）。"""
+    info: FieldInfo = Field(
         description=description,
         json_schema_extra={"reload": reload},
-        **constraints,
+        gt=gt,
+        ge=ge,
+        le=le,
+        min_length=min_length,
+        pattern=pattern,
     )
+    return info
 
 
-def _group(description: str) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
+def _group(description: str) -> FieldInfo:
     """入れ子の設定のまとまりの項目を作る（既定値は持たない）。"""
-    return Field(description=description)
+    info: FieldInfo = Field(description=description)
+    return info
 
 
 class _SettingsModel(BaseModel):
@@ -231,49 +253,57 @@ class TranscriptionSettings(_SettingsModel):
 class RecordingSettings(_SettingsModel):
     """録音中のシステム音量・画面の消灯の抑止と、画面を出さない設定。"""
 
-    keep_display_on: bool = _required(
-        "録音中に画面を暗くしない。録音の間、画面の消灯とアイドルによるスリープを抑止するか",
-        reload=RELOAD_IMMEDIATE,
-    )
-    lower_volume: bool = _required(
-        "録音中にシステム音量を下げるか",
-        reload=RELOAD_IMMEDIATE,
-    )
-    volume_percent: float = _required(
-        "録音中の音量の、録音前の音量に対する割合（0〜100）",
-        reload=RELOAD_IMMEDIATE,
-        ge=0,
-        le=100,
-    )
-    fade_sec: float = _required("音量を下げる・戻すときにかける秒数", reload=RELOAD_IMMEDIATE, ge=0)
-    cancel_grace_sec: float = _required(
-        "取り消しの猶予の秒数。録音を始めてからこの秒数の間に取り消すと、録音の画面をすぐ閉じ、録音はこの秒数が経ってから捨てる（0 は猶予を持たない）",
-        reload=RELOAD_IMMEDIATE,
-        ge=0,
-    )
-    hide_window: bool = _required(
-        "録音の画面も文字起こし中の表示も表示せず、トレイとホットキーだけで操作するか",
-        reload=RELOAD_IMMEDIATE,
-    )
+    keep_display_on: Annotated[
+        bool,
+        _field(
+            "録音中に画面を暗くしない。録音の間、画面の消灯とアイドルによるスリープを抑止するか",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ]
+    lower_volume: Annotated[bool, _field("録音中にシステム音量を下げるか", reload=RELOAD_IMMEDIATE)]
+    volume_percent: Annotated[
+        float,
+        _field(
+            "録音中の音量の、録音前の音量に対する割合（0〜100）",
+            reload=RELOAD_IMMEDIATE,
+            ge=0,
+            le=100,
+        ),
+    ]
+    fade_sec: Annotated[
+        float, _field("音量を下げる・戻すときにかける秒数", reload=RELOAD_IMMEDIATE, ge=0)
+    ]
+    cancel_grace_sec: Annotated[
+        float,
+        _field(
+            "取り消しの猶予の秒数。録音を始めてからこの秒数の間に取り消すと、録音の画面をすぐ閉じ、録音はこの秒数が経ってから捨てる（0 は猶予を持たない）",
+            reload=RELOAD_IMMEDIATE,
+            ge=0,
+        ),
+    ]
+    hide_window: Annotated[
+        bool,
+        _field(
+            "録音の画面も文字起こし中の表示も表示せず、トレイとホットキーだけで操作するか",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ]
 
 
 class HotkeySettings(_SettingsModel):
     """録音の開始・一時停止・取り消しのホットキー（pynput の GlobalHotKeys の書式）。"""
 
-    start: str = _required("録音開始", reload=RELOAD_IMMEDIATE)
-    pause: str = _required(
-        "録音の一時停止・再開",
-        reload=RELOAD_IMMEDIATE,
-    )
-    cancel: str = _required("録音の取り消し", reload=RELOAD_IMMEDIATE)
+    start: Annotated[str, _field("録音開始", reload=RELOAD_IMMEDIATE)]
+    pause: Annotated[str, _field("録音の一時停止・再開", reload=RELOAD_IMMEDIATE)]
+    cancel: Annotated[str, _field("録音の取り消し", reload=RELOAD_IMMEDIATE)]
 
 
 class KeyboardSettings(_SettingsModel):
     """貼り付け先へ送信する貼り付けのキー。"""
 
-    paste_key: str = _required(
-        "貼り付けのキーの組み合わせ（pynput の書式）", reload=RELOAD_IMMEDIATE
-    )
+    paste_key: Annotated[
+        str, _field("貼り付けのキーの組み合わせ（pynput の書式）", reload=RELOAD_IMMEDIATE)
+    ]
 
 
 # === 出力先 ===
@@ -282,9 +312,9 @@ class KeyboardSettings(_SettingsModel):
 class OutputSettingsBase(_SettingsModel):
     """出力先ごとの設定のモデルが継ぐ、どの出力先も持つ ID・オン・オフ・確定のホットキー。"""
 
-    id: str = _item(..., "出力先の ID（設定の outputs[] の判別子）", reload=RELOAD_IMMEDIATE)
-    enabled: bool = _item(True, "オンか", reload=RELOAD_IMMEDIATE)
-    hotkey: str = _item(..., "この出力先で確定するホットキー", reload=RELOAD_IMMEDIATE)
+    id: Annotated[str, _field("出力先の ID（設定の outputs[] の判別子）", reload=RELOAD_IMMEDIATE)]
+    enabled: Annotated[bool, _field("オンか", reload=RELOAD_IMMEDIATE)] = True
+    hotkey: Annotated[str, _field("この出力先で確定するホットキー", reload=RELOAD_IMMEDIATE)]
 
 
 # === カスタムプリセット ===
@@ -298,19 +328,25 @@ class PresetBase(_SettingsModel):
 
     model_config = ConfigDict(frozen=True)
 
-    kind: str = _item(..., "プリセットの種類（設定の presets[] の判別子）", reload=RELOAD_IMMEDIATE)
-    title: str = _item(
-        ..., "録音の画面のボタンに出す名前（1 文字以上）", reload=RELOAD_IMMEDIATE, min_length=1
-    )
-    url: str = _item(
-        ..., "種類ごとの宛先の URL（http か https）", reload=RELOAD_IMMEDIATE, pattern=URL_PATTERN
-    )
-    hotkey: str = _item(
-        "", "このプリセットで確定するホットキー。空なら登録しない", reload=RELOAD_IMMEDIATE
-    )
-    enabled: bool = _item(
-        True, "録音の画面にボタンを出し、ホットキーを登録するか", reload=RELOAD_IMMEDIATE
-    )
+    kind: Annotated[
+        str, _field("プリセットの種類（設定の presets[] の判別子）", reload=RELOAD_IMMEDIATE)
+    ]
+    title: Annotated[
+        str,
+        _field("録音の画面のボタンに出す名前（1 文字以上）", reload=RELOAD_IMMEDIATE, min_length=1),
+    ]
+    url: Annotated[
+        str,
+        _field(
+            "種類ごとの宛先の URL（http か https）", reload=RELOAD_IMMEDIATE, pattern=URL_PATTERN
+        ),
+    ]
+    hotkey: Annotated[
+        str, _field("このプリセットで確定するホットキー。空なら登録しない", reload=RELOAD_IMMEDIATE)
+    ] = ""
+    enabled: Annotated[
+        bool, _field("録音の画面にボタンを出し、ホットキーを登録するか", reload=RELOAD_IMMEDIATE)
+    ] = True
 
 
 # === 履歴・ログ・画面・API ===
@@ -319,19 +355,19 @@ class PresetBase(_SettingsModel):
 class HistorySettings(_SettingsModel):
     """履歴を残すかと保持期間。"""
 
-    enabled: bool = _required("録音と起こした文字を履歴に残すか", reload=RELOAD_RESTART)
-    retention_days: int = _required("保持する日数（1 以上）", reload=RELOAD_RESTART, ge=1)
+    enabled: Annotated[bool, _field("録音と起こした文字を履歴に残すか", reload=RELOAD_RESTART)]
+    retention_days: Annotated[int, _field("保持する日数（1 以上）", reload=RELOAD_RESTART, ge=1)]
 
 
 class LoggingSettings(_SettingsModel):
     """ログのレベルと保持期間。"""
 
-    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = _required(
-        "ログのレベル", reload=RELOAD_RESTART
-    )
-    retention_days: int = _required(
-        "日付ごとのログを保持する日数（1 以上）", reload=RELOAD_RESTART, ge=1
-    )
+    level: Annotated[
+        Literal["DEBUG", "INFO", "WARNING", "ERROR"], _field("ログのレベル", reload=RELOAD_RESTART)
+    ]
+    retention_days: Annotated[
+        int, _field("日付ごとのログを保持する日数（1 以上）", reload=RELOAD_RESTART, ge=1)
+    ]
 
 
 THEME_LABELS: dict[str, str] = {
@@ -347,57 +383,64 @@ class UiSettings(_SettingsModel):
 
     theme: Literal["system", "light", "dark"] = Field(
         description="画面の明暗。system は Windows の明暗に従う",
-        json_schema_extra={"reload": RELOAD_IMMEDIATE, "choice_labels": THEME_LABELS},
+        json_schema_extra={"reload": RELOAD_IMMEDIATE, "choice_labels": {**THEME_LABELS}},
     )
-    topmost: bool = _required("常に最前面に表示するか", reload=RELOAD_IMMEDIATE)
-    position: Literal["center", "top-left", "top-right", "bottom-left", "bottom-right"] = _required(
-        "表示する位置", reload=RELOAD_IMMEDIATE
-    )
-    follow_cursor: bool = _required(
-        "マウスカーソルのあるモニターに表示するか", reload=RELOAD_IMMEDIATE
-    )
-    wave_gain: float = _required(
-        "波形の振れの大きさ（0 より大きい）", reload=RELOAD_IMMEDIATE, gt=0
-    )
-    show_hotkeys: bool = _required(
-        "録音の画面のボタンにホットキーを表示するか", reload=RELOAD_IMMEDIATE
-    )
-    transcribing_show_hotkeys: bool = _required(
-        "文字起こし中の表示のボタンにホットキーを表示するか", reload=RELOAD_IMMEDIATE
-    )
+    topmost: Annotated[bool, _field("常に最前面に表示するか", reload=RELOAD_IMMEDIATE)]
+    position: Annotated[
+        Literal["center", "top-left", "top-right", "bottom-left", "bottom-right"],
+        _field("表示する位置", reload=RELOAD_IMMEDIATE),
+    ]
+    follow_cursor: Annotated[
+        bool, _field("マウスカーソルのあるモニターに表示するか", reload=RELOAD_IMMEDIATE)
+    ]
+    wave_gain: Annotated[
+        float, _field("波形の振れの大きさ（0 より大きい）", reload=RELOAD_IMMEDIATE, gt=0)
+    ]
+    show_hotkeys: Annotated[
+        bool, _field("録音の画面のボタンにホットキーを表示するか", reload=RELOAD_IMMEDIATE)
+    ]
+    transcribing_show_hotkeys: Annotated[
+        bool, _field("文字起こし中の表示のボタンにホットキーを表示するか", reload=RELOAD_IMMEDIATE)
+    ]
 
 
 class ContinuousSettings(_SettingsModel):
     """API で始めた連続録音の、区切りの無音の長さと録音セッションの上限時間。"""
 
-    min_silence_sec: float = _required(
-        "連続録音を区切る無音の長さ（0.5〜10 秒）。話し声の後にこの秒数以上無音が続いたところで区間を区切る",
-        reload=RELOAD_RESTART,
-        ge=0.5,
-        le=10,
-    )
-    session_limit_sec: int = _required(
-        "連続録音の録音セッションの上限時間（60〜86400 秒）。完了が来ないまま開始からこの秒数が経ったところで打ち切る",
-        reload=RELOAD_RESTART,
-        ge=60,
-        le=86400,
-    )
+    min_silence_sec: Annotated[
+        float,
+        _field(
+            "連続録音を区切る無音の長さ（0.5〜10 秒）。話し声の後にこの秒数以上無音が続いたところで区間を区切る",
+            reload=RELOAD_RESTART,
+            ge=0.5,
+            le=10,
+        ),
+    ]
+    session_limit_sec: Annotated[
+        int,
+        _field(
+            "連続録音の録音セッションの上限時間（60〜86400 秒）。完了が来ないまま開始からこの秒数が経ったところで打ち切る",
+            reload=RELOAD_RESTART,
+            ge=60,
+            le=86400,
+        ),
+    ]
 
 
 class ApiSettings(_SettingsModel):
     """API の待ち受けのポートと、返送を許すホスト、連続録音の設定。"""
 
-    port: int = _required(
-        "127.0.0.1 で待ち受けるポート（1024〜65535）",
-        reload=RELOAD_RESTART,
-        ge=1024,
-        le=65535,
-    )
+    port: Annotated[
+        int,
+        _field(
+            "127.0.0.1 で待ち受けるポート（1024〜65535）", reload=RELOAD_RESTART, ge=1024, le=65535
+        ),
+    ]
     allowed_callback_hosts: list[str] = Field(
         description="loopback のほかに返送を許すホスト",
         json_schema_extra={"reload": RELOAD_RESTART},
     )
-    continuous: ContinuousSettings = _group("連続録音の区切りと上限時間")
+    continuous: Annotated[ContinuousSettings, _group("連続録音の区切りと上限時間")]
     allowed_web_origins: list[str] = Field(
         description=(
             "外の端末に許す Origin。`/web/` の下へ要求を送ってよいブラウザのオリジン"
@@ -609,37 +652,48 @@ class EdgePhraseSettings(_SettingsModel):
 class Settings(_SettingsModel):
     """3 レイヤーを重ねた設定の全体。項目ごとに範囲・説明・再起動が要るかのマーカーを持つ。"""
 
-    transcription: TranscriptionSettings = _group("使うエンジンと、エンジンごとの設定")
-    recording: RecordingSettings = _group("録音中の音量・画面の消灯の抑止・画面を出さない設定")
-    hotkeys: HotkeySettings = _group("録音の開始・一時停止・取り消しのホットキー")
-    keyboard: KeyboardSettings = _group("貼り付けのキー")
+    transcription: Annotated[TranscriptionSettings, _group("使うエンジンと、エンジンごとの設定")]
+    recording: Annotated[
+        RecordingSettings, _group("録音中の音量・画面の消灯の抑止・画面を出さない設定")
+    ]
+    hotkeys: Annotated[HotkeySettings, _group("録音の開始・一時停止・取り消しのホットキー")]
+    keyboard: Annotated[KeyboardSettings, _group("貼り付けのキー")]
     outputs: list[SerializeAsAny[OutputSettingsBase]] = Field(
         description="出力先ごとのオン・オフ・確定のホットキー・出力先ごとの設定。ID は重ならない",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    history: HistorySettings = _group("履歴を残すか・保持期間")
-    logging: LoggingSettings = _group("ログのレベル・保持期間")
-    ui: UiSettings = _group("録音の画面の出し方")
-    glossary_path: Path | None = _required(
-        "今までの用語集の CSV。glossaries が空のときだけ使う。None は設定ファイルと同じフォルダの yogo.csv",
-        reload=RELOAD_IMMEDIATE,
-    )
+    history: Annotated[HistorySettings, _group("履歴を残すか・保持期間")]
+    logging: Annotated[LoggingSettings, _group("ログのレベル・保持期間")]
+    ui: Annotated[UiSettings, _group("録音の画面の出し方")]
+    glossary_path: Annotated[
+        Path | None,
+        _field(
+            "今までの用語集の CSV。glossaries が空のときだけ使う。None は設定ファイルと同じフォルダの yogo.csv",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ]
     glossaries: list[GlossarySettings] = Field(
         description="用語集の一覧。並びが設定画面の一覧の並びになる。空のときは glossary_path の CSV を 1 つ目の用語集として扱う",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    active_glossary: str | None = _required(
-        "補正に使う用語集の名前。glossary_presets が空のときだけ、「既定」のプリセットの用語集を決めるのに読む（非推奨。設定画面で保存すると削除する）",
-        reload=RELOAD_IMMEDIATE,
-    )
+    active_glossary: Annotated[
+        str | None,
+        _field(
+            "補正に使う用語集の名前。glossary_presets が空のときだけ、「既定」のプリセットの用語集を決めるのに読む（非推奨。設定画面で保存すると削除する）",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ]
     glossary_presets: list[GlossaryPresetSettings] = Field(
         description="用語集のプリセットの一覧。並びが設定画面の一覧の並びになる。空なら「既定」の 1 件として読む",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    active_glossary_preset: str | None = _required(
-        "補正に使う用語集のプリセットの名前。None か一覧に無い名前のときは 1 件目のプリセットを使う",
-        reload=RELOAD_IMMEDIATE,
-    )
+    active_glossary_preset: Annotated[
+        str | None,
+        _field(
+            "補正に使う用語集のプリセットの名前。None か一覧に無い名前のときは 1 件目のプリセットを使う",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ]
     glossary_preset_hotkeys: list[GlossaryPresetHotkeySettings] = Field(
         default_factory=list,
         description="用語集のプリセットを切り替えるショートカットの一覧。並びが設定画面の一覧の並びになる",
@@ -653,12 +707,12 @@ class Settings(_SettingsModel):
         description="起こした文字の文頭・文末から削除する文言の一覧。並びが当てる順と設定画面の一覧の並びになる。空の一覧なら何も削除しない。文言が空の行は一覧から除く",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    api: ApiSettings = _group("待ち受けのポート・返送を許すホスト")
+    api: Annotated[ApiSettings, _group("待ち受けのポート・返送を許すホスト")]
     presets: list[SerializeAsAny[PresetBase]] = Field(
         description="カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
-    preset_options: BaseModel = _group("プリセットの種類ごとのオプション")
+    preset_options: Annotated[BaseModel, _group("プリセットの種類ごとのオプション")]
 
     output_models: ClassVar[Mapping[str, type[OutputSettingsBase]]] = {}
     """出力先の ID → 設定のモデル。build_settings_model が組み立てたモデルに入る。"""
@@ -705,94 +759,108 @@ class Settings(_SettingsModel):
             for location, first_location in _find_hotkey_overlap_locations(self)
         ]
         # 重なった用語集の名前は、後ろにある側の名前の場所で、重なった名前を添える
-        line_errors += [
-            {
-                "type": PydanticCustomError(
-                    GLOSSARY_NAME_OVERLAP_ERROR_TYPE,
-                    "用語集「{name}」と同じ名前",
-                    {"name": name},
-                ),
-                "loc": location,
-                "input": name,
-            }
-            for location, name in _find_glossary_name_overlap_locations(self)
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError(
+                        GLOSSARY_NAME_OVERLAP_ERROR_TYPE,
+                        "用語集「{name}」と同じ名前",
+                        {"name": name},
+                    ),
+                    "loc": location,
+                    "input": name,
+                }
+                for location, name in _find_glossary_name_overlap_locations(self)
+            ]
+        )
         # 名前が空の用語集のプリセットは、名前の場所で断る（重なりと同じ回に、欄ごとのエラーとして出すため、欄の確かめでなくここで断る）
-        line_errors += [
-            {
-                "type": PydanticCustomError("string_too_short", "名前が空"),
-                "loc": (GLOSSARY_PRESETS_FIELD_NAME, index, "name"),
-                "input": preset.name,
-            }
-            for index, preset in enumerate(self.glossary_presets)
-            if not preset.name
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError("string_too_short", "名前が空"),
+                    "loc": (GLOSSARY_PRESETS_FIELD_NAME, index, "name"),
+                    "input": preset.name,
+                }
+                for index, preset in enumerate(self.glossary_presets)
+                if not preset.name
+            ]
+        )
         # 重なった用語集のプリセットの名前は、後ろにある側の名前の場所で、重なった名前を添える
-        line_errors += [
-            {
-                "type": PydanticCustomError(
-                    GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE,
-                    "用語集のプリセット「{name}」と同じ名前",
-                    {"name": name},
-                ),
-                "loc": location,
-                "input": name,
-            }
-            for location, name in _find_glossary_preset_name_overlap_locations(self)
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError(
+                        GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE,
+                        "用語集のプリセット「{name}」と同じ名前",
+                        {"name": name},
+                    ),
+                    "loc": location,
+                    "input": name,
+                }
+                for location, name in _find_glossary_preset_name_overlap_locations(self)
+            ]
+        )
         # キーが空のショートカットの行は、キーの場所で断る（重なりと同じ回に、欄ごとのエラーとして出す）
-        line_errors += [
-            {
-                "type": PydanticCustomError("string_too_short", "キーが空"),
-                "loc": (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME, index, "hotkey"),
-                "input": row.hotkey,
-            }
-            for index, row in enumerate(self.glossary_preset_hotkeys)
-            if not row.hotkey
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError("string_too_short", "キーが空"),
+                    "loc": (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME, index, "hotkey"),
+                    "input": row.hotkey,
+                }
+                for index, row in enumerate(self.glossary_preset_hotkeys)
+                if not row.hotkey
+            ]
+        )
         # 用語集のプリセットの一覧に無い名前を指すショートカットの行は、プリセットの場所で断る
         preset_names = {preset.name for preset in self.glossary_presets} or {
             DEFAULT_GLOSSARY_PRESET_NAME
         }
-        line_errors += [
-            {
-                "type": PydanticCustomError(
-                    GLOSSARY_PRESET_MISSING_ERROR_TYPE,
-                    "用語集のプリセット「{name}」が無い",
-                    {"name": row.preset},
-                ),
-                "loc": (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME, index, "preset"),
-                "input": row.preset,
-            }
-            for index, row in enumerate(self.glossary_preset_hotkeys)
-            if row.preset not in preset_names
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError(
+                        GLOSSARY_PRESET_MISSING_ERROR_TYPE,
+                        "用語集のプリセット「{name}」が無い",
+                        {"name": row.preset},
+                    ),
+                    "loc": (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME, index, "preset"),
+                    "input": row.preset,
+                }
+                for index, row in enumerate(self.glossary_preset_hotkeys)
+                if row.preset not in preset_names
+            ]
+        )
         # 重なった表記のヒントのプリセットの名前は、後ろにある側の名前の場所で、重なった名前を添える
-        line_errors += [
-            {
-                "type": PydanticCustomError(
-                    HINT_PRESET_NAME_OVERLAP_ERROR_TYPE,
-                    "表記のヒントのプリセット「{name}」と同じ名前",
-                    {"name": name},
-                ),
-                "loc": location,
-                "input": name,
-            }
-            for location, name in _find_hint_preset_name_overlap_locations(self)
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError(
+                        HINT_PRESET_NAME_OVERLAP_ERROR_TYPE,
+                        "表記のヒントのプリセット「{name}」と同じ名前",
+                        {"name": name},
+                    ),
+                    "loc": location,
+                    "input": name,
+                }
+                for location, name in _find_hint_preset_name_overlap_locations(self)
+            ]
+        )
         # エンジンの待ち受けのポートが API のポートと同じなら、そのエンジンのポートの場所で断る
-        line_errors += [
-            {
-                "type": PydanticCustomError(
-                    ENGINE_PORT_OVERLAP_ERROR_TYPE,
-                    "API を待ち受けるポートと同じ番号です。別の番号を入れてください。",
-                ),
-                "loc": ("transcription", name, port_field),
-                "input": self.api.port,
-            }
-            for name, port_field in _engine_port_fields(self.transcription)
-            if getattr(getattr(self.transcription, name), port_field) == self.api.port
-        ]
+        line_errors.extend(
+            [
+                {
+                    "type": PydanticCustomError(
+                        ENGINE_PORT_OVERLAP_ERROR_TYPE,
+                        "API を待ち受けるポートと同じ番号です。別の番号を入れてください。",
+                    ),
+                    "loc": ("transcription", name, port_field),
+                    "input": self.api.port,
+                }
+                for name, port_field in _engine_port_fields(self.transcription)
+                if getattr(getattr(self.transcription, name), port_field) == self.api.port
+            ]
+        )
         # 有効な語をつないだ長さが上限を超えたら、一覧の場所で、今のバイト数を添える
         hint_length = len(join_hint_words(self.hint_presets).encode("utf-8"))
         if hint_length > HINT_MAX_BYTES:
@@ -850,20 +918,53 @@ def _duplicates(values: Sequence[str]) -> list[str]:
     return sorted({value for value in values if values.count(value) > 1})
 
 
-def _discriminated_list(models: Sequence[type[BaseModel]], discriminator: str) -> Any:  # noqa: ANN401 型の注釈に使う型の式を返す
+_create_model_with_fields = cast("Callable[..., type[BaseModel]]", create_model)
+"""項目名を引数名にして項目の定義（型と FieldInfo の組）を渡す create_model。
+
+pydantic の create_model は、展開して渡す項目の定義の型を __config__ などの決まった引数の型とまとめて検査するため、この型で呼ぶ。
+"""
+
+
+def _union_of(models: Sequence[type[BaseModel]]) -> object:
+    """モデルの型の和（型の注釈に使う値）を作る。"""
+    union: object = models[0]
+    for model in models[1:]:
+        union = cast("type[BaseModel] | UnionType", union) | model
+    return union
+
+
+def _discriminated_list(
+    models: Sequence[type[BaseModel]], discriminator: str
+) -> type[list[BaseModel]]:
     """モデルの判別共用体の一覧の型を返却する（モデルが 1 つでも判別共用体にし、失敗の場所に添字の次の判別子の値を入れる）。"""
-    union = reduce(operator.or_, models)
-    return list[Annotated[union, Field(discriminator=discriminator)]]
+    union = _union_of(models)
+    # 実行時に組み立てる型の式のため、型検査には要素の基底のモデルの一覧として見せる
+    return cast(
+        "type[list[BaseModel]]",
+        list[Annotated[union, Field(discriminator=discriminator)]],
+    )
 
 
-def _inherited_field(name: str, **kwargs: Any) -> Any:  # noqa: ANN401 pydantic の Field と同じく、型の注釈を持つ項目へ代入できる値を返す
+def _inherited_field(
+    name: str, *, default_factory: Callable[[], object] | None = None
+) -> FieldInfo:
     """Settings の項目の説明・反映のマーカーを引き継いだ項目を作る。"""
     base_field = Settings.model_fields[name]
-    return Field(
-        description=base_field.description,
-        json_schema_extra=base_field.json_schema_extra,
-        **kwargs,
-    )
+    # 既定値を作る関数があれば引き継いだ項目に持たせる
+    if default_factory is None:
+        info: FieldInfo = Field(
+            description=base_field.description, json_schema_extra=base_field.json_schema_extra
+        )
+    else:
+        info = cast(
+            "FieldInfo",
+            Field(
+                description=base_field.description,
+                json_schema_extra=base_field.json_schema_extra,
+                default_factory=default_factory,
+            ),
+        )
+    return info
 
 
 def _build_preset_options_model(
@@ -875,15 +976,17 @@ def _build_preset_options_model(
     if unknown:
         msg = f"オプションの種類がプリセットの種類に無い（{', '.join(unknown)}）"
         raise ValueError(msg)
-    # create_model の項目の定義（型と FieldInfo の組）は、pydantic が Any で受ける
-    fields: dict[str, Any] = {
+    # create_model の項目の定義（型と FieldInfo の組）
+    fields: dict[str, tuple[type[BaseModel], FieldInfo]] = {
         kind: (
             option_model,
-            Field(default_factory=option_model, description=option_model.__doc__),
+            cast(
+                "FieldInfo", Field(default_factory=option_model, description=option_model.__doc__)
+            ),
         )
         for kind, option_model in preset_option_models.items()
     }
-    return create_model("PresetOptions", __base__=_SettingsModel, **fields)
+    return _create_model_with_fields("PresetOptions", __base__=_SettingsModel, **fields)
 
 
 def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[TranscriptionSettings]:
@@ -901,10 +1004,12 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
         raise ValueError(msg)
 
     base_field = TranscriptionSettings.model_fields["engine"]
-    base_extra = (
-        base_field.json_schema_extra if isinstance(base_field.json_schema_extra, dict) else {}
+    base_extra: JsonDict = (
+        cast("JsonDict", base_field.json_schema_extra)
+        if isinstance(base_field.json_schema_extra, dict)
+        else {}
     )
-    engine_field = Field(
+    engine_field: FieldInfo = Field(
         base_field.default,
         description=base_field.description,
         json_schema_extra={
@@ -912,20 +1017,25 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
             "choice_labels": {engine.name: engine.title for engine in engines},
         },
     )
-    # create_model の項目の定義（型と FieldInfo の組）は、pydantic が Any で受ける
-    fields: dict[str, Any] = {
+    # create_model の項目の定義（型と FieldInfo の組）
+    fields: dict[str, tuple[type[BaseModel], FieldInfo]] = {
         engine.name: (
             engine.settings_model,
-            Field(default_factory=engine.settings_model, description=engine.title),
+            cast(
+                "FieldInfo",
+                Field(default_factory=engine.settings_model, description=engine.title),
+            ),
         )
         for engine in engines
     }
-    return create_model(
+    model = _create_model_with_fields(
         "AppTranscriptionSettings",
         __base__=TranscriptionSettings,
+        # 登録したエンジンの名前を値に持つ Literal を実行時に組み立てる
         engine=(Literal[tuple(names)], engine_field),
         **fields,
     )
+    return cast("type[TranscriptionSettings]", model)
 
 
 def build_settings_model(
@@ -1157,10 +1267,10 @@ def list_validation_failures(error: ValidationError) -> list[tuple[str, str]]:
 
 
 # === 古い AI チャットの設定の読み替え ===
-# この節から後ろは、検証の前の YAML の生の文書（キーごとに値の型が違う）を dict[str, Any] で扱う
+# この節から後ろは、検証の前の YAML の生の文書（キーごとに値の型が違う）を dict[str, JsonValue] で扱う
 
 
-def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
+def migrate_ai_chat(document: dict[str, JsonValue]) -> dict[str, JsonValue]:
     """`id = "ai_chat"` の出力先を外し、送信先をブラウザ添付のプリセットへ読み替えた dict を返す。"""
     # 1. outputs の中の ai_chat の項目を探す
     outputs = document.get(OUTPUTS_FIELD_NAME)
@@ -1175,12 +1285,17 @@ def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
         return document
 
     migrated = copy.deepcopy(document)
-    presets = list(migrated.get(PRESETS_FIELD_NAME, []))
+    current_presets = migrated.get(PRESETS_FIELD_NAME, [])
+    presets: list[JsonValue] = list(current_presets) if isinstance(current_presets, list) else []
     for ai_chat in copy.deepcopy(ai_chats):
         # 2. 送信先（無ければ前の既定の 3 件）を並びのまま、ブラウザ添付のプリセットにして追加する
-        targets = ai_chat.get("targets")
-        if targets is None:
-            targets = [{**target, "enabled": True} for target in DEFAULT_AI_CHAT_TARGETS]
+        raw_targets = ai_chat.get("targets")
+        if raw_targets is None:
+            targets: list[JsonValue] = [
+                {**target, "enabled": True} for target in DEFAULT_AI_CHAT_TARGETS
+            ]
+        else:
+            targets = raw_targets if isinstance(raw_targets, list) else []
         output_enabled = ai_chat.get("enabled", True)
         presets.extend(
             {
@@ -1192,12 +1307,19 @@ def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
                 "send_enter": True,
             }
             for target in targets
+            if isinstance(target, dict)
         )
 
         # 3. 開くまでの間を、ブラウザ添付のオプションへ移す（既にあればそちらを使う）
         if "open_delay_sec" in ai_chat:
-            browser_options = migrated.setdefault("preset_options", {}).setdefault("browser", {})
-            browser_options.setdefault("open_delay_sec", ai_chat["open_delay_sec"])
+            preset_options = migrated.setdefault("preset_options", {})
+            browser_options = (
+                preset_options.setdefault("browser", {})
+                if isinstance(preset_options, dict)
+                else None
+            )
+            if isinstance(browser_options, dict):
+                browser_options.setdefault("open_delay_sec", ai_chat["open_delay_sec"])
 
     # 4. ai_chat の項目を外す
     migrated[PRESETS_FIELD_NAME] = presets
@@ -1213,7 +1335,9 @@ def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
 # === 読み込み ===
 
 
-def _validate(model: type[Settings], data: dict[str, Any], *, paths: tuple[Path, ...]) -> Settings:
+def _validate(
+    model: type[Settings], data: dict[str, JsonValue], *, paths: tuple[Path, ...]
+) -> Settings:
     """model で検証する。合わなければ、合わないキーを並べ、paths を持つ SettingsError を送出する。"""
     try:
         return model.model_validate(data)
@@ -1223,7 +1347,7 @@ def _validate(model: type[Settings], data: dict[str, Any], *, paths: tuple[Path,
         raise SettingsError(msg, paths=paths) from error
 
 
-def _read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict[str, Any]:
+def _read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict[str, JsonValue]:
     """既定値のファイルを読み、os_overrides のうち os_kind の分を重ねて、os_overrides を外した dict を返す。"""
     # 1. 既定値のファイルが無ければ断る
     if not defaults_file.exists():
@@ -1234,9 +1358,9 @@ def _read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict
     defaults = read_yaml_mapping(defaults_file)
 
     # 3. OS ごとの上書きを取り外し、os_kind の分があれば重ねる
-    overrides = defaults.pop(DEFAULTS_OS_OVERRIDES_KEY, None) or {}
-    override = overrides.get(os_kind.value)
-    if override:
+    overrides = defaults.pop(DEFAULTS_OS_OVERRIDES_KEY, None)
+    override = overrides.get(os_kind.value) if isinstance(overrides, dict) else None
+    if isinstance(override, dict) and override:
         return merge_layers(defaults, override)
     return defaults
 
@@ -1277,31 +1401,38 @@ def load_settings(paths: AppPaths, model: type[Settings]) -> Settings:
 # === 書き戻し ===
 
 
-def _dump_settings(settings: Settings, settings_dir: Path) -> dict[str, Any]:
+def _dump_settings(settings: Settings, settings_dir: Path) -> dict[str, JsonValue]:
     """設定を JSON の値にする。用語集の場所は、設定のフォルダの下なら相対パス（区切りは `/`）にする。"""
-    data = settings.model_dump(mode="json")
-    for glossary in data.get(GLOSSARIES_FIELD_NAME, []):
-        glossary_path = Path(glossary["path"])
+    data: dict[str, JsonValue] = settings.model_dump(mode="json")
+    glossaries = data.get(GLOSSARIES_FIELD_NAME, [])
+    for glossary in glossaries if isinstance(glossaries, list) else []:
+        path = glossary.get("path") if isinstance(glossary, dict) else None
+        if not isinstance(glossary, dict) or not isinstance(path, str):
+            continue
+        glossary_path = Path(path)
         if glossary_path.is_relative_to(settings_dir):
             glossary["path"] = glossary_path.relative_to(settings_dir).as_posix()
     return data
 
 
-def _value_at(data: Mapping[str, Any], key: tuple[str, ...]) -> Any:  # noqa: ANN401 YAML の生の値は読むまで型が決まらない
+def _value_at(data: Mapping[str, JsonValue], key: tuple[str, ...]) -> JsonValue:
     """入れ子の dict から key の値を返す。途中に無ければ None。"""
-    value: Any = data
-    for name in key:
-        if not isinstance(value, Mapping) or name not in value:
+    current: Mapping[str, JsonValue] = data
+    for name in key[:-1]:
+        child = current.get(name)
+        if not isinstance(child, dict):
             return None
-        value = value[name]
-    return value
+        current = child
+    return current.get(key[-1])
 
 
-def _has_ai_chat(document: Mapping[str, Any]) -> bool:
+def _has_ai_chat(document: Mapping[object, object]) -> bool:
     """文書の outputs に古い AI チャットの項目があるか。"""
     outputs = document.get(OUTPUTS_FIELD_NAME)
     return isinstance(outputs, list) and any(
-        isinstance(output, Mapping) and output.get("id") == AI_CHAT_ID for output in outputs
+        isinstance(output, Mapping)
+        and cast("Mapping[object, object]", output).get("id") == AI_CHAT_ID
+        for output in cast("list[object]", outputs)
     )
 
 
@@ -1321,11 +1452,12 @@ def save_settings(paths: AppPaths, previous: Settings, settings: Settings) -> bo
     # 3. 環境の値を読む（読めなければ書き換えずに断る）
     document = read_yaml_document(paths.settings_file)
     # 古い AI チャットの項目が残っていれば、読み替えた値を書いて古い項目を残さない
-    if _has_ai_chat(document):
+    if _has_ai_chat(cast("Mapping[object, object]", document)):
         keys += [(OUTPUTS_FIELD_NAME,), (PRESETS_FIELD_NAME,)]
+        preset_options = after[PRESET_OPTIONS_FIELD_NAME]
         keys += [
             (PRESET_OPTIONS_FIELD_NAME, *key)
-            for key in changed_keys({}, after[PRESET_OPTIONS_FIELD_NAME])
+            for key in changed_keys({}, preset_options if isinstance(preset_options, dict) else {})
         ]
 
     # 4. 既定値と同じか None にしたキーは外し、違えば書く
@@ -1337,7 +1469,7 @@ def save_settings(paths: AppPaths, previous: Settings, settings: Settings) -> bo
             set_key(document, key, value)
 
     # 5. 同じフォルダの一時ファイルへ書いて置き換える
-    write_yaml_document(paths.settings_file, document)
+    write_yaml_document(paths.settings_file, cast("Mapping[str, JsonValue]", document))
 
     # 6. 再起動が要る項目が変わったか
     return has_restart_change(previous, settings)
@@ -1354,7 +1486,7 @@ def has_restart_change(previous: BaseModel, settings: BaseModel) -> bool:
                 return True
             continue
         extra = field.json_schema_extra
-        reload = extra.get("reload") if isinstance(extra, dict) else None
+        reload = cast("JsonDict", extra).get("reload") if isinstance(extra, dict) else None
         # 再起動が要るマーカーの項目の値が変わったか
         if reload == RELOAD_RESTART and before != after:
             return True
@@ -1373,15 +1505,15 @@ def reset_settings(settings_file: Path) -> None:
     except SettingsError:
         write_yaml_document(settings_file, {})
         return
-    for name in list(document):
+    for name in [str(key) for key in cast("Mapping[object, object]", document)]:
         delete_key(document, (name,))
-    write_yaml_document(settings_file, document)
+    write_yaml_document(settings_file, cast("Mapping[str, JsonValue]", document))
 
 
 # === settings.toml からの移行 ===
 
 
-def inherit_transcribing_show_hotkeys(layer: dict[str, Any]) -> dict[str, Any]:
+def inherit_transcribing_show_hotkeys(layer: dict[str, JsonValue]) -> dict[str, JsonValue]:
     """show_hotkeys を持ち transcribing_show_hotkeys を持たない ui へ、show_hotkeys の値を入れたコピーを返す。"""
     ui = layer.get("ui")
     # ui が表でない・文字起こし中の表示の項目がある・録音の画面の項目が無い: そのまま返す（どちらも無ければ既定値に任せる）
@@ -1392,12 +1524,14 @@ def inherit_transcribing_show_hotkeys(layer: dict[str, Any]) -> dict[str, Any]:
 
 
 def migrate_settings_toml(
-    legacy_settings_file: Path, settings_file: Path, defaults: dict[str, Any]
+    legacy_settings_file: Path, settings_file: Path, defaults: dict[str, JsonValue]
 ) -> None:
     """settings.toml を読み、既定値と違うキーだけを settings.yaml に書く。settings.toml は残す。"""
     # 1. settings.toml を読んで素の dict にする（読めなければ settings.yaml を作らずに断る）
     try:
-        legacy = tomlkit.parse(legacy_settings_file.read_text(encoding="utf-8")).unwrap()
+        legacy: dict[str, JsonValue] = tomlkit.parse(
+            legacy_settings_file.read_text(encoding="utf-8")
+        ).unwrap()
     except TOMLKitError as error:
         msg = f"設定ファイルを読めない（{legacy_settings_file}: {error}）"
         raise SettingsError(

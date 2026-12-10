@@ -2506,3 +2506,15 @@ files:
   tags:
   - topic:pr
   - pr:374
+- path: 374/常駐アプリ.mark.md
+  name: 'PR #374 常駐アプリの計画書'
+  description: 'PR #374「Linux でだけ失敗する単体テストと結合テストを、OS によらず通るようにする」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:374
+- path: 374/要件.mark.md
+  name: 'PR #374 要件と変更箇所の由来'
+  description: 'PR #374「Linux でだけ失敗する単体テストと結合テストを、OS によらず通るようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:374

@@ -11,8 +11,4 @@ scope_out:
   - item: Linux のテストを GitHub Actions のランナーで実行すること
     reason: 要望に含まれない。要望の終了の条件は TP-1 の TL-1・TL-2 が OS によらず合格すること
     plan: none
-docs:
-  - page: docs/module/MOD-36.py.yaml
-    new: false
-    change: '#372 の原因が group_menu_width の縦のスクロールバーの判定（verticalScrollBar().maximum() が 0 より大きい）にある場合、Linux でも縦のスクロールバーの幅を加える判定と手順に修正する。原因がテストの側だけなら修正しない'
-    status: todo
+docs: []

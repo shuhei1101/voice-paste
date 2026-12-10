@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T17:46:46.980319+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: skipped
+    reason: '検証環境の VM（Xorg・Fusion・20pt）で #372 を再現して調べた結果、窓を縮める前から縦のスクロールバーが出ていて（maximum() が 2）、width_before の 296px が既にその幅 14px を含んでいた。group_menu_width と rangeChanged での幅の再計算は MOD-36・SCR-9 のとおりに動いており、原因はテストの前提（縮める前は縦のスクロールバーが出ていない）の側にあるため、設計書は変えない'
+    updated_by: planner
+    updated_at: '2026-12-10T17:50:58.050599+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成

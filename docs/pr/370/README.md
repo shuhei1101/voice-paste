@@ -1,0 +1,1 @@
+# basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする

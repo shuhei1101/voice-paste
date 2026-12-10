@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T18:06:24.787535+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: '#372 の結合テストの準備を修正した（9e7459a）。reviewer が合格した実行範囲の表（tests/integration/ui/test_settings_window.py）をランナー（Windows、398 passed）と検証環境の VM（Linux、396 passed）で実行した'
+    updated_by: planner
+    updated_at: '2026-12-10T18:15:36.657050+00:00'

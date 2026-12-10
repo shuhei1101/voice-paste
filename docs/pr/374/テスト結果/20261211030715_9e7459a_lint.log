@@ -1,0 +1,74 @@
+# lint（TL-5）の全件実行（commit 9e7459a。WSL の .venv-wsl）
+$ bash -x <TP-1 の TL-5 の run_all>
++ rc=0
++ export UV_PROJECT_ENVIRONMENT=.venv-wsl
++ UV_PROJECT_ENVIRONMENT=.venv-wsl
++ uv lock --check
+Resolved 82 packages in 1ms
++ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 133 files, 316 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (1 ignored import)
+
+Contracts: 4 kept, 0 broken.
++ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json --noEmit
+
++ npm run lint
+
+> lint
+> eslint src/voice_paste/server/web
+
++ npm run build
+
+> build
+> tsc -p tsconfig.build.json
+
++ git diff --exit-code -- src/voice_paste/server/web/assets/app.js
++ actionlint
++ uv run --frozen ruff format --check .
+474 files already formatted
++ uv run --frozen ruff check .
+All checks passed!
++ uv run --frozen basedpyright
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/volume/adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/volume/adapter.py:9:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/volume/adapter.py:14:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/volume/adapter.py:65:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/whisper/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/src/voice_paste/integrations/whisper/worker.py:115:10 - warning: Import "faster_whisper" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/external/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/external/voice_paste/integrations/volume/test_adapter.py:20:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/external/voice_paste/integrations/volume/test_adapter.py:21:6 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/external/voice_paste/integrations/volume/test_adapter.py:44:14 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/support/inprocess.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/support/inprocess.py:194:12 - warning: Import "win32com.client" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/unit/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/unit/voice_paste/integrations/volume/test_adapter.py:127:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-tests-pass-on-linux/tests/unit/voice_paste/integrations/volume/test_adapter.py:211:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+0 errors, 10 warnings, 0 notes
++ uv run --frozen basedpyright -p haas_server
+0 errors, 0 warnings, 0 notes
++ exit 0
+exit=0

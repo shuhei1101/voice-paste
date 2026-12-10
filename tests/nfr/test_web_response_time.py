@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import make_audio
-from tests.support.fixtures import start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApi,
@@ -55,7 +54,7 @@ def _send_times(api: InProcessApi, body: bytes, count: int) -> tuple[list[int], 
 
 
 def test_web_response_time(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

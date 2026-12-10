@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.support.fixtures import receiver, start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     SEGMENT_CALLBACK_LATENCY_SEC,
     SPEECH_TEXT,
@@ -134,6 +133,7 @@ def _measure_latencies(
     for (number, arrival), (cut_at, message) in zip(arrived, cut_log.cuts, strict=True):
         # 完了で閉じた区間は、完了を呼んだ時点から測る
         start = complete_called_at if FLUSH_MARK in message else cut_at
+        assert isinstance(number, int)
         latencies.append((number, arrival - start))
     return latencies
 

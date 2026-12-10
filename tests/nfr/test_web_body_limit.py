@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import make_audio
-from tests.support.fixtures import start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApp,
@@ -35,7 +34,7 @@ BODY_LIMIT_BYTES = 100_000_000
 
 
 def _start(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> InProcessApp:
@@ -49,7 +48,7 @@ def _start(
 
 
 def test_web_body_limit_when_under(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -69,7 +68,7 @@ def test_web_body_limit_when_under(
 
 @pytest.mark.parametrize("chunked", [False, True], ids=["content_length", "chunked"])
 def test_web_body_limit_when_at_limit(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     chunked: bool,

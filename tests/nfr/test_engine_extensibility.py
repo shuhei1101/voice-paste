@@ -16,6 +16,7 @@ from pydantic import Field, ValidationError
 from PySide6.QtWidgets import QComboBox, QTabWidget, QWidget
 
 import voice_paste.features.transcription.registry as registry_module
+from tests.unit.voice_paste.settings_helpers import field_as
 from tests.unit.voice_paste.ui.helpers import make_ui_deps
 from voice_paste.features.outputs import OUTPUTS
 from voice_paste.features.outputs.registry import PRESET_KINDS
@@ -120,8 +121,10 @@ def test_engine_extensibility(
 
     # 検証: 読み直した設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）
     assert reloaded.transcription.engine == TRIAL_NAME
-    assert isinstance(reloaded.transcription.try_engine, TrialEngineSettings)
-    assert reloaded.transcription.try_engine.delay_sec == TRIAL_DELAY_SEC
+    assert (
+        field_as(reloaded.transcription, "try_engine", TrialEngineSettings).delay_sec
+        == TRIAL_DELAY_SEC
+    )
 
     # 実行・検証: ポートの重なりの確認（port を api.port と同じ値にした設定は transcription.try_engine.port で断る）
     data = reloaded.model_dump(mode="json")

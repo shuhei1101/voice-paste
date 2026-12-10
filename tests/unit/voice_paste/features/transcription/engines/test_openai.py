@@ -11,6 +11,8 @@ from unittest.mock import MagicMock
 from pydantic import SecretStr
 
 from tests.unit.voice_paste.features.transcription.helpers import make_engine_deps
+from tests.unit.voice_paste.settings_helpers import field_as
+from voice_paste.integrations.openai.settings import OpenAISettings
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,7 +37,7 @@ def test_start_openai(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
     # 検証
     kwargs = transcriber_class.call_args.kwargs
-    assert kwargs["settings"] == deps.settings.transcription.openai
+    assert kwargs["settings"] == field_as(deps.settings.transcription, "openai", OpenAISettings)
     assert kwargs["api_key"] == SecretStr(API_KEY)
     assert engine == transcriber_class.return_value.transcribe
     deps.on_engine_created.assert_called_once_with(stop)  # type: ignore[attr-defined] Mock の関数

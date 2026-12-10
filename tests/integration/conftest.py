@@ -14,6 +14,7 @@ from tests.integration.helpers import (
     build_stack,
     stop_stack,
 )
+from tests.support.fixtures import receiver as receiver
 from voice_paste.features.web_transcription.service import (
     WEB_FINISHED_JOBS_KEPT,
     WEB_QUEUE_LIMIT,

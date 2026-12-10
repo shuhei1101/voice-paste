@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver, start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import InProcessApi, InProcessApp, make_settings, silence_input
 
 if TYPE_CHECKING:
@@ -59,9 +58,9 @@ def _run_cycles(api: InProcessApi, receiver: CallbackReceiver, cycles: int) -> l
 
 
 def test_api_start_response_time(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> None:
     """開始 → 停止 → 完了を 50 回続け、50 回ともコールバック先に文字が届き、開始の応答が決定値以内である（実機）。"""
     # 準備

@@ -11,6 +11,8 @@ from unittest.mock import MagicMock, call
 import pytest
 
 from tests.unit.voice_paste.features.transcription.helpers import make_engine_deps
+from tests.unit.voice_paste.settings_helpers import field_as
+from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
@@ -44,9 +46,8 @@ def test_start_local_whisper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         call.worker_class().start()
     )
     parent.ensure_installed.assert_called_once_with()
-    assert (
-        parent.worker_class.call_args.kwargs["settings"]
-        == deps.settings.transcription.local_whisper
+    assert parent.worker_class.call_args.kwargs["settings"] == field_as(
+        deps.settings.transcription, "local_whisper", LocalWhisperSettings
     )
     assert parent.worker_class.call_args.kwargs["log_dir"] == deps.paths.log_dir
     assert engine == worker.transcribe

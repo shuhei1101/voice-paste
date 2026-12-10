@@ -17,7 +17,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     SEGMENT_CALLBACK_LATENCY_SEC,
     SPEECH_TEXT,
@@ -60,7 +59,7 @@ def _stub_transcribe(_audio_path: Path, _on_progress: ProgressFn | None) -> str:
 @pytest.fixture
 def session(
     tmp_path: Path,
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> Iterator[tuple[SessionManager, InProcessApi]]:
     """連続録音の上限時間を短くした SessionManager と、それを叩く API を作り、上限のタイマーを回す。"""
     wav_input = speech_sequence_input(
@@ -91,7 +90,7 @@ def session(
 
 def test_continuous_session_limit(
     session: tuple[SessionManager, InProcessApi],
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> None:
     """完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く（実機）。"""
     # 準備

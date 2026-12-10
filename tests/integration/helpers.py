@@ -466,9 +466,11 @@ class Stack:
         """区間が count 個区切れるだけの音を、今開いている入力へ流す。"""
         self.microphone.feed(CUT_CYCLE_SEC * count)
 
-    def session(self) -> Session | None:
-        """今の録音セッションを返す。無ければ None。"""
-        return self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    def session(self) -> Session:
+        """今の録音セッションを返す。無ければ失敗させる。"""
+        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        assert session is not None, "録音セッションが無い"
+        return session
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""

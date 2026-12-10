@@ -16,7 +16,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import silence_input
 from tests.support.light_session import build_light_manager
 from voice_paste.main import API_SESSION_LIMIT_SEC, SESSION_LIMIT_CHECK_INTERVAL_SEC
@@ -57,7 +56,7 @@ SIZE_TOLERANCE = 0.05
 
 
 @pytest.fixture
-def manager(tmp_path: Path, receiver: CallbackReceiver) -> Iterator[SessionManager]:  # noqa: F811
+def manager(tmp_path: Path, receiver: CallbackReceiver) -> Iterator[SessionManager]:
     """入力を無音の WAV を実時間で流すもの・システム音量を何もしないものに差し替えた録音機で、上限時間を短くした SessionManager を作り、上限のタイマーを回す。"""
     session_manager = build_light_manager(
         tmp_path,

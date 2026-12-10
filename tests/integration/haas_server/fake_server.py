@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import haas_server.main as main_module
+import numpy as np
 from haas_server.app import HaasEngine, TranscribeOptions
 
 from tests.integration.haas_server.helpers import FAKE_TEXT, MODEL_DEVICE, MODEL_DTYPE, MODEL_NAME
@@ -23,13 +24,17 @@ def _run(port: str, log_file: str, work_dir: str) -> None:
     work = Path(work_dir)
 
     def transcribe(
-        _samples: object, _vocabulary: object | None, _options: TranscribeOptions
+        samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
     ) -> str:
         """放されるまで待ってから、決まった文字を返す。"""
         (work / "started").touch()
         while not (work / "released").exists():
             time.sleep(POLL_SEC)
         return FAKE_TEXT
+
+    def build_vocabulary(words: dict[str, list[str]], alpha: float) -> object:
+        """表記 → 読みの対応をそのまま Vocabulary の代わりにする。"""
+        return words
 
     main_module.LOG_FILE = Path(log_file)
     main_module.load_engine = lambda _args: HaasEngine(
@@ -38,7 +43,7 @@ def _run(port: str, log_file: str, work_dir: str) -> None:
         device=MODEL_DEVICE,
         transcribe=transcribe,
         transcribe_longform=transcribe,
-        build_vocabulary=lambda words, _alpha: words,
+        build_vocabulary=build_vocabulary,
     )
     main_module.main([port])
 

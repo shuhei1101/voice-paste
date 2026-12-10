@@ -51,18 +51,18 @@ TRIAL_INDEX = 3
 class TrialOutputSettings(OutputSettingsBase):
     """試しの出力先の設定のモデル（ID・ホットキーと、出力先に固有の delay_sec）。"""
 
-    id: Literal["try_output"] = Field(
-        TRIAL_ID,
+    id: Literal["try_output"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子は出力先の ID に狭める
+        default=TRIAL_ID,
         description="出力先の ID（設定の outputs[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     hotkey: str = Field(
-        TRIAL_HOTKEY,
+        default=TRIAL_HOTKEY,
         description="この出力先で確定するホットキー",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     delay_sec: float = Field(
-        TRIAL_DELAY_SEC,
+        default=TRIAL_DELAY_SEC,
         description="試しの間（秒）",
         ge=0,
         json_schema_extra={"reload": RELOAD_IMMEDIATE},

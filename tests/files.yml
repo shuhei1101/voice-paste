@@ -1161,6 +1161,12 @@ files:
     description: "テストが使う外部ライブラリのモックの返却値を受け持ち、外部ライブラリのモックを変えるときに参照する。"
     tags:
       - topic:testing
+  - path: "nfr/conftest.py"
+    name: "非機能要件テストの共通のフィクスチャ"
+    description: "実機のテストの共通のフィクスチャを非機能要件テストで使えるようにする受け持ちで、非機能要件テストの共通の前提を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
   - path: "nfr/fixtures/.gitignore"
     name: "非機能要件テストの固めた入力を Git で管理しない指定"
     description: "実機の非機能要件テストの固めた設定・録音・用語集を Git で管理しない指定を受け持ち、固めた入力の置き方を変えるときに参照する。"

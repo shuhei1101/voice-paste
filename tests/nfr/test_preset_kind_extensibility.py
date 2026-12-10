@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QLineEdit, QListWidget, QPushButton, QWidget
 
 from tests.integration.ui.helpers import button_texts
 from tests.support.mocks import mock_of
+from tests.unit.voice_paste.settings_helpers import field_as
 from tests.unit.voice_paste.ui.helpers import PRESET_KIND_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
@@ -52,8 +53,8 @@ TRIAL_DELAY_SEC = 1.0
 class TrialPreset(PresetBase):
     """試しの種類のプリセットの設定のモデル（種類・名前・URL・確定のホットキー・有効か）。"""
 
-    kind: Literal["try_kind"] = Field(
-        TRIAL_KIND,
+    kind: Literal["try_kind"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子は種類の値に狭める
+        default=TRIAL_KIND,
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -63,7 +64,7 @@ class TrialOptions(BaseModel):
     """試しの種類の全てのプリセットで使用するオプション。"""
 
     delay_sec: float = Field(
-        TRIAL_DELAY_SEC,
+        default=TRIAL_DELAY_SEC,
         description="試しの間（秒）",
         ge=0,
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
@@ -122,8 +123,7 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     # 検証: presets の最後が試しのプリセットで、preset_options.try_kind が既定値（delay_sec 1.0）で補われる
     assert isinstance(reloaded.presets[-1], TrialPreset)
     assert reloaded.presets[-1].url == TRIAL_URL
-    assert isinstance(reloaded.preset_options.try_kind, TrialOptions)
-    assert reloaded.preset_options.try_kind.delay_sec == TRIAL_DELAY_SEC
+    assert field_as(reloaded.preset_options, "try_kind", TrialOptions).delay_sec == TRIAL_DELAY_SEC
 
     # 実行・検証: 設定画面の種類のタブと presets の url の欄（種類の名前は UiDeps.preset_kind_titles から参照する）
     ui_deps = make_ui_deps(

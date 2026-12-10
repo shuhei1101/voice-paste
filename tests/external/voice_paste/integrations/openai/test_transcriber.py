@@ -17,6 +17,7 @@ import pytest
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from pydantic import SecretStr
@@ -51,14 +52,16 @@ def spoken_wav(tmp_path: Path) -> Path:
 
 
 def test_ext_transcribe(
-    api_key: SecretStr, spoken_wav: Path, record_property: pytest.RecordProperty
+    api_key: SecretStr, spoken_wav: Path, record_property: Callable[[str, object], None]
 ) -> None:
     """実際の OpenAI API で、既定のモデル（gpt-transcribe）・languages[]=ja・keywords[] 付きの短い音声を起こせる（正常系）。"""
     from tests.support.settings import load_test_default_settings
+    from tests.unit.voice_paste.settings_helpers import field_as
+    from voice_paste.integrations.openai.settings import OpenAISettings
     from voice_paste.integrations.openai.transcriber import OpenAITranscriber
 
     # 準備
-    settings = load_test_default_settings().transcription.openai
+    settings = field_as(load_test_default_settings().transcription, "openai", OpenAISettings)
     transcriber = OpenAITranscriber(settings=settings, api_key=api_key)
     # 既定が変わったときは、課金する前に止める
     assert settings.model == "gpt-transcribe"

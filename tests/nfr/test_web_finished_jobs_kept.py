@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import make_audio, wait_until
-from tests.support.fixtures import start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApi,
@@ -46,7 +45,7 @@ def _send_and_finish(api: InProcessApi, audio: bytes, count: int) -> list[str]:
 
 
 def test_web_finished_jobs_kept(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

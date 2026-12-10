@@ -109,6 +109,4 @@ def test_stop(timers: list[RepeatingTimer]) -> None:
 
     # 検証
     assert action.count == count_after_stop
-    thread = timer._thread  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    assert thread is not None
-    assert not thread.is_alive()
+    assert not timer.is_alive()

@@ -1934,7 +1934,7 @@ def test_ui_theme_field_action(
         apply_theme=apply_theme,
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
     light = next(
@@ -2009,7 +2009,7 @@ def test_ui_show_hotkeys_field_action(make_ui: Callable[..., Ui], tmp_path: Path
         ),
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
 
@@ -2082,7 +2082,7 @@ def test_ui_transcribing_show_hotkeys_field_action(
         ),
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
 
@@ -7052,7 +7052,7 @@ def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -
 
     # 実行
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
     capturing_while_open = list(mock_of(ui.deps.set_hotkey_capturing).call_args_list)
     if route == "save_and_restart":
@@ -7066,7 +7066,7 @@ def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -
     # 検証
     assert capturing_while_open == []
     assert mock_of(ui.deps.set_hotkey_capturing).call_args_list[-1].args == (False,)
-    assert ui.controller._settings_window is None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert ui.controller.settings_window is None
 
 
 def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui]) -> None:
@@ -7074,7 +7074,7 @@ def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui])
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(HOTKEY_GROUP_ROW)
     edit = find(window, QLineEdit, "hotkey_hotkeys.start")
@@ -7100,7 +7100,7 @@ def test_settings_window_when_saved(make_ui: Callable[..., Ui]) -> None:
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
 
     # 実行
@@ -7117,14 +7117,14 @@ def test_settings_window_when_opened_twice(make_ui: Callable[..., Ui]) -> None:
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
 
     # 実行
     ui.controller.open_settings()
 
     # 検証
-    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert ui.controller.settings_window is window
     assert window.isVisible()
     window.close_without_confirm()
 
@@ -7137,16 +7137,16 @@ def test_settings_window_when_recording(make_ui: Callable[..., Ui]) -> None:
     ui = make_ui()
     ui.tray.set_state(TrayState.IDLE, busy=False)
     ui.controller.open_settings()
-    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = ui.controller.settings_window
     assert window is not None
 
     # 実行
-    ui.tray._start_action.trigger()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.start_action.trigger()
     ui.notify_state("tray", "recording")
 
     # 検証
     mock_of(ui.deps.start).assert_called_once_with()
-    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert ui.controller.settings_window is window
     assert window.isVisible()
     window.close_without_confirm()
 

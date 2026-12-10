@@ -1,7 +1,7 @@
 """出力先を追加するときに変える既存のモジュール（output_extensibility）の非機能要件テスト。
 
 試しの出力先（設定のモデル・届ける関数・注入するものを選ぶ関数）を OUTPUTS の後ろへ登録しただけの一覧から、
-main.py と同じ手順で設定のモデル（build_settings_model）・配線（_wire_outputs）・UiDeps を組み、
+main.py と同じ手順で設定のモデル（build_settings_model）・配線（wire_outputs）・UiDeps を組み、
 設定の読み書き・確定のホットキー・設定画面の欄・録音の画面のボタン・届けに乗ることを確かめる。
 src/ のファイルは変えない。画面は offscreen の QApplication で開き、外部連携は Mock に差し替える。
 """
@@ -20,7 +20,7 @@ from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, OutputSpec, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_outputs, build_hotkey_bindings  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+from voice_paste.main import build_hotkey_bindings, wire_outputs
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -91,7 +91,7 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = OutputSpec(
         id=TRIAL_ID,
         title=TRIAL_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_outputs が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
         settings_model=TrialOutputSettings,
         inject=_trial_inject,
     )
@@ -172,7 +172,7 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         None,
         outcome,
         enabled_ids=frozenset({TRIAL_ID}),
-        outputs=_wire_outputs(deps, outputs),
+        outputs=wire_outputs(deps, outputs),
         preset_kinds=(),
     )
     mock_of(deps.copy).assert_called_once_with("テスト")

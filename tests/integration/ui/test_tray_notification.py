@@ -383,7 +383,7 @@ def test_open_log_folder_when_clicked(
     ui.controller.on_notified("delivery_failed", "クリップボードに書けませんでした")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert [Path(url.toLocalFile()) for url in urls] == [ui.deps.log_dir]
@@ -404,7 +404,7 @@ def test_open_log_folder_when_clicked_audio_file_failure(
     ui.controller.on_notified(event, "理由")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert shown.call_args.args[2] == QSystemTrayIcon.MessageIcon.Warning
@@ -426,7 +426,7 @@ def test_open_log_folder_when_not_clicked(
 
     # 検証
     open_url.assert_not_called()
-    assert ui.tray._icon.toolTip() == "voice-paste: 待機中"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert ui.tray.icon.toolTip() == "voice-paste: 待機中"
 
 
 def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
@@ -441,7 +441,7 @@ def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
     ui.controller.on_notified("delivery_failed", "クリップボードに書けませんでした")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert [Path(url.toLocalFile()) for url in urls] == [ui.deps.log_dir]
@@ -460,7 +460,7 @@ def test_open_log_folder_when_clicked_glossary_preset_switched(
     request_switch(ui, "会議")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     open_url.assert_not_called()
@@ -478,7 +478,7 @@ def test_open_log_folder_when_clicked_copy_completed(
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     open_url.assert_not_called()
@@ -494,7 +494,7 @@ def test_recopy_when_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> No
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     mock_of(ui.deps.copy).assert_called_once_with("起こした文字")
@@ -510,7 +510,7 @@ def test_recopy_when_clicked_after_next_copy_completed(
     notify_copy_completed(ui, "2 回目の文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     mock_of(ui.deps.copy).assert_called_once_with("2 回目の文字")
@@ -536,7 +536,7 @@ def test_recopy_when_copy_failed(make_ui: Callable[..., Ui], shown: MagicMock) -
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert shown.call_count == 2

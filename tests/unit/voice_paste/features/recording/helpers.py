@@ -158,5 +158,4 @@ def segmenter_threads_gone(timeout: float = WAIT_SEC) -> bool:
 
 def queued_blocks(recorder: Recorder) -> int:
     """録音が区切りのスレッドへ渡す待ち行列に残っている音の数を返す（待ち行列が無ければ 0）。"""
-    blocks = recorder._blocks  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    return 0 if blocks is None else blocks.qsize()
+    return recorder.queued_block_count()

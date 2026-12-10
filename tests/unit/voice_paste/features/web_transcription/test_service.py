@@ -1,7 +1,7 @@
 """features/web_transcription/service.py（WebJobQueue・accept_audio）の単体テスト。
 
 ほかの feature・外部連携の関数（WebTranscriptionDeps）は Mock にする。
-ワーカースレッドを立てないテストは、_process を直接呼んで 1 件ずつ進める。
+ワーカースレッドを立てないテストは、process_job を直接呼んで 1 件ずつ進める。
 """
 
 from __future__ import annotations
@@ -192,7 +192,7 @@ def test_process() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -223,7 +223,7 @@ def test_process_when_transcription_failed() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -248,7 +248,7 @@ def test_process_when_unexpected_error() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -268,8 +268,8 @@ def test_process_when_over_finished_limit() -> None:
     queue.submit("job2", Path("job2.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。ワーカースレッドの本体の 1 件分を直接呼ぶ
-    queue._process("job2")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。同上
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job2")  # 同上
 
     # 検証
     with pytest.raises(WebJobNotFoundError):
@@ -287,7 +287,7 @@ def test_process_when_glossary_preset() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset="会議")
 
     # 実行
-    queue._process("job1")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる。ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")

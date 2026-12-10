@@ -1,4 +1,4 @@
-"""integrations/openai/transcriber.py（OpenAITranscriber.transcribe・_build_form）の単体テスト。
+"""integrations/openai/transcriber.py（OpenAITranscriber.transcribe・build_form）の単体テスト。
 
 送信先は httpx.MockTransport に、待つ関数・待つ秒数のジッターを引く関数は記録する関数に差し替える。
 """
@@ -353,7 +353,7 @@ def test_build_form_when_keywords_model(make_transcriber: Callable[..., OpenAITr
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
 
     # 実行
-    form = transcriber._build_form(HINT)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form(HINT)
 
     # 検証: language・prompt は入らない
     assert form == {"languages[]": ["ja"], "keywords[]": ["voice-paste", "Whisper"]}
@@ -367,7 +367,7 @@ def test_build_form_when_keywords_model_snapshot(
     transcriber = make_transcriber(FakeEndpoint(), "gpt-transcribe-2026-08-26")
 
     # 実行
-    form = transcriber._build_form("voice-paste")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form("voice-paste")
 
     # 検証
     assert form["keywords[]"] == ["voice-paste"]
@@ -382,7 +382,7 @@ def test_build_form_when_keywords_model_no_hint(
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
 
     # 実行
-    form = transcriber._build_form(None)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form(None)
 
     # 検証
     assert form == {"languages[]": ["ja"]}
@@ -397,7 +397,7 @@ def test_build_form_when_forbidden_keyword(
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
 
     # 実行
-    form = transcriber._build_form("<tag>、Whisper、a>b")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form("<tag>、Whisper、a>b")
 
     # 検証: 残る語は Whisper だけで、WARNING には除いた語の数 2 が書かれ、語そのものは書かれない
     assert form["keywords[]"] == ["Whisper"]
@@ -416,7 +416,7 @@ def test_build_form_when_all_keywords_forbidden(
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
 
     # 実行
-    form = transcriber._build_form("<tag>")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form("<tag>")
 
     # 検証
     assert form == {"languages[]": ["ja"]}
@@ -428,7 +428,7 @@ def test_build_form_when_previous_model(make_transcriber: Callable[..., OpenAITr
     transcriber = make_transcriber(FakeEndpoint(), "gpt-4o-mini-transcribe")
 
     # 実行
-    form = transcriber._build_form(HINT)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    form = transcriber.build_form(HINT)
 
     # 検証: languages[]・keywords[] は入らない
     assert form == {"language": "ja", "prompt": HINT}
@@ -451,5 +451,5 @@ def test_build_form_when_prompt_broken(
 
     # 実行・検証: 原因に PromptError がつながっている
     with pytest.raises(EngineError, match="プロンプト") as raised:
-        transcriber._build_form("voice-paste")  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        transcriber.build_form("voice-paste")
     assert isinstance(raised.value.__cause__, PromptError)

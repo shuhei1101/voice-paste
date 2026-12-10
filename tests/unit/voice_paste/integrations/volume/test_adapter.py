@@ -1,4 +1,4 @@
-"""integrations/volume/adapter.py（lower_volume・restore_volume・_fade_to・_cancel_fade）の単体テスト。
+"""integrations/volume/adapter.py（lower_volume・restore_volume・fade_to・cancel_fade）の単体テスト。
 
 pycaw の音量のインターフェースは、音量を持って書き込みを記録する偽物に差し替える（_open_endpoint_volume を差し替える）。
 """
@@ -77,7 +77,7 @@ def _run_no_fade(adapter: ModuleType) -> None:
 
 def _run_finished_fade(adapter: ModuleType) -> None:
     """短いフェードを始め、終わるまで待つ。"""
-    adapter._fade_to(0.4, 0.05)
+    adapter.fade_to(0.4, 0.05)
     time.sleep(FADE_WAIT_SEC)
 
 
@@ -184,7 +184,7 @@ def test_restore_volume_when_lowering(
     assert len(endpoint.writes) == writes_after_restoring
 
 
-# === _fade_to ===
+# === fade_to ===
 
 
 def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> None:
@@ -195,7 +195,7 @@ def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> Non
     endpoint = install_endpoint(0.8)
 
     # 実行
-    adapter._fade_to(0.4, 0.1)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    adapter.fade_to(0.4, 0.1)
     time.sleep(FADE_WAIT_SEC)
 
     # 検証
@@ -210,7 +210,7 @@ def test_fade_to_when_write_failed(
     """すぐ変えるときに書けなければ VolumeControlError（異常系）。"""
     from comtypes import COMError
 
-    from voice_paste.integrations.volume.adapter import _fade_to  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.integrations.volume.adapter import fade_to
     from voice_paste.shared.errors import VolumeControlError
 
     # 準備
@@ -219,10 +219,10 @@ def test_fade_to_when_write_failed(
 
     # 実行・検証
     with pytest.raises(VolumeControlError):
-        _fade_to(0.4, 0)
+        fade_to(0.4, 0)
 
 
-# === _cancel_fade ===
+# === cancel_fade ===
 
 
 @pytest.mark.parametrize(
@@ -244,7 +244,7 @@ def test_cancel_fade_when_idle(
     prepare(adapter)
 
     # 実行
-    target = adapter._cancel_fade()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    target = adapter.cancel_fade()
 
     # 検証
     assert target is None

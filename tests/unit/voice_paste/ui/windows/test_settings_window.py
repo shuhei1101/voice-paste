@@ -1225,7 +1225,7 @@ def test_show_group(opened: Opened) -> None:
     rows = opened.window.findChildren(QLineEdit, QRegularExpression("^shortcut_hotkey_"))
     assert len(rows) == 1
     assert opened.window.focusWidget() is rows[0]
-    assert opened.window._changed_count() == 1  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert opened.window.changed_count() == 1
 
 
 def test_hotkey_capturing(opened: Opened) -> None:

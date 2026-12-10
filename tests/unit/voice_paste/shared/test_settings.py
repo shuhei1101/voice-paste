@@ -1054,11 +1054,11 @@ def test_reset_settings_when_missing(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml(paths: AppPaths) -> None:
     """既定値と違うキーだけを移し、既定値に重ねると TOML の値と等しい（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import merge_layers, read_yaml_mapping
 
     # 準備（hotkeys.start と transcription.engine を既定と違う値にし、他のキーを既定値で全て書く）
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     values = copy.deepcopy(defaults)
     table(values, "hotkeys")["start"] = HOTKEY_B
     table(values, "transcription")["engine"] = "openai"
@@ -1076,11 +1076,11 @@ def test_migrate_settings_toml(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_lists(paths: AppPaths) -> None:
     """一覧は一部だけ違っても丸ごと移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備（edge_phrases の 1 行だけを既定と違う値にする）
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     phrases = copy.deepcopy(rows(defaults, "edge_phrases"))
     phrases[0]["text"] = "字幕*"
     _write_toml(paths.legacy_settings_file, {"edge_phrases": phrases})
@@ -1094,11 +1094,11 @@ def test_migrate_settings_toml_when_lists(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_special_strings(paths: AppPaths) -> None:
     """YAML で特別な意味を持つ文字列を文字列のまま移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     phrases = [{"text": text, "position": "end"} for text in SPECIAL_STRINGS]
     _write_toml(paths.legacy_settings_file, {"edge_phrases": phrases})
 
@@ -1111,11 +1111,11 @@ def test_migrate_settings_toml_when_special_strings(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_ai_chat_remains(paths: AppPaths) -> None:
     """古い AI チャットの設定はプリセットに読み替えて移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備（既定の出力先の一覧の後ろに ai_chat を書く）
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     ai_chat = {
         "id": "ai_chat",
         "targets": [
@@ -1152,11 +1152,11 @@ def test_migrate_settings_toml_when_only_show_hotkeys(
     paths: AppPaths, settings_model: type[Settings]
 ) -> None:
     """録音の画面のホットキーの表示だけが既定と違えば、文字起こし中の表示も同じ値で移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import load_settings, migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     _write(paths.legacy_settings_file, "[ui]\nshow_hotkeys = false\n")
 
     # 実行
@@ -1173,11 +1173,11 @@ def test_migrate_settings_toml_when_transcribing_show_hotkeys_default(
     paths: AppPaths, settings_model: type[Settings]
 ) -> None:
     """文字起こし中の表示が既定値と同じなら外して移し、読み直しても既定値のまま（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import load_settings, migrate_settings_toml, read_defaults
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
-    defaults = _read_defaults(DEFAULTS_FILE)
+    defaults = read_defaults(DEFAULTS_FILE)
     _write(
         paths.legacy_settings_file,
         "[ui]\nshow_hotkeys = false\ntranscribing_show_hotkeys = true\n",
@@ -2139,13 +2139,13 @@ def _registered_kwargs() -> _RegisteredKwargs:
 
 def test_build_settings_model() -> None:
     """引き渡したモデルで outputs を検証する（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import build_settings_model, read_defaults
 
     # 準備
     model_a = _output_model("a")
     model_b = _output_model("b", delay_sec=1.0)
     model = build_settings_model([model_a, model_b], **_registered_kwargs())
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "b", "hotkey": "<ctrl>+<alt>+b", "delay_sec": 2.0}]
 
     # 実行
@@ -2163,14 +2163,14 @@ def test_build_settings_model_when_unknown_output() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
+        read_defaults,
     )
 
     # 準備
     model = build_settings_model([_output_model("a"), _output_model("b")], **_registered_kwargs())
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "c"}]
 
     # 実行・検証
@@ -2186,14 +2186,14 @@ def test_build_settings_model_when_single_output() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
+        read_defaults,
     )
 
     # 準備（hotkey が文字列でない）
     model = build_settings_model([_output_model("a")], **_registered_kwargs())
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a", "hotkey": 1}]
 
     # 実行・検証
@@ -2218,7 +2218,7 @@ def test_build_settings_model_when_duplicate_id() -> None:
 
 def test_build_settings_model_when_presets() -> None:
     """引き渡した種類のモデルで presets と preset_options を検証する（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import build_settings_model, read_defaults
 
     # 準備
     preset_x = _preset_model("x")
@@ -2228,7 +2228,7 @@ def test_build_settings_model_when_presets() -> None:
         "preset_option_models": {"x": _option_model()},
     }
     model = build_settings_model([_output_model("a")], **kwargs)
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
     document["presets"] = [{"kind": "x", "title": "t", "url": "https://example.com"}]
     document["preset_options"] = {"x": {"delay_sec": 2.0}}
@@ -2249,9 +2249,9 @@ def test_build_settings_model_when_unknown_preset_kind() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
+        read_defaults,
     )
 
     # 準備
@@ -2261,7 +2261,7 @@ def test_build_settings_model_when_unknown_preset_kind() -> None:
         "preset_option_models": {"x": _option_model()},
     }
     model = build_settings_model([_output_model("a")], **kwargs)
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
     document["presets"] = [{"kind": "y", "title": "t", "url": "https://example.com"}]
     document["preset_options"] = {"x": {"delay_sec": 2.0}}
@@ -2292,7 +2292,7 @@ def test_build_settings_model_when_option_kind_unknown() -> None:
 
 def test_build_settings_model_when_preset_options_omitted() -> None:
     """省いたプリセットの種類のオプションを既定値で補う（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.shared.settings import build_settings_model, read_defaults
 
     # 準備
     kwargs: _RegisteredKwargs = {
@@ -2301,7 +2301,7 @@ def test_build_settings_model_when_preset_options_omitted() -> None:
         "preset_option_models": {"x": _option_model(delay_sec=1.0)},
     }
     model = build_settings_model([_output_model("a")], **kwargs)
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
     document["presets"] = []
     document.pop("preset_options", None)
@@ -2320,9 +2320,9 @@ def test_build_settings_model_when_engines() -> None:
     from voice_paste.shared.settings import (
         RELOAD_RESTART,
         EngineChoice,
-        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
+        read_defaults,
     )
 
     # 準備
@@ -2336,7 +2336,7 @@ def test_build_settings_model_when_engines() -> None:
         ],
     }
     model = build_settings_model([_output_model("a")], **kwargs)
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
     openai_document = {**document, "transcription": {"engine": "openai"}}
     haas_document = {**document, "transcription": {"engine": "haas"}}
@@ -2390,8 +2390,8 @@ def test_settings_when_engine_port_overlap() -> None:
     from voice_paste.shared.settings import (
         EngineChoice,
         EngineSettingsBase,
-        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
+        read_defaults,
     )
 
     # 準備: 待ち受けのポートを持つ試しのエンジン x を登録する
@@ -2404,7 +2404,7 @@ def test_settings_when_engine_port_overlap() -> None:
     engines = [*_registered_kwargs()["engines"], EngineChoice("x", "試し", EngineX)]
     kwargs: _RegisteredKwargs = {**_registered_kwargs(), "engines": engines}
     model = build_settings_model([_output_model("a")], **kwargs)
-    document = _read_defaults(DEFAULTS_FILE)
+    document = read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
     document["api"] = {**table(document, "api"), "port": 47900}
     document["transcription"] = {"engine": "x", "x": {"port": 47900}}

@@ -493,7 +493,7 @@ def test_open_settings(qapp: QApplication, tmp_path: Path) -> None:
 
     # 実行: 開いて、ホットキーの欄を入力待ちにしてから出し、取り消しで閉じる
     parts.controller.open_settings()
-    window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = parts.controller.settings_window
     assert window is not None
     window.hotkey_capturing.emit(True)
     window.hotkey_capturing.emit(False)
@@ -514,7 +514,7 @@ def test_open_settings_with_group(qapp: QApplication, tmp_path: Path) -> None:
     parts.controller.open_settings(group="ショートカット", add_shortcut_row=True)
 
     # 検証
-    window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    window = parts.controller.settings_window
     assert window is not None
     assert _current_group(window) == "ショートカット"
     assert len(_shortcut_rows(window)) == 1
@@ -528,7 +528,7 @@ def test_open_settings_when_minimized(qapp: QApplication, tmp_path: Path) -> Non
     # 準備
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    first_window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    first_window = parts.controller.settings_window
     assert first_window is not None
     first_window.showMinimized()
 
@@ -536,7 +536,7 @@ def test_open_settings_when_minimized(qapp: QApplication, tmp_path: Path) -> Non
     parts.controller.open_settings(group="用語集")
 
     # 検証
-    assert parts.controller._settings_window is first_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert parts.controller.settings_window is first_window
     assert not first_window.windowState() & Qt.WindowState.WindowMinimized
     assert _current_group(first_window) == "用語集"
     first_window.close_without_confirm()
@@ -547,7 +547,7 @@ def test_open_settings_when_already_open(qapp: QApplication, tmp_path: Path) -> 
     # 準備
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    first_window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    first_window = parts.controller.settings_window
     assert first_window is not None
     first_window.show_group("表記のヒント")
 
@@ -555,7 +555,7 @@ def test_open_settings_when_already_open(qapp: QApplication, tmp_path: Path) -> 
     parts.controller.open_settings()
 
     # 検証
-    assert parts.controller._settings_window is first_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert parts.controller.settings_window is first_window
     assert _current_group(first_window) == "表記のヒント"
     first_window.try_close()
 
@@ -572,7 +572,7 @@ def _reopen_settings(parts: Parts, qapp: QApplication, times: int) -> int:
     distinct_count = 0
     for _ in range(times):
         parts.controller.open_settings()
-        window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        window = parts.controller.settings_window
         assert window is not None
         # 前に開いた窓と同じ物ではない（毎回新しく開いた）
         if all(window is not previous for previous in opened):
@@ -701,7 +701,7 @@ def test_event_filter_when_quit_with_settings_open(
     monkeypatch.setattr("voice_paste.ui.windows.settings_window.confirm_discard", confirm_discard)
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    settings_window = parts.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    settings_window = parts.controller.settings_window
     assert settings_window is not None
     volume = settings_window.findChild(QWidget, "field_recording.volume_percent")
     assert isinstance(volume, QSlider)
@@ -718,7 +718,7 @@ def test_event_filter_when_quit_with_settings_open(
 
     # 検証
     confirm_discard.assert_not_called()
-    assert parts.controller._settings_window is None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert parts.controller.settings_window is None
     assert exit_code == 0
     mock_of(parts.deps.save_settings).assert_not_called()
 

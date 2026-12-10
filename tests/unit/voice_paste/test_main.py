@@ -1,4 +1,4 @@
-"""main.py（parse_args・main・_StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・_wire_outputs・_wire_preset_kinds・_build_engine）の単体テスト。
+"""main.py（parse_args・main・StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・wire_outputs・wire_preset_kinds・build_engine）の単体テスト。
 
 main の配線（build_handlers）・API サーバー（ApiServerRunner）・上限の打ち切りのタイマー（RepeatingTimer）・
 ホットキーの受付（PlatformAdapters.create_hotkey_listener）・トレイ（Tray）・再起動（PlatformAdapters.relaunch）は偽物に差し替え、
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from voice_paste.features.transcription.types import EngineDeps, EngineSpec
     from voice_paste.main import (
         Handlers,
-        _StartupBuild,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        StartupBuild,
     )
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.os_kind import DisplaySession, Feature, OsKind
@@ -1010,12 +1010,12 @@ def test_main_when_qt_platform(
     assert platform_at_creation == [expected]
 
 
-# === _StartupBuild ===
+# === StartupBuild ===
 
 
 @dataclass
 class StartupBuildProbe:
-    """_StartupBuild の done で受けた結果と、build が呼ばれたスレッドの控え。"""
+    """StartupBuild の done で受けた結果と、build が呼ばれたスレッドの控え。"""
 
     received: list[object]
     """done で受けた結果（受けた順）。"""
@@ -1027,15 +1027,15 @@ class StartupBuildProbe:
 
 @pytest.fixture
 def startup_probe() -> StartupBuildProbe:
-    """_StartupBuild の結果とスレッドを控える入れ物を返す。"""
+    """StartupBuild の結果とスレッドを控える入れ物を返す。"""
     return StartupBuildProbe(received=[], threads=[], started=threading.Event())
 
 
-def _make_startup_build(probe: StartupBuildProbe) -> _StartupBuild:
-    """done を probe.received へつないだ _StartupBuild を作る。"""
-    from voice_paste.main import _StartupBuild  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+def _make_startup_build(probe: StartupBuildProbe) -> StartupBuild:
+    """done を probe.received へつないだ StartupBuild を作る。"""
+    from voice_paste.main import StartupBuild
 
-    startup = _StartupBuild()
+    startup = StartupBuild()
     startup.done.connect(probe.received.append)
     return startup
 
@@ -1508,7 +1508,7 @@ def test_start_audio_file_session_when_busy(
     assert [c.args for c in notify.call_args_list] == [("busy", getattr(busy_dialog, reason_name))]
 
 
-# === _pin_settings_while_recording ===
+# === pin_settings_while_recording ===
 
 
 PINNED_VOLUME_PERCENT = 30
@@ -1523,7 +1523,7 @@ def test_pin_settings_while_recording_when_cancel_pending(
 ) -> None:
     """取り消しの猶予にしたら設定の固定を解く（正常系）。"""
     from voice_paste.features.session.types import SessionState
-    from voice_paste.main import _pin_settings_while_recording  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import pin_settings_while_recording
     from voice_paste.runtime.settings_store import SettingsStore
 
     # 準備
@@ -1532,11 +1532,11 @@ def test_pin_settings_while_recording_when_cancel_pending(
     new_settings = make_settings({"recording": {"volume_percent": PINNED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて設定を入れ替えてから、取り消しの猶予にする
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
     store.replace(new_settings)
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
     )
 
@@ -1550,7 +1550,7 @@ def test_pin_settings_while_recording_when_restart_within_grace(
 ) -> None:
     """猶予の間に始め直したら最新の設定に固定し直す（正常系）。"""
     from voice_paste.features.session.types import SessionState
-    from voice_paste.main import _pin_settings_while_recording  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import pin_settings_while_recording
     from voice_paste.runtime.settings_store import SettingsStore
 
     # 準備
@@ -1560,14 +1560,14 @@ def test_pin_settings_while_recording_when_restart_within_grace(
     saved_after_restart = make_settings({"recording": {"volume_percent": RESTARTED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて猶予にし、猶予の間に設定を入れ替えてから始め直し、もう一度入れ替える
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
     )
     store.replace(saved_in_grace)
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
     store.replace(saved_after_restart)
@@ -1576,7 +1576,7 @@ def test_pin_settings_while_recording_when_restart_within_grace(
     assert store.get().recording.volume_percent == PINNED_VOLUME_PERCENT
 
 
-# === _wire_outputs ===
+# === wire_outputs ===
 
 
 def _outputs_by_id(wired: tuple[OutputSpec, ...]) -> dict[str, OutputSpec]:
@@ -1625,7 +1625,7 @@ def _trial_handler(
 def test_wire_outputs(make_settings: Callable[..., Settings]) -> None:
     """各出力先に設定の値を配線する（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS
-    from voice_paste.main import _wire_outputs  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_outputs
 
     # 準備
     adapters = MagicMock()
@@ -1642,7 +1642,7 @@ def test_wire_outputs(make_settings: Callable[..., Settings]) -> None:
     deps = _make_output_deps(adapters, lambda: settings)
 
     # 実行
-    wired = _wire_outputs(deps, OUTPUTS)
+    wired = wire_outputs(deps, OUTPUTS)
     _outputs_by_id(wired)["paste_and_send"].handler(_outcome(), None)
 
     # 検証
@@ -1656,13 +1656,13 @@ def test_wire_outputs_when_settings_changed(
 ) -> None:
     """配線の後に変えた設定が次の届け方に効く（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS
-    from voice_paste.main import _wire_outputs  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_outputs
 
     # 準備
     adapters = MagicMock()
     get_settings = MagicMock(return_value=default_settings)
     deps = _make_output_deps(adapters, get_settings)
-    wired = _wire_outputs(deps, OUTPUTS)
+    wired = wire_outputs(deps, OUTPUTS)
 
     # 配線の後に設定を差し替える
     get_settings.return_value = make_settings(
@@ -1691,7 +1691,7 @@ def test_wire_outputs_when_settings_changed(
 def test_wire_outputs_when_registered_output(default_settings: Settings) -> None:
     """登録しただけの出力先も、その inject が選んだもので配線される（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS, OutputSpec
-    from voice_paste.main import _wire_outputs  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_outputs
 
     # 準備: OUTPUTS の後ろに、inject が copy だけを選ぶ試しの出力先を追加する
     adapters = MagicMock()
@@ -1699,12 +1699,12 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
     trial = OutputSpec(
         id="trial",
         title="試し",
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_outputs が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
 
     # 実行
-    wired = _wire_outputs(deps, (*OUTPUTS, trial))
+    wired = wire_outputs(deps, (*OUTPUTS, trial))
     wired[-1].handler(_outcome(), None)
 
     # 検証
@@ -1712,7 +1712,7 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
     adapters.copy_to_clipboard.assert_called_once_with("テスト")
 
 
-# === _wire_preset_kinds ===
+# === wire_preset_kinds ===
 
 
 def _trial_preset_handler(
@@ -1728,7 +1728,7 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.integrations.http.types import PostResult
-    from voice_paste.main import _wire_preset_kinds  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_preset_kinds
 
     # 準備
     adapters = MagicMock()
@@ -1747,7 +1747,7 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     deps = _make_output_deps(adapters, lambda: settings)
 
     # 実行
-    wired = _wire_preset_kinds(deps, PRESET_KINDS)
+    wired = wire_preset_kinds(deps, PRESET_KINDS)
     by_kind = _kinds_by_name(wired)
     by_kind["browser"].handler(
         _outcome(), BrowserPreset(title="ChatGPT", url="https://chatgpt.com", send_enter=True)
@@ -1772,13 +1772,13 @@ def test_wire_preset_kinds_when_settings_changed(
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.integrations.http.types import PostResult
-    from voice_paste.main import _wire_preset_kinds  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_preset_kinds
 
     # 準備
     adapters = MagicMock()
     adapters.post_json.return_value = PostResult(status=200, retry_after_sec=None)
     get_settings = MagicMock(return_value=default_settings)
-    wired = _wire_preset_kinds(_make_output_deps(adapters, get_settings), PRESET_KINDS)
+    wired = wire_preset_kinds(_make_output_deps(adapters, get_settings), PRESET_KINDS)
 
     # 配線の後に設定を差し替える
     get_settings.return_value = make_settings(
@@ -1800,7 +1800,7 @@ def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> N
     from voice_paste.features.outputs import PresetKindSpec
     from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
-    from voice_paste.main import _wire_preset_kinds  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import wire_preset_kinds
 
     # 準備: PRESET_KINDS の後ろに、inject が copy だけを選ぶ試しの種類を追加する
     adapters = MagicMock()
@@ -1808,13 +1808,13 @@ def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> N
     trial = PresetKindSpec(
         kind="trial",
         title="試し",
-        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は _wire_preset_kinds が部分適用する
+        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=BrowserPreset,
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
 
     # 実行
-    wired = _wire_preset_kinds(deps, (*PRESET_KINDS, trial))
+    wired = wire_preset_kinds(deps, (*PRESET_KINDS, trial))
     wired[-1].handler(_outcome(), BrowserPreset(title="試し", url="https://example.com"))
 
     # 検証
@@ -2538,7 +2538,7 @@ def test_purge_old_files_when_history_disabled(
     purge_expired.assert_not_called()
 
 
-# === _build_engine ===
+# === build_engine ===
 
 
 def _trial_engine(
@@ -2584,7 +2584,7 @@ def _engine_deps_for(tmp_path: Path, engine_name: str, **overrides: object) -> E
 
 def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """設定のエンジンを起動する（正常系）。"""
-    from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import build_engine
 
     # 準備
     engine, stop = MagicMock(), MagicMock()
@@ -2593,7 +2593,7 @@ def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     deps = _engine_deps_for(tmp_path, "a")
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     assert result == (engine, stop, spec_a)
@@ -2604,7 +2604,7 @@ def test_build_engine_when_fallback(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """EngineError なら fallback のエンジンへ切り戻す（正常系）。"""
-    from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2622,7 +2622,7 @@ def test_build_engine_when_fallback(
     caplog.set_level(logging.WARNING, logger="voice_paste.main")
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     assert result == (engine, stop, spec_b)
@@ -2634,7 +2634,7 @@ def test_build_engine_when_unavailable_on_os(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """使用できない OS では start を呼ばずに切り戻す（正常系）。"""
-    from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import build_engine
     from voice_paste.shared.os_kind import OsKind as OsKindEnum
 
     # 準備
@@ -2652,7 +2652,7 @@ def test_build_engine_when_unavailable_on_os(
     deps = _engine_deps_for(tmp_path, "a", notify=notify, os_kind=OsKindEnum.LINUX)
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     spec_a.start.assert_not_called()  # type: ignore[attr-defined] Mock の関数
@@ -2662,7 +2662,7 @@ def test_build_engine_when_unavailable_on_os(
 
 def test_build_engine_when_no_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """切り戻し先が無ければ起動を止める（異常系）。"""
-    from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2673,12 +2673,12 @@ def test_build_engine_when_no_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     # 実行・検証
     with pytest.raises(StartupError, match="接続できない"):
-        _build_engine(deps)
+        build_engine(deps)
 
 
 def test_build_engine_when_fallback_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """切り戻した先も起動できなければ起動を止める（異常系）。"""
-    from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2691,7 +2691,7 @@ def test_build_engine_when_fallback_failed(monkeypatch: pytest.MonkeyPatch, tmp_
 
     # 実行・検証
     with pytest.raises(StartupError, match="ready にならない"):
-        _build_engine(deps)
+        build_engine(deps)
 
 
 # === build_handlers（エンジンの切り戻し） ===

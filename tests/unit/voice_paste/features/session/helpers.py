@@ -178,7 +178,7 @@ class Harness:
 
     def current(self) -> Session:
         """今の録音セッションを返す（無ければ失敗させる）。"""
-        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        session = self.manager.current()
         assert session is not None
         return session
 
@@ -188,7 +188,7 @@ class Harness:
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        session = self.manager.current()
         return None if session is None else str(session.state)
 
 

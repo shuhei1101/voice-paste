@@ -8,7 +8,7 @@
 文字起こしのエンジンだけを同じ偽物（FakeEngine）に差し替える。履歴は一時フォルダに書く。
 
 ホットキー・トレイの録音セッションが確定で選んだ出力先へ届く結合テストは、API を立てず、
-main.py の配線（_wire_outputs）で作った出力先を使い、キーボード・ブラウザのアダプタと間だけを偽物にする（build_output_stack）。
+main.py の配線（wire_outputs）で作った出力先を使い、キーボード・ブラウザのアダプタと間だけを偽物にする（build_output_stack）。
 """
 
 from __future__ import annotations
@@ -72,10 +72,10 @@ from voice_paste.features.web_transcription.service import (
 from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.http.client import post_json
 from voice_paste.main import (
-    _deliver_session,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    _make_paste,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    _wire_outputs,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    _wire_preset_kinds,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    deliver_session_outcome,
+    make_paste,
+    wire_outputs,
+    wire_preset_kinds,
 )
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
@@ -468,13 +468,13 @@ class Stack:
 
     def session(self) -> Session:
         """今の録音セッションを返す。無ければ失敗させる。"""
-        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        session = self.manager.current()
         assert session is not None, "録音セッションが無い"
         return session
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        session = self.manager.current()
         return None if session is None else str(session.state)
 
     def recordings(self) -> list[Path]:
@@ -483,7 +483,7 @@ class Stack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        return wait_until(lambda: self.manager.current() is None)
 
     def wait_for_received(self, count: int) -> bool:
         """コールバック先に count 件届くまで待ち、届いたかを返す。"""
@@ -771,7 +771,7 @@ class OutputStack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        return wait_until(lambda: self.manager.current() is None)
 
     def events(self) -> list[str]:
         """notify に渡された知らせの種類を、渡された順に返す。"""
@@ -810,7 +810,7 @@ def build_output_stack(
     # main.py の build_handlers と同じ束を、偽物にした外部連携で組む
     output_deps = OutputDeps(
         copy=adapters.copy_to_clipboard,
-        paste=_make_paste(lambda: settings, adapters.send_paste),
+        paste=make_paste(lambda: settings, adapters.send_paste),
         send_enter=adapters.send_enter,
         sleep=adapters.sleep,
         jitter=lambda upper: upper,
@@ -821,10 +821,10 @@ def build_output_stack(
         get_enter_delay_sec=lambda: read_enter_delay_sec(settings),
     )
     deliver_session = partial(
-        _deliver_session,
+        deliver_session_outcome,
         enabled_ids=enabled_ids,
-        outputs=_wire_outputs(output_deps, OUTPUTS),
-        preset_kinds=_wire_preset_kinds(output_deps, PRESET_KINDS),
+        outputs=wire_outputs(output_deps, OUTPUTS),
+        preset_kinds=wire_preset_kinds(output_deps, PRESET_KINDS),
     )
     deps = SessionDeps(
         start_recording=recorder.start,

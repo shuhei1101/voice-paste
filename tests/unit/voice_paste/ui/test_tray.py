@@ -27,7 +27,7 @@ def _menu_action(tray: Tray, label: str) -> QAction:
     """トレイのメニューから、表示の文言が label で始まる項目を返す（右のホットキーは `\\t` の後ろに付く）。"""
     actions = [
         action
-        for action in tray._icon.contextMenu().actions()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+        for action in tray.icon.contextMenu().actions()
         if action.text().split("\t")[0] == label
     ]
     assert len(actions) == 1, f"{label} の項目が 1 つでない: {actions}"
@@ -54,7 +54,7 @@ def test_init_shows_icon_before_tooltip(
 
     # 検証
     assert shown == [("", True)]
-    assert tray._icon.toolTip() == "voice-paste: 準備中"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert tray.icon.toolTip() == "voice-paste: 準備中"
 
 
 # === set_state ===
@@ -77,7 +77,7 @@ def test_set_state_when_starting(qapp: QApplication, tmp_path: Path) -> None:
     assert not _menu_action(tray, "ショートカットの設定…").isEnabled()
     assert _menu_action(tray, "再起動").isEnabled()
     assert _menu_action(tray, "終了").isEnabled()
-    assert tray._icon.toolTip() == "voice-paste: 準備中"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert tray.icon.toolTip() == "voice-paste: 準備中"
 
 
 def test_set_state_when_busy(qapp: QApplication, tmp_path: Path) -> None:
@@ -97,7 +97,7 @@ def test_set_state_when_busy(qapp: QApplication, tmp_path: Path) -> None:
     assert _menu_action(tray, "設定…").isEnabled()
     assert _menu_action(tray, "用語集の設定…").isEnabled()
     assert _menu_action(tray, "ショートカットの設定…").isEnabled()
-    assert tray._icon.toolTip() == "voice-paste: 文字起こし中"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert tray.icon.toolTip() == "voice-paste: 文字起こし中"
 
 
 def test_set_state_when_failed(qapp: QApplication, tmp_path: Path) -> None:
@@ -116,7 +116,7 @@ def test_set_state_when_failed(qapp: QApplication, tmp_path: Path) -> None:
     settings = _menu_action(tray, "設定…")
     assert not start.isEnabled()
     assert settings.isEnabled()
-    assert tray._icon.toolTip() == "voice-paste: 失敗"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert tray.icon.toolTip() == "voice-paste: 失敗"
 
 
 def test_set_state_when_failed_without_settings(qapp: QApplication, tmp_path: Path) -> None:
@@ -137,7 +137,7 @@ def test_set_state_when_failed_without_settings(qapp: QApplication, tmp_path: Pa
     assert not start.isEnabled()
     assert not settings.isEnabled()
     assert restart.isEnabled()
-    assert tray._icon.toolTip() == "voice-paste: 失敗"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert tray.icon.toolTip() == "voice-paste: 失敗"
 
 
 # === show_failure ===
@@ -258,7 +258,7 @@ def test_show_glossary_preset_switched(
 
     # 実行
     tray.show_glossary_preset_switched("会議")
-    tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    tray.icon.messageClicked.emit()
 
     # 検証
     assert show_message.call_args.args[:3] == (
@@ -287,7 +287,7 @@ def test_on_message_clicked_when_copy_completed(
     tray.show_copy_completed("テスト")
 
     # 実行
-    tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    tray.icon.messageClicked.emit()
 
     # 検証
     recopy_requested.assert_called_once_with("テスト")
@@ -309,7 +309,7 @@ def test_on_message_clicked_when_failure_after_copy(
     tray.show_failure("delivery_failed", "理由")
 
     # 実行
-    tray._icon.messageClicked.emit()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    tray.icon.messageClicked.emit()
 
     # 検証
     open_url.assert_called_once_with(QUrl.fromLocalFile(str(tmp_path / "log")))
@@ -403,7 +403,7 @@ def test_icon_click_when_window_hidden(qapp: QApplication, tmp_path: Path) -> No
     tray.start_requested.connect(start_requested)
 
     # 実行
-    tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    tray.icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
 
     # 検証
     show_requested.assert_called_once()
@@ -424,7 +424,7 @@ def test_icon_click_when_window_shown(qapp: QApplication, tmp_path: Path) -> Non
     tray.start_requested.connect(start_requested)
 
     # 実行
-    tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    tray.icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
 
     # 検証
     show_requested.assert_not_called()

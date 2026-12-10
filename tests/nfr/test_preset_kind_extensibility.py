@@ -2,7 +2,7 @@
 
 試しのプリセットの種類（プリセットとオプションの設定のモデル・届ける関数・注入するものを選ぶ関数）を
 PRESET_KINDS の後ろへ登録しただけの一覧から、main.py と同じ手順で設定のモデル（build_settings_model）・
-配線（_wire_preset_kinds）・UiDeps を組み、設定の読み書き・オプションの既定値・設定画面のタブと欄・
+配線（wire_preset_kinds）・UiDeps を組み、設定の読み書き・オプションの既定値・設定画面のタブと欄・
 録音の画面のボタン・届けに乗ることを確認する。
 src/ のファイルは変えない。画面は offscreen の QApplication で開き、外部連携は Mock に差し替える。
 """
@@ -23,7 +23,7 @@ from voice_paste.features.outputs import OUTPUTS, OutputDeps, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.outputs.types import PresetKindSpec
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_preset_kinds  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+from voice_paste.main import wire_preset_kinds
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -88,7 +88,7 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = PresetKindSpec(
         kind=TRIAL_KIND,
         title=TRIAL_KIND_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_preset_kinds が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=TrialPreset,
         options_model=TrialOptions,
         inject=_trial_inject,
@@ -178,6 +178,6 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         outcome,
         enabled_ids=frozenset(),
         outputs=(),
-        preset_kinds=_wire_preset_kinds(deps, preset_kinds),
+        preset_kinds=wire_preset_kinds(deps, preset_kinds),
     )
     mock_of(deps.copy).assert_called_once_with(f"{TRIAL_URL} テスト")

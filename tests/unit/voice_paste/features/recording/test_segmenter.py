@@ -232,7 +232,7 @@ def test_feed_trims_audio_when_silence_only() -> None:
     feed_all(segmenter, phases_audio(phases))
 
     # 検証
-    assert segmenter._audio.size <= PAD_SAMPLES + 2 * WINDOW_SAMPLES  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert segmenter.buffered_samples <= PAD_SAMPLES + 2 * WINDOW_SAMPLES
     assert sink.segments == []
 
 
@@ -248,7 +248,7 @@ def test_feed_trims_audio_when_silent_after_cut() -> None:
 
     # 検証
     assert sink.reasons() == ["silence"]
-    assert segmenter._audio.size <= PAD_SAMPLES + 2 * WINDOW_SAMPLES  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert segmenter.buffered_samples <= PAD_SAMPLES + 2 * WINDOW_SAMPLES
 
 
 def test_feed_keeps_head_pad_after_trim() -> None:

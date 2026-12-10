@@ -33,8 +33,8 @@ catalogs:
         description: '`select` に `ANN` を含め、`ANN401` を `ignore` に入れない'
       - name: '[tool.ruff.lint.per-file-ignores]'
         kind: 設定
-        purpose: 既存の違反をファイルと規則の組で許可する
-        description: 違反を修正したファイルの行は除外する
+        purpose: ファイルと規則の組で規則を除外する
+        description: '`tests/**` だけ、テストの assert（`S101`）と期待値の数値（`PLR2004`）を許可する。既存の違反を許可する行は配置しない'
       - name: '[tool.ruff.format]'
         kind: 設定
         purpose: 整形の書式

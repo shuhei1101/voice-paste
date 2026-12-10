@@ -135,7 +135,7 @@ categories:
       uv run python -c "import haas_asr; haas_asr.load_model('third-intelligence/Haas-ja-v1.0')"
       ```
 
-      5. lint（ruff・basedpyright）を実行する端末では、WSL の中でリポジトリの直下に lint の環境 `.venv-wsl/` を作る（extra は含めない。basedpyright のベースラインはこの環境で記録している）
+      5. lint（ruff・basedpyright）を実行する端末では、WSL の中でリポジトリの直下に lint の環境 `.venv-wsl/` を作る（extra は含めない）
 
       ```bash
       UV_PROJECT_ENVIRONMENT=.venv-wsl uv sync --frozen

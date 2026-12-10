@@ -826,17 +826,6 @@ entries:
                 contents: 受信した音声の読み込み
                 content_types:
                   - source
-      - type: folder
-        name: .basedpyright
-        contents: basedpyright の既存の違反の記録
-        content_types:
-          - tool_config
-        children:
-          - type: file
-            name: baseline.json
-            contents: Haas の文字起こしのサーバーの basedpyright のベースライン（`basedpyright -p haas_server --writebaseline` が書き出す）
-            content_types:
-              - tool_config
   - type: folder
     name: tests
     contents: 常駐アプリと Haas の文字起こしのサーバーのテスト
@@ -1178,17 +1167,6 @@ entries:
         generated_from:
           path: docs/
           command: CMD-1#categories[ビルド・生成]
-  - type: folder
-    name: .basedpyright
-    contents: basedpyright の既存の違反の記録
-    content_types:
-      - tool_config
-    children:
-      - type: file
-        name: baseline.json
-        contents: 常駐アプリの basedpyright のベースライン（`basedpyright --writebaseline` が書き出す）
-        content_types:
-          - tool_config
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

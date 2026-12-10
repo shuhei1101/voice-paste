@@ -16,11 +16,7 @@ catalogs:
       - name: basedpyright
         kind: コマンド
         purpose: 型を検査する
-        description: ベースラインに無い型のエラーがあれば終了コード 1、設定の読み込みの失敗なら 3。引数を省くと `[tool.pyright]` の `include` を検査する
-      - name: basedpyright --writebaseline
-        kind: コマンド
-        purpose: 今の違反をベースラインのファイル（`.basedpyright/baseline.json`）へ記録する
-        description: 違反を修正した後に回すと、解消した違反をベースラインから除外する
+        description: 型のエラーがあれば終了コード 1、設定の読み込みの失敗なら 3。引数を省くと `[tool.pyright]` の `include` を検査する
       - name: basedpyright -p
         kind: コマンド
         purpose: 指定した `pyproject.toml` の設定で検査する
@@ -30,7 +26,7 @@ catalogs:
       - name: '[tool.pyright]'
         kind: 設定
         purpose: 厳しさ・対象の Python のバージョン・検査するパス・明示の Any の扱い
-        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`pythonPlatform = "All"`（検査する OS でベースラインが変わらないよう、`sys.platform` の分岐を全て検査する）。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
+        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`pythonPlatform = "All"`（検査する OS で結果が変わらないよう、`sys.platform` の分岐を全て検査する）。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
 purl: pkg:pypi/basedpyright
 dependency_scope: 開発のみ
 adoption: 採用

@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, cast
 
 from tests.unit.voice_paste.settings_helpers import (
     DEFAULTS_FILE,
@@ -16,6 +17,7 @@ from tests.unit.voice_paste.settings_helpers import (
 )
 
 if TYPE_CHECKING:
+    from tests.support.json_values import JsonInput
     from voice_paste.shared.settings import OutputSettingsBase, Settings
 
 __all__ = [
@@ -38,4 +40,12 @@ def default_output(output_id: str, **values: object) -> OutputSettingsBase:
 
 def make_settings(**groups: object) -> Settings:
     """既定の設定に、まとまりごとの値を重ねて検証した設定を返す。表のまとまりは dict でキーごとに重ね、一覧と値は丸ごと替える。"""
-    return make_test_settings(groups)
+    # dict のまとまりは JSON にした値で書くため、既定の設定へ重ねる
+    overrides = {
+        name: cast("JsonInput", value)
+        for name, value in groups.items()
+        if isinstance(value, Mapping)
+    }
+    # 一覧と値（モデル・パスを含む）は、検証する前に丸ごと替える
+    fields = {name: value for name, value in groups.items() if not isinstance(value, Mapping)}
+    return make_test_settings(overrides, **fields)

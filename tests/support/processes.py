@@ -45,8 +45,8 @@ def process_table() -> list[ProcessInfo]:
         "Get-CimInstance Win32_Process | "
         "Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress"
     )
-    result = subprocess.run(  # noqa: S603 固定のコマンド
-        ["powershell", "-NoProfile", "-Command", script],
+    result = subprocess.run(  # noqa: S603 固定のコマンドを PATH から起動する
+        ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 OS のコマンドを PATH から起動する
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -113,7 +113,9 @@ def kill_tree(pid: int) -> None:
                 continue
         return
     subprocess.run(  # noqa: S603 固定のコマンド
-        ["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, check=False
+        ["taskkill", "/F", "/T", "/PID", str(pid)],  # noqa: S607 OS のコマンドを PATH から起動する
+        capture_output=True,
+        check=False,
     )
 
 

@@ -32,6 +32,7 @@ from tests.support.whisper_fixtures import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from voice_paste.main import Handlers
@@ -103,6 +104,15 @@ def _measure_once(handlers: Handlers, pressed_at: list[float], pasted: threading
     return elapsed
 
 
+def _ignore(*_args: object, **_kwargs: object) -> None:
+    """受けた引数を捨てる。"""
+
+
+def _keep_volume(_ratio: float, _duration_sec: float) -> float:
+    """システム音量を下げず、元の音量として 1.0 を返す。"""
+    return 1.0
+
+
 def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """録音を止めてから貼り付けのキーを押す直前までの中央値が決定値以下である（実機）。"""
     import voice_paste.main as main_module
@@ -114,7 +124,7 @@ def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     pressed_at: list[float] = []
     pasted = threading.Event()
 
-    def _open_input(on_frames: object) -> _FinishedStream:
+    def _open_input(on_frames: Callable[[np.ndarray], None]) -> _FinishedStream:
         """録音の先頭 10 秒を 1024 フレームずつ渡して、開いたストリームの代わりを返す。"""
         for start in range(0, len(clip), CHUNK_FRAMES):
             on_frames(clip[start : start + CHUNK_FRAMES].reshape(-1, 1))
@@ -141,8 +151,8 @@ def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             lock_file=paths.lock_file,
             display_session=detect_display_session(os.environ),
         ),
-        lower_volume=lambda _ratio, _sec: 1.0,
-        restore_volume=lambda _volume, _sec: None,
+        lower_volume=_keep_volume,
+        restore_volume=_ignore,
         inhibit_display=lambda: None,
         release_display=lambda: None,
         send_paste=_send_paste,
@@ -150,9 +160,9 @@ def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     handlers = main_module.build_handlers(
         settings,
         paths,
-        lambda *_args, **_kwargs: None,
-        lambda *_args, **_kwargs: None,
-        lambda *_args, **_kwargs: None,
+        _ignore,
+        _ignore,
+        _ignore,
         adapters=adapters,
         environ=os.environ,
         unavailable=unavailable_features(CURRENT_OS),

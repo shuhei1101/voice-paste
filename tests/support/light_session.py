@@ -12,7 +12,7 @@ import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from tests.support.inprocess import (
     WavInput,
@@ -27,6 +27,7 @@ from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_BASE_SEC,
     CALLBACK_RETRY_COUNT,
     CALLBACK_TIMEOUT_SEC,
+    deliver_to_caller,
 )
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
 from voice_paste.features.recording import Recorder
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.features.session.types import TranscribeFn
     from voice_paste.shared.types import TranscriptionOutcome
 
@@ -85,7 +87,7 @@ def build_light_manager(
         restore_volume=ignore_restore_volume,
         inhibit_display=ignore_display,
         release_display=ignore_display,
-        open_input=wav_input,
+        open_input=cast("OpenInputFn", wav_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=partial(StreamingVad, vad_session),
     )
@@ -93,7 +95,7 @@ def build_light_manager(
     # 2. 出力先はコールバック先へ届けるものだけにし、Session を入口・出力先・コールバック先に分けて渡す
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
-        callback_spec.handler,
+        deliver_to_caller,
         post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,

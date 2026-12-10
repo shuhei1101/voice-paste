@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from voice_paste.features.outputs.types import OutputDeps
 
 
@@ -30,4 +32,5 @@ def make_output_deps(**overrides: object) -> OutputDeps:
         "get_enter_delay_sec": MagicMock(),
     }
     fields.update(overrides)
-    return OutputDepsModel(**fields)
+    # 項目の値は Mock のため、項目名を引数名にして渡す
+    return cast("Callable[..., OutputDeps]", OutputDepsModel)(**fields)

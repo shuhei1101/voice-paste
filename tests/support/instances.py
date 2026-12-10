@@ -60,7 +60,7 @@ def _find_takeover(records: list[dict[str, object]]) -> Takeover | None:
     acquired_at: datetime | None = None
     for record in records:
         message = str(record["msg"])
-        timestamp = datetime.fromisoformat(record["ts"])
+        timestamp = datetime.fromisoformat(str(record["ts"]))
         # 頼んだ行より前は、前のプロセスの行
         if asked_at is None:
             if message == ASKED_MESSAGE:

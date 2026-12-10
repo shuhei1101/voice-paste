@@ -507,7 +507,12 @@ class StubTranscription:
         """放すまで文字起こしを戻さない状態にする。"""
         self.release.clear()
 
-    def __call__(self, audio_path: Path, on_progress: object = None, **options: object) -> str:
+    def __call__(
+        self,
+        audio_path: Path,
+        on_progress: Callable[[float, float], None] | None = None,
+        **options: object,
+    ) -> str:
         """音声のパスを覚え、進みを知らせ、放されるまで待ってから、文を返すか例外を送出する。"""
         self.paths.append(audio_path)
         for point in self.progress_points:
@@ -652,6 +657,10 @@ class InProcessApi:
         self.runner.stop()
 
 
+def _ignore(*_args: object, **_kwargs: object) -> None:
+    """受けた引数を捨てる。"""
+
+
 def serve_api(
     session_api: SessionApiDeps,
     web_api: WebApiDeps | None,
@@ -725,7 +734,9 @@ class InProcessApp:
 
     def web_temp_files(self) -> list[Path]:
         """ブラウザの音声の一時のフォルダに残っているファイルを返す（フォルダが無ければ空）。"""
-        tmp_dir = self.handlers.web_api.tmp_dir
+        web_api = self.handlers.web_api
+        assert web_api is not None
+        tmp_dir = web_api.tmp_dir
         return sorted(tmp_dir.iterdir()) if tmp_dir.exists() else []
 
     def history_files(self, suffix: str) -> list[Path]:
@@ -750,6 +761,7 @@ class InProcessApp:
         start_queue が偽なら、キューは始めない（立て直しでワーカースレッドを重ねない）。
         """
         web_api = self.handlers.web_api
+        assert web_api is not None
         if start_queue:
             web_api.queue.start(web_api.tmp_dir)
         self.api = serve_api(
@@ -813,8 +825,8 @@ def start_inprocess_app(
         settings,
         paths,
         notifications,
-        lambda *_args, **_kwargs: None,
-        lambda *_args, **_kwargs: None,
+        _ignore,
+        _ignore,
         adapters=adapters,
         environ=os.environ,
         unavailable=unavailable_features(CURRENT_OS),

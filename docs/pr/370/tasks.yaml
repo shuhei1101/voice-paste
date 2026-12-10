@@ -89,7 +89,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T14:33:27.117808+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: 設計が unit_tests を追加・変更していないため新規のテストは無い。実装は振る舞いを変えない型と lint の修正で Red にならないため、実装の前の全件実行（996 passed）のログを配置し、実装を todo のまま続ける
+    updated_by: planner
+    updated_at: '2026-12-10T14:45:56.773061+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

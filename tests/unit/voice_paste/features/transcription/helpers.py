@@ -5,12 +5,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 from voice_paste.shared.os_kind import OsKind
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from voice_paste.features.transcription.types import EngineDeps
@@ -35,4 +36,5 @@ def make_engine_deps(tmp_path: Path, **overrides: object) -> EngineDeps:
         "os_kind": OsKind.WINDOWS,
     }
     fields.update(overrides)
-    return EngineDepsModel(**fields)
+    # 項目の値は Mock のため、項目名を引数名にして渡す
+    return cast("Callable[..., EngineDeps]", EngineDepsModel)(**fields)

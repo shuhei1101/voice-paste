@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from typing import cast
-from unittest.mock import Mock
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from unittest.mock import Mock
 
 
 def mock_of(target: object) -> Mock:

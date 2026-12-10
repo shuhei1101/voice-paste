@@ -24,7 +24,7 @@ from voice_paste.shared.os_kind import CURRENT_OS, OsKind
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DIR = REPO_ROOT / "src"
-TOKEN_FILE_NAME = "api_token"
+TOKEN_FILE_NAME = "api_token"  # noqa: S105 トークンのファイルの名前
 QT_PLATFORM_ENV = "QT_QPA_PLATFORM"
 """Qt が画面の出し先を選ぶ環境変数。`offscreen` だと画面もトレイのアイコンも実機に出ない。"""
 QT_PLATFORM_OFFSCREEN = "offscreen"

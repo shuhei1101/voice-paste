@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import json
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
@@ -41,7 +41,7 @@ def _config_line(log_dir: Path) -> str:
 
 def _transcribe_line(*, vad_filter: bool = True, hotwords: str | None = None) -> str:
     """transcribe の 1 行（常駐 → ワーカー）を作る。hotwords が None ならキーごと載せない。"""
-    payload: dict[str, Any] = {
+    payload: dict[str, object] = {
         "audio_path": AUDIO_PATH,
         "language": "ja",
         "beam_size": 10,
@@ -59,7 +59,7 @@ def _transcribe_line(*, vad_filter: bool = True, hotwords: str | None = None) ->
     return _message_line("transcribe", payload)
 
 
-def _message_line(message_type: str, payload: dict[str, Any]) -> str:
+def _message_line(message_type: str, payload: dict[str, object]) -> str:
     """種類と中身から標準入力の 1 行を作る。"""
     return json.dumps({"type": message_type, "payload": payload}, ensure_ascii=False) + "\n"
 
@@ -79,7 +79,7 @@ def _model_returning(*results: list[SimpleNamespace] | Exception) -> MagicMock:
     return model
 
 
-def _run(stdin_lines: list[str], load_model: MagicMock) -> tuple[int, list[dict[str, Any]]]:
+def _run(stdin_lines: list[str], load_model: MagicMock) -> tuple[int, list[dict[str, object]]]:
     """標準入力の行を渡して run_worker を動かし、終了コードと出力のメッセージを返す。"""
     from voice_paste.integrations.whisper.worker import run_worker
 

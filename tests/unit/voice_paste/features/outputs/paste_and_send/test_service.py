@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -18,10 +18,10 @@ from voice_paste.shared.types import TranscriptionOutcome
 if TYPE_CHECKING:
     from tests.unit.voice_paste.settings_helpers import MakeSettings
 
-PASTE_AND_SEND: dict[str, Any] = {"id": "paste_and_send", "hotkey": "<ctrl>+<alt>+d"}
+PASTE_AND_SEND: dict[str, object] = {"id": "paste_and_send", "hotkey": "<ctrl>+<alt>+d"}
 """設定の outputs に書く、貼り付けて送信の出力先。"""
 
-PASTE_ONLY: dict[str, Any] = {"id": "paste_only", "hotkey": "<ctrl>+<alt>+v"}
+PASTE_ONLY: dict[str, object] = {"id": "paste_only", "hotkey": "<ctrl>+<alt>+v"}
 """設定の outputs に書く、貼り付けのみの出力先。"""
 
 

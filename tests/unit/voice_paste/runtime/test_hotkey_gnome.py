@@ -14,7 +14,7 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
@@ -53,7 +53,7 @@ class FakeGsettings:
         self.fail_on: tuple[str, str] | None = None
         self.not_found = False
 
-    def __call__(self, args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def __call__(self, args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         """gsettings の get・set を受ける。"""
         if self.not_found:
             msg = "gsettings"

@@ -10,7 +10,7 @@ import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -54,8 +54,8 @@ class DeferredThread:
         group: None = None,
         target: Callable[..., object] | None = None,
         name: str | None = None,
-        args: tuple[Any, ...] = (),
-        kwargs: dict[str, Any] | None = None,
+        args: tuple[object, ...] = (),
+        kwargs: dict[str, object] | None = None,
         *,
         daemon: bool | None = None,
     ) -> None:
@@ -173,7 +173,7 @@ class Harness:
 
     def current(self) -> Session:
         """今の録音セッションを返す（無ければ失敗させる）。"""
-        session = self.manager._session
+        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         assert session is not None
         return session
 
@@ -183,7 +183,7 @@ class Harness:
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session
+        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         return None if session is None else str(session.state)
 
 

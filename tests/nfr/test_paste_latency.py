@@ -15,7 +15,7 @@ import statistics
 import threading
 import time
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pyperclip
@@ -114,7 +114,7 @@ def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     pressed_at: list[float] = []
     pasted = threading.Event()
 
-    def _open_input(on_frames: Any) -> _FinishedStream:
+    def _open_input(on_frames: object) -> _FinishedStream:
         """録音の先頭 10 秒を 1024 フレームずつ渡して、開いたストリームの代わりを返す。"""
         for start in range(0, len(clip), CHUNK_FRAMES):
             on_frames(clip[start : start + CHUNK_FRAMES].reshape(-1, 1))

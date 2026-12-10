@@ -15,11 +15,12 @@ from pydantic import Field
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from tests.integration.ui.helpers import button_texts
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, OutputSpec, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_outputs, build_hotkey_bindings
+from voice_paste.main import _wire_outputs, build_hotkey_bindings  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -174,4 +175,4 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         outputs=_wire_outputs(deps, outputs),
         preset_kinds=(),
     )
-    deps.copy.assert_called_once_with("テスト")
+    mock_of(deps.copy).assert_called_once_with("テスト")

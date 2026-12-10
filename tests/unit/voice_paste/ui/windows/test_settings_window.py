@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.settings_helpers import make_test_document
 from tests.unit.voice_paste.ui.helpers import make_ui_deps
 
@@ -246,9 +247,10 @@ def test_save(opened: Opened, monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
     assert (
-        opened.deps.save_settings.call_args.args[0].recording.volume_percent == NEW_VOLUME_PERCENT
+        mock_of(opened.deps.save_settings).call_args.args[0].recording.volume_percent
+        == NEW_VOLUME_PERCENT
     )
     assert saved_count == [1]
     assert closed_count == []
@@ -277,7 +279,7 @@ def test_save_when_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"{ENTER_DELAY_DESCRIPTION}: 数値を入れてください（例: 0.5）。" in _error_summary_text(
         opened.window
     )
@@ -319,7 +321,7 @@ def test_save_when_hotkey_unavailable(opened: Opened) -> None:
     # 準備
     saved_count: list[int] = []
     opened.window.saved.connect(lambda: saved_count.append(1))
-    opened.deps.save_settings.side_effect = HotkeyError("<ctrl>+<nokey> を読めない")
+    mock_of(opened.deps.save_settings).side_effect = HotkeyError("<ctrl>+<nokey> を読めない")
 
     # 実行
     result = opened.window.save(restart=False)
@@ -343,7 +345,7 @@ def test_save_when_presets(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(preset.kind, preset.title) for preset in saved_settings.presets] == [
         ("browser", "ChatGPT"),
         ("endpoint", "受信先"),
@@ -360,7 +362,7 @@ def test_save_when_preset_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert "プリセット 1 件目のタイトル: タイトルを入れてください。" in _error_summary_text(
         opened.window
     )
@@ -380,8 +382,8 @@ def test_save_when_enter_modifiers(opened: Opened) -> None:
 
     # 検証（一覧は列挙の並び）
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].outputs[0].enter_modifiers == [
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].outputs[0].enter_modifiers == [
         "ctrl",
         "shift",
     ]
@@ -403,8 +405,8 @@ def test_save_when_theme(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].ui.theme == "light"
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].ui.theme == "light"
 
 
 def test_save_when_glossaries(
@@ -443,8 +445,8 @@ def test_save_when_glossaries(
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    saved_settings, changed_rows = opened.deps.save_settings.call_args.args
+    mock_of(opened.deps.save_settings).assert_called_once()
+    saved_settings, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert [glossary.name for glossary in saved_settings.glossaries] == ["yogo", "会議用"]
     assert saved_settings.active_glossary_preset == "会議"
     assert saved_settings.glossary_path is None
@@ -482,7 +484,7 @@ def test_save_when_glossaries_untouched(
 
     # 検証
     assert result is True
-    saved_settings, changed_rows = opened.deps.save_settings.call_args.args
+    saved_settings, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert saved_settings.hotkeys.start == "<ctrl>+<alt>+9"
     assert saved_settings.glossaries == [glossary]
     assert changed_rows == {}
@@ -522,7 +524,7 @@ def test_save_when_glossary_invalid(
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert "用語集 3 件目の名前: 用語集「会議用」と同じ名前です" in summary
     assert "用語集 3 件目の 2 行目の誤変換: 誤変換を入れてください" in summary
@@ -554,8 +556,8 @@ def test_save_when_glossary_right_empty(
     summary = opened.window.findChild(QWidget, "error_summary")
     assert summary is not None
     assert not summary.isVisible()
-    opened.deps.save_settings.assert_called_once()
-    _, changed_rows = opened.deps.save_settings.call_args.args
+    mock_of(opened.deps.save_settings).assert_called_once()
+    _, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert changed_rows == {
         glossary.path: [
             GlossaryEntry(wrong="あ", right="A"),
@@ -609,7 +611,7 @@ def test_save_when_glossary_presets(
 
     # 検証
     assert result is True
-    saved_settings, _changed_rows = opened.deps.save_settings.call_args.args
+    saved_settings, _changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert saved_settings.glossary_presets == [
         GlossaryPresetSettings(name="既定", glossaries=["会議用"]),
         GlossaryPresetSettings(name="議事録", glossaries=["yogo", "会議用"]),
@@ -643,7 +645,7 @@ def test_save_when_glossary_preset_invalid(
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert (
         "用語集のプリセット 2 件目の名前: 用語集のプリセット「既定」と同じ名前です。別の名前にしてください。"
@@ -671,7 +673,7 @@ def test_save_when_hint_presets(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [
         (preset.name, preset.words, preset.enabled) for preset in saved_settings.hint_presets
     ] == [("開発", ["voice-paste"], True)]
@@ -689,7 +691,7 @@ def test_save_when_hint_too_long(opened: Opened) -> None:
     # 検証（エラーの一覧と、長さの行の下の両方に出る）
     message = "有効なヒントが長すぎます（223 / 222 バイト）。"
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"有効なヒントの長さ: {message}" in _error_summary_text(opened.window)
     summary = opened.window.findChild(QWidget, "error_summary")
     assert summary is not None
@@ -712,7 +714,7 @@ def test_save_when_hint_word_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert "プリセット 1 件目の 1 つ目の単語: 単語を入れるか、この欄を削除してください。" in summary
     assert (
@@ -767,7 +769,7 @@ def test_save_when_edge_phrases(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(phrase.text, phrase.position) for phrase in saved_settings.edge_phrases] == [
         ("お疲れ様でした", "start"),
         ("チャンネル登録*", "end"),
@@ -787,7 +789,7 @@ def test_save_when_edge_phrase_wildcard_only(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert (
         "ハルシネーションの 2 行目の文言: "
         "* だけの文言は、文頭・文末の行を丸ごと削除します。削除したい文言を入れてください。"
@@ -850,7 +852,7 @@ def test_save_when_shortcut_added(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved_settings.glossary_preset_hotkeys == [
         GlossaryPresetHotkeySettings(hotkey="<ctrl>+<alt>+s", preset="既定")
     ]
@@ -917,8 +919,8 @@ def test_save_when_glossary_reverted(
 
     # 検証
     assert result is True
-    assert opened.deps.save_settings.call_count == 2
-    _, changed_rows = opened.deps.save_settings.call_args_list[1].args
+    assert mock_of(opened.deps.save_settings).call_count == 2
+    _, changed_rows = mock_of(opened.deps.save_settings).call_args_list[1].args
     assert changed_rows == {
         first.path: [
             GlossaryEntry(wrong="あ", right="A"),
@@ -1135,7 +1137,7 @@ def test_add_engine_tabs_when_unselected_engine_edited(
 
     # 検証
     assert result is True
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.transcription.local_whisper.beam_size == NEW_BEAM_SIZE
     assert saved.transcription.engine == "haas"
 
@@ -1187,7 +1189,7 @@ def test_save_when_unselected_engine_invalid(open_with_engine: Callable[..., Ope
 
     # 検証: OpenAI API のタブにだけ件数が出る
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert _shown_labels(opened.window, "engine_error_count_") == ["engine_error_count_openai"]
     assert _label(opened.window, "engine_error_count_openai").text() == "エラー 1 件"
     # 検証: 一覧の行を押すと OpenAI API のタブへ切り替わり、欄へフォーカスが移る
@@ -1217,7 +1219,7 @@ def test_show_group(opened: Opened) -> None:
     rows = opened.window.findChildren(QLineEdit, QRegularExpression("^shortcut_hotkey_"))
     assert len(rows) == 1
     assert opened.window.focusWidget() is rows[0]
-    assert opened.window._changed_count() == 1
+    assert opened.window._changed_count() == 1  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def test_hotkey_capturing(opened: Opened) -> None:
@@ -1259,7 +1261,7 @@ def test_close_without_confirm(opened: Opened, monkeypatch: pytest.MonkeyPatch) 
     # 検証
     confirm_discard.assert_not_called()
     assert closed_count == [1]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 # === make_radio_group ===

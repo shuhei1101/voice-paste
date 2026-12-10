@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
@@ -50,13 +50,15 @@ class FakeClock:
         return self.now
 
 
-def make_ui_deps(tmp_path: Path, *, settings: Settings | None = None, **overrides: Any) -> UiDeps:
+def make_ui_deps(
+    tmp_path: Path, *, settings: Settings | None = None, **overrides: object
+) -> UiDeps:
     """全ての関数を Mock にした UiDeps を作る。settings は get_settings が返す設定（既定は既定の設定）、overrides は項目ごとの差し替え。"""
     from tests.unit.voice_paste.settings_helpers import load_test_default_settings
     from voice_paste.shared.settings import GlossarySettings
     from voice_paste.ui.controller import UiDeps as UiDepsModel
 
-    fields: dict[str, Any] = {
+    fields: dict[str, object] = {
         "start": MagicMock(return_value=None),
         "pause": MagicMock(return_value=None),
         "resume": MagicMock(return_value=None),

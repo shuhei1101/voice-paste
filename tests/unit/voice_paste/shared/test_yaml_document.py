@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -207,8 +207,8 @@ def test_merge_layers() -> None:
     from voice_paste.shared.yaml_document import merge_layers
 
     # 準備
-    base: dict[str, Any] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
-    upper: dict[str, Any] = {"a": {"y": 3}, "l": [9]}
+    base: dict[str, object] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
+    upper: dict[str, object] = {"a": {"y": 3}, "l": [9]}
     base_before = copy.deepcopy(base)
     upper_before = copy.deepcopy(upper)
 
@@ -243,8 +243,8 @@ def test_diff_from_defaults() -> None:
     from voice_paste.shared.yaml_document import diff_from_defaults, merge_layers
 
     # 準備
-    values: dict[str, Any] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
-    defaults: dict[str, Any] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
+    values: dict[str, object] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
+    defaults: dict[str, object] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
 
     # 実行
     diff = diff_from_defaults(values, defaults)

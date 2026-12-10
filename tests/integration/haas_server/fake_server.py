@@ -9,7 +9,6 @@ from __future__ import annotations
 import sys
 import time
 from pathlib import Path
-from typing import Any
 
 import haas_server.main as main_module
 from haas_server.app import HaasEngine, TranscribeOptions
@@ -23,7 +22,9 @@ def _run(port: str, log_file: str, work_dir: str) -> None:
     """読み込みを偽物に差し替えて、サーバーの入口を動かす。"""
     work = Path(work_dir)
 
-    def transcribe(_samples: Any, _vocabulary: Any | None, _options: TranscribeOptions) -> str:
+    def transcribe(
+        _samples: object, _vocabulary: object | None, _options: TranscribeOptions
+    ) -> str:
         """放されるまで待ってから、決まった文字を返す。"""
         (work / "started").touch()
         while not (work / "released").exists():

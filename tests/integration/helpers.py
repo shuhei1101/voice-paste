@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import httpx
@@ -71,10 +71,10 @@ from voice_paste.features.web_transcription.service import (
 from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.http.client import post_json
 from voice_paste.main import (
-    _deliver_session,
-    _make_paste,
-    _wire_outputs,
-    _wire_preset_kinds,
+    _deliver_session,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    _make_paste,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    _wire_outputs,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    _wire_preset_kinds,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 )
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
@@ -268,7 +268,7 @@ class CallbackReceiver:
     """コールバック先のテスト用の受信先。127.0.0.1 で待ち受け、届いた JSON を覚えて決めたステータスを返す。"""
 
     def __init__(self) -> None:
-        self.received: list[dict[str, Any]] = []
+        self.received: list[dict[str, object]] = []
         self.headers: list[dict[str, str]] = []
         """届いた要求のヘッダー（小文字の名前）。received と同じ順。"""
         self.statuses: list[int] = []
@@ -411,7 +411,7 @@ class Stack:
         tail = f"\r\n--{boundary}--\r\n".encode()
         chunk = 4096
 
-        def body() -> Any:  # noqa: ANN401 httpx に渡すバイト列の生成器
+        def body() -> object:  # noqa: ANN401 httpx に渡すバイト列の生成器
             yield head
             for start in range(0, len(data), chunk):
                 yield data[start : start + chunk]
@@ -465,11 +465,11 @@ class Stack:
 
     def session(self) -> Session | None:
         """今の録音セッションを返す。無ければ None。"""
-        return self.manager._session
+        return self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session
+        session = self.manager._session  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         return None if session is None else str(session.state)
 
     def recordings(self) -> list[Path]:
@@ -478,7 +478,7 @@ class Stack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)
+        return wait_until(lambda: self.manager._session is None)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     def wait_for_received(self, count: int) -> bool:
         """コールバック先に count 件届くまで待ち、届いたかを返す。"""
@@ -765,7 +765,7 @@ class OutputStack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)
+        return wait_until(lambda: self.manager._session is None)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     def events(self) -> list[str]:
         """notify に渡された知らせの種類を、渡された順に返す。"""

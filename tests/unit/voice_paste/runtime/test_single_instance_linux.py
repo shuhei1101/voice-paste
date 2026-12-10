@@ -312,7 +312,7 @@ def test_acquire_single_instance_linux_when_holder_crashed(
 
 def test_peer_uid() -> None:
     """自分の接続は自分の uid になる（正常系）。"""
-    from voice_paste.runtime.single_instance_linux import _peer_uid
+    from voice_paste.runtime.single_instance_linux import _peer_uid  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 準備
     own, peer = socket.socketpair(socket.AF_UNIX)
@@ -405,7 +405,7 @@ def test_on_quit_requested_linux_when_other_user(
     on_quit = MagicMock(side_effect=called.set)
     lock = acquire_linux_lock(unique_name, WAIT_SEC)
     lock.on_quit_requested(on_quit)
-    original_peer_uid = single_instance_linux._peer_uid
+    original_peer_uid = single_instance_linux._peer_uid  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
 
     # 実行: ほかのユーザーの依頼を送信して待ち、相手の uid を自分に戻して、もう一度送信する
@@ -478,7 +478,7 @@ def test_on_hotkey_when_other_user(
     lock = acquire_linux_lock(unique_name, WAIT_SEC)
     lock.on_quit_requested(on_quit)
     lock.on_hotkey(on_hotkey)
-    original_peer_uid = single_instance_linux._peer_uid
+    original_peer_uid = single_instance_linux._peer_uid  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
 
     # 実行: ほかのユーザーのホットキーを送信して待ち、相手の uid を自分に戻して、終了の依頼を送信する

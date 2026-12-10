@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import shutil
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 import pytest
 
@@ -96,13 +96,13 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _updated(settings: Settings, table: str, **values: Any) -> Settings:
+def _updated(settings: Settings, table: str, **values: object) -> Settings:
     """設定の 1 つのまとまりの項目を替えたコピーを返す（検証しない）。"""
     group = getattr(settings, table)
     return settings.model_copy(update={table: group.model_copy(update=values)})
 
 
-def _without_none(value: Any) -> Any:
+def _without_none(value: object) -> object:
     """TOML に書けない None の項目を、表と一覧の中から外したコピーを返す。"""
     # 表か
     if isinstance(value, dict):
@@ -116,7 +116,7 @@ def _without_none(value: Any) -> Any:
     return value
 
 
-def _write_toml(path: Path, values: dict[str, Any]) -> str:
+def _write_toml(path: Path, values: dict[str, object]) -> str:
     """設定と同じ構造の dict を TOML で書き、書いた文字列を返す。"""
     import tomlkit
 
@@ -677,7 +677,7 @@ def test_save_settings_when_reset_to_default(
     settings_model: type[Settings],
     default_settings: Settings,
     before: str,
-    expected: dict[str, Any],
+    expected: dict[str, object],
 ) -> None:
     """既定値と同じ値にしたキーを外し、外したキーの後ろのコメントを残す（正常系）。"""
     from voice_paste.shared.settings import load_settings, save_settings
@@ -1038,7 +1038,7 @@ def test_reset_settings_when_missing(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml(paths: AppPaths) -> None:
     """既定値と違うキーだけを移し、既定値に重ねると TOML の値と等しい（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import merge_layers, read_yaml_mapping
 
     # 準備（hotkeys.start と transcription.engine を既定と違う値にし、他のキーを既定値で全て書く）
@@ -1060,7 +1060,7 @@ def test_migrate_settings_toml(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_lists(paths: AppPaths) -> None:
     """一覧は一部だけ違っても丸ごと移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備（edge_phrases の 1 行だけを既定と違う値にする）
@@ -1078,7 +1078,7 @@ def test_migrate_settings_toml_when_lists(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_special_strings(paths: AppPaths) -> None:
     """YAML で特別な意味を持つ文字列を文字列のまま移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
@@ -1095,7 +1095,7 @@ def test_migrate_settings_toml_when_special_strings(paths: AppPaths) -> None:
 
 def test_migrate_settings_toml_when_ai_chat_remains(paths: AppPaths) -> None:
     """古い AI チャットの設定はプリセットに読み替えて移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備（既定の出力先の一覧の後ろに ai_chat を書く）
@@ -1135,7 +1135,7 @@ def test_migrate_settings_toml_when_only_show_hotkeys(
     paths: AppPaths, settings_model: type[Settings]
 ) -> None:
     """録音の画面のホットキーの表示だけが既定と違えば、文字起こし中の表示も同じ値で移す（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
@@ -1156,7 +1156,7 @@ def test_migrate_settings_toml_when_transcribing_show_hotkeys_default(
     paths: AppPaths, settings_model: type[Settings]
 ) -> None:
     """文字起こし中の表示が既定値と同じなら外して移し、読み直しても既定値のまま（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml
+    from voice_paste.shared.settings import _read_defaults, load_settings, migrate_settings_toml  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.yaml_document import read_yaml_mapping
 
     # 準備
@@ -1182,7 +1182,7 @@ def test_inherit_transcribing_show_hotkeys_when_missing() -> None:
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
     # 準備
-    layer: dict[str, Any] = {"ui": {"show_hotkeys": False}}
+    layer: dict[str, object] = {"ui": {"show_hotkeys": False}}
 
     # 実行
     inherited = inherit_transcribing_show_hotkeys(layer)
@@ -1196,7 +1196,7 @@ def test_inherit_transcribing_show_hotkeys_when_missing() -> None:
     "layer",
     [pytest.param({}, id="empty"), pytest.param({"ui": {"theme": "dark"}}, id="other_key")],
 )
-def test_inherit_transcribing_show_hotkeys_when_both_missing(layer: dict[str, Any]) -> None:
+def test_inherit_transcribing_show_hotkeys_when_both_missing(layer: dict[str, object]) -> None:
     """どちらの項目も無ければそのまま返す（正常系）。"""
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
@@ -1215,7 +1215,7 @@ def test_inherit_transcribing_show_hotkeys_when_set() -> None:
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
     # 準備
-    layer: dict[str, Any] = {"ui": {"show_hotkeys": False, "transcribing_show_hotkeys": True}}
+    layer: dict[str, object] = {"ui": {"show_hotkeys": False, "transcribing_show_hotkeys": True}}
 
     # 実行
     inherited = inherit_transcribing_show_hotkeys(layer)
@@ -1819,7 +1819,7 @@ JAPANESE_CHAR_BYTES = 3
 """日本語 1 文字の UTF-8 のバイト数。"""
 
 
-def _hint_preset(name: str, words: list[str], *, enabled: bool = True) -> dict[str, Any]:
+def _hint_preset(name: str, words: list[str], *, enabled: bool = True) -> dict[str, object]:
     """設定と同じ構造の表記のヒントのプリセット 1 件を返す。"""
     return {"name": name, "words": words, "enabled": enabled}
 
@@ -1849,7 +1849,7 @@ def test_join_hint_words() -> None:
         pytest.param([_hint_preset("A", ["voice-paste"], enabled=False)], id="all-disabled"),
     ],
 )
-def test_join_hint_words_when_none_enabled(presets: list[dict[str, Any]]) -> None:
+def test_join_hint_words_when_none_enabled(presets: list[dict[str, object]]) -> None:
     """有効な語が無ければ空文字を返す（正常系）。"""
     from voice_paste.shared.settings import HintPresetSettings, join_hint_words
 
@@ -2035,7 +2035,7 @@ def _output_model(output_id: str, *, delay_sec: float | None = None) -> type[Out
 
     from voice_paste.shared.settings import OutputSettingsBase as OutputSettingsBaseModel
 
-    fields: dict[str, Any] = {
+    fields: dict[str, object] = {
         "id": (Literal[output_id], output_id),
         "hotkey": (str, f"<ctrl>+<alt>+{output_id}"),
     }
@@ -2063,11 +2063,11 @@ def _option_model(*, delay_sec: float | None = None) -> type[BaseModel]:
     from pydantic import BaseModel as PydanticBaseModel
     from pydantic import create_model
 
-    field: Any = (float, ...) if delay_sec is None else (float, delay_sec)
+    field: object = (float, ...) if delay_sec is None else (float, delay_sec)
     return create_model("Options_trial", __base__=PydanticBaseModel, delay_sec=field)
 
 
-def _engine_model(name: str, **fields: Any) -> type[EngineSettingsBase]:
+def _engine_model(name: str, **fields: object) -> type[EngineSettingsBase]:
     """EngineSettingsBase を継ぎ、fields（項目の名前 → (型, 既定値)）を持つ試しのエンジンの設定のモデルを作る。"""
     from pydantic import create_model
 
@@ -2076,7 +2076,7 @@ def _engine_model(name: str, **fields: Any) -> type[EngineSettingsBase]:
     return create_model(f"Engine_{name}", __base__=EngineSettingsBaseModel, **fields)
 
 
-def _registered_kwargs() -> dict[str, Any]:
+def _registered_kwargs() -> dict[str, object]:
     """PRESET_KINDS・ENGINES から作った、build_settings_model のプリセットの種類とエンジンの引数を返す。"""
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.features.transcription.registry import ENGINES
@@ -2093,7 +2093,7 @@ def _registered_kwargs() -> dict[str, Any]:
 
 def test_build_settings_model() -> None:
     """引き渡したモデルで outputs を検証する（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model
+    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 準備
     model_a = _output_model("a")
@@ -2117,7 +2117,7 @@ def test_build_settings_model_when_unknown_output() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,
+        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
     )
@@ -2140,7 +2140,7 @@ def test_build_settings_model_when_single_output() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,
+        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
     )
@@ -2172,7 +2172,7 @@ def test_build_settings_model_when_duplicate_id() -> None:
 
 def test_build_settings_model_when_presets() -> None:
     """引き渡した種類のモデルで presets と preset_options を検証する（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model
+    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 準備
     preset_x = _preset_model("x")
@@ -2203,7 +2203,7 @@ def test_build_settings_model_when_unknown_preset_kind() -> None:
     from pydantic import ValidationError
 
     from voice_paste.shared.settings import (
-        _read_defaults,
+        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
     )
@@ -2246,7 +2246,7 @@ def test_build_settings_model_when_option_kind_unknown() -> None:
 
 def test_build_settings_model_when_preset_options_omitted() -> None:
     """省いたプリセットの種類のオプションを既定値で補う（正常系）。"""
-    from voice_paste.shared.settings import _read_defaults, build_settings_model
+    from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 準備
     kwargs = {
@@ -2274,7 +2274,7 @@ def test_build_settings_model_when_engines() -> None:
     from voice_paste.shared.settings import (
         RELOAD_RESTART,
         EngineChoice,
-        _read_defaults,
+        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
         list_validation_failures,
     )
@@ -2342,7 +2342,7 @@ def test_settings_when_engine_port_overlap() -> None:
     from voice_paste.shared.settings import (
         EngineChoice,
         EngineSettingsBase,
-        _read_defaults,
+        _read_defaults,  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
         build_settings_model,
     )
 
@@ -2419,7 +2419,7 @@ def test_collect_hint_vocabulary_when_duplicate_word() -> None:
     assert words == [("突合", "とつごう")]
 
 
-def _hint_document(words: list[str], readings: list[str]) -> dict[str, Any]:
+def _hint_document(words: list[str], readings: list[str]) -> dict[str, object]:
     """語と読みを持つプリセットが 1 つの設定の値を作る。"""
     return make_test_document(
         {"hint_presets": [{"name": "A", "words": words, "readings": readings}]}

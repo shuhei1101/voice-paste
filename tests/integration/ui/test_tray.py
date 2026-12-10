@@ -16,6 +16,7 @@ from PySide6.QtGui import QAction, QColor, QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QSystemTrayIcon
 
 from tests.integration.ui.helpers import Ui, edge_and_face_colors
+from tests.support.mocks import mock_of
 from tests.support.settings import make_settings
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ MENU_ORDER = (
 
 def _action(tray: Tray, name: str) -> QAction:
     """トレイのメニューから、項目 ID の項目を引く。"""
-    action = tray._icon.contextMenu().findChild(QAction, name)
+    action = tray._icon.contextMenu().findChild(QAction, name)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert action is not None, f"{name} の項目が無い"
     return action
 
@@ -87,8 +88,8 @@ def test_tray_icon_and_tooltip(make_ui: Callable[..., Ui], state: str, name: str
     ui.tray.set_state(TrayState[state], busy=False)
 
     # 検証
-    assert not ui.tray._icon.icon().isNull()
-    assert ui.tray._icon.toolTip() == f"voice-paste: {name}"
+    assert not ui.tray._icon.icon().isNull()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert ui.tray._icon.toolTip() == f"voice-paste: {name}"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
@@ -105,7 +106,7 @@ def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
         (None, None),
     ):
         ui.notify_state(entry, state)
-        tooltips.append(ui.tray._icon.toolTip())
+        tooltips.append(ui.tray._icon.toolTip())  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert tooltips == [
@@ -129,7 +130,7 @@ def test_tray_icon_when_api_session(make_ui: Callable[..., Ui], state: str, tool
     ui.notify_state("api", state)
 
     # 検証
-    assert ui.tray._icon.toolTip() == f"voice-paste: {tooltip}"
+    assert ui.tray._icon.toolTip() == f"voice-paste: {tooltip}"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def test_tray_icon_when_failed(make_ui: Callable[..., Ui]) -> None:
@@ -144,7 +145,7 @@ def test_tray_icon_when_failed(make_ui: Callable[..., Ui]) -> None:
     ui.tray.set_state(TrayState.IDLE, busy=False)
 
     # 検証
-    assert ui.tray._icon.toolTip() == "voice-paste: 失敗"
+    assert ui.tray._icon.toolTip() == "voice-paste: 失敗"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def test_tray_icon_left_click(make_ui: Callable[..., Ui]) -> None:
@@ -158,9 +159,9 @@ def test_tray_icon_left_click(make_ui: Callable[..., Ui]) -> None:
     ui.tray.start_requested.connect(started)
 
     # 実行
-    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     ui.tray.set_state(TrayState.RECORDING, busy=True)
-    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     started.assert_called_once()
@@ -173,11 +174,11 @@ def test_tray_icon_left_click_when_window_hidden(make_ui: Callable[..., Ui]) -> 
     _hide_recording(ui)
 
     # 実行
-    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert ui.recording_window.isVisible()
-    ui.deps.start.assert_not_called()
+    mock_of(ui.deps.start).assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -201,11 +202,11 @@ def test_tray_icon_left_click_when_not_hidden(
     ui.tray.show_window_requested.connect(show_requested)
 
     # 実行
-    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+    ui.tray._icon.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     show_requested.assert_not_called()
-    ui.deps.start.assert_not_called()
+    mock_of(ui.deps.start).assert_not_called()
     assert ui.recording_window.isVisible() is visible
 
 
@@ -218,7 +219,7 @@ def test_menu_order(make_ui: Callable[..., Ui]) -> None:
     ui = make_ui()
 
     # 検証
-    names = [action.objectName() for action in ui.tray._icon.contextMenu().actions()]
+    names = [action.objectName() for action in ui.tray._icon.contextMenu().actions()]  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert names == list(MENU_ORDER)
 
 
@@ -293,7 +294,7 @@ def test_menu_start_action(make_ui: Callable[..., Ui]) -> None:
     _action(ui.tray, "menu_start").trigger()
 
     # 検証
-    ui.deps.start.assert_called_once()
+    mock_of(ui.deps.start).assert_called_once()
 
 
 # === menu_transcribe_audio_file ===
@@ -388,7 +389,7 @@ def test_menu_transcribe_audio_file_action(
     assert "*.mp3" in file_filter
     assert "*.m4a" in file_filter
     assert "(*)" in file_filter
-    ui.deps.start_audio_file.assert_called_once_with(chosen)
+    mock_of(ui.deps.start_audio_file).assert_called_once_with(chosen)
 
 
 def test_menu_transcribe_audio_file_action_when_cancelled(
@@ -406,7 +407,7 @@ def test_menu_transcribe_audio_file_action_when_cancelled(
     _action(ui.tray, "menu_transcribe_audio_file").trigger()
 
     # 検証
-    ui.deps.start_audio_file.assert_not_called()
+    mock_of(ui.deps.start_audio_file).assert_not_called()
 
 
 # === menu_show_window ===
@@ -562,7 +563,7 @@ def test_menu_show_window_action(make_ui: Callable[..., Ui]) -> None:
     # 検証
     assert ui.recording_window.isVisible()
     assert _action(ui.tray, "menu_show_window").text() == "録音の画面を表示（表示中）"
-    ui.deps.start.assert_not_called()
+    mock_of(ui.deps.start).assert_not_called()
 
 
 # === menu_settings ===
@@ -671,7 +672,7 @@ def test_menu_settings_glossary_action(make_ui: Callable[..., Ui]) -> None:
     _action(ui.tray, "menu_settings_glossary").trigger()
 
     # 検証
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert window is not None
     assert window.isVisible()
     assert _current_group(window) == "用語集"
@@ -688,7 +689,7 @@ def test_menu_settings_glossary_action_when_minimized(make_ui: Callable[..., Ui]
     ui = make_ui()
     ui.tray.set_state(TrayState.IDLE, busy=False)
     _action(ui.tray, "menu_settings").trigger()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert window is not None
     window.showMinimized()
 
@@ -696,7 +697,7 @@ def test_menu_settings_glossary_action_when_minimized(make_ui: Callable[..., Ui]
     _action(ui.tray, "menu_settings_glossary").trigger()
 
     # 検証
-    assert ui.controller._settings_window is window
+    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert not window.windowState() & Qt.WindowState.WindowMinimized
     assert _current_group(window) == "用語集"
     window.try_close()
@@ -717,7 +718,7 @@ def test_menu_settings_shortcuts_action(make_ui: Callable[..., Ui]) -> None:
     _action(ui.tray, "menu_settings_shortcuts").trigger()
 
     # 検証
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert window is not None
     assert _current_group(window) == "ショートカット"
     assert _shortcut_rows(window) == 1
@@ -732,13 +733,13 @@ def test_menu_settings_shortcuts_action_when_open(make_ui: Callable[..., Ui]) ->
     ui = make_ui()
     ui.tray.set_state(TrayState.IDLE, busy=False)
     _action(ui.tray, "menu_settings_shortcuts").trigger()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     _action(ui.tray, "menu_settings_shortcuts").trigger()
 
     # 検証
-    assert ui.controller._settings_window is window
+    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert _shortcut_rows(window) == 2
     assert window is not None
     window.close_without_confirm()
@@ -821,7 +822,7 @@ def test_menu_restart_action_when_idle(make_ui: Callable[..., Ui]) -> None:
     _action(ui.tray, "menu_restart").trigger()
 
     # 検証
-    ui.deps.request_restart.assert_called_once()
+    mock_of(ui.deps.request_restart).assert_called_once()
 
 
 def test_menu_quit_action_when_idle(make_ui: Callable[..., Ui]) -> None:
@@ -834,7 +835,7 @@ def test_menu_quit_action_when_idle(make_ui: Callable[..., Ui]) -> None:
     _action(ui.tray, "menu_quit").trigger()
 
     # 検証
-    ui.deps.request_quit.assert_called_once()
+    mock_of(ui.deps.request_quit).assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -847,7 +848,7 @@ def test_menu_exit_when_busy(make_ui: Callable[..., Ui], menu: str, requested: s
     ui = make_ui()
     ui.notify_state("hotkey", "transcribing")
     hidden = MagicMock()
-    ui.tray._icon.hide = hidden
+    ui.tray._icon.hide = hidden  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     _action(ui.tray, menu).trigger()
@@ -872,9 +873,9 @@ def test_menu_settings_action(make_ui: Callable[..., Ui], tmp_path: Path) -> Non
     _action(ui.tray, "menu_settings").trigger()
 
     # 検証
-    assert ui.controller._settings_window is not None
-    assert _current_group(ui.controller._settings_window) == "出力先"
-    ui.controller._settings_window.try_close()
+    assert ui.controller._settings_window is not None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert _current_group(ui.controller._settings_window) == "出力先"  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    ui.controller._settings_window.try_close()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 # === メニューの見た目 ===
@@ -892,7 +893,7 @@ def test_menu_colors_when_theme(
     # 準備
     apply_theme_to_app(theme)
     ui = make_ui()
-    menu = ui.tray._icon.contextMenu()
+    menu = ui.tray._icon.contextMenu()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     menu.ensurePolished()
     menu.resize(menu.sizeHint())
 

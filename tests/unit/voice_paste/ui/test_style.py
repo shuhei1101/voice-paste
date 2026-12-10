@@ -61,12 +61,12 @@ def theme_app(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[Q
     monkeypatch.setattr("voice_paste.ui.style._current_dark", None, raising=False)
     style_name = _plain_style_name(qapp)
     qapp.setStyle(QStyleFactory.create(style_name))
-    style_module._indicator_style = None
+    style_module._indicator_style = None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     yield qapp
     qapp.setStyleSheet("")
     qapp.styleHints().unsetColorScheme()
     qapp.setStyle(QStyleFactory.create(style_name))
-    style_module._indicator_style = None
+    style_module._indicator_style = None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def _rule_body(stylesheet: str, selector: str) -> str:
@@ -355,9 +355,9 @@ def test_apply_theme_when_indicator_style(
 
     # 実行
     apply_theme(theme_app, "light", image_dir=tmp_path)
-    first_style = style_module._indicator_style
+    first_style = style_module._indicator_style  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     apply_theme(theme_app, "dark", image_dir=tmp_path)
-    second_style = style_module._indicator_style
+    second_style = style_module._indicator_style  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert isinstance(first_style, IndicatorStyle)

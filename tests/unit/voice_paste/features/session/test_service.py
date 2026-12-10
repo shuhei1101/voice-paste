@@ -277,7 +277,7 @@ def test_complete_when_preset(audio_path: Path, monkeypatch: pytest.MonkeyPatch)
 
     # 実行
     h.manager.complete(preset=preset)
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     delivered_session = h.deliver.call_args.args[0]
@@ -371,12 +371,12 @@ def test_cancel_returns_without_waiting(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._lock.acquire()
+    h.manager._lock.acquire()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.manager.cancel()
     returned_while_locked = h.state() == "recording"
-    h.manager._lock.release()
+    h.manager._lock.release()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert returned_while_locked
@@ -391,7 +391,7 @@ def test_cancel_within_grace(audio_path: Path) -> None:
     h.clock.current = START + timedelta(seconds=1)
 
     # 実行
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert h.state() == "cancel_pending"
@@ -409,7 +409,7 @@ def test_cancel_after_grace(audio_path: Path) -> None:
     h.clock.current = START + timedelta(seconds=6)
 
     # 実行
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.discard_recording.assert_called_once()
@@ -425,7 +425,7 @@ def test_cancel_when_grace_zero(audio_path: Path) -> None:
     h.manager.start("hotkey")
 
     # 実行
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.discard_recording.assert_called_once()
@@ -439,7 +439,7 @@ def test_cancel_when_api_session(audio_path: Path) -> None:
     h.manager.start("api", callback_url=CALLBACK_URL)
 
     # 実行
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.discard_recording.assert_not_called()
@@ -451,7 +451,7 @@ def test_expire_cancel_when_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.fire_cancel_timer()
@@ -467,7 +467,7 @@ def test_expire_cancel_after_restart(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     h.manager.start("hotkey")
 
     # 実行
@@ -483,9 +483,9 @@ def test_expire_cancel_after_recancel(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.fire_cancel_timer(0)
@@ -503,7 +503,7 @@ def test_start_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     h.clock.current = START + timedelta(seconds=2)
 
     # 実行
@@ -525,7 +525,7 @@ def test_start_api_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     session = h.manager.start("api", callback_url=CALLBACK_URL)
@@ -543,7 +543,7 @@ def test_complete_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.manager.complete(output_id="paste_and_send")
@@ -559,7 +559,7 @@ def test_pause_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.manager.pause()
@@ -574,7 +574,7 @@ def test_close_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 実行
     h.manager.close()
@@ -753,7 +753,7 @@ def test_run_after_confirm(audio_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.append_text.assert_called_once_with(audio_path, "テスト")
@@ -772,7 +772,7 @@ def test_run_after_confirm_when_transcription_failed_from_hotkey(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert "transcription_failed" in h.events()
@@ -790,7 +790,7 @@ def test_run_after_confirm_when_transcription_failed_from_api(
     _confirm_api(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert h.delivered().result == "failed"
@@ -807,7 +807,7 @@ def test_run_after_confirm_when_empty_from_hotkey(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.deliver.assert_not_called()
@@ -825,7 +825,7 @@ def test_run_after_confirm_when_empty_from_api(
     _confirm_api(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert h.delivered().result == "transcribed"
@@ -842,7 +842,7 @@ def test_run_after_confirm_when_deliver_raised_unexpected(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert "delivery_failed" in h.events()
@@ -860,7 +860,7 @@ def test_run_after_confirm_when_unknown_output(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager._run_after_confirm(h.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert "delivery_failed" in h.events()
@@ -878,7 +878,7 @@ def test_run_after_confirm_when_audio_file(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager._run_after_confirm(h.current(), chosen_file)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert h.transcribe.call_args.args[0] == chosen_file
@@ -899,7 +899,7 @@ def test_run_after_confirm_when_empty_from_audio_file(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager._run_after_confirm(h.current(), chosen_file)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.deliver.assert_not_called()
@@ -917,7 +917,7 @@ def test_run_after_confirm_when_audio_file_transcription_failed(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager._run_after_confirm(h.current(), chosen_file)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.notify.assert_any_call("audio_file_transcription_failed", "文字起こしに失敗した")
@@ -938,7 +938,7 @@ def test_run_after_confirm_when_audio_file_delivery_failed(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager._run_after_confirm(h.current(), chosen_file)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     h.notify.assert_any_call("audio_file_delivery_failed", "貼り付けられなかった")
@@ -1018,7 +1018,7 @@ def test_start_audio_file_when_cancel_pending(
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager._cancel()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     defer_workers(monkeypatch)
 
     # 実行
@@ -1228,8 +1228,8 @@ def test_complete_when_reports_progress(audio_path: Path, monkeypatch: pytest.Mo
     _confirm_api(api_harness, monkeypatch)
 
     # 実行
-    hotkey_harness.manager._run_after_confirm(hotkey_harness.current(), audio_path)
-    api_harness.manager._run_after_confirm(api_harness.current(), audio_path)
+    hotkey_harness.manager._run_after_confirm(hotkey_harness.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    api_harness.manager._run_after_confirm(api_harness.current(), audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証（transcribe の第 2 引数が進みを知らせる関数）
     assert hotkey_harness.transcribe.call_args.args[1] is report_progress
@@ -1246,7 +1246,7 @@ def _drive_single(
     defer_workers(monkeypatch)
     session = h.manager.start("api", callback_url=CALLBACK_URL, glossary_preset=glossary_preset)
     h.manager.complete(session.id)
-    h.manager._run_after_confirm(h.current(), h.audio_path)
+    h.manager._run_after_confirm(h.current(), h.audio_path)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     return session
 
 

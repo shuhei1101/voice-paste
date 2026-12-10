@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import logging
 import subprocess
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -65,12 +65,12 @@ class PopenRecorder:
     """subprocess.Popen の代わりに呼ばれ、起動の引数を覚えて偽の子プロセスを返す。"""
 
     def __init__(self) -> None:
-        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
         self.events: list[str] = []
         self.error: Exception | None = None
         self.process = FakeProcess(self.events)
 
-    def __call__(self, *args: Any, **kwargs: Any) -> FakeProcess:
+    def __call__(self, *args: object, **kwargs: object) -> FakeProcess:
         """起動の引数を覚え、error があれば送出する。"""
         self.calls.append((args, kwargs))
         if self.error is not None:

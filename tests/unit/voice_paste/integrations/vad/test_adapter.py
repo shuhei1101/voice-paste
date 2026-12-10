@@ -8,7 +8,6 @@ from __future__ import annotations
 import itertools
 import sys
 from pathlib import Path
-from typing import Any
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -61,10 +60,10 @@ def test_load_vad_session(monkeypatch: pytest.MonkeyPatch, without_faster_whispe
     from voice_paste.integrations.vad.adapter import load_vad_session
 
     # 準備: InferenceSession を、開かれたときのパスと、そのパスのファイルがあるかを控える偽物にする
-    opened: dict[str, Any] = {}
+    opened: dict[str, object] = {}
     session = MagicMock()
 
-    def _open(model_path: str, **kwargs: Any) -> MagicMock:
+    def _open(model_path: str, **kwargs: object) -> MagicMock:
         opened["path"] = Path(model_path).resolve()
         opened["is_file"] = Path(model_path).is_file()
         opened["kwargs"] = kwargs

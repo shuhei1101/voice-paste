@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from tests.support.processes import service_processes_for
 from tests.support.real_service import POLL_SEC, read_log_records
@@ -54,7 +54,7 @@ class Takeover:
         return (self.acquired_at - self.asked_at).total_seconds()
 
 
-def _find_takeover(records: list[dict[str, Any]]) -> Takeover | None:
+def _find_takeover(records: list[dict[str, object]]) -> Takeover | None:
     """ログの行を書かれた順に見て、「頼んだ」の後の「確保した」と、その後の「始めた」の時刻を探す。無ければ None。"""
     asked_at: datetime | None = None
     acquired_at: datetime | None = None

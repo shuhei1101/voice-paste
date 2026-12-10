@@ -16,7 +16,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -30,7 +30,7 @@ AUDIO_PATH = Path("recording.wav")
 END_OF_STREAM = None
 
 # 子プロセスが、受け取った 1 件のメッセージに応じて何を返すか
-Script = Callable[["FakeProcess", dict[str, Any]], None]
+Script = Callable[["FakeProcess", dict[str, object]], None]
 
 
 class FakePipe:
@@ -104,16 +104,16 @@ class FakeProcess:
         self.stdout = FakePipe()
         self.stderr = FakePipe()
         self.returncode: int | None = None
-        self.received: list[dict[str, Any]] = []
+        self.received: list[dict[str, object]] = []
         self.signals: list[str] = []
         self.wait_timeouts: list[float | None] = []
 
-    def receive(self, message: dict[str, Any]) -> None:
+    def receive(self, message: dict[str, object]) -> None:
         """標準入力へ届いたメッセージを記録し、台本へ渡す。"""
         self.received.append(message)
         self._script(self, message)
 
-    def reply(self, message_type: str, **payload: Any) -> None:
+    def reply(self, message_type: str, **payload: object) -> None:
         """標準出力へメッセージを 1 行書く。"""
         line = json.dumps({"type": message_type, "payload": payload}, ensure_ascii=False)
         self.stdout.push(line + "\n")
@@ -158,9 +158,9 @@ class FakePopen:
 
     def __init__(self, *processes: FakeProcess) -> None:
         self._processes = list(processes)
-        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
-    def __call__(self, *args: Any, **kwargs: Any) -> FakeProcess:
+    def __call__(self, *args: object, **kwargs: object) -> FakeProcess:
         """起動の引数を記録し、次の子プロセスを返す（用意した数を超えて起動したらテストを落とす）。"""
         self.calls.append((args, kwargs))
         if len(self.calls) > len(self._processes):
@@ -172,7 +172,7 @@ class FakePopen:
 # === 子プロセスの台本 ===
 
 
-def ready_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def ready_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """config に ready、transcribe に進みと結果を返す、正常なワーカー。"""
     if message["type"] == "config":
         process.reply("ready")
@@ -181,7 +181,7 @@ def ready_worker(process: FakeProcess, message: dict[str, Any]) -> None:
         process.reply("result", segments=["今日は", "晴れ"])
 
 
-def crash_on_transcribe_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def crash_on_transcribe_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """ready は返すが、transcribe の応答の途中で終わる（落ちる）ワーカー。"""
     if message["type"] == "config":
         process.reply("ready")
@@ -190,7 +190,7 @@ def crash_on_transcribe_worker(process: FakeProcess, message: dict[str, Any]) ->
         process.finish(1)
 
 
-def error_on_transcribe_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def error_on_transcribe_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """ready は返すが、transcribe に error を返して動き続けるワーカー。"""
     if message["type"] == "config":
         process.reply("ready")
@@ -198,24 +198,24 @@ def error_on_transcribe_worker(process: FakeProcess, message: dict[str, Any]) ->
         process.reply("error", message="起こせない")
 
 
-def model_load_failed_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def model_load_failed_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """config に ready ではなく error を返して終わるワーカー。"""
     if message["type"] == "config":
         process.reply("error", message="モデルを読めない")
         process.finish(1)
 
 
-def silent_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def silent_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """何も返さないワーカー。"""
 
 
-def silent_on_transcribe_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def silent_on_transcribe_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """ready は返すが、transcribe には何も返さず固まるワーカー。"""
     if message["type"] == "config":
         process.reply("ready")
 
 
-def slow_ready_worker(process: FakeProcess, message: dict[str, Any]) -> None:
+def slow_ready_worker(process: FakeProcess, message: dict[str, object]) -> None:
     """config から少し遅れて ready を返すワーカー。"""
     if message["type"] == "config":
         threading.Timer(SLOW_READY_DELAY_SEC, process.reply, args=["ready"]).start()
@@ -227,13 +227,13 @@ def slow_ready_worker(process: FakeProcess, message: dict[str, Any]) -> None:
 class BackgroundCall:
     """別のスレッドで関数を呼び、戻りか例外を持つ（固まる実装でもテストが止まらないよう、待ちに上限をかける）。"""
 
-    def __init__(self, function: Callable[[], Any]) -> None:
-        self.result: Any = None
+    def __init__(self, function: Callable[[], object]) -> None:
+        self.result: object = None
         self.error: BaseException | None = None
         self._thread = threading.Thread(target=self._run, args=(function,), daemon=True)
         self._thread.start()
 
-    def _run(self, function: Callable[[], Any]) -> None:
+    def _run(self, function: Callable[[], object]) -> None:
         """関数を呼び、戻りか例外を記録する。"""
         try:
             self.result = function()
@@ -276,14 +276,16 @@ def local_whisper_settings() -> LocalWhisperSettings:
 
 
 @pytest.fixture
-def make_client(tmp_path: Path, local_whisper_settings: LocalWhisperSettings) -> Callable[..., Any]:
+def make_client(
+    tmp_path: Path, local_whisper_settings: LocalWhisperSettings
+) -> Callable[..., object]:
     """WhisperWorkerClient を作る関数を返す（立て直しの上限・終わりを待つ時間は短くする）。"""
 
-    def _make_client(**overrides: Any) -> Any:
+    def _make_client(**overrides: object) -> object:
         """既定の引数に overrides を重ねて WhisperWorkerClient を作る。"""
         from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
-        arguments: dict[str, Any] = {
+        arguments: dict[str, object] = {
             "settings": local_whisper_settings,
             "ready_timeout_sec": READY_TIMEOUT_SEC,
             "log_dir": tmp_path / "log",
@@ -313,7 +315,7 @@ def install_popen(monkeypatch: pytest.MonkeyPatch) -> Callable[..., FakePopen]:
 def test_start(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    make_client: Callable[..., Any],
+    make_client: Callable[..., object],
     install_popen: Callable[..., FakePopen],
 ) -> None:
     """config を送信し ready を受けて立ち上がる（正常系）。"""
@@ -340,7 +342,7 @@ def test_start(
 
 
 def test_start_when_model_load_failed(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """ready の代わりに error が届いたら EngineError にする（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -355,7 +357,7 @@ def test_start_when_model_load_failed(
 
 
 def test_start_when_ready_timeout(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """立て直しで ready を待ちきれなければ子プロセスを止めて EngineError にする（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -372,7 +374,7 @@ def test_start_when_ready_timeout(
 
 
 def test_start_when_first_ready_is_slow(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """起動時の 1 回目は上限をかけずに ready を待つ（正常系）。"""
     # 準備（ready は _ready_timeout_sec より遅れて届く）
@@ -388,7 +390,7 @@ def test_start_when_first_ready_is_slow(
 
 
 def test_start_when_stopped(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """stop の後の start は子プロセスを起動しない（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -405,7 +407,7 @@ def test_start_when_stopped(
 
 
 def test_start_when_stopped_during_launch(
-    monkeypatch: pytest.MonkeyPatch, make_client: Callable[..., Any]
+    monkeypatch: pytest.MonkeyPatch, make_client: Callable[..., object]
 ) -> None:
     """起動の間に stop が呼ばれたら、起動した子プロセスを止める（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -414,7 +416,7 @@ def test_start_when_stopped_during_launch(
     process = FakeProcess(ready_worker)
     client = make_client()
 
-    def _popen_with_stop(*_args: Any, **_kwargs: Any) -> FakeProcess:
+    def _popen_with_stop(*_args: object, **_kwargs: object) -> FakeProcess:
         """stop を呼んでから、起動した子プロセスを返す。"""
         client.stop()
         return process
@@ -431,7 +433,7 @@ def test_start_when_stopped_during_launch(
 
 
 def test_transcribe_when_worker_crashed_once(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """1 回落ちてもやり直しで結果を得る（正常系）。"""
     # 準備
@@ -448,7 +450,7 @@ def test_transcribe_when_worker_crashed_once(
 
 
 def test_transcribe_when_retry_crashed(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """やり直しも落ちたら EngineError にし、次に備えて起動し直す（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -470,7 +472,7 @@ def test_transcribe_when_retry_crashed(
 
 def test_transcribe(
     local_whisper_settings: LocalWhisperSettings,
-    make_client: Callable[..., Any],
+    make_client: Callable[..., object],
     install_popen: Callable[..., FakePopen],
 ) -> None:
     """進みを知らせ、区間ごとの文字を返す（正常系）。"""
@@ -508,7 +510,7 @@ def test_transcribe(
 
 
 def test_transcribe_when_hint(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """手がかりを hotwords に載せて送信する（正常系）。"""
     # 準備
@@ -526,7 +528,7 @@ def test_transcribe_when_hint(
 
 
 def test_transcribe_when_no_hint(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """手がかりが無ければ hotwords を載せない（正常系）。"""
     # 準備
@@ -543,7 +545,7 @@ def test_transcribe_when_no_hint(
 
 
 def test_transcribe_when_worker_error(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """ワーカーが error を返したら起動し直さずに EngineError にする（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -560,7 +562,7 @@ def test_transcribe_when_worker_error(
 
 
 def test_transcribe_when_restart_ready_timeout(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """立て直しで ready を待ちきれなければ _ready_timeout_sec の後に EngineError にする（異常系）。"""
     from voice_paste.shared.errors import EngineError
@@ -586,7 +588,7 @@ def test_transcribe_when_restart_ready_timeout(
 
 
 def test_stop_when_worker_hangs(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """標準入力を閉じても終わらなければ止める（正常系）。"""
     # 準備
@@ -604,7 +606,7 @@ def test_stop_when_worker_hangs(
 
 
 def test_stop_when_terminate_hangs(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """terminate しても終わらなければ kill する（正常系）。"""
     # 準備
@@ -622,7 +624,7 @@ def test_stop_when_terminate_hangs(
 
 
 def test_stop_when_transcribing(
-    make_client: Callable[..., Any], install_popen: Callable[..., FakePopen]
+    make_client: Callable[..., object], install_popen: Callable[..., FakePopen]
 ) -> None:
     """文字起こしの最中に止めても _stop_timeout_sec で止まり、立て直さない（正常系）。"""
     from voice_paste.shared.errors import EngineError

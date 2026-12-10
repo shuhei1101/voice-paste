@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, NoReturn
 from unittest.mock import MagicMock
 
 import pytest
@@ -39,7 +39,7 @@ def test_main_when_load_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     # 準備
     log_file = tmp_path / "haas_server.log"
 
-    def fail_to_load(args: Any) -> NoReturn:
+    def fail_to_load(args: object) -> NoReturn:
         """読み込みに失敗する。"""
         msg = "GPU のメモリが足りない"
         raise RuntimeError(msg)

@@ -8,7 +8,6 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable, Iterator
-from typing import Any
 from unittest.mock import MagicMock
 
 import httpx
@@ -65,7 +64,9 @@ def _health(*steps: bool) -> Handler:
     return handler
 
 
-def _make_server(handler: Handler, *, distribution: str = "Ubuntu-24.04") -> tuple[Any, MagicMock]:
+def _make_server(
+    handler: Handler, *, distribution: str = "Ubuntu-24.04"
+) -> tuple[object, MagicMock]:
     """差し替えた HaasServer と wsl.exe の起動の偽物を返す。"""
     from voice_paste.integrations.haas.server import HaasServer
     from voice_paste.integrations.haas.settings import HaasSettings
@@ -237,7 +238,7 @@ def test_stop_when_unreachable() -> None:
 def test_stop_when_loading() -> None:
     """起動の待ちの間に止めると wsl.exe を終わらせる（正常系）。"""
     # 準備（2 回目の /health の間に別スレッドから stop を呼ぶ）
-    holder: dict[str, Any] = {"count": 0}
+    holder: dict[str, object] = {"count": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
         """/health も /shutdown も接続エラー。"""

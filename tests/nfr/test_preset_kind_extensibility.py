@@ -16,12 +16,13 @@ from pydantic import BaseModel, Field
 from PySide6.QtWidgets import QLineEdit, QListWidget, QPushButton, QWidget
 
 from tests.integration.ui.helpers import button_texts
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.ui.helpers import PRESET_KIND_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.outputs.types import PresetKindSpec
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_preset_kinds
+from voice_paste.main import _wire_preset_kinds  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -179,4 +180,4 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         outputs=(),
         preset_kinds=_wire_preset_kinds(deps, preset_kinds),
     )
-    deps.copy.assert_called_once_with(f"{TRIAL_URL} テスト")
+    mock_of(deps.copy).assert_called_once_with(f"{TRIAL_URL} テスト")

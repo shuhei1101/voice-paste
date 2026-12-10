@@ -241,7 +241,7 @@ class TranscriptionSettings(_SettingsModel):
     """使用するエンジン。エンジンごとの設定は build_settings_model がエンジンの名前の項目として追加する。"""
 
     engine: str = Field(
-        "local_whisper",
+        default="local_whisper",
         description="使用する文字起こしのエンジン",
         json_schema_extra={"reload": RELOAD_RESTART},
     )
@@ -559,7 +559,7 @@ class HintPresetSettings(_SettingsModel):
         default_factory=list,
         description="文字起こしに渡す語の並び（各語の前後の空白を除く。空の語・読点・句点・改行を含む語は断る。無効のプリセットの語も確かめる）",
     )
-    enabled: bool = Field(True, description="このプリセットの語を文字起こしに渡すか")
+    enabled: bool = Field(default=True, description="このプリセットの語を文字起こしに渡すか")
     readings: list[HintReading] = Field(
         default_factory=list,
         description="words と同じ並びの読み（各読みの前後の空白を除く）。空の一覧か words と同じ長さ。空文字は読みが無い語",
@@ -634,7 +634,7 @@ class EdgePhraseSettings(_SettingsModel):
         description="削除する文言（前後の空白を除く。`*` は 0 文字以上の任意の文字列。`*` だけは断る。空の行は Settings が一覧から除く）"
     )
     position: Literal["start", "end", "both"] = Field(
-        "end", description="文言を当てる位置（start は文頭、end は文末、both は両方）"
+        default="end", description="文言を当てる位置（start は文頭、end は文末、both は両方）"
     )
 
     @field_validator("text")

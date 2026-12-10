@@ -5,19 +5,19 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
     from voice_paste.features.outputs.types import OutputDeps
 
 
-def make_output_deps(**overrides: Any) -> OutputDeps:
+def make_output_deps(**overrides: object) -> OutputDeps:
     """全ての関数を Mock にした OutputDeps を作る。overrides は項目ごとの差し替え。"""
     from tests.unit.voice_paste.settings_helpers import load_test_default_settings
     from voice_paste.features.outputs.types import OutputDeps as OutputDepsModel
 
-    fields: dict[str, Any] = {
+    fields: dict[str, object] = {
         "copy": MagicMock(),
         "paste": MagicMock(),
         "send_enter": MagicMock(),

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import httpx
@@ -90,10 +90,10 @@ def uniform() -> MagicMock:
 
 
 @pytest.fixture
-def make_transcriber(sleep: MagicMock, uniform: MagicMock) -> Callable[..., Any]:
+def make_transcriber(sleep: MagicMock, uniform: MagicMock) -> Callable[..., object]:
     """エンドポイントへ送信する OpenAITranscriber を作る関数（モデルは省くと MODEL）を返す。"""
 
-    def _make(endpoint: FakeEndpoint, model: str = MODEL) -> Any:
+    def _make(endpoint: FakeEndpoint, model: str = MODEL) -> object:
         """MockTransport でエンドポイントへつないだ OpenAITranscriber を作る。"""
         from voice_paste.integrations.openai.settings import OpenAISettings
         from voice_paste.integrations.openai.transcriber import OpenAITranscriber
@@ -109,7 +109,7 @@ def make_transcriber(sleep: MagicMock, uniform: MagicMock) -> Callable[..., Any]
     return _make
 
 
-def test_transcribe(audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]) -> None:
+def test_transcribe(audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]) -> None:
     """録音と設定を送信して起こした文字を返す（正常系）。"""
     # 準備
     endpoint = FakeEndpoint(_ok(" 今日は晴れ "))
@@ -133,7 +133,7 @@ def test_transcribe(audio_path: Path, make_transcriber: Callable[[FakeEndpoint],
 
 
 def test_transcribe_when_no_hint(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """手がかりが無ければ prompt を送信しない（正常系）。"""
     # 準備
@@ -148,7 +148,7 @@ def test_transcribe_when_no_hint(
 
 
 def test_transcribe_when_empty_text(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """起こした文字が空なら空の並びを返す（正常系）。"""
     # 準備
@@ -162,7 +162,7 @@ def test_transcribe_when_empty_text(
 
 
 def test_transcribe_when_retry_after(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any], sleep: MagicMock
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object], sleep: MagicMock
 ) -> None:
     """429 は Retry-After を待って送信し直す（正常系）。"""
     # 準備: 1 回目が 429 と Retry-After: 2、2 回目が 200
@@ -179,7 +179,7 @@ def test_transcribe_when_retry_after(
 
 def test_transcribe_when_server_error_retried(
     audio_path: Path,
-    make_transcriber: Callable[[FakeEndpoint], Any],
+    make_transcriber: Callable[[FakeEndpoint], object],
     sleep: MagicMock,
     uniform: MagicMock,
 ) -> None:
@@ -199,7 +199,7 @@ def test_transcribe_when_server_error_retried(
 
 
 def test_transcribe_when_retry_exhausted(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """回数の上限まで失敗したら EngineError にする（異常系）。"""
     # 準備: 3 回とも 500
@@ -214,7 +214,7 @@ def test_transcribe_when_retry_exhausted(
 
 def test_transcribe_when_unauthorized(
     audio_path: Path,
-    make_transcriber: Callable[[FakeEndpoint], Any],
+    make_transcriber: Callable[[FakeEndpoint], object],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """401 は送信し直さずに EngineError にし、API キーを書かない（異常系）。"""
@@ -239,7 +239,7 @@ def test_transcribe_when_unauthorized(
 
 
 def test_transcribe_when_audio_too_large(
-    tmp_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    tmp_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """25 MB を超える音声は送信しない（異常系）。"""
     from voice_paste.integrations.openai.transcriber import OPENAI_MAX_AUDIO_BYTES
@@ -258,7 +258,7 @@ def test_transcribe_when_audio_too_large(
 
 
 def test_transcribe_when_unsupported_suffix(
-    tmp_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    tmp_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """受けられない形式は送信しない（異常系）。"""
     # 準備: 拡張子が .ogg の音声
@@ -274,7 +274,7 @@ def test_transcribe_when_unsupported_suffix(
 
 
 def test_transcribe_when_redirected(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """リダイレクトを追わない（異常系）。"""
     # 準備: 307 で別のホストを指す（追ってしまえば 2 回目の要求が別のホストへ出て 200 が返る）
@@ -291,7 +291,7 @@ def test_transcribe_when_redirected(
 
 
 def test_transcribe_when_keywords_model(
-    audio_path: Path, make_transcriber: Callable[..., Any]
+    audio_path: Path, make_transcriber: Callable[..., object]
 ) -> None:
     """gpt-transcribe では keywords[] と languages[] を同じ項目名で繰り返して送信する（正常系）。"""
     # 準備
@@ -312,7 +312,7 @@ def test_transcribe_when_keywords_model(
 
 
 def test_transcribe_when_timeout(
-    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], Any]
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], object]
 ) -> None:
     """待つ上限を OPENAI_TIMEOUT_SEC、接続の上限を OPENAI_CONNECT_TIMEOUT_SEC にして送信する（正常系）。"""
     from voice_paste.integrations.openai.transcriber import (
@@ -336,7 +336,7 @@ def test_transcribe_when_timeout(
     }
 
 
-def test_build_form_when_keywords_model(make_transcriber: Callable[..., Any]) -> None:
+def test_build_form_when_keywords_model(make_transcriber: Callable[..., object]) -> None:
     """gpt-transcribe は語を keywords[]、言語を languages[] に入れる（正常系）。"""
     # 準備
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
@@ -348,7 +348,7 @@ def test_build_form_when_keywords_model(make_transcriber: Callable[..., Any]) ->
     assert form == {"languages[]": ["ja"], "keywords[]": ["voice-paste", "Whisper"]}
 
 
-def test_build_form_when_keywords_model_snapshot(make_transcriber: Callable[..., Any]) -> None:
+def test_build_form_when_keywords_model_snapshot(make_transcriber: Callable[..., object]) -> None:
     """gpt-transcribe で始まるスナップショットも keywords[] で渡す（正常系）。"""
     # 準備
     transcriber = make_transcriber(FakeEndpoint(), "gpt-transcribe-2026-08-26")
@@ -361,7 +361,7 @@ def test_build_form_when_keywords_model_snapshot(make_transcriber: Callable[...,
     assert form["languages[]"] == ["ja"]
 
 
-def test_build_form_when_keywords_model_no_hint(make_transcriber: Callable[..., Any]) -> None:
+def test_build_form_when_keywords_model_no_hint(make_transcriber: Callable[..., object]) -> None:
     """手がかりが無ければ keywords[] を入れない（正常系）。"""
     # 準備
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
@@ -374,7 +374,7 @@ def test_build_form_when_keywords_model_no_hint(make_transcriber: Callable[..., 
 
 
 def test_build_form_when_forbidden_keyword(
-    make_transcriber: Callable[..., Any], caplog: pytest.LogCaptureFixture
+    make_transcriber: Callable[..., object], caplog: pytest.LogCaptureFixture
 ) -> None:
     """< か > を含む語は keywords[] に入れない（正常系）。"""
     # 準備
@@ -393,7 +393,7 @@ def test_build_form_when_forbidden_keyword(
     assert "a>b" not in caplog.text
 
 
-def test_build_form_when_all_keywords_forbidden(make_transcriber: Callable[..., Any]) -> None:
+def test_build_form_when_all_keywords_forbidden(make_transcriber: Callable[..., object]) -> None:
     """全ての語が除かれたら keywords[] を入れない（正常系）。"""
     # 準備
     transcriber = make_transcriber(FakeEndpoint(), KEYWORDS_MODEL)
@@ -405,7 +405,7 @@ def test_build_form_when_all_keywords_forbidden(make_transcriber: Callable[..., 
     assert form == {"languages[]": ["ja"]}
 
 
-def test_build_form_when_previous_model(make_transcriber: Callable[..., Any]) -> None:
+def test_build_form_when_previous_model(make_transcriber: Callable[..., object]) -> None:
     """前のモデルは今のまま language と prompt に入れる（正常系）。"""
     # 準備
     transcriber = make_transcriber(FakeEndpoint(), "gpt-4o-mini-transcribe")
@@ -418,14 +418,14 @@ def test_build_form_when_previous_model(make_transcriber: Callable[..., Any]) ->
 
 
 def test_build_form_when_prompt_broken(
-    make_transcriber: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_transcriber: Callable[..., object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """プロンプトを描けなければ EngineError（異常系）。"""
     from voice_paste.integrations.openai import transcriber as transcriber_module
     from voice_paste.shared.errors import PromptError
 
     # 準備: render_prompt が PromptError を送出する
-    def broken(prompt_id: str, values: Any) -> str:
+    def broken(prompt_id: str, values: object) -> str:
         msg = f"プロンプトを描けない（{prompt_id}）"
         raise PromptError(msg)
 

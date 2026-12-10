@@ -1360,6 +1360,12 @@ files:
       - topic:testing
       - topic:非機能要件
       - topic:録音セッション
+  - path: "support/mocks.py"
+    name: "Mock に差し替えた関数を Mock として読む補助"
+    description: "Mock に差し替えた依存の関数・メソッドを Mock の型で読む補助を受け持ち、テストで呼ばれ方を確かめる書き方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:モック
   - path: "support/processes.py"
     name: "実機のテストのプロセスの補助"
     description: "実機の非機能要件テストが使うプロセスの一覧と終了の補助を受け持ち、実機のテストのプロセスの扱いを変えるときに参照する。"

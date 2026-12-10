@@ -14,7 +14,7 @@ import shutil
 import sys
 import time
 from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -75,14 +75,14 @@ MIN_SEGMENTS = 7
 """区切りの無音で区切る 5 区間と、話し続けて最大の長さで区切る 2 区間以上。"""
 
 
-class _ArrivalList(list[dict[str, Any]]):
+class _ArrivalList(list[dict[str, object]]):
     """コールバック先の受信先が受け取った中身を追加するとき、届いた時刻（time.perf_counter）も控える。"""
 
     def __init__(self) -> None:
         super().__init__()
         self.arrivals: list[float] = []
 
-    def append(self, item: dict[str, Any]) -> None:
+    def append(self, item: dict[str, object]) -> None:
         """中身を追加し、追加した時刻を控える。"""
         self.arrivals.append(time.perf_counter())
         super().append(item)

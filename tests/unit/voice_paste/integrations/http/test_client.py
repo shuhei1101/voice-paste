@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import httpx
 import pytest
@@ -35,7 +35,7 @@ def _use_receiver(
         received.append(request)
         return handler(request)
 
-    def _client(**kwargs: Any) -> httpx.Client:
+    def _client(**kwargs: object) -> httpx.Client:
         return real_client(transport=httpx.MockTransport(_handle), **kwargs)
 
     monkeypatch.setattr(httpx, "Client", _client)

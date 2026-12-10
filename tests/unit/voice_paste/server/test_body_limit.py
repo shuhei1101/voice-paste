@@ -7,7 +7,7 @@ scope・receive・send を直接渡して確かめる。
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,7 +20,7 @@ LIMIT = 1000
 WEB_PATH = "/web/transcriptions"
 
 
-def _scope(path: str, content_length: int | None) -> dict[str, Any]:
+def _scope(path: str, content_length: int | None) -> dict[str, object]:
     """POST の http の scope を、content_length があればその Content-Length つきで作る。"""
     headers = [] if content_length is None else [(b"content-length", str(content_length).encode())]
     return {
@@ -33,14 +33,14 @@ def _scope(path: str, content_length: int | None) -> dict[str, Any]:
     }
 
 
-def _receive_from(chunks: list[int]) -> Callable[[], Awaitable[dict[str, Any]]]:
+def _receive_from(chunks: list[int]) -> Callable[[], Awaitable[dict[str, object]]]:
     """chunks の大きさ（バイト）の本文を順に返し、最後の 1 つで more_body を False にする receive を返す。"""
     messages = [
         {"type": "http.request", "body": b"x" * size, "more_body": index < len(chunks) - 1}
         for index, size in enumerate(chunks)
     ]
 
-    async def receive() -> dict[str, Any]:
+    async def receive() -> dict[str, object]:
         return messages.pop(0)
 
     return receive
@@ -53,7 +53,7 @@ class _NextApp:
         self.called = False
         self.received = 0
 
-    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:  # noqa: ANN401 ASGI の型
+    async def __call__(self, scope: object, receive: object, send: object) -> None:  # noqa: ANN401 ASGI の型
         self.called = True
         while True:
             message = await receive()
@@ -62,13 +62,15 @@ class _NextApp:
                 return
 
 
-def _run(next_app: _NextApp, scope: dict[str, Any], chunks: list[int]) -> list[dict[str, Any]]:
+def _run(
+    next_app: _NextApp, scope: dict[str, object], chunks: list[int]
+) -> list[dict[str, object]]:
     """上限 LIMIT の middleware に要求を通し、send に渡された応答のメッセージを返す。"""
     from voice_paste.server.body_limit import BodyLimitMiddleware
 
-    sent: list[dict[str, Any]] = []
+    sent: list[dict[str, object]] = []
 
-    async def send(message: dict[str, Any]) -> None:
+    async def send(message: dict[str, object]) -> None:
         sent.append(message)
 
     middleware = BodyLimitMiddleware(next_app, limit=LIMIT)

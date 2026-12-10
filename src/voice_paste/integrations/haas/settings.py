@@ -100,7 +100,7 @@ class HaasSettings(EngineSettingsBase):
     """
 
     distribution: str = Field(
-        "",
+        default="",
         description="WSL のディストリビューション",
         json_schema_extra={"reload": RELOAD_RESTART, "note": HAAS_NOTE},
     )
@@ -116,7 +116,7 @@ class HaasSettings(EngineSettingsBase):
         ),
     ] = "third-intelligence/Haas-ja-v1.0"
     dtype: Literal["auto", "bfloat16", "float16", "float32"] = Field(
-        "auto",
+        default="auto",
         description="計算の精度",
         json_schema_extra={
             "reload": RELOAD_RESTART,

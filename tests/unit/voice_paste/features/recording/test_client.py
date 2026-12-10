@@ -5,7 +5,7 @@ sounddevice.InputStream は、作られ方を記録してコールバックを�
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
@@ -22,7 +22,7 @@ class FakeInputStream:
 
     instances: list[FakeInputStream] = []
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, **kwargs: object) -> None:
         self.kwargs = kwargs
         self.started = False
         FakeInputStream.instances.append(self)

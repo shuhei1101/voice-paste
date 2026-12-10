@@ -13,7 +13,7 @@ class PasteOnlySettings(OutputSettingsBase):
     """出力先 paste_only のオン・オフ・確定のホットキー。"""
 
     id: Literal["paste_only"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
-        "paste_only",
+        default="paste_only",
         description="出力先の ID（設定の outputs[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )

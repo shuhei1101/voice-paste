@@ -17,7 +17,7 @@ class PasteAndSendSettings(OutputSettingsBase):
     """出力先 paste_and_send のオン・オフ・確定のホットキー・貼り付けから送信までの間・Enter と一緒に押す修飾キー。"""
 
     id: Literal["paste_and_send"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
-        "paste_and_send",
+        default="paste_and_send",
         description="出力先の ID（設定の outputs[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -26,7 +26,7 @@ class PasteAndSendSettings(OutputSettingsBase):
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     enter_delay_sec: float = Field(
-        0.5,
+        default=0.5,
         description="貼り付けてから Enter を送信するまで待つ秒数",
         ge=0,
         json_schema_extra={

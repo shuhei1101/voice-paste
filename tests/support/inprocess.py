@@ -17,7 +17,7 @@ import threading
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import httpx
 import numpy as np
@@ -507,7 +507,7 @@ class StubTranscription:
         """放すまで文字起こしを戻さない状態にする。"""
         self.release.clear()
 
-    def __call__(self, audio_path: Path, on_progress: Any = None, **options: Any) -> str:
+    def __call__(self, audio_path: Path, on_progress: object = None, **options: object) -> str:
         """音声のパスを覚え、進みを知らせ、放されるまで待ってから、文を返すか例外を送出する。"""
         self.paths.append(audio_path)
         for point in self.progress_points:
@@ -686,7 +686,7 @@ def complete_session(api: InProcessApi, session_id: str) -> None:
 
 def wait_for_continuous_end(
     receiver: CallbackReceiver, *, offset: int = 0, timeout_sec: float = CONTINUOUS_END_TIMEOUT_SEC
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """連続録音の終わり（通し番号の無い返送）が届くのを待ち、続きが届かないことを確かめて、offset 件目以降に届いた返送を返す。"""
     assert wait_until(
         lambda: any(payload["segment_number"] is None for payload in receiver.received[offset:]),

@@ -16,7 +16,6 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import httpx
 
@@ -66,7 +65,7 @@ def post_to_api(
     return http.post(path, json=json_body, headers=merged)
 
 
-def read_log_records(data_dir: Path) -> list[dict[str, Any]]:
+def read_log_records(data_dir: Path) -> list[dict[str, object]]:
     """data_dir のログ（JSON Lines）の全ての行を、書かれた順に読む。"""
     return [
         json.loads(line)
@@ -226,7 +225,7 @@ class RealService:
         response = self.post("/sessions", json_body={"callback_url": callback_url})
         return response, (time.perf_counter() - started) * 1000
 
-    def log_records(self) -> list[dict[str, Any]]:
+    def log_records(self) -> list[dict[str, object]]:
         """常駐サービスのログ（JSON Lines）の全ての行を読む。"""
         return read_log_records(self.data_dir)
 

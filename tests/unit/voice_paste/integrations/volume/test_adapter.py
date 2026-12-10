@@ -5,13 +5,13 @@ pycaw の音量のインターフェースは、音量を持って書き込み�
 
 from __future__ import annotations
 
+import itertools
 import sys
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
-import itertools
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -43,7 +43,7 @@ class FakeEndpointVolume:
             raise self.read_error
         return self.volume
 
-    def SetMasterVolumeLevelScalar(self, level: float, context: Any) -> None:  # noqa: N802 pycaw の名前に合わせる
+    def SetMasterVolumeLevelScalar(self, level: float, context: object) -> None:  # noqa: N802 pycaw の名前に合わせる
         """マスター音量を書き、書いた値を覚える。write_error があれば送出する。"""
         if self.write_error is not None:
             raise self.write_error
@@ -195,7 +195,7 @@ def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> Non
     endpoint = install_endpoint(0.8)
 
     # 実行
-    adapter._fade_to(0.4, 0.1)
+    adapter._fade_to(0.4, 0.1)  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     time.sleep(FADE_WAIT_SEC)
 
     # 検証
@@ -210,7 +210,7 @@ def test_fade_to_when_write_failed(
     """すぐ変えるときに書けなければ VolumeControlError（異常系）。"""
     from comtypes import COMError
 
-    from voice_paste.integrations.volume.adapter import _fade_to
+    from voice_paste.integrations.volume.adapter import _fade_to  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     from voice_paste.shared.errors import VolumeControlError
 
     # 準備
@@ -244,7 +244,7 @@ def test_cancel_fade_when_idle(
     prepare(adapter)
 
     # 実行
-    target = adapter._cancel_fade()
+    target = adapter._cancel_fade()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 検証
     assert target is None

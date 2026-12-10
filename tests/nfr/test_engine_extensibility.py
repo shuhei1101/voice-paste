@@ -21,7 +21,7 @@ from voice_paste.features.outputs import OUTPUTS
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.transcription.registry import ENGINES, hidden_engine_setting_keys
 from voice_paste.features.transcription.types import EngineDeps, EngineSpec
-from voice_paste.main import _build_engine
+from voice_paste.main import _build_engine  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.os_kind import OsKind
 from voice_paste.shared.settings import (

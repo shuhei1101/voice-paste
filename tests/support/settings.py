@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from tests.unit.voice_paste.settings_helpers import (
     DEFAULTS_FILE,
@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 
-def default_output(output_id: str, **values: Any) -> OutputSettingsBase:
+def default_output(output_id: str, **values: object) -> OutputSettingsBase:
     """既定の設定の出力先 output_id に、values の項目を替えたコピーを返す。"""
     output = next(
         output for output in load_test_default_settings().outputs if output.id == output_id
@@ -36,6 +36,6 @@ def default_output(output_id: str, **values: Any) -> OutputSettingsBase:
     return output.model_copy(update=values)
 
 
-def make_settings(**groups: Any) -> Settings:
+def make_settings(**groups: object) -> Settings:
     """既定の設定に、まとまりごとの値を重ねて検証した設定を返す。表のまとまりは dict でキーごとに重ね、一覧と値は丸ごと替える。"""
     return make_test_settings(groups)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -49,8 +49,10 @@ from tests.integration.ui.helpers import (
     no_modal,
     top_level_windows,
 )
+from tests.support.mocks import mock_of
 from tests.support.settings import default_output, load_test_default_settings, make_settings
 from voice_paste.main import SETTINGS_MODEL
+from voice_paste.ui.windows.settings_edge_phrases import RowGrip
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -58,7 +60,8 @@ if TYPE_CHECKING:
 
     from PySide6.QtWidgets import QApplication
 
-    from voice_paste.shared.settings import Settings
+    from voice_paste.shared.settings import EdgePhraseSettings, HintPresetSettings, Settings
+    from voice_paste.shared.types import GlossaryEntry
     from voice_paste.ui.controller import UiDeps
     from voice_paste.ui.windows.settings_presets import PresetValues
     from voice_paste.ui.windows.settings_window import SettingsWindow
@@ -106,7 +109,7 @@ def open_window(qapp: QApplication, tmp_path: Path) -> Iterator[Callable[..., Op
     dispose_windows_since(before)
 
 
-def _field(window: QWidget, key: str, cls: type = QWidget) -> Any:
+def _field[W: QWidget = QWidget](window: QWidget, key: str, cls: type[W] = QWidget) -> W:
     """設定のキーの欄を引く（ホットキーの欄は `hotkey_{キー}`、それ以外は `field_{キー}`）。"""
     found = window.findChild(cls, f"field_{key}") or window.findChild(cls, f"hotkey_{key}")
     assert found is not None, f"{key} の欄が無い"
@@ -140,7 +143,7 @@ def _error_rows(window: QWidget) -> list[str]:
     from PySide6.QtGui import QTextDocument
 
     summary = find(window, QFrame, "error_summary")
-    rows = []
+    rows: list[str] = []
     for label in summary.findChildren(QLabel):
         # 書式を解釈しないラベルは文字のまま、リンクのラベルは書式を外して読む
         if label.textFormat() == Qt.TextFormat.PlainText:
@@ -168,9 +171,9 @@ def _panel(window: QWidget, kind: str) -> QWidget:
     return find(window, QWidget, f"preset_list_{kind}")
 
 
-def _preset_field(
-    window: QWidget, kind: str, number: int, attribute: str, cls: type = QWidget
-) -> Any:
+def _preset_field[W: QWidget = QWidget](
+    window: QWidget, kind: str, number: int, attribute: str, cls: type[W] = QWidget
+) -> W:
     """種類のタブの number 件目のプリセットの欄（`preset_{項目}_{n}`）を引く。"""
     found = _panel(window, kind).findChild(cls, f"preset_{attribute}_{number}")
     assert found is not None, f"{kind} の {number} 件目の {attribute} の欄が無い"
@@ -531,7 +534,7 @@ def test_field_engine_when_saved(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_args.args[0].transcription.engine == "openai"
+    assert mock_of(opened.deps.save_settings).call_args.args[0].transcription.engine == "openai"
 
 
 def test_field_engine_when_openai(open_window: Callable[..., Opened]) -> None:
@@ -582,7 +585,7 @@ def test_field_openai_fields_when_saved(open_window: Callable[..., Opened]) -> N
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0].transcription.openai
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].transcription.openai
     assert (saved.model, saved.language, saved.base_url) == (
         "whisper-1",
         "en",
@@ -627,7 +630,7 @@ def test_field_haas_fields_when_saved(open_window: Callable[..., Opened]) -> Non
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0].transcription.haas
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].transcription.haas
     assert (saved.distribution, saved.port) == ("Ubuntu-24.04", 47830)
 
 
@@ -658,7 +661,7 @@ def test_input_check_when_haas_port_overlap(open_window: Callable[..., Opened]) 
     message = "API を待ち受けるポートと同じ番号です。別の番号を入れてください。"
     assert message in _field_errors(opened.window)
     assert f"サーバーのポート: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 # === エンジンのタブ ===
@@ -841,7 +844,7 @@ def test_field_haas_tuning_fields_when_saved(open_window: Callable[..., Opened])
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0].transcription.haas
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].transcription.haas
     assert (saved.device, saved.alpha, saved.separator, saved.batch_size, saved.guard) == (
         "cuda:1",
         3.5,
@@ -891,7 +894,7 @@ def test_input_check_when_haas_model_empty(open_window: Callable[..., Opened]) -
     message = "モデルの名前かパスを入れてください。"
     assert message in _field_errors(opened.window)
     assert f"モデル: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_haas_device_form(open_window: Callable[..., Opened]) -> None:
@@ -907,7 +910,7 @@ def test_input_check_when_haas_device_form(open_window: Callable[..., Opened]) -
     message = "cuda・cuda:0 のような番号つきの cuda・cpu のどれかを入れてください。"
     assert message in _field_errors(opened.window)
     assert f"装置: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_haas_separator_too_long(open_window: Callable[..., Opened]) -> None:
@@ -923,7 +926,7 @@ def test_input_check_when_haas_separator_too_long(open_window: Callable[..., Ope
     message = "16 文字以内で入れてください。"
     assert message in _field_errors(opened.window)
     assert f"区切りをつなぐ文字: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_field_name_and_key(open_window: Callable[..., Opened]) -> None:
@@ -1253,7 +1256,7 @@ def test_preset_move_buttons_action(open_window: Callable[..., Opened]) -> None:
     assert not last_down.isEnabled()
 
     # 実行（ChatGPT の「下へ」）
-    _panel(window, "browser").findChild(QAbstractButton, "preset_down_0").click()
+    find(_panel(window, "browser"), QAbstractButton, "preset_down_0").click()
 
     # 検証（ブラウザ添付のタブの中だけが入れ替わる）
     assert [item["title"] for item in cast("list[PresetValues]", window.collect()["presets"])] == [
@@ -1271,7 +1274,7 @@ def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None
     find(window, QListWidget, "group_menu").setCurrentRow(3)
 
     # 実行
-    _panel(window, "endpoint").findChild(QAbstractButton, "preset_remove_0").click()
+    find(_panel(window, "endpoint"), QAbstractButton, "preset_remove_0").click()
 
     # 検証
     assert [item["title"] for item in cast("list[PresetValues]", window.collect()["presets"])] == [
@@ -1279,7 +1282,7 @@ def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None
         "Claude",
     ]
     assert find(window, QLabel, "preset_empty_endpoint").isVisible()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
@@ -1288,7 +1291,7 @@ def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
     _add_preset(window, "browser", "ChatGPT", "https://chatgpt.com")
-    edit = _preset_field(window, "browser", 0, "hotkey")
+    edit = _preset_field(window, "browser", 0, "hotkey", QLineEdit)
     clear = _panel(window, "browser").findChild(QAbstractButton, "preset_hotkey_clear_0")
     assert clear is not None
     assert not clear.isEnabled()
@@ -1334,13 +1337,13 @@ def test_save_collects_presets_in_tab_order(open_window: Callable[..., Opened]) 
     """保存では、ブラウザ添付のタブの並び → エンドポイントへ送信のタブの並びの順に 1 つの一覧にして書く。"""
     # 準備
     opened = open_window(_settings_with_presets())
-    opened.deps.save_settings.return_value = False
+    mock_of(opened.deps.save_settings).return_value = False
 
     # 実行
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(preset.kind, preset.title) for preset in saved.presets] == [
         ("browser", "ChatGPT"),
         ("browser", "Claude"),
@@ -1423,8 +1426,11 @@ def test_save_and_restart_button_action(open_window: Callable[..., Opened]) -> N
     _click(opened.window, "save_and_restart_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].transcription.local_whisper.beam_size == 12
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert (
+        mock_of(opened.deps.save_settings).call_args.args[0].transcription.local_whisper.beam_size
+        == 12
+    )
     opened.restart_requested.assert_called_once()
     opened.closed.assert_called_once()
     assert not opened.window.isVisible()
@@ -1440,7 +1446,7 @@ def test_save_and_restart_button_when_invalid(open_window: Callable[..., Opened]
     _click(opened.window, "save_and_restart_button")
 
     # 検証
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.restart_requested.assert_not_called()
     assert opened.window.isVisible()
     assert find(opened.window, QFrame, "error_summary").isVisible()
@@ -1458,7 +1464,7 @@ def test_reset_dialog_content(open_window: Callable[..., Opened]) -> None:
     """「既定に戻す」を押すと確認を出す。見出し・本文・ボタンの文言が合い、最初のフォーカスと Esc は「設定画面へ戻る」。"""
     # 準備
     opened = open_window()
-    seen: dict[str, Any] = {}
+    seen: dict[str, object] = {}
 
     def _inspect(box: QMessageBox) -> None:
         """出た確認の文言とボタンを控える。"""
@@ -1509,7 +1515,7 @@ def test_reset_dialog_when_back(open_window: Callable[..., Opened]) -> None:
     # 検証
     driver.verify()
     assert _field(opened.window, IMMEDIATE_KEY, QLineEdit).text() == "1.75"
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert opened.window.isVisible()
 
 
@@ -1526,8 +1532,8 @@ def test_reset_dialog_when_reset(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     driver.verify()
-    opened.deps.reset_settings.assert_called_once_with()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.reset_settings).assert_called_once_with()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert _field(opened.window, IMMEDIATE_KEY, QLineEdit).text() == "0.5"
     assert opened.window.isVisible()
 
@@ -1580,7 +1586,7 @@ def test_reset_dialog_when_local_settings(
     assert paths.local_settings_file.read_text(encoding="utf-8") == (
         "recording:\n  volume_percent: 70\n"
     )
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert opened.window.isVisible()
 
 
@@ -1670,7 +1676,7 @@ def test_cancel_button_when_unchanged(open_window: Callable[..., Opened]) -> Non
 
     # 検証
     opened.closed.assert_called_once()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert not opened.window.isVisible()
 
 
@@ -1680,7 +1686,7 @@ def test_discard_dialog_content(open_window: Callable[..., Opened]) -> None:
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
     _set_text(opened.window, "ui.wave_gain", "3")
-    seen: dict[str, Any] = {}
+    seen: dict[str, object] = {}
 
     def _inspect(box: QMessageBox) -> None:
         """出た確認の文言とボタンを控える。"""
@@ -1727,7 +1733,7 @@ def test_discard_dialog_when_discard(open_window: Callable[..., Opened]) -> None
     # 検証
     driver.verify()
     opened.closed.assert_called_once()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert not opened.window.isVisible()
 
 
@@ -1757,9 +1763,13 @@ def test_discard_dialog_when_escape_in_dialog(open_window: Callable[..., Opened]
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
-    QTimer.singleShot(
-        0, lambda: QTest.keyClick(QApplication.activeModalWidget(), Qt.Key.Key_Escape)
-    )
+    def press_escape() -> None:
+        """出ている確認ダイアログで Esc を押す。"""
+        modal = QApplication.activeModalWidget()
+        assert modal is not None
+        QTest.keyClick(modal, Qt.Key.Key_Escape)
+
+    QTimer.singleShot(0, press_escape)
 
     # 実行
     _click(opened.window, "cancel_button")
@@ -1924,7 +1934,8 @@ def test_ui_theme_field_action(
         apply_theme=apply_theme,
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
     light = next(
         button
@@ -1998,7 +2009,8 @@ def test_ui_show_hotkeys_field_action(make_ui: Callable[..., Ui], tmp_path: Path
         ),
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
 
     # 実行
@@ -2070,7 +2082,8 @@ def test_ui_transcribing_show_hotkeys_field_action(
         ),
     )
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(THEME_GROUP_ROW)
 
     # 実行
@@ -2102,8 +2115,8 @@ def test_save_button_action(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].recording.fade_sec == 1.25
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].recording.fade_sec == 1.25
     opened.saved.assert_called_once()
     opened.closed.assert_not_called()
     assert opened.window.isVisible()
@@ -2122,8 +2135,8 @@ def test_save_button_when_enter_modifiers(open_window: Callable[..., Opened]) ->
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].outputs[0].enter_modifiers == [
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].outputs[0].enter_modifiers == [
         "ctrl",
         "shift",
     ]
@@ -2146,7 +2159,7 @@ def test_save_button_when_default(open_window: Callable[..., Opened], tmp_path: 
         glossary_presets=[GlossaryPresetSettings(name="既定", glossaries=["yogo"])],
         active_glossary_preset="既定",
     )
-    opened.deps.save_settings.assert_called_once_with(expected, {})
+    mock_of(opened.deps.save_settings).assert_called_once_with(expected, {})
 
 
 def test_field_when_hidden_keys(open_window: Callable[..., Opened]) -> None:
@@ -2161,8 +2174,8 @@ def test_field_when_hidden_keys(open_window: Callable[..., Opened]) -> None:
     # 検証
     assert _existing_fields(opened.window, VOLUME_KEYS) == []
     assert _field(opened.window, "recording.hide_window", QCheckBox) is not None
-    opened.deps.save_settings.assert_called_once()
-    saved = opened.deps.save_settings.call_args.args[0].recording
+    mock_of(opened.deps.save_settings).assert_called_once()
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].recording
     assert saved.lower_volume is False
     assert saved.volume_percent == 40
     assert saved.fade_sec == 1.5
@@ -2204,8 +2217,8 @@ def test_field_keep_display_on_when_saved(open_window: Callable[..., Opened]) ->
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].recording.keep_display_on is False
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].recording.keep_display_on is False
 
 
 def test_field_keep_display_on_when_linux(open_window: Callable[..., Opened]) -> None:
@@ -2242,10 +2255,10 @@ def test_field_when_hidden_keys_of_linux(open_window: Callable[..., Opened]) -> 
     _click(opened.window, "save_button")
 
     # 検証
-    assert _existing_fields(opened.window, sorted(hidden_keys)) == []
+    assert _existing_fields(opened.window, tuple(sorted(hidden_keys))) == []
     assert _field(opened.window, "api.port") is not None
-    opened.deps.save_settings.assert_called_once()
-    saved = opened.deps.save_settings.call_args.args[0]
+    mock_of(opened.deps.save_settings).assert_called_once()
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.recording.lower_volume is False
     assert saved.recording.volume_percent == 40
     assert saved.recording.fade_sec == 1.5
@@ -2263,7 +2276,7 @@ def test_save_button_when_invalid(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.closed.assert_not_called()
     assert opened.window.isVisible()
     assert _field(opened.window, IMMEDIATE_KEY, QLineEdit).text() == "abc"
@@ -2288,7 +2301,7 @@ def test_save_button_when_fixed_after_invalid(open_window: Callable[..., Opened]
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
     assert not find(opened.window, QFrame, "error_summary").isVisible()
     assert _error_rows(opened.window) == []
     assert not find(opened.window, QLabel, "error_outputs[0].enter_delay_sec").isVisible()
@@ -2423,7 +2436,7 @@ def test_saved_notice_when_saved_twice(open_window: Callable[..., Opened]) -> No
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_count == 2
+    assert mock_of(opened.deps.save_settings).call_count == 2
     assert _saved_notice(opened.window).text() == (
         SAVED_TEXT + "「再起動で反映」の設定 1 件は、再起動するまで前の値で動きます。"
     )
@@ -2476,7 +2489,7 @@ def test_cancel_button_when_saved(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     opened.closed.assert_called_once()
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
     assert not opened.window.isVisible()
 
 
@@ -2503,7 +2516,7 @@ def test_cancel_button_when_changed_after_save(open_window: Callable[..., Opened
     driver.verify()
     assert seen["body"] == "保存していない変更が 1 件あります。閉じると、変更は保存されません。"
     opened.closed.assert_called_once()
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
 
 
 # === error_summary ===
@@ -2622,7 +2635,7 @@ def test_input_check_when_hotkey_overlap(open_window: Callable[..., Opened]) -> 
     message = "「録音の一時停止・再開」と同じホットキーです。別のキーにしてください。"
     assert find(opened.window, QLabel, "error_hotkeys.cancel").text() == message
     assert any(row.endswith(f": {message}") for row in _error_rows(opened.window))
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_preset_title_empty(open_window: Callable[..., Opened]) -> None:
@@ -2640,7 +2653,7 @@ def test_input_check_when_preset_title_empty(open_window: Callable[..., Opened])
     assert any(
         row == f"プリセット 1 件目のタイトル: {message}" for row in _error_rows(opened.window)
     )
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -2690,7 +2703,7 @@ def test_input_check_when_openai_base_url_invalid(
     assert find(opened.window, QLabel, "error_transcription.openai.base_url").text() == message
     assert _field_errors(opened.window) == [message]
     assert any(row.endswith(f": {message}") for row in _error_rows(opened.window))
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 @pytest.mark.skipif(
@@ -2720,7 +2733,7 @@ def test_input_check_when_web_origin_not_form(
     assert find(opened.window, QLabel, "error_api.allowed_web_origins").text() == message
     assert _field_errors(opened.window) == [message]
     assert any(row.endswith(f": {message}") for row in _error_rows(opened.window))
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.restart_requested.assert_not_called()
 
 
@@ -2745,7 +2758,7 @@ def test_input_check_when_preset_hotkey_overlap(open_window: Callable[..., Opene
     message = "「ブラウザ添付」のプリセット「ChatGPT」と同じキーです。別のキーにしてください。"
     assert _field_errors(opened.window) == [message]
     assert any(row.endswith(f": {message}") for row in _error_rows(opened.window))
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_timeout_out_of_range(open_window: Callable[..., Opened]) -> None:
@@ -2792,7 +2805,7 @@ def test_input_check_when_hotkey_unreadable(open_window: Callable[..., Opened]) 
 
     # 準備
     opened = open_window()
-    opened.deps.save_settings.side_effect = HotkeyError("<ctrl>+<nokey> を読めません")
+    mock_of(opened.deps.save_settings).side_effect = HotkeyError("<ctrl>+<nokey> を読めません")
 
     # 実行
     _click(opened.window, "save_button")
@@ -2821,7 +2834,7 @@ def test_input_check_trigger(open_window: Callable[..., Opened], button: str) ->
 
     # 検証
     assert len(_field_errors(opened.window)) == 2
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 # === 用語集のまとまり ===
@@ -2866,7 +2879,7 @@ def _open_glossaries(
     )
     from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
 
-    glossaries = []
+    glossaries: list[GlossarySettings] = []
     for name, content in files.items():
         path = tmp_path / f"{name}.csv"
         if isinstance(content, bytes):
@@ -2895,7 +2908,7 @@ def _open_glossaries(
     return opened
 
 
-def _widgets(window: QWidget, cls: type, prefix: str) -> list[Any]:
+def _widgets[W: QWidget](window: QWidget, cls: type[W], prefix: str) -> list[W]:
     """objectName が prefix で始まる、画面に出ている部品を、名前の順で引く（作り直した前の部品は除く）。"""
     found = window.findChildren(cls, QRegularExpression(f"^{prefix}"))
     return sorted(
@@ -2913,10 +2926,10 @@ def _count(window: QWidget, number: int) -> str:
     return find(window, QLabel, f"glossary_count_{number}").text()
 
 
-def _saved(opened: Opened) -> tuple[Settings, dict[Path, list[Any]]]:
+def _saved(opened: Opened) -> tuple[Settings, dict[Path, list[GlossaryEntry]]]:
     """保存で書く設定と、書き戻す用語集の CSV（場所 → 行）を返す。"""
-    saved, rows = opened.deps.save_settings.call_args.args
-    return saved, rows
+    saved, rows = mock_of(opened.deps.save_settings).call_args.args
+    return cast("Settings", saved), cast("dict[Path, list[GlossaryEntry]]", rows)
 
 
 def _entry_checks(window: QWidget) -> list[bool]:
@@ -3255,7 +3268,7 @@ def test_glossary_preset_remove_action(open_window: Callable[..., Opened], tmp_p
     # 検証
     assert _preset_names(opened.window) == ["既定"]
     assert _glossary_names(opened.window) == ["yogo", "会議用"]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     _click(opened.window, "save_button")
     assert _saved_presets(opened) == [("既定", ["yogo"])]
 
@@ -3275,7 +3288,7 @@ def test_glossary_preset_remove_when_cancelled(
 
     # 検証
     driver.verify()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.closed.assert_called_once()
 
 
@@ -3471,7 +3484,7 @@ def test_glossary_preset_glossary_grip_action(
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
     )
-    grips = _widgets(opened.window, QLabel, "glossary_preset_glossary_grip_")
+    grips = _widgets(opened.window, RowGrip, "glossary_preset_glossary_grip_")
     assert [grip.toolTip() for grip in grips] == ["掴んで動かす", "掴んで動かす"]
 
     # 実行
@@ -3547,7 +3560,7 @@ def test_glossary_preset_glossary_remove_accessible_name(
     )
 
     # 検証
-    grips = _widgets(opened.window, QLabel, "glossary_preset_glossary_grip_")
+    grips = _widgets(opened.window, RowGrip, "glossary_preset_glossary_grip_")
     assert _used_names(opened.window) == ["会議用", "yogo"]
     assert [grip.accessibleName() for grip in grips] == ["会議用を動かす", "yogoを動かす"]
 
@@ -3845,7 +3858,7 @@ def test_glossary_remove_action(open_window: Callable[..., Opened], tmp_path: Pa
     # 検証（消えた。CSV は残る。保存しても書き戻す CSV は無い）
     assert _glossary_names(opened.window) == ["yogo"]
     assert (tmp_path / "会議用.csv").exists()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     _click(opened.window, "save_button")
     saved, rows = _saved(opened)
     assert [glossary.name for glossary in saved.glossaries] == ["yogo"]
@@ -3865,7 +3878,7 @@ def test_glossary_remove_when_cancelled(open_window: Callable[..., Opened], tmp_
 
     # 検証
     driver.verify()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.closed.assert_called_once()
 
 
@@ -4100,31 +4113,44 @@ def test_discard_body_when_glossary_renamed_and_used_by_preset(
     assert body == _discard_message(1)
 
 
+def _operation(operation: Callable[[QWidget], object]) -> Callable[[QWidget], object]:
+    """画面への操作の関数を、引数の型を付けて受ける（parametrize の値に並べる）。"""
+    return operation
+
+
 @pytest.mark.parametrize(
     ("active_preset", "operation"),
     [
         pytest.param(
-            "既定", lambda window: _click(window, "add_glossary_preset_button"), id="preset_added"
-        ),
-        pytest.param(
-            "既定", lambda window: _click(window, "glossary_preset_remove_1"), id="preset_removed"
+            "既定",
+            _operation(lambda window: _click(window, "add_glossary_preset_button")),
+            id="preset_added",
         ),
         pytest.param(
             "既定",
-            lambda window: find(window, QLineEdit, "glossary_preset_name_0").setText("改名"),
+            _operation(lambda window: _click(window, "glossary_preset_remove_1")),
+            id="preset_removed",
+        ),
+        pytest.param(
+            "既定",
+            _operation(
+                lambda window: find(window, QLineEdit, "glossary_preset_name_0").setText("改名")
+            ),
             id="preset_renamed",
         ),
-        pytest.param("既定", lambda window: _add_use(window, "会議用"), id="use_added"),
+        pytest.param("既定", _operation(lambda window: _add_use(window, "会議用")), id="use_added"),
         pytest.param(
             "既定",
-            lambda window: _click(window, "glossary_preset_glossary_remove_0"),
+            _operation(lambda window: _click(window, "glossary_preset_glossary_remove_0")),
             id="use_removed",
         ),
         pytest.param(
             "会議",
-            lambda window: _widgets(window, QLabel, "glossary_preset_glossary_grip_")[
-                0
-            ].released.emit(FAR_BELOW_Y),
+            _operation(
+                lambda window: _widgets(window, RowGrip, "glossary_preset_glossary_grip_")[
+                    0
+                ].released.emit(FAR_BELOW_Y)
+            ),
             id="use_moved",
         ),
     ],
@@ -4279,13 +4305,16 @@ def test_glossary_entries_empty_position(
 def _detail_order(window: QWidget, *names: str) -> list[str]:
     """用語集の行の欄に並ぶ部品のうち、objectName が names のものを、上から並んでいる順で返す。"""
     parent = find(window, QLabel, "glossary_detail_title").parentWidget()
+    assert parent is not None
     layout = parent.layout()
-    positions = {}
+    assert layout is not None
+    positions: dict[str, int] = {}
     for name in names:
-        widget = parent.findChild(QWidget, name)
+        widget = find(parent, QWidget, name)
         # 入れ子の中にある部品は、行の欄の直下の部品の位置で比べる
-        while widget.parentWidget() is not parent:
-            widget = widget.parentWidget()
+        while (outer := widget.parentWidget()) is not parent:
+            assert outer is not None
+            widget = outer
         positions[name] = layout.indexOf(widget)
     return sorted(names, key=lambda name: positions[name])
 
@@ -4590,7 +4619,7 @@ def test_input_check_when_glossary_name_empty(
     # 検証
     assert _field_errors(opened.window) == ["名前を入れてください。"]
     assert "用語集 1 件目の名前: 名前を入れてください。" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_glossary_name_overlap(
@@ -4612,7 +4641,7 @@ def test_input_check_when_glossary_name_overlap(
         "用語集「yogo」と同じ名前です。別の名前にしてください。"
     ]
     assert "用語集 2 件目の名前: 用語集「yogo」と同じ名前です" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_glossary_preset_name_empty(
@@ -4629,7 +4658,7 @@ def test_input_check_when_glossary_preset_name_empty(
     # 検証
     assert _field_errors(opened.window) == ["名前を入れてください。"]
     assert "用語集のプリセット 1 件目の名前: 名前を入れてください。" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_glossary_preset_name_overlap(
@@ -4648,7 +4677,7 @@ def test_input_check_when_glossary_preset_name_overlap(
     message = "用語集のプリセット「既定」と同じ名前です。別の名前にしてください。"
     assert _field_errors(opened.window) == [message]
     assert f"用語集のプリセット 2 件目の名前: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_glossary_preset_name_differs_in_case(
@@ -4732,7 +4761,7 @@ def test_input_check_when_glossary_entry_wrong_empty(
     # 検証
     assert _field_errors(opened.window) == ["誤変換を入れてください。"]
     assert "用語集 1 件目の 2 行目の誤変換: 誤変換を入れてください。" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert find(opened.window, QLineEdit, "glossary_entry_right_1").text() != ""
 
 
@@ -4863,9 +4892,9 @@ def test_reset_dialog_when_glossaries(open_window: Callable[..., Opened], tmp_pa
     # 準備（既定に戻したあとに引き直す一覧は、yogo.csv の 1 件と、それを使う「既定」の 1 件）
     default_glossary = GlossarySettings(name="yogo", path=tmp_path / "yogo.csv")
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
-    two = opened.deps.list_glossaries.return_value
-    opened.deps.list_glossaries.side_effect = [[default_glossary]]
-    opened.deps.list_glossary_presets.side_effect = [
+    two = mock_of(opened.deps.list_glossaries).return_value
+    mock_of(opened.deps.list_glossaries).side_effect = [[default_glossary]]
+    mock_of(opened.deps.list_glossary_presets).side_effect = [
         [GlossaryPresetSettings(name="既定", glossaries=["yogo"])]
     ]
     find(opened.window, QRadioButton, "glossary_preset_active_1").click()
@@ -4880,8 +4909,8 @@ def test_reset_dialog_when_glossaries(open_window: Callable[..., Opened], tmp_pa
     assert _glossary_names(opened.window) == ["yogo"]
     assert _preset_names(opened.window) == ["既定"]
     assert len(two) == 2
-    opened.deps.reset_settings.assert_called_once_with()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.reset_settings).assert_called_once_with()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert (tmp_path / "会議用.csv").read_text(encoding="utf-8") == CSV_TWO_ROWS
 
 
@@ -4897,7 +4926,7 @@ JAPANESE_CHAR_BYTES = 3
 """日本語 1 文字の UTF-8 のバイト数。"""
 
 
-def _hint_presets(*presets: tuple[str, list[str], bool]) -> list[Any]:
+def _hint_presets(*presets: tuple[str, list[str], bool]) -> list[HintPresetSettings]:
     """（名前, 語の並び, 有効か）から HintPresetSettings の並びを作る。"""
     from voice_paste.shared.settings import HintPresetSettings
 
@@ -5069,7 +5098,7 @@ def test_hint_preset_enabled_when_saved(open_window: Callable[..., Opened]) -> N
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(preset.name, preset.enabled) for preset in saved.hint_presets] == [
         ("開発", False),
         ("会議", False),
@@ -5107,7 +5136,7 @@ def test_hint_length_when_at_limit(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     assert "222 / 222 バイト" in _hint_length_texts(opened.window)
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
 
 
 def test_hint_length_when_over(open_window: Callable[..., Opened]) -> None:
@@ -5138,7 +5167,7 @@ def test_hint_length_when_words_have_surrounding_spaces(open_window: Callable[..
     # 検証（画面は上限ちょうど。保存も通り、書く語は空白を除いたもの）
     assert "222 / 222 バイト" in _hint_length_texts(opened.window)
     _click(opened.window, "save_button")
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.hint_presets[0].words == [word]
 
 
@@ -5228,7 +5257,7 @@ def test_hint_preset_move_action(open_window: Callable[..., Opened]) -> None:
         "A",
     ]
     _click(window, "save_button")
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [preset.name for preset in saved.hint_presets] == ["B", "C", "A"]
 
 
@@ -5247,7 +5276,7 @@ def test_hint_preset_remove_action(open_window: Callable[..., Opened]) -> None:
     # 検証
     assert [edit.text() for edit in _widgets(window, QLineEdit, "hint_preset_name_")] == ["会議"]
     assert "2 / 222 バイト" in _hint_length_texts(window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert find(window, QLabel, "hint_preset_size_0").text() == "1 単語・2 バイト"
 
 
@@ -5261,7 +5290,7 @@ def test_hint_preset_remove_when_last(open_window: Callable[..., Opened]) -> Non
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_args.args[0].hint_presets == []
+    assert mock_of(opened.deps.save_settings).call_args.args[0].hint_presets == []
 
 
 # === hint_preset_add ===
@@ -5300,7 +5329,7 @@ def test_hint_preset_add_when_saved(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(preset.name, preset.words, preset.enabled) for preset in saved.hint_presets] == [
         ("開発", ["voice-paste"], True)
     ]
@@ -5359,7 +5388,7 @@ def test_hint_word_remove_action(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     assert _hint_words(opened.window) == ["a", "c"]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_hint_words_when_narrow_window(open_window: Callable[..., Opened]) -> None:
@@ -5507,7 +5536,7 @@ def test_input_check_when_hint_reading_not_kana(open_window: Callable[..., Opene
     assert message in _field_errors(opened.window)
     assert f"プリセット 1 件目の 2 つ目の単語の読み: {message}" in _error_rows(opened.window)
     assert find(opened.window, QLineEdit, "hint_reading_0_1").property("invalid")
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_error_summary_row_action_when_hint_reading(open_window: Callable[..., Opened]) -> None:
@@ -5547,7 +5576,7 @@ def test_input_check_when_hint_reading_conflict(open_window: Callable[..., Opene
     message = "同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。"
     assert message in _field_errors(opened.window)
     assert f"プリセット 1 件目の 2 つ目の単語の読み: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_hint_too_long(open_window: Callable[..., Opened]) -> None:
@@ -5565,7 +5594,7 @@ def test_input_check_when_hint_too_long(open_window: Callable[..., Opened]) -> N
     assert find(opened.window, QLabel, "hint_length_error").text() == message
     assert find(opened.window, QLabel, "hint_length_error").isVisible()
     assert f"有効なヒントの長さ: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_hint_too_long_in_disabled_preset(
@@ -5580,7 +5609,7 @@ def test_input_check_when_hint_too_long_in_disabled_preset(
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
 
 
 def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) -> None:
@@ -5596,7 +5625,7 @@ def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) ->
     message = "単語を入れるか、この欄を削除してください。"
     assert message in _field_errors(opened.window)
     assert f"プリセット 1 件目の 2 つ目の単語: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 @pytest.mark.parametrize("word", ["A、B", "C。", "D\nE"])
@@ -5615,7 +5644,7 @@ def test_input_check_when_hint_word_has_separator(
     message = "読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。"
     assert message in _field_errors(opened.window)
     assert f"プリセット 1 件目の 1 つ目の単語: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_hint_preset_name_empty(open_window: Callable[..., Opened]) -> None:
@@ -5630,7 +5659,7 @@ def test_input_check_when_hint_preset_name_empty(open_window: Callable[..., Open
     # 検証
     assert "名前を入れてください。" in _field_errors(opened.window)
     assert "プリセット 1 件目の名前: 名前を入れてください。" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_hint_preset_name_overlap(open_window: Callable[..., Opened]) -> None:
@@ -5647,7 +5676,7 @@ def test_input_check_when_hint_preset_name_overlap(open_window: Callable[..., Op
         opened.window
     )
     assert "プリセット 2 件目の名前: プリセット「開発」と同じ名前です" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_hint_errors_counted(open_window: Callable[..., Opened]) -> None:
@@ -5677,7 +5706,7 @@ def test_input_check_when_hint_errors_cleared(open_window: Callable[..., Opened]
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
 
 
 def test_error_summary_row_action_when_hint_length(open_window: Callable[..., Opened]) -> None:
@@ -5738,7 +5767,7 @@ def test_save_button_when_hint_changed(open_window: Callable[..., Opened]) -> No
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.hint_presets[0].words == ["b"]
     opened.saved.assert_called_once()
     opened.closed.assert_not_called()
@@ -5759,7 +5788,7 @@ def test_cancel_button_when_hint_changed(open_window: Callable[..., Opened]) -> 
 
     # 検証
     driver.verify()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.closed.assert_called_once()
 
 
@@ -5775,8 +5804,8 @@ def test_reset_dialog_when_hint_presets(open_window: Callable[..., Opened]) -> N
 
     # 検証
     driver.verify()
-    opened.deps.reset_settings.assert_called_once_with()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.reset_settings).assert_called_once_with()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert _widgets(opened.window, QLineEdit, "hint_preset_name_") == []
     assert len(_widgets(opened.window, QLabel, "hint_preset_empty")) == 1
 
@@ -5924,14 +5953,18 @@ DROP_MARGIN_PX = 10
 """つまみを離す位置を、行の中心から上下へずらす距離。"""
 
 
-def _edge_phrases(*phrases: tuple[str, str]) -> list[Any]:
+def _edge_phrases(
+    *phrases: tuple[str, Literal["start", "end", "both"]],
+) -> list[EdgePhraseSettings]:
     """（文言, 位置）から EdgePhraseSettings の並びを作る。"""
     from voice_paste.shared.settings import EdgePhraseSettings
 
     return [EdgePhraseSettings(text=text, position=position) for text, position in phrases]
 
 
-def _open_edge(open_window: Callable[..., Opened], *phrases: tuple[str, str]) -> Opened:
+def _open_edge(
+    open_window: Callable[..., Opened], *phrases: tuple[str, Literal["start", "end", "both"]]
+) -> Opened:
     """文頭・文末から削除する文言を持つ設定で設定画面を開いて、ハルシネーションのまとまりを選ぶ。"""
     opened = open_window(make_settings(edge_phrases=_edge_phrases(*phrases)))
     find(opened.window, QListWidget, "group_menu").setCurrentRow(EDGE_GROUP_ROW)
@@ -6109,7 +6142,7 @@ def test_edge_phrase_grip_action_when_dropped_below(open_window: Callable[..., O
     # 検証
     assert _edge_texts(window) == ["B", "C", "A"]
     assert _edge_positions(window) == ["文末", "両方", "文頭"]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_edge_phrase_grip_action_when_dropped_above(open_window: Callable[..., Opened]) -> None:
@@ -6244,7 +6277,7 @@ def test_edge_phrase_position_action(open_window: Callable[..., Opened]) -> None
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [phrase.position for phrase in saved.edge_phrases] == ["start", "end", "both"]
 
 
@@ -6263,7 +6296,7 @@ def test_edge_phrase_remove_action(open_window: Callable[..., Opened]) -> None:
     # 検証
     assert _edge_texts(window) == ["A", "C"]
     assert _edge_positions(window) == ["文頭", "両方"]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert find(window, QPushButton, "edge_phrase_remove_0").accessibleName() == "1 行目を削除"
     assert find(window, QPushButton, "edge_phrase_remove_0").toolTip() == "1 行目を削除"
     assert find(window, QPushButton, "edge_phrase_remove_0").text() == ""
@@ -6282,7 +6315,7 @@ def test_edge_phrase_remove_when_cancelled(open_window: Callable[..., Opened]) -
 
     # 検証
     driver.verify()
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     opened.closed.assert_called_once()
     reopened = open_window(opened.deps.get_settings())
     find(reopened.window, QListWidget, "group_menu").setCurrentRow(EDGE_GROUP_ROW)
@@ -6300,7 +6333,7 @@ def test_edge_phrase_remove_when_last(open_window: Callable[..., Opened]) -> Non
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_args.args[0].edge_phrases == []
+    assert mock_of(opened.deps.save_settings).call_args.args[0].edge_phrases == []
 
 
 # === add_edge_phrase_button ===
@@ -6360,7 +6393,7 @@ def test_save_button_when_edge_phrases_changed(open_window: Callable[..., Opened
     _click(window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(phrase.text, phrase.position) for phrase in saved.edge_phrases] == [
         ("お疲れ様でした", "start"),
         ("チャンネル登録*", "end"),
@@ -6410,7 +6443,7 @@ def test_input_check_when_edge_phrase_wildcard_only(open_window: Callable[..., O
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"ハルシネーションの 2 行目の文言: {WILDCARD_ONLY_MESSAGE}" in _error_rows(opened.window)
     assert WILDCARD_ONLY_MESSAGE in _field_errors(opened.window)
     assert find(opened.window, QLineEdit, "edge_phrase_text_1").text() == "*"
@@ -6428,7 +6461,7 @@ def test_input_check_when_edge_phrase_wildcard_only_with_spaces(
     _click(opened.window, "save_button")
 
     # 検証
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"ハルシネーションの 1 行目の文言: {WILDCARD_ONLY_MESSAGE}" in _error_rows(opened.window)
 
 
@@ -6444,7 +6477,7 @@ def test_input_check_when_edge_phrase_wildcard_with_text(
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_args.args[0].edge_phrases[0].text == "字幕*"
+    assert mock_of(opened.deps.save_settings).call_args.args[0].edge_phrases[0].text == "字幕*"
 
 
 def test_input_check_when_edge_phrase_fixed(open_window: Callable[..., Opened]) -> None:
@@ -6453,14 +6486,14 @@ def test_input_check_when_edge_phrase_fixed(open_window: Callable[..., Opened]) 
     opened = _open_edge(open_window, ("A", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_0").setText("*")
     _click(opened.window, "save_button")
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
     # 実行
     find(opened.window, QLineEdit, "edge_phrase_text_0").setText("字幕")
     _click(opened.window, "save_button")
 
     # 検証
-    assert opened.deps.save_settings.call_args.args[0].edge_phrases[0].text == "字幕"
+    assert mock_of(opened.deps.save_settings).call_args.args[0].edge_phrases[0].text == "字幕"
 
 
 def test_error_summary_row_action_when_edge_phrase(open_window: Callable[..., Opened]) -> None:
@@ -6818,7 +6851,7 @@ def test_shortcut_hotkey_action(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     assert edit.text() == "Ctrl+Alt+7"
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.glossary_preset_hotkeys == [
         GlossaryPresetHotkeySettings(hotkey="<ctrl>+<alt>+7", preset="会議")
     ]
@@ -6855,7 +6888,7 @@ def test_shortcut_preset_when_renamed(open_window: Callable[..., Opened]) -> Non
 
     # 検証
     assert _shortcut_presets(opened.window)[0].currentText() == "打ち合わせ"
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [row.preset for row in saved.glossary_preset_hotkeys] == ["打ち合わせ"]
 
 
@@ -6869,7 +6902,7 @@ def test_shortcut_preset_action(open_window: Callable[..., Opened]) -> None:
     _click(opened.window, "save_button")
 
     # 検証
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [row.preset for row in saved.glossary_preset_hotkeys] == ["既定"]
 
 
@@ -6885,7 +6918,7 @@ def test_shortcut_remove_action(open_window: Callable[..., Opened]) -> None:
     # 検証
     assert _shortcut_hotkeys(opened.window) == []
     assert find(opened.window, QLabel, "shortcut_empty").isVisible()
-    assert opened.deps.save_settings.call_args.args[0].glossary_preset_hotkeys == []
+    assert mock_of(opened.deps.save_settings).call_args.args[0].glossary_preset_hotkeys == []
 
 
 def test_add_shortcut_button_action(open_window: Callable[..., Opened]) -> None:
@@ -6938,7 +6971,7 @@ def test_add_shortcut_button_action_when_saved(open_window: Callable[..., Opened
 
     # 検証
     assert find(opened.window, QFrame, "shortcut_row_0").property("added") is False
-    assert opened.deps.save_settings.call_count == 1
+    assert mock_of(opened.deps.save_settings).call_count == 1
 
 
 def test_input_check_when_shortcut_hotkey_empty(open_window: Callable[..., Opened]) -> None:
@@ -6955,7 +6988,7 @@ def test_input_check_when_shortcut_hotkey_empty(open_window: Callable[..., Opene
     message = "キーの組み合わせを押してください。"
     assert _field_errors(opened.window) == [message]
     assert f"ショートカット 2 行目のキーの組み合わせ: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_shortcut_hotkey_overlap(open_window: Callable[..., Opened]) -> None:
@@ -6970,7 +7003,7 @@ def test_input_check_when_shortcut_hotkey_overlap(open_window: Callable[..., Ope
     message = "「録音の一時停止・再開」と同じホットキーです。別のキーにしてください。"
     assert _field_errors(opened.window) == [message]
     assert f"ショートカット 1 行目のキーの組み合わせ: {message}" in _error_rows(opened.window)
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 def test_input_check_when_shortcut_rows_overlap(open_window: Callable[..., Opened]) -> None:
@@ -7019,8 +7052,9 @@ def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -
 
     # 実行
     ui.controller.open_settings()
-    window = ui.controller._settings_window
-    capturing_while_open = list(ui.deps.set_hotkey_capturing.call_args_list)
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
+    capturing_while_open = list(mock_of(ui.deps.set_hotkey_capturing).call_args_list)
     if route == "save_and_restart":
         _set_text(window, RESTART_KEY, "12")
         _click(window, "save_and_restart_button")
@@ -7031,8 +7065,8 @@ def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -
 
     # 検証
     assert capturing_while_open == []
-    assert ui.deps.set_hotkey_capturing.call_args_list[-1].args == (False,)
-    assert ui.controller._settings_window is None
+    assert mock_of(ui.deps.set_hotkey_capturing).call_args_list[-1].args == (False,)
+    assert ui.controller._settings_window is None  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
 
 def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui]) -> None:
@@ -7040,18 +7074,21 @@ def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui])
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
     find(window, QListWidget, "group_menu").setCurrentRow(HOTKEY_GROUP_ROW)
     edit = find(window, QLineEdit, "hotkey_hotkeys.start")
 
     # 実行
     QTest.mouseClick(edit, Qt.MouseButton.LeftButton)
-    capturing_after_click = [call.args for call in ui.deps.set_hotkey_capturing.call_args_list]
+    capturing_after_click = [
+        call.args for call in mock_of(ui.deps.set_hotkey_capturing).call_args_list
+    ]
     QTest.keyClick(edit, Qt.Key.Key_9, CTRL_ALT)
 
     # 検証
     assert capturing_after_click == [(True,)]
-    assert [call.args for call in ui.deps.set_hotkey_capturing.call_args_list] == [
+    assert [call.args for call in mock_of(ui.deps.set_hotkey_capturing).call_args_list] == [
         (True,),
         (False,),
     ]
@@ -7063,13 +7100,14 @@ def test_settings_window_when_saved(make_ui: Callable[..., Ui]) -> None:
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
 
     # 実行
     _click(window, "save_button")
 
     # 検証
-    ui.deps.reload_hotkeys.assert_called_once_with()
+    mock_of(ui.deps.reload_hotkeys).assert_called_once_with()
     assert window.isVisible()
     window.close_without_confirm()
 
@@ -7079,13 +7117,14 @@ def test_settings_window_when_opened_twice(make_ui: Callable[..., Ui]) -> None:
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
 
     # 実行
     ui.controller.open_settings()
 
     # 検証
-    assert ui.controller._settings_window is window
+    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert window.isVisible()
     window.close_without_confirm()
 
@@ -7098,15 +7137,16 @@ def test_settings_window_when_recording(make_ui: Callable[..., Ui]) -> None:
     ui = make_ui()
     ui.tray.set_state(TrayState.IDLE, busy=False)
     ui.controller.open_settings()
-    window = ui.controller._settings_window
+    window = ui.controller._settings_window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert window is not None
 
     # 実行
-    ui.tray._start_action.trigger()
+    ui.tray._start_action.trigger()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     ui.notify_state("tray", "recording")
 
     # 検証
-    ui.deps.start.assert_called_once_with()
-    assert ui.controller._settings_window is window
+    mock_of(ui.deps.start).assert_called_once_with()
+    assert ui.controller._settings_window is window  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
     assert window.isVisible()
     window.close_without_confirm()
 
@@ -7140,7 +7180,7 @@ def themed_window(
     return _open
 
 
-def _show_field(window: QWidget, key: str, cls: type = QWidget) -> Any:
+def _show_field[W: QWidget = QWidget](window: QWidget, key: str, cls: type[W] = QWidget) -> W:
     """設定のキーの欄が出ているまとまりへ切り替えて、その欄を返す。"""
     from PySide6.QtWidgets import QApplication
 

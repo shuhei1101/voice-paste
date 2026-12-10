@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
 from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_deps
 
@@ -241,7 +242,7 @@ class Ui:
                 audio_path=audio_path,
             )
         )
-        self.deps.current_session.return_value = session
+        mock_of(self.deps.current_session).return_value = session
         self.controller.on_notified("state_changed", None)
 
     def notify_output_changed(self, output_id: str) -> None:

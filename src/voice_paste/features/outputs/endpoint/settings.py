@@ -19,7 +19,7 @@ class EndpointPreset(PresetBase):
     """エンドポイントへ送信の種類のプリセット 1 件。"""
 
     kind: Literal["endpoint"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
-        "endpoint",
+        default="endpoint",
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -30,7 +30,7 @@ class EndpointPreset(PresetBase):
     )
     # repr に出さない: 設定や録音セッションを repr でログに出しても値が出ないようにする
     authorization: str = Field(
-        "",
+        default="",
         description="空でなければ Authorization ヘッダーにそのまま入れる値（秘密）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
         repr=False,
@@ -43,7 +43,7 @@ class EndpointPresetOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     timeout_sec: float = Field(
-        1.5,
+        default=1.5,
         description="送信のタイムアウトの秒数",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
         ge=ENDPOINT_TIMEOUT_MIN_SEC,

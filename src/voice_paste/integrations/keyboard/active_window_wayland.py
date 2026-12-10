@@ -33,7 +33,7 @@ def read_focused_wm_class() -> tuple[str, ...]:
     """フォーカスしているウィンドウの（wm_class_instance, wm_class）のうち空でないものを返す。読めないときは空を返し、貼り付けを止めない。"""
     try:
         # 1. 拡張の Get を gdbus で呼ぶ
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 決まったコマンド（FOCUSED_WINDOW_COMMAND）だけを実行する
             FOCUSED_WINDOW_COMMAND,
             capture_output=True,
             text=True,

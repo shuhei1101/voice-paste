@@ -32,7 +32,7 @@ def open_app_window_linux(url: str) -> None:
     if browser is not None:
         # そう: --app で起動する（開いた画面の読み込みは待たない）
         try:
-            subprocess.Popen([browser, f"--app={url}"])
+            subprocess.Popen([browser, f"--app={url}"])  # noqa: S603 探したブラウザの実行ファイルに、プリセットの URL を --app の値として渡す
         except OSError as error:
             msg = f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
             raise DeliveryError(msg) from error

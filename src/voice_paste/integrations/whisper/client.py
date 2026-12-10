@@ -15,7 +15,7 @@ from typing import IO, TYPE_CHECKING, cast
 
 from pydantic import JsonValue, ValidationError
 
-from voice_paste.integrations.whisper.protocol import WorkerMessage
+from voice_paste.integrations.whisper.protocol import WorkerMessage, WorkerMessageType
 from voice_paste.shared.errors import EngineError, StartupError
 
 if TYPE_CHECKING:
@@ -313,7 +313,7 @@ class WhisperWorkerClient:
 
     # === 子プロセスとのやり取り ===
 
-    def _send(self, message_type: str, **payload: JsonValue) -> None:
+    def _send(self, message_type: WorkerMessageType, **payload: JsonValue) -> None:
         """子プロセスの標準入力へメッセージを 1 行書く。書けなければ _WorkerExitedError を送出する。"""
         process = self._process
         # 子プロセスが無い・終わっている

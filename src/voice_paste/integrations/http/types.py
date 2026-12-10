@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -17,5 +20,11 @@ class PostResult:
     """Retry-After を秒に換算した値。無い・読めないときは None。"""
 
 
-type PostJsonFn = Callable[[str, dict[str, object], float, Mapping[str, str]], PostResult]
-"""送信先・送信する JSON・タイムアウト・付けるヘッダーを受け、送信先のステータスと Retry-After を返す。タイムアウト・接続できないことは DeliveryError。"""
+class PostJsonFn(Protocol):
+    """送信先・送信する JSON・タイムアウト・付けるヘッダーを受け、送信先のステータスと Retry-After を返す。タイムアウト・接続できないことは DeliveryError。"""
+
+    def __call__(
+        self, url: str, payload: dict[str, object], timeout_sec: float, headers: Mapping[str, str]
+    ) -> PostResult:
+        """JSON を POST する。"""
+        ...

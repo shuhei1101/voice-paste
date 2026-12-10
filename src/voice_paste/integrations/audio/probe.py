@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
 
 import av
 from av.error import FFmpegError
 
 from voice_paste.shared.errors import AudioUnreadableError
 from voice_paste.shared.types import AudioProbe
+
+if TYPE_CHECKING:
+    from av.audio.stream import AudioStream
+    from av.container import InputContainer
 
 CONTAINER_SUFFIXES: dict[str, str] = {
     "matroska,webm": ".webm",
@@ -23,14 +27,12 @@ UNKNOWN_SUFFIX: str = ".bin"
 """表に無い形式に付ける拡張子。"""
 
 
-def _duration_from_packets(
-    container: av.container.InputContainer, stream: av.audio.stream.AudioStream
-) -> float | None:
+def _duration_from_packets(container: InputContainer, stream: AudioStream) -> float | None:
     """音声のパケット（デコードしない）の終わりの時刻の最大を秒数にする。求まらなければ None を返す。"""
     latest = 0.0
     for packet in container.demux(stream):
         # 時刻と長さを持つパケットだけが終わりの時刻を表す
-        if packet.pts is None or packet.duration is None or packet.time_base is None:
+        if packet.pts is None or packet.duration is None:
             continue
         latest = max(latest, float((packet.pts + packet.duration) * packet.time_base))
     return latest if latest > 0 else None

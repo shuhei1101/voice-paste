@@ -133,11 +133,14 @@ class ResultPayload(BaseModel):
     @classmethod
     def from_outcome(cls, outcome: TranscriptionOutcome) -> Self:
         """結果の session_id・result・text・error をコピーした中身を作る。"""
-        return cls(
-            session_id=outcome.session_id,
-            result=outcome.result,
-            text=outcome.text,
-            error=outcome.error,
+        # 結果の種類は子の CallbackPayload だけが completed を受けるため、型ごとの検証に任せる
+        return cls.model_validate(
+            {
+                "session_id": outcome.session_id,
+                "result": outcome.result,
+                "text": outcome.text,
+                "error": outcome.error,
+            }
         )
 
 

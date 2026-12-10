@@ -6,6 +6,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+type WorkerMessageType = Literal["config", "ready", "transcribe", "progress", "result", "error"]
+"""標準入出力でやり取りするメッセージの種類。"""
+
 
 class WorkerMessage(BaseModel):
     """標準入出力でやり取りする 1 行の JSON。type で種類を分ける。
@@ -16,7 +19,7 @@ class WorkerMessage(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    type: Literal["config", "ready", "transcribe", "progress", "result", "error"]
+    type: WorkerMessageType
     payload: dict[str, JsonValue] = Field(default_factory=dict)
     """種類ごとの中身。config: model・device・compute_type・cpu_threads・num_workers・log_dir /
     transcribe: audio_path・language・beam_size・best_of・temperature・vad_filter・vad_threshold・

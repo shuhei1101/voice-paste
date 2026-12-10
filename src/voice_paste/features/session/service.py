@@ -458,9 +458,8 @@ class SessionManager:
 
             # 連続録音は、ロックを離してから録音を止めて残りを返し、終わりに truncated を返す
             if session.continuous:
-                continuous_id = session.id
+                delivery: tuple[Session, Path] | None = None
             else:
-                continuous_id = None
                 # 止めていなければ止めてから、録音を保存して delivering にする
                 try:
                     recording = self._stopped_recording(session)
@@ -471,13 +470,15 @@ class SessionManager:
                 truncated = replace(session, state=SessionState.DELIVERING, recording=None)
                 self._session = truncated
                 self._deps.notify("state_changed", str(truncated.state))
+                delivery = (truncated, audio_path)
 
-        if continuous_id is not None:
-            self._finish_continuous_recording(continuous_id, "truncated")
+        # 連続録音: ロックを離してから録音を止めて残りを返す
+        if delivery is None:
+            self._finish_continuous_recording(session.id, "truncated")
             return True
 
         # ロックを離してから届ける（返送の再送を待つ間もロックを持たず、その間の開始は断ってすぐ返す）
-        self._start_worker(self._deliver_truncated, truncated, audio_path)
+        self._start_worker(self._deliver_truncated, *delivery)
         return True
 
     # === ワーカースレッドの中 ===
@@ -771,7 +772,7 @@ class SessionManager:
 
         # 2. 録音セッションを空にする
         self._session = None
-        logger.exception("録音を確定できなかった（%s・%s）", session.id, error)
+        logger.error("録音を確定できなかった（%s・%s）", session.id, error, exc_info=error)
 
         # 3. 失敗を知らせ、待機中を知らせる（返送を待つ間もロックを持たないようワーカースレッドで行う）
         self._start_worker(self._announce_failure, session, str(error))

@@ -18,7 +18,7 @@ from voice_paste.shared.settings import (
 class EndpointPreset(PresetBase):
     """エンドポイントへ送信の種類のプリセット 1 件。"""
 
-    kind: Literal["endpoint"] = Field(
+    kind: Literal["endpoint"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
         "endpoint",
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},

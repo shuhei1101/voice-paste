@@ -12,7 +12,7 @@ from voice_paste.shared.settings import RELOAD_IMMEDIATE, URL_PATTERN, PresetBas
 class BrowserPreset(PresetBase):
     """ブラウザ添付の種類のプリセット 1 件。"""
 
-    kind: Literal["browser"] = Field(
+    kind: Literal["browser"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
         "browser",
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},

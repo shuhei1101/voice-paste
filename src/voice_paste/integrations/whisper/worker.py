@@ -6,14 +6,14 @@ import faulthandler
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TextIO, cast
+from typing import TYPE_CHECKING, Protocol, TextIO
 
 from pydantic import JsonValue, ValidationError
 
-from voice_paste.integrations.whisper.protocol import WorkerMessage
+from voice_paste.integrations.whisper.protocol import WorkerMessage, WorkerMessageType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
 logger = logging.getLogger(__name__)
 
@@ -30,50 +30,130 @@ EXIT_STARTUP_FAILED: int = 1
 """config を受けられない・モデルを読めずに終わった。"""
 
 
-def load_faster_whisper_model(config: dict[str, JsonValue]) -> Any:  # noqa: ANN401 faster-whisper を遅延 import するため型を持てない
-    """config のモデル・デバイス・量子化で faster-whisper のモデルを読む。"""
-    from faster_whisper import WhisperModel
+class WhisperSegment(Protocol):
+    """WhisperModel.transcribe が返す区間のうち、ワーカーが参照する項目だけを持つ型。faster-whisper の Segment が満たす。"""
 
-    return WhisperModel(
-        config["model"],
-        device=config["device"],
-        compute_type=config["compute_type"],
-        cpu_threads=config["cpu_threads"],
-        num_workers=config["num_workers"],
+    text: str
+    end: float
+
+
+class WhisperInfo(Protocol):
+    """WhisperModel.transcribe が返す情報のうち、ワーカーが参照する項目だけを持つ型。faster-whisper の TranscriptionInfo が満たす。"""
+
+    duration: float
+
+
+class WhisperModel(Protocol):
+    """run_worker が読んだモデルに求める transcribe だけを持つ型。faster-whisper の WhisperModel と、テストのモデルが共に満たす。"""
+
+    def transcribe(
+        self,
+        audio: str,
+        *,
+        language: str | None,
+        beam_size: int,
+        best_of: int,
+        temperature: float,
+        vad_filter: bool,
+        vad_parameters: dict[str, float] | None,
+        condition_on_previous_text: bool,
+        no_speech_threshold: float,
+        hotwords: str | None,
+    ) -> tuple[Iterable[WhisperSegment], WhisperInfo]:
+        """1 件の録音を起こし、区間と情報を返す。"""
+        ...
+
+
+def _str(payload: dict[str, JsonValue], key: str) -> str:
+    """payload の文字列の値を返す。文字列でなければ ValueError。"""
+    value = payload[key]
+    if not isinstance(value, str):
+        msg = f"{key} が文字列でない"
+        raise ValueError(msg)
+    return value
+
+
+def _optional_str(value: JsonValue, key: str) -> str | None:
+    """文字列か None の値を返す。どちらでもなければ ValueError。"""
+    if value is not None and not isinstance(value, str):
+        msg = f"{key} が文字列でない"
+        raise ValueError(msg)
+    return value
+
+
+def _int(payload: dict[str, JsonValue], key: str) -> int:
+    """payload の整数の値を返す。整数でなければ ValueError。"""
+    value = payload[key]
+    # bool は int の派生のため断る
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"{key} が整数でない"
+        raise ValueError(msg)
+    return value
+
+
+def _number(payload: dict[str, JsonValue], key: str) -> float:
+    """payload の数（整数か小数）の値を、受けた型のまま返す。数でなければ ValueError。"""
+    value = payload[key]
+    # bool は int の派生のため断る
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        msg = f"{key} が数でない"
+        raise ValueError(msg)
+    return value
+
+
+def _bool(payload: dict[str, JsonValue], key: str) -> bool:
+    """payload の真偽の値を返す。真偽でなければ ValueError。"""
+    value = payload[key]
+    if not isinstance(value, bool):
+        msg = f"{key} が真偽でない"
+        raise ValueError(msg)
+    return value
+
+
+def load_faster_whisper_model(config: dict[str, JsonValue]) -> WhisperModel:
+    """config のモデル・デバイス・量子化で faster-whisper のモデルを読む。"""
+    from faster_whisper import WhisperModel as FasterWhisperModel
+
+    return FasterWhisperModel(
+        _str(config, "model"),
+        device=_str(config, "device"),
+        compute_type=_str(config, "compute_type"),
+        cpu_threads=_int(config, "cpu_threads"),
+        num_workers=_int(config, "num_workers"),
     )
 
 
-def _send(stdout: TextIO, message_type: str, **payload: JsonValue) -> None:
+def _send(stdout: TextIO, message_type: WorkerMessageType, **payload: JsonValue) -> None:
     """標準出力へメッセージを 1 行書く。"""
     stdout.write(WorkerMessage(type=message_type, payload=payload).to_line())
     stdout.flush()
 
 
-def _build_vad_parameters(request: dict[str, JsonValue]) -> dict[str, JsonValue] | None:
+def _build_vad_parameters(request: dict[str, JsonValue]) -> dict[str, float] | None:
     """VAD がオンなら faster-whisper に渡す VAD の引数を作る。オフなら None を返す。"""
-    if not request["vad_filter"]:
+    if not _bool(request, "vad_filter"):
         return None
     return {
-        "threshold": request["vad_threshold"],
-        "min_speech_duration_ms": request["vad_min_speech_ms"],
-        "min_silence_duration_ms": request["vad_min_silence_ms"],
+        "threshold": _number(request, "vad_threshold"),
+        "min_speech_duration_ms": _number(request, "vad_min_speech_ms"),
+        "min_silence_duration_ms": _number(request, "vad_min_silence_ms"),
     }
 
 
-def _transcribe(model: Any, request: dict[str, JsonValue], stdout: TextIO) -> None:  # noqa: ANN401 faster-whisper のモデル
+def _transcribe(model: WhisperModel, request: dict[str, JsonValue], stdout: TextIO) -> None:
     """1 件の録音を起こし、区間ごとに progress、最後に result を書く。"""
     segments, info = model.transcribe(
-        request["audio_path"],
-        language=request["language"],
-        beam_size=request["beam_size"],
-        best_of=request["best_of"],
-        temperature=request["temperature"],
-        vad_filter=request["vad_filter"],
+        _str(request, "audio_path"),
+        language=_optional_str(request["language"], "language"),
+        beam_size=_int(request, "beam_size"),
+        best_of=_int(request, "best_of"),
+        temperature=_number(request, "temperature"),
+        vad_filter=_bool(request, "vad_filter"),
         vad_parameters=_build_vad_parameters(request),
-        condition_on_previous_text=request["condition_on_previous_text"],
-        no_speech_threshold=request["no_speech_threshold"],
+        condition_on_previous_text=_bool(request, "condition_on_previous_text"),
+        no_speech_threshold=_number(request, "no_speech_threshold"),
         # 手がかり（無ければ None）。prefix は渡さない（渡すと hotwords が効かない）
-        hotwords=request.get("hotwords"),
+        hotwords=_optional_str(request.get("hotwords"), "hotwords"),
     )
 
     texts: list[str] = []
@@ -99,7 +179,7 @@ def _read_config(stdin: TextIO) -> dict[str, JsonValue]:
 def _serve(
     stdin: TextIO,
     stdout: TextIO,
-    model: Any,  # noqa: ANN401 faster-whisper のモデル
+    model: WhisperModel,
 ) -> None:
     """transcribe を 1 件ずつ処理する。標準入力が閉じたら戻る。"""
     for line in iter(stdin.readline, ""):
@@ -123,15 +203,14 @@ def _serve(
 def run_worker(
     stdin: TextIO,
     stdout: TextIO,
-    # faster-whisper を遅延 import するため、読んだモデルは型を持てない
-    load_model: Callable[[dict[str, JsonValue]], Any],
+    load_model: Callable[[dict[str, JsonValue]], WhisperModel],
 ) -> int:
     """config を受けてモデルを読み、ready を返してから transcribe を 1 件ずつ処理する。終了コードを返す。"""
     # 1. config を読み、クラッシュの記録を向けてからモデルを読む
     try:
         config = _read_config(stdin)
         # config の log_dir はフォルダのパスの文字
-        log_dir = Path(cast("str", config["log_dir"]))
+        log_dir = Path(_str(config, "log_dir"))
         log_dir.mkdir(parents=True, exist_ok=True)
         crash_log = (log_dir / CRASH_LOG_NAME).open("a", encoding=STDIO_ENCODING)
     except (ValidationError, ValueError, KeyError, OSError) as error:

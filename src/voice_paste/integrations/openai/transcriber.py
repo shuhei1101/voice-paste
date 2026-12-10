@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import random
 import time
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import httpx
 
@@ -223,9 +223,10 @@ class OpenAITranscriber:
             body = response.json()
         except ValueError:
             return details[0]
-        error = body.get("error") if isinstance(body, dict) else None
+        error = cast("dict[str, object]", body).get("error") if isinstance(body, dict) else None
         if isinstance(error, dict):
-            details.extend(str(error[name]) for name in ("type", "code") if error.get(name))
+            fields = cast("dict[str, object]", error)
+            details.extend(str(fields[name]) for name in ("type", "code") if fields.get(name))
         return "・".join(details)
 
     @staticmethod

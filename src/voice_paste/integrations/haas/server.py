@@ -7,7 +7,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import httpx
 
@@ -160,7 +160,7 @@ class HaasServer:
             body = response.json()
         except ValueError:
             return None
-        return body if isinstance(body, dict) else None
+        return cast("dict[str, object]", body) if isinstance(body, dict) else None
 
     def _compare_with_settings(self, health: dict[str, object]) -> tuple[StartupItem, ...]:
         """動いているサーバーの起動の引数を設定の値と文字列で比べ、違う項目を返す。応答に無い項目も違うとする。"""
@@ -170,7 +170,9 @@ class HaasServer:
             "dtype": settings.dtype,
             "device": settings.device,
         }
-        differs = tuple(item for item in STARTUP_ITEMS if health.get(item) != expected[item])
+        differs: tuple[StartupItem, ...] = tuple(
+            item for item in STARTUP_ITEMS if health.get(item) != expected[item]
+        )
         if differs:
             detail = "・".join(f"{item} {health.get(item)} → {expected[item]}" for item in differs)
             logger.warning(

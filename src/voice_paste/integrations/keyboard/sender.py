@@ -114,7 +114,9 @@ def send_paste(paste_key: str) -> None:
 def send_enter(modifiers: Sequence[EnterModifier] = ()) -> None:
     """渡した修飾キーを押したまま Enter を押して離す（修飾キーが無ければ Enter だけ）。待ちは呼ぶ側が置く。"""
     # 1. 修飾キーを Ctrl・Alt・Shift の並びに揃え、重なりを除く
-    ordered = [modifier for modifier in ENTER_MODIFIER_KEYS if modifier in modifiers]
+    ordered: list[EnterModifier] = [
+        modifier for modifier in ENTER_MODIFIER_KEYS if modifier in modifiers
+    ]
 
     # 2. 修飾キーを順に押し、Enter を押して離す
     controller = keyboard.Controller()

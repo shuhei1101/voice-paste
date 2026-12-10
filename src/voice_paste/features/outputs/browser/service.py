@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from voice_paste.features.outputs.browser.settings import BrowserPreset, BrowserPresetOptions
 from voice_paste.shared.errors import DeliveryError
@@ -61,7 +61,7 @@ def inject_browser(deps: OutputDeps) -> Mapping[str, object]:
 
     def get_open_delay_sec() -> float:
         """呼ぶたびに今の設定のブラウザ添付の、開いてから貼り付けるまでの秒数を返却する。"""
-        options: BrowserPresetOptions = deps.get_settings().preset_options.browser  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType] 種類のオプションは組み立てたモデルが持つ
+        options = cast("BrowserPresetOptions", deps.get_settings().preset_options.browser)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType] 種類のオプションは組み立てたモデルが持つ
         return options.open_delay_sec
 
     return {

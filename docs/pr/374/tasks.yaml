@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T17:50:58.050599+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: skipped
+    reason: 更新ドキュメントが無いため対象外。#371・#372 とも原因はテストの前提の側にあり、設計書・テスト実行方法は変えない
+    updated_by: planner
+    updated_at: '2026-12-10T17:51:35.260891+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

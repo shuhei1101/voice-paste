@@ -60,7 +60,12 @@ def test_main(
 
     # 準備: 一意の名前で排他を取り、ホットキーの受け手を渡す
     called = threading.Event()
-    on_hotkey = MagicMock(side_effect=lambda _hotkey: called.set())
+
+    def _set_called(_hotkey: str) -> None:
+        """ホットキーを受けたことを立てる。"""
+        called.set()
+
+    on_hotkey = MagicMock(side_effect=_set_called)
     lock = acquire_linux_lock(unique_name)
     lock.on_hotkey(on_hotkey)
 

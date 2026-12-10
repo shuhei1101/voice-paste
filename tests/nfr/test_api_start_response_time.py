@@ -53,7 +53,9 @@ def _run_cycles(api: InProcessApi, receiver: CallbackReceiver, cycles: int) -> l
         time.sleep(RECORD_SEC)
         assert api.post(f"/sessions/{session_id}/stop").status_code == 200
         assert api.post(f"/sessions/{session_id}/complete").status_code == 202
-        assert wait_until(lambda: len(receiver.received) >= index + 1, RECEIVE_TIMEOUT_SEC)
+        assert wait_until(
+            lambda expected=index + 1: len(receiver.received) >= expected, RECEIVE_TIMEOUT_SEC
+        )
     return elapsed_list
 
 

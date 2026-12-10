@@ -53,7 +53,7 @@ def server(tmp_path: Path) -> Iterator[Server]:
     """偽のモデルのサーバーを別のプロセスで起動し、テストの後に残っていれば終わらせる。"""
     port = free_port()
     log_file = tmp_path / "haas_server.log"
-    process = subprocess.Popen(
+    process = subprocess.Popen(  # noqa: S603 テストのサーバーを今の Python で起動する
         [
             sys.executable,
             "-m",

@@ -9,12 +9,15 @@ from __future__ import annotations
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import haas_server.main as main_module
-import numpy as np
 from haas_server.app import HaasEngine, TranscribeOptions
 
 from tests.integration.haas_server.helpers import FAKE_TEXT, MODEL_DEVICE, MODEL_DTYPE, MODEL_NAME
+
+if TYPE_CHECKING:
+    import numpy as np
 
 POLL_SEC = 0.01
 

@@ -66,7 +66,7 @@ def test_load_vad_session(monkeypatch: pytest.MonkeyPatch, without_faster_whispe
     def _open(model_path: str, **kwargs: object) -> MagicMock:
         opened["path"] = Path(model_path).resolve()
         opened["is_file"] = Path(model_path).is_file()
-        opened["kwargs"] = kwargs
+        opened["providers"] = kwargs.get("providers")
         return session
 
     monkeypatch.setattr(onnxruntime, "InferenceSession", _open)
@@ -78,7 +78,7 @@ def test_load_vad_session(monkeypatch: pytest.MonkeyPatch, without_faster_whispe
     bundled_model = (Path(vad_package.__file__).parent / "assets" / MODEL_FILE_NAME).resolve()
     assert opened["path"] == bundled_model
     assert opened["is_file"] is True
-    assert opened["kwargs"]["providers"] == ["CPUExecutionProvider"]
+    assert opened["providers"] == ["CPUExecutionProvider"]
     assert result is session
     assert "faster_whisper" not in sys.modules
 

@@ -32,15 +32,13 @@ def _webm() -> bytes:
     """約 1 秒の webm（Opus）のバイト列を PyAV で作る。"""
     buffer = io.BytesIO()
     with av.open(buffer, "w", format="webm") as container:
-        stream = container.add_stream("libopus", rate=SOURCE_RATE)
+        stream = container.add_stream("libopus", rate=SOURCE_RATE)  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         samples = np.zeros((1, SOURCE_RATE * SECONDS), dtype=np.int16)
         frame = av.AudioFrame.from_ndarray(samples, format="s16", layout="mono")
         frame.sample_rate = SOURCE_RATE
         frame.time_base = Fraction(1, SOURCE_RATE)
-        for packet in stream.encode(frame):
-            container.mux(packet)
-        for packet in stream.encode(None):
-            container.mux(packet)
+        container.mux(stream.encode(frame))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        container.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return buffer.getvalue()
 
 

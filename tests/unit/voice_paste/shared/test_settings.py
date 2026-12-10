@@ -454,7 +454,7 @@ def test_load_settings_when_broken_settings_toml(
     _write(paths.legacy_settings_file, BROKEN_TOML)
 
     # 実行・検証
-    with pytest.raises(SettingsError, match="settings.toml"):
+    with pytest.raises(SettingsError, match=r"settings\.toml"):
         load_settings(paths, settings_model)
     assert not paths.settings_file.exists()
 
@@ -856,7 +856,7 @@ def test_save_settings_when_invalid_existing(paths: AppPaths, default_settings: 
     _write(paths.settings_file, BROKEN_YAML)
 
     # 実行・検証
-    with pytest.raises(SettingsError, match="settings.yaml"):
+    with pytest.raises(SettingsError, match=r"settings\.yaml"):
         save_settings(
             paths, default_settings, _updated(default_settings, "hotkeys", start=HOTKEY_C)
         )

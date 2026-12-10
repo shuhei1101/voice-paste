@@ -10,6 +10,8 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
 DOCUMENT_FILE_NAME = "document.yaml"
 """一時フォルダに置く YAML の文書のファイル名。"""
 
@@ -207,8 +209,8 @@ def test_merge_layers() -> None:
     from voice_paste.shared.yaml_document import merge_layers
 
     # 準備
-    base: dict[str, object] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
-    upper: dict[str, object] = {"a": {"y": 3}, "l": [9]}
+    base: dict[str, JsonValue] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
+    upper: dict[str, JsonValue] = {"a": {"y": 3}, "l": [9]}
     base_before = copy.deepcopy(base)
     upper_before = copy.deepcopy(upper)
 
@@ -243,8 +245,8 @@ def test_diff_from_defaults() -> None:
     from voice_paste.shared.yaml_document import diff_from_defaults, merge_layers
 
     # 準備
-    values: dict[str, object] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
-    defaults: dict[str, object] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
+    values: dict[str, JsonValue] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
+    defaults: dict[str, JsonValue] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
 
     # 実行
     diff = diff_from_defaults(values, defaults)

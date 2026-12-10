@@ -71,7 +71,7 @@ def test_ext_transcribe(
     segments = transcriber.transcribe(spoken_wav, hint=HINT)
     elapsed_sec = time.perf_counter() - started
     record_property("elapsed_sec", f"{elapsed_sec:.2f}")
-    print(f"OpenAI API の文字起こしにかかった秒: {elapsed_sec:.2f}")
+    print(f"OpenAI API の文字起こしにかかった秒: {elapsed_sec:.2f}")  # noqa: T201 実行のログで所要時間を確かめる
 
     # 検証: 空でない文字が 1 区間で返る
     assert len(segments) == 1

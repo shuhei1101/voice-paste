@@ -10,8 +10,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.json_values import at
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from pydantic import JsonValue
 
 AUDIO_PATH = "C:/recordings/recording.wav"
 
@@ -79,13 +83,15 @@ def _model_returning(*results: list[SimpleNamespace] | Exception) -> MagicMock:
     return model
 
 
-def _run(stdin_lines: list[str], load_model: MagicMock) -> tuple[int, list[dict[str, object]]]:
+def _run(stdin_lines: list[str], load_model: MagicMock) -> tuple[int, list[dict[str, JsonValue]]]:
     """標準入力の行を渡して run_worker を動かし、終了コードと出力のメッセージを返す。"""
     from voice_paste.integrations.whisper.worker import run_worker
 
     stdout = io.StringIO()
     exit_code = run_worker(io.StringIO("".join(stdin_lines)), stdout, load_model)
-    messages = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    messages: list[dict[str, JsonValue]] = [
+        json.loads(line) for line in stdout.getvalue().splitlines()
+    ]
     return exit_code, messages
 
 
@@ -147,7 +153,7 @@ def test_run_worker_when_blank_segment(tmp_path: Path) -> None:
     # 検証
     assert [message["type"] for message in messages].count("progress") == 2
     assert messages[-1]["type"] == "result"
-    assert messages[-1]["payload"]["segments"] == ["今日は"]
+    assert at(messages[-1], "payload", "segments") == ["今日は"]
 
 
 def test_run_worker_when_vad_disabled(tmp_path: Path) -> None:

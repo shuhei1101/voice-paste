@@ -14,7 +14,6 @@ import pytest
 from voice_paste.shared.errors import DisplayInhibitError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from types import ModuleType
 
 # ctypes の Win32 を読み込むアダプタのため、Linux では流さない
@@ -68,7 +67,7 @@ class FakeKernel32:
 
 
 @pytest.fixture
-def adapter(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[ModuleType, FakeKernel32]]:
+def adapter(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, FakeKernel32]:
     """偽の kernel32 を差し替え、抑止していない状態のアダプタのモジュールを返す。"""
     from voice_paste.integrations.display import adapter as module
 

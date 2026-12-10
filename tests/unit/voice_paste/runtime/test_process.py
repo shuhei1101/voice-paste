@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     import pytest
 
 ARGV = ["--data-dir", "C:/tmp/vp"]
-LINUX_ARGV = ["--data-dir", "/tmp/vp"]
+LINUX_ARGV = ["--data-dir", "/tmp/vp"]  # noqa: S108 引数の値として渡すだけで、ファイルを作らない
 
 
 def test_relaunch(monkeypatch: pytest.MonkeyPatch) -> None:

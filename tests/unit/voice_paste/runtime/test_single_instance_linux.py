@@ -184,6 +184,11 @@ def other_process_holder(lock_file: Path) -> Iterator[Callable[[str, float], Oth
         holder.finish()
 
 
+def _other_user_uid(_conn: socket.socket) -> int:
+    """接続の相手を、自分と違うユーザーの uid にする。"""
+    return os.getuid() + 1
+
+
 @pytest.fixture
 def child_process() -> Iterator[Callable[[str, Path], subprocess.Popen[str]]]:
     """子プロセスで排他を取らせる関数を返す。子プロセスはテストの後に必ず終わらせる。"""
@@ -191,7 +196,7 @@ def child_process() -> Iterator[Callable[[str, Path], subprocess.Popen[str]]]:
 
     def _start(name: str, lock_file: Path) -> subprocess.Popen[str]:
         """子プロセスを起動し、後始末のために控える。"""
-        process = subprocess.Popen(
+        process = subprocess.Popen(  # noqa: S603 テストのスクリプトを今の Python で起動する
             [sys.executable, "-c", CHILD_SCRIPT, name, str(lock_file)],
             stdout=subprocess.PIPE,
             text=True,
@@ -406,7 +411,7 @@ def test_on_quit_requested_linux_when_other_user(
     lock = acquire_linux_lock(unique_name, WAIT_SEC)
     lock.on_quit_requested(on_quit)
     original_peer_uid = single_instance_linux._peer_uid  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
+    monkeypatch.setattr(single_instance_linux, "_peer_uid", _other_user_uid)
 
     # 実行: ほかのユーザーの依頼を送信して待ち、相手の uid を自分に戻して、もう一度送信する
     _send(unique_name, QUIT_REQUEST)
@@ -479,7 +484,7 @@ def test_on_hotkey_when_other_user(
     lock.on_quit_requested(on_quit)
     lock.on_hotkey(on_hotkey)
     original_peer_uid = single_instance_linux._peer_uid  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
+    monkeypatch.setattr(single_instance_linux, "_peer_uid", _other_user_uid)
 
     # 実行: ほかのユーザーのホットキーを送信して待ち、相手の uid を自分に戻して、終了の依頼を送信する
     _send(unique_name, b"hotkey:<cmd>+<alt>+d")

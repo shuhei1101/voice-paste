@@ -430,7 +430,7 @@ class _RecordingStyle(QProxyStyle):
             tuple[QStyle.PrimitiveElement, QStyleOption, QPainter, QWidget | None]
         ] = []
 
-    def drawPrimitive(
+    def drawPrimitive(  # noqa: N802 Qt のメソッドを上書きする
         self,
         element: QStyle.PrimitiveElement,
         option: QStyleOption,

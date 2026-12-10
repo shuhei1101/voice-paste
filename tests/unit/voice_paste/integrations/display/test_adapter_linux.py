@@ -9,14 +9,14 @@ from __future__ import annotations
 import io
 import logging
 import subprocess
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from voice_paste.shared.errors import DisplayInhibitError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Sequence
     from types import ModuleType
 
 
@@ -79,7 +79,7 @@ class PopenRecorder:
 
 
 @pytest.fixture
-def adapter(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[ModuleType, PopenRecorder]]:
+def adapter(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, PopenRecorder]:
     """偽の Popen を差し替え、抑止していない状態のアダプタのモジュールを返す。"""
     from voice_paste.integrations.display import adapter_linux as module
 
@@ -99,7 +99,7 @@ def test_inhibit_display_linux(adapter: tuple[ModuleType, PopenRecorder]) -> Non
 
     # 検証
     args, kwargs = popen.calls[0]
-    assert tuple(args[0]) == module.INHIBIT_COMMAND
+    assert tuple(cast("Sequence[str]", args[0])) == module.INHIBIT_COMMAND
     assert kwargs["stdin"] is subprocess.PIPE
     assert kwargs["stderr"] is subprocess.PIPE
 

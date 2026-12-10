@@ -39,7 +39,7 @@ def _send_and_finish(api: InProcessApi, audio: bytes, count: int) -> list[str]:
         response = api.post_web_audio(audio)
         assert response.status_code == 202
         job_id = str(response.json()["job_id"])
-        assert wait_until(lambda: api.get_job(job_id).json().get("state") == "done")
+        assert wait_until(lambda sent=job_id: api.get_job(sent).json().get("state") == "done")
         job_ids.append(job_id)
     return job_ids
 

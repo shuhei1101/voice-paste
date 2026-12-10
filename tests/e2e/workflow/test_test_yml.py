@@ -73,8 +73,8 @@ def wait_until_completed(run_id: str) -> None:
     """実行の状態が `completed` になるまで待つ（ジョブが割り当たる前の `gh run watch` はすぐ終わるため、状態を確かめ続ける）。"""
     deadline = time.monotonic() + COMPLETION_LIMIT_SEC
     while time.monotonic() < deadline:
-        viewed = subprocess.run(
-            ["gh", "run", "view", run_id, "--json", "status"],
+        viewed = subprocess.run(  # noqa: S603 固定のコマンド
+            ["gh", "run", "view", run_id, "--json", "status"],  # noqa: S607 gh を PATH から起動する
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -104,8 +104,8 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     }
     log: str | None = None
     with tempfile.TemporaryDirectory() as tmp:
-        downloaded = subprocess.run(
-            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp],
+        downloaded = subprocess.run(  # noqa: S603 固定のコマンド
+            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp],  # noqa: S607 gh を PATH から起動する
             cwd=REPO_ROOT,
             capture_output=True,
         )
@@ -114,7 +114,7 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     return RunResult(conclusion=view["conclusion"], steps=steps, log=log)
 
 
-PASS_BODY: str = "def test_pass() -> None:\n    assert True\n"
+PASS_BODY: str = "def test_pass() -> None:\n    assert True\n"  # noqa: S105 テストのファイルの本文
 FAIL_BODY: str = "def test_fail() -> None:\n    assert False\n"
 SLEEP_BODY: str = "import time\n\n\ndef test_sleep() -> None:\n    time.sleep(400)\n"
 

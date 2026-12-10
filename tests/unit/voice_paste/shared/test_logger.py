@@ -55,7 +55,7 @@ def test_setup_logging(log_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert records[0]["name"] == "voice_paste.test_logger"
     assert records[0]["msg"] == "設定を読んだ"
     assert "設定を読んだ" in log_file.read_text(encoding="utf-8")
-    assert datetime.fromisoformat(records[0]["ts"]).utcoffset() is not None
+    assert datetime.fromisoformat(str(records[0]["ts"])).utcoffset() is not None
 
 
 def test_setup_logging_when_called_twice(log_dir: Path) -> None:

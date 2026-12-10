@@ -23,7 +23,7 @@ functions:
         passing: positional
         description: 常駐サービスへの出力
       - name: load_model
-        type: Callable[[dict], WhisperModel]
+        type: Callable[[dict[str, JsonValue]], WhisperModel]
         required: true
         passing: injected
         description: faster-whisper のモデルを読み込む（テストで差し替える）
@@ -93,3 +93,47 @@ tags:
   - name: topic:文字起こし
   - name: topic:標準入出力
   - name: tool:faster-whisper
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | WhisperModel | WhisperModel・model・transcribe・文字起こしのモデル | features/transcription/types.py の EngineFn（録音を文字にするエンジンの関数で、faster-whisper のモデルの戻り値の構造を持たない）・haas_server の TranscribeFn（別のサブシステム） | 別に新規作成する |
+    | WhisperSegment | segment・区間 | shared/types.py の Segment（録音の区切りの区間で、文字起こしの結果の区間と別の概念） | 別に新規作成する |
+    | WhisperInfo | info・duration・TranscriptionInfo | なし | 別に新規作成する |
+data_models:
+  - name: WhisperModel
+    title: 文字起こしのモデル
+    container: integrations/whisper/worker.py
+    usecase: 録音を文字に起こす
+    role: Protocol
+    summary: run_worker が読み込んだモデルに求める transcribe だけを持つ型。faster-whisper の WhisperModel と、テストのモデルが共に満たす
+    description: '`typing.Protocol`。faster-whisper は遅延 import し lint の環境に無いため、モデルの型を faster-whisper から取らずにこの型で受ける。メソッドは `transcribe(audio: str, **options: JsonValue) -> tuple[Iterable[WhisperSegment], WhisperInfo]` だけ。'
+    properties: []
+    status: planned
+  - name: WhisperSegment
+    title: 文字起こしの区間
+    container: integrations/whisper/worker.py
+    usecase: 録音を文字に起こす
+    role: Protocol
+    summary: WhisperModel.transcribe が返却する区間のうち、ワーカーが参照する項目だけを持つ型
+    description: '`typing.Protocol`。faster-whisper の Segment が満たす。'
+    properties:
+      - name: text
+        type: str
+        description: 区間の文字
+      - name: end
+        type: float
+        description: 区間の終了の秒
+    status: planned
+  - name: WhisperInfo
+    title: 文字起こしの情報
+    container: integrations/whisper/worker.py
+    usecase: 録音を文字に起こす
+    role: Protocol
+    summary: WhisperModel.transcribe が返却する情報のうち、ワーカーが参照する項目だけを持つ型
+    description: '`typing.Protocol`。faster-whisper の TranscriptionInfo が満たす。'
+    properties:
+      - name: duration
+        type: float
+        description: 録音の長さの秒
+    status: planned

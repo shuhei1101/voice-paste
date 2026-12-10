@@ -969,7 +969,7 @@ functions:
         passing: keyword
         description: 上書きを適用する OS
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: OS の上書きを重ねた既定値
     process: |-
       1. defaults_file が無ければ SettingsError を送出する
@@ -1188,7 +1188,7 @@ functions:
         passing: positional
         description: settings.yaml（無いこと）
       - name: defaults
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
         description: OS の上書きを重ねた既定値（_read_defaults）
@@ -1257,12 +1257,12 @@ functions:
     summary: show_hotkeys を持ち transcribing_show_hotkeys を持たない `ui` へ、show_hotkeys の値を入れる。移すときの settings.toml の dict にだけ当てる
     args:
       - name: layer
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
         description: 移すときに読み込んだ settings.toml の素の dict
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: transcribing_show_hotkeys を入れたコピー。入れる必要が無いときは layer をそのまま返却する
     process: |-
       1. layer の `ui` が dict でないか、transcribing_show_hotkeys を持つか、show_hotkeys を持たないときは layer をそのまま返却する（両方を持たないときは既定値に任せる）
@@ -1374,12 +1374,12 @@ functions:
     summary: 重ねた設定の dict から `id = "ai_chat"` の出力先を除外し、送信先をブラウザ添付のプリセットへ読み替えた dict を返却する。load_settings と migrate_settings_toml が呼ぶ
     args:
       - name: document
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
         description: 設定を素の dict にしたもの（書き換えない）
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: 読み替えた dict。ai_chat の項目が無ければ document と同じ中身
     process: |-
       1. outputs の中の `id = "ai_chat"` の項目を探す

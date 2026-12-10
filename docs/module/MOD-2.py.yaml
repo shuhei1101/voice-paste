@@ -78,7 +78,7 @@ functions:
         passing: positional
         description: 読み込むファイル
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: 素の dict・list・値に変えた中身
     process: 1. read_yaml_document で読み込み、表と一覧を素の dict と list へ再帰で変えて返却する
     exceptions:
@@ -100,7 +100,7 @@ functions:
         passing: positional
         description: 書き込むファイル
       - name: document
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 書き込む文書（CommentedMap か dict）
@@ -132,7 +132,7 @@ functions:
         passing: positional
         description: 一番上からのキーの並び（例 ("hotkeys", "start")）
       - name: value
-        type: Any
+        type: JsonValue
         required: true
         passing: positional
         description: 書き込む値（素の dict・list・値）
@@ -227,12 +227,12 @@ functions:
     summary: 後ろのレイヤーの値で前のレイヤーを上書きした新しい dict を返却する。表はキーごとに重ね、一覧と値は丸ごと替える
     args:
       - name: layers
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 前から順に重ねるレイヤー（可変長の位置引数 `*layers`）
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: 重ねた dict（引き渡した dict は書き換えない）
     process: 1. 前から順に、両方が表のキーは再帰で重ね、それ以外は後ろの値を深いコピーで配置する
     unit_tests:
@@ -252,12 +252,12 @@ functions:
     summary: 2 つの dict で値が違うキーを、表はキーごとにたどって、一覧と値は丸ごと比べて返却する
     args:
       - name: before
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 前の値
       - name: after
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 後の値
@@ -282,17 +282,17 @@ functions:
     summary: 値のうち既定値と違うキーだけを残した dict を返却する。表はキーごとに比べ、一覧と値は丸ごと比べる
     args:
       - name: values
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 比べる値
       - name: defaults
-        type: Mapping[str, Any]
+        type: Mapping[str, JsonValue]
         required: true
         passing: positional
         description: 既定値
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: 既定値と違うキーだけの dict（空になった表は含めない）
     process: 1. changed_keys(defaults, values) のうち values にあるキーを、merge_layers で重ねると values と等しくなるように集める
     unit_tests:

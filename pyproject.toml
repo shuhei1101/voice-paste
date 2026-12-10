@@ -116,6 +116,7 @@ runtime-evaluated-decorators = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許可する
+"typings/**" = ["N802"]   # 外部ライブラリの型は、ライブラリの関数の名前をそのまま写す
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

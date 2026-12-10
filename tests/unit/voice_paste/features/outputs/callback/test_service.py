@@ -6,23 +6,27 @@ POST（post）・間を置く関数（sleep）・乱数（jitter）は Mock に�
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.features.outputs.helpers import make_output_deps
 from voice_paste.shared.errors import DeliveryError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from tests.unit.voice_paste.settings_helpers import MakeSettings
+    from voice_paste.shared.types import TranscriptionOutcome
 
 TARGET = "http://127.0.0.1:9000/result"
 RETRY_COUNT = 2
 RETRY_BASE_SEC = 1.0
 
 
-def _outcome() -> object:
+def _outcome() -> TranscriptionOutcome:
     """届ける結果（起こした文字「てすと」）を作る。"""
     from voice_paste.shared.types import TranscriptionOutcome
 
@@ -31,7 +35,7 @@ def _outcome() -> object:
     )
 
 
-def _segment_outcome(segment_number: int) -> object:
+def _segment_outcome(segment_number: int) -> TranscriptionOutcome:
     """連続録音の区間（起こした文字「てすと」・通し番号つき）の結果を作る。"""
     from voice_paste.shared.types import TranscriptionOutcome
 
@@ -53,7 +57,12 @@ def _result(status: int, retry_after_sec: float | None = None) -> object:
 
 def _identity_jitter() -> MagicMock:
     """受けた値をそのまま返す jitter の Mock を作る。"""
-    return MagicMock(side_effect=lambda upper: upper)
+
+    def _same(upper: float) -> float:
+        """受けた値を返す。"""
+        return upper
+
+    return MagicMock(side_effect=_same)
 
 
 def _deliver(
@@ -61,7 +70,7 @@ def _deliver(
     sleep: MagicMock,
     jitter: MagicMock,
     target: str = TARGET,
-    outcome: object | None = None,
+    outcome: TranscriptionOutcome | None = None,
 ) -> None:
     """deliver_to_caller を、再送回数 2・間隔の基数 1.0 秒・許可ホスト無しで呼ぶ（結果を渡さなければ起こした文字の結果）。"""
     from voice_paste.features.outputs.callback.service import deliver_to_caller
@@ -294,7 +303,9 @@ def test_inject_callback(make_settings: MakeSettings) -> None:
 
     # 実行
     injected = inject_callback(deps)
-    injected["post"]("http://host.local/x", {"text": "テスト"})
+    cast("Callable[[str, dict[str, object]], object]", injected["post"])(
+        "http://host.local/x", {"text": "テスト"}
+    )
 
     # 検証
     assert set(injected) == {
@@ -310,4 +321,6 @@ def test_inject_callback(make_settings: MakeSettings) -> None:
     assert injected["retry_base_sec"] == 1.0
     assert injected["sleep"] is deps.sleep
     assert injected["jitter"] is deps.jitter
-    deps.post.assert_called_once_with("http://host.local/x", {"text": "テスト"}, timeout_sec=1.5)
+    mock_of(deps.post).assert_called_once_with(
+        "http://host.local/x", {"text": "テスト"}, timeout_sec=1.5
+    )

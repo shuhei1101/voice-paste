@@ -94,6 +94,11 @@ def defer_workers(monkeypatch: pytest.MonkeyPatch) -> list[DeferredThread]:
     return started
 
 
+def _correct_nothing(text: str, glossary_preset: str | None = None) -> str:
+    """補正せずに起こした文字を返す。"""
+    return text
+
+
 @dataclass
 class Harness:
     """SessionManager と、注入した偽物。"""
@@ -210,7 +215,7 @@ def make_harness(audio_path: Path, *, report_progress: MagicMock | None = None) 
         "discard_recording": MagicMock(return_value=None),
         "save_recording": MagicMock(return_value=audio_path),
         "transcribe": MagicMock(return_value="てすと"),
-        "correct": MagicMock(side_effect=lambda text, glossary_preset=None: text),
+        "correct": MagicMock(side_effect=_correct_nothing),
         "append_text": MagicMock(return_value=None),
         "deliver": MagicMock(return_value=None),
         "notify": MagicMock(return_value=None),

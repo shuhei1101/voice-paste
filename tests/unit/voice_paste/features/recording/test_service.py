@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from voice_paste.features.recording.service import Recorder
+    from voice_paste.features.recording.types import OpenInputFn
 
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.1
@@ -77,6 +78,42 @@ class Harness:
         default=lambda: ScriptedDetector([])
     )
 
+    def lower_volume(self, ratio: float, fade: float) -> float:
+        """音量を下げる呼び出しを覚え、下げる前の音量を返す。"""
+        self.events.append("lower_volume")
+        self.lower_calls.append((ratio, fade))
+        if self.lower_error is not None:
+            raise self.lower_error
+        return VOLUME_BEFORE
+
+    def restore_volume(self, volume: float, fade: float) -> None:
+        """音量を戻す呼び出しを覚える。"""
+        self.events.append("restore_volume")
+        self.restore_calls.append((volume, fade))
+        if self.restore_error is not None:
+            raise self.restore_error
+
+    def inhibit_display(self) -> None:
+        """画面の消灯の抑止を覚える。"""
+        self.events.append("inhibit_display")
+        if self.inhibit_error is not None:
+            raise self.inhibit_error
+
+    def release_display(self) -> None:
+        """画面の消灯の抑止の解除を覚える。"""
+        self.events.append("release_display")
+        if self.release_error is not None:
+            raise self.release_error
+
+    def open_input(self, on_frames: Callable[[np.ndarray], None]) -> FakeStream:
+        """マイクの入力を開いた代わりの偽物を返す。"""
+        self.events.append("open_input")
+        if self.open_error is not None:
+            raise self.open_error
+        stream = FakeStream(on_frames)
+        self.streams.append(stream)
+        return stream
+
     def feed(self, seconds: float) -> None:
         """今開いている入力へ、無音を seconds 秒分（0.1 秒ずつ）流す。"""
         chunk = np.zeros((int(SAMPLE_RATE * CHUNK_SEC), 1), dtype=np.int16)
@@ -116,44 +153,12 @@ def harness_factory() -> Iterator[Callable[..., Harness]]:
             }
         ).recording
         harness = Harness()
-
-        def fake_lower_volume(ratio: float, fade: float) -> float:
-            harness.events.append("lower_volume")
-            harness.lower_calls.append((ratio, fade))
-            if harness.lower_error is not None:
-                raise harness.lower_error
-            return VOLUME_BEFORE
-
-        def fake_restore_volume(volume: float, fade: float) -> None:
-            harness.events.append("restore_volume")
-            harness.restore_calls.append((volume, fade))
-            if harness.restore_error is not None:
-                raise harness.restore_error
-
-        def fake_inhibit_display() -> None:
-            harness.events.append("inhibit_display")
-            if harness.inhibit_error is not None:
-                raise harness.inhibit_error
-
-        def fake_release_display() -> None:
-            harness.events.append("release_display")
-            if harness.release_error is not None:
-                raise harness.release_error
-
-        def fake_open_input(on_frames: Callable[[np.ndarray], None]) -> FakeStream:
-            harness.events.append("open_input")
-            if harness.open_error is not None:
-                raise harness.open_error
-            stream = FakeStream(on_frames)
-            harness.streams.append(stream)
-            return stream
-
         harness.recorder = Recorder(
-            lower_volume=fake_lower_volume,
-            restore_volume=fake_restore_volume,
-            inhibit_display=fake_inhibit_display,
-            release_display=fake_release_display,
-            open_input=fake_open_input,
+            lower_volume=harness.lower_volume,
+            restore_volume=harness.restore_volume,
+            inhibit_display=harness.inhibit_display,
+            release_display=harness.release_display,
+            open_input=cast("OpenInputFn", harness.open_input),
             get_settings=lambda: settings,
             create_speech_detector=lambda: harness.detector_factory(),
         )

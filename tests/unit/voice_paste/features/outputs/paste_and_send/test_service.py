@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -16,6 +16,8 @@ from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from tests.unit.voice_paste.settings_helpers import MakeSettings
 
 PASTE_AND_SEND: dict[str, object] = {"id": "paste_and_send", "hotkey": "<ctrl>+<alt>+d"}
@@ -197,13 +199,13 @@ def test_inject_paste_and_send(make_settings: MakeSettings) -> None:
 
     # 実行: 取り出した後に設定を差し替え、前後で秒数と修飾キーを読む
     injected = inject_paste_and_send(deps)
-    seconds_before = injected["get_enter_delay_sec"]()
-    modifiers_before = injected["get_enter_modifiers"]()
+    seconds_before = cast("Callable[[], float]", injected["get_enter_delay_sec"])()
+    modifiers_before = cast("Callable[[], object]", injected["get_enter_modifiers"])()
     get_settings.return_value = make_settings(
         {"outputs": [{**PASTE_AND_SEND, "enter_delay_sec": 1.0, "enter_modifiers": ["ctrl"]}]}
     )
-    seconds_after = injected["get_enter_delay_sec"]()
-    modifiers_after = injected["get_enter_modifiers"]()
+    seconds_after = cast("Callable[[], float]", injected["get_enter_delay_sec"])()
+    modifiers_after = cast("Callable[[], object]", injected["get_enter_modifiers"])()
 
     # 検証
     assert set(injected) == {

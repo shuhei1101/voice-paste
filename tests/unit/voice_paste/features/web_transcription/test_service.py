@@ -44,6 +44,21 @@ def _audio() -> AudioProbe:
     return AudioProbe(container="webm", suffix=".webm", duration_sec=10.0, size_bytes=4096)
 
 
+def _store_in_place(_job_id: str, source: Path) -> Path:
+    """音声を移さず、元の場所を返す。"""
+    return source
+
+
+def _transcribe_fixed(_audio_path: Path, _on_progress: object) -> str:
+    """決まった文字を返す。"""
+    return TRANSCRIBED
+
+
+def _correct_marked(text: str, _glossary_preset: str | None) -> str:
+    """補正したことの分かる印を付けて返す。"""
+    return f"補正:{text}"
+
+
 def _make_deps(
     *,
     transcribe: Callable[..., str] | None = None,
@@ -53,11 +68,9 @@ def _make_deps(
     from voice_paste.features.web_transcription.types import WebTranscriptionDeps
 
     return WebTranscriptionDeps(
-        store_audio=MagicMock(side_effect=lambda job_id, source: source),
-        transcribe=MagicMock(
-            side_effect=transcribe or (lambda audio_path, on_progress: TRANSCRIBED)
-        ),
-        correct=MagicMock(side_effect=correct or (lambda text, glossary_preset: f"補正:{text}")),
+        store_audio=MagicMock(side_effect=_store_in_place),
+        transcribe=MagicMock(side_effect=transcribe or _transcribe_fixed),
+        correct=MagicMock(side_effect=correct or _correct_marked),
         append_text=MagicMock(),
         discard_temporary=MagicMock(),
     )

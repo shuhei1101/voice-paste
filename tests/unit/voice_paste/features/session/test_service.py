@@ -211,11 +211,20 @@ def test_stop_when_already_stopped(audio_path: Path) -> None:
     assert h.state() == "stopped"
 
 
+def _no_session(_h: Harness) -> None:
+    """録音セッションを始めない。"""
+
+
+def _start_other_session(h: Harness) -> None:
+    """別の録音セッションを始める。"""
+    h.manager.start("api", callback_url=CALLBACK_URL)
+
+
 @pytest.mark.parametrize(
     "prepare",
     [
-        pytest.param(lambda h: None, id="no_session"),
-        pytest.param(lambda h: h.manager.start("api", callback_url=CALLBACK_URL), id="other_id"),
+        pytest.param(_no_session, id="no_session"),
+        pytest.param(_start_other_session, id="other_id"),
     ],
 )
 def test_stop_when_session_unknown(audio_path: Path, prepare: Callable[[Harness], object]) -> None:

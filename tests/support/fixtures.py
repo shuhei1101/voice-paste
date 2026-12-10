@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import CallbackReceiver
 from tests.support.inprocess import InProcessApp, WavInput, start_inprocess_app
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from voice_paste.shared.settings import Settings
 
 
 @pytest.fixture

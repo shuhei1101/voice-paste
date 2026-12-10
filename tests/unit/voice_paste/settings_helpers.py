@@ -7,13 +7,17 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from tests.support.json_values import to_json_mapping
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
+    from pydantic import BaseModel, JsonValue
+
+    from tests.support.json_values import JsonInput
     from voice_paste.shared.settings import Settings
 
     MakeSettings = Callable[..., Settings]
@@ -35,30 +39,42 @@ def load_test_default_settings() -> Settings:
     return load_default_settings(DEFAULTS_FILE, SETTINGS_MODEL)
 
 
-def _overlay(base: dict[str, Any], overrides: Mapping[str, Any]) -> dict[str, Any]:
+def _overlay(
+    base: dict[str, JsonValue], overrides: Mapping[str, JsonValue]
+) -> dict[str, JsonValue]:
     """base に overrides を重ねた新しい dict を返す。表はキーごとに重ね、一覧と値は丸ごと替える。"""
     merged = copy.deepcopy(base)
     for key, value in overrides.items():
+        current = merged.get(key)
         # 両方が表のキーか
-        if isinstance(value, Mapping) and isinstance(merged.get(key), dict):
+        if isinstance(value, dict) and isinstance(current, dict):
             # そう: 中のキーごとに重ねる
-            merged[key] = _overlay(merged[key], value)
+            merged[key] = _overlay(current, value)
         else:
             # それ以外: 渡した値で丸ごと替える
             merged[key] = copy.deepcopy(value)
     return merged
 
 
-def make_test_document(overrides: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def make_test_document(overrides: Mapping[str, JsonInput] | None = None) -> dict[str, JsonValue]:
     """既定の設定を JSON にした dict に、設定と同じ構造の dict を重ねて返す（検証しない）。"""
     defaults = load_test_default_settings()
-    return _overlay(defaults.model_dump(mode="json"), overrides or {})
+    document: dict[str, JsonValue] = defaults.model_dump(mode="json")
+    return _overlay(document, to_json_mapping(overrides or {}))
 
 
-def make_test_settings(overrides: Mapping[str, Any] | None = None, /, **fields: Any) -> Settings:
+def make_test_settings(
+    overrides: Mapping[str, JsonInput] | None = None, /, **fields: object
+) -> Settings:
     """既定の設定に、設定と同じ構造の dict（JSON にした値）を重ね、一番上の項目を fields の値で替えて検証した設定を返す。"""
     from voice_paste.main import SETTINGS_MODEL
 
-    document = make_test_document(overrides)
-    document.update(fields)
+    document: dict[str, object] = {**make_test_document(overrides), **fields}
     return SETTINGS_MODEL.model_validate(document)
+
+
+def field_as[T](model: BaseModel, name: str, cls: type[T]) -> T:
+    """組み立てた設定のモデルが実行時に持つ項目（エンジン・プリセットの種類のオプション）を、型を確かめて返す。"""
+    value: object = getattr(model, name)
+    assert isinstance(value, cls), f"{name} が {cls.__name__} でない（{value!r}）"
+    return value

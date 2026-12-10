@@ -9,13 +9,15 @@ from __future__ import annotations
 import io
 import logging
 import subprocess
-from collections.abc import Iterator
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from voice_paste.shared.errors import DisplayInhibitError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from types import ModuleType
 
 
 class FakeStdin:
@@ -49,7 +51,8 @@ class FakeProcess:
         self.events.append(f"wait({timeout})")
         if self.timeout_once:
             self.timeout_once = False
-            raise subprocess.TimeoutExpired("gnome-session-inhibit", timeout or 0)
+            msg = "gnome-session-inhibit"
+            raise subprocess.TimeoutExpired(msg, timeout or 0)
         self.returncode = 0
         return 0
 
@@ -62,12 +65,12 @@ class PopenRecorder:
     """subprocess.Popen の代わりに呼ばれ、起動の引数を覚えて偽の子プロセスを返す。"""
 
     def __init__(self) -> None:
-        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
         self.events: list[str] = []
         self.error: Exception | None = None
         self.process = FakeProcess(self.events)
 
-    def __call__(self, *args: Any, **kwargs: Any) -> FakeProcess:
+    def __call__(self, *args: object, **kwargs: object) -> FakeProcess:
         """起動の引数を覚え、error があれば送出する。"""
         self.calls.append((args, kwargs))
         if self.error is not None:
@@ -76,14 +79,14 @@ class PopenRecorder:
 
 
 @pytest.fixture
-def adapter(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[ModuleType, PopenRecorder]]:
+def adapter(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, PopenRecorder]:
     """偽の Popen を差し替え、抑止していない状態のアダプタのモジュールを返す。"""
     from voice_paste.integrations.display import adapter_linux as module
 
     popen = PopenRecorder()
     monkeypatch.setattr(module.subprocess, "Popen", popen)
     monkeypatch.setattr(module, "_process", None)
-    yield module, popen
+    return module, popen
 
 
 def test_inhibit_display_linux(adapter: tuple[ModuleType, PopenRecorder]) -> None:
@@ -96,7 +99,7 @@ def test_inhibit_display_linux(adapter: tuple[ModuleType, PopenRecorder]) -> Non
 
     # 検証
     args, kwargs = popen.calls[0]
-    assert tuple(args[0]) == module.INHIBIT_COMMAND
+    assert tuple(cast("Sequence[str]", args[0])) == module.INHIBIT_COMMAND
     assert kwargs["stdin"] is subprocess.PIPE
     assert kwargs["stderr"] is subprocess.PIPE
 

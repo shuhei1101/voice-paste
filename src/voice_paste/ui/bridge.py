@@ -57,7 +57,7 @@ def notify(
     """UiBridge.notified を emit して、メインスレッドでトレイのアイコン・ダイアログ・画面を変える。"""
     # 状態の変化と録音の画面を戻す指示は INFO、それ以外（失敗・断り）は WARNING
     level = logging.INFO if event in INFO_EVENTS else logging.WARNING
-    logger.log(level, f"ユーザーへの知らせ（{event}・{detail}）")
+    logger.log(level, "ユーザーへの知らせ（%s・%s）", event, detail)
     bridge.notified.emit(event, detail)
 
 
@@ -74,5 +74,5 @@ def report_progress(position_sec: float, duration_sec: float, *, bridge: UiBridg
 
 def request_glossary_preset_switch(name: str, *, bridge: UiBridge) -> None:
     """UiBridge.glossary_preset_switch_requested を emit して、メインスレッドで用語集のプリセットを切り替える。"""
-    logger.info(f"用語集のプリセットの切り替えを頼んだ（{name}）")
+    logger.info("用語集のプリセットの切り替えを頼んだ（%s）", name)
     bridge.glossary_preset_switch_requested.emit(name)

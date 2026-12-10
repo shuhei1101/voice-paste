@@ -14,12 +14,15 @@ import hashlib
 import logging
 import threading
 import time
-from collections.abc import Callable
 from ctypes import wintypes
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.constants import APP_NAME
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +167,7 @@ class SingleInstanceLock:
         if signaled != WAIT_OBJECT_0:
             # はい: 受け手を呼ばずに終わる
             if signaled == WAIT_FAILED:
-                logger.error(f"終了の依頼を待てない（{ctypes.WinError(ctypes.get_last_error())}）")
+                logger.error("終了の依頼を待てない（%s）", ctypes.WinError(ctypes.get_last_error()))
             return
         with self._state_lock:
             self._quit_requested = True
@@ -208,7 +211,8 @@ def _wait_for_release(mutex: int, name: str, timeout_sec: float) -> bool:
         if result in (WAIT_OBJECT_0, WAIT_ABANDONED):
             return True
         if result == WAIT_FAILED:
-            raise _win_error("前の常駐サービスの終わりを待つこと")
+            msg = "前の常駐サービスの終わりを待つこと"
+            raise _win_error(msg)
     if not asked:
         logger.error("前の常駐サービスの終了の依頼のイベントを上限まで開けなかった")
     return False
@@ -219,7 +223,8 @@ def acquire_single_instance(name: str, timeout_sec: float) -> SingleInstanceLock
     # 1. 名前付きのミューテックスを作る（無ければ作った側が持つ）
     mutex = _kernel32().CreateMutexW(None, True, _mutex_name(name))
     if not mutex:
-        raise _win_error("排他のミューテックスを作ること")
+        msg = "排他のミューテックスを作ること"
+        raise _win_error(msg)
     already_exists = ctypes.get_last_error() == ERROR_ALREADY_EXISTS
 
     # 2. 既にあった（前のプロセスが持っている）か
@@ -232,16 +237,18 @@ def acquire_single_instance(name: str, timeout_sec: float) -> SingleInstanceLock
             raise
         if not released:
             _kernel32().CloseHandle(mutex)
-            raise StartupError(f"前の常駐サービスが {timeout_sec} 秒たっても終わらない")
+            msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+            raise StartupError(msg)
 
     # 3. 自分の終了の依頼のイベントを作り、立ったまま残っていた依頼を削除する
     # （同じ名前のイベントは前のプロセスのハンドルが残る間は引き継がれ、取る前に立った依頼は前のプロセス宛てのため）
     quit_event = _kernel32().CreateEventW(None, False, False, _quit_event_name(name))
     if not quit_event:
         _kernel32().CloseHandle(mutex)
-        raise _win_error("終了の依頼のイベントを作ること")
+        msg = "終了の依頼のイベントを作ること"
+        raise _win_error(msg)
     _kernel32().ResetEvent(quit_event)
 
     # 4. 終了の依頼を待つスレッドを始める
-    logger.info(f"単一インスタンスを確保した（{name}）")
+    logger.info("単一インスタンスを確保した（%s）", name)
     return SingleInstanceLock(mutex, quit_event)

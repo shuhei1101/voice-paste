@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+from typing import TYPE_CHECKING
 
 from tests.integration.haas_server.helpers import MODEL_NAME
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
 
 def test_normal(client: TestClient) -> None:

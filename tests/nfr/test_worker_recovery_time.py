@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import statistics
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -19,6 +19,9 @@ from tests.support.whisper_fixtures import (
     load_local_whisper_settings,
     requires_real_whisper,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pytestmark = [pytest.mark.real_machine, requires_real_whisper]
 

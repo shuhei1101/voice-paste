@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.unit.log_helpers import read_log_records
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TODAY = date(2026, 10, 1)
 TOMORROW = date(2026, 10, 2)
@@ -52,7 +55,7 @@ def test_setup_logging(log_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert records[0]["name"] == "voice_paste.test_logger"
     assert records[0]["msg"] == "設定を読んだ"
     assert "設定を読んだ" in log_file.read_text(encoding="utf-8")
-    assert datetime.fromisoformat(records[0]["ts"]).utcoffset() is not None
+    assert datetime.fromisoformat(str(records[0]["ts"])).utcoffset() is not None
 
 
 def test_setup_logging_when_called_twice(log_dir: Path) -> None:

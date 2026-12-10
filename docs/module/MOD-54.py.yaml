@@ -32,7 +32,7 @@ data_models:
       - name: inject
         type: InjectFn
         default: 注入するものの無い関数（空の dict を返却する）
-        description: 配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_outputs が呼ぶ）
+        description: 配線で handler に部分適用するものを OutputDeps から選ぶ（wire_outputs が呼ぶ）
       - name: hint
         type: str
         default: '""'
@@ -66,7 +66,7 @@ data_models:
       - name: inject
         type: InjectFn
         default: 注入するものの無い関数（空の dict を返却する）
-        description: 配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_preset_kinds が呼ぶ）
+        description: 配線で handler に部分適用するものを OutputDeps から選ぶ（wire_preset_kinds が呼ぶ）
     status: implemented
   - name: ResultPayload
     title: 送信する内容

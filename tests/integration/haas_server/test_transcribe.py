@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import TYPE_CHECKING
 
-import httpx
 import pytest
-from fastapi.testclient import TestClient
 from haas_server.app import TranscribeOptions
 
 from tests.integration.haas_server.helpers import (
@@ -21,6 +20,10 @@ from tests.integration.haas_server.helpers import (
     make_wav,
     make_webm,
 )
+
+if TYPE_CHECKING:
+    import httpx
+    from fastapi.testclient import TestClient
 
 SHORT_SECONDS = 3
 LONG_SECONDS = 40

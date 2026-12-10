@@ -7,9 +7,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Iterator
-from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -28,6 +26,9 @@ from PySide6.QtWidgets import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
 
@@ -55,17 +56,15 @@ def _plain_style_name(app: QApplication) -> str:
 @pytest.fixture
 def theme_app(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
     """apply_theme が控える明暗と IndicatorStyle を未設定にした QApplication を返し、テストの後にスタイルシートと Qt の明暗の上書きとアプリのスタイルを元に戻す。"""
-    from voice_paste.ui import style as style_module
 
     monkeypatch.setattr("voice_paste.ui.style._current_dark", None, raising=False)
     style_name = _plain_style_name(qapp)
     qapp.setStyle(QStyleFactory.create(style_name))
-    style_module._indicator_style = None
+    monkeypatch.setattr("voice_paste.ui.style._indicator_style", None, raising=False)
     yield qapp
     qapp.setStyleSheet("")
     qapp.styleHints().unsetColorScheme()
     qapp.setStyle(QStyleFactory.create(style_name))
-    style_module._indicator_style = None
 
 
 def _rule_body(stylesheet: str, selector: str) -> str:
@@ -317,7 +316,7 @@ def test_apply_theme_when_color_scheme(
     theme_app: QApplication,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    theme: str,
+    theme: Literal["system", "light", "dark"],
     expected_calls: list[object],
 ) -> None:
     """light・dark は Qt の明暗を上書きし、system は上書きを外してから OS の明暗を読む（正常系）。"""
@@ -343,7 +342,6 @@ def test_apply_theme_when_indicator_style(
     theme_app: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """IndicatorStyle を 1 回だけ当てる（正常系）。"""
-    from voice_paste.ui import style as style_module
     from voice_paste.ui.indicator_style import IndicatorStyle
     from voice_paste.ui.style import apply_theme
 
@@ -354,14 +352,11 @@ def test_apply_theme_when_indicator_style(
 
     # 実行
     apply_theme(theme_app, "light", image_dir=tmp_path)
-    first_style = style_module._indicator_style
     apply_theme(theme_app, "dark", image_dir=tmp_path)
-    second_style = style_module._indicator_style
 
     # 検証
-    assert isinstance(first_style, IndicatorStyle)
-    assert second_style is first_style
-    assert set_style.call_count == 1
+    set_style.assert_called_once()
+    assert isinstance(set_style.call_args.args[0], IndicatorStyle)
 
 
 # === theme_color ===
@@ -429,7 +424,7 @@ class _RecordingStyle(QProxyStyle):
             tuple[QStyle.PrimitiveElement, QStyleOption, QPainter, QWidget | None]
         ] = []
 
-    def drawPrimitive(
+    def drawPrimitive(  # noqa: N802 Qt のメソッドを上書きする
         self,
         element: QStyle.PrimitiveElement,
         option: QStyleOption,

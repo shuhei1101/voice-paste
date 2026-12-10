@@ -8,7 +8,7 @@
 文字起こしのエンジンだけを同じ偽物（FakeEngine）に差し替える。履歴は一時フォルダに書く。
 
 ホットキー・トレイの録音セッションが確定で選んだ出力先へ届く結合テストは、API を立てず、
-main.py の配線（_wire_outputs）で作った出力先を使い、キーボード・ブラウザのアダプタと間だけを偽物にする（build_output_stack）。
+main.py の配線（wire_outputs）で作った出力先を使い、キーボード・ブラウザのアダプタと間だけを偽物にする（build_output_stack）。
 """
 
 from __future__ import annotations
@@ -17,19 +17,16 @@ import json
 import socket
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import httpx
 import numpy as np
-import pytest
 
 import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
@@ -49,6 +46,7 @@ from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_call
 from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_COUNT,
     CALLBACK_TIMEOUT_SEC,
+    deliver_to_caller,
 )
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
@@ -74,18 +72,27 @@ from voice_paste.features.web_transcription.service import (
 from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.http.client import post_json
 from voice_paste.main import (
-    _deliver_session,
-    _make_paste,
-    _wire_outputs,
-    _wire_preset_kinds,
+    deliver_session_outcome,
+    make_paste,
+    wire_outputs,
+    wire_preset_kinds,
 )
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import PresetBase, Settings
-from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    import pytest
+    from av.audio.stream import AudioStream
+
+    from voice_paste.features.recording.types import OpenInputFn
+    from voice_paste.shared.settings import PresetBase, Settings
+    from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.1
@@ -236,7 +243,8 @@ class FakeEngine:
         if self.error is not None:
             raise self.error
         if len(self.audio_paths) in self.error_on_calls:
-            raise EngineError("この区間の文字起こしに失敗した")
+            msg = "この区間の文字起こしに失敗した"
+            raise EngineError(msg)
         return list(self.segments)
 
 
@@ -263,7 +271,7 @@ class CallbackReceiver:
     """コールバック先のテスト用の受信先。127.0.0.1 で待ち受け、届いた JSON を覚えて決めたステータスを返す。"""
 
     def __init__(self) -> None:
-        self.received: list[dict[str, Any]] = []
+        self.received: list[dict[str, object]] = []
         self.headers: list[dict[str, str]] = []
         """届いた要求のヘッダー（小文字の名前）。received と同じ順。"""
         self.statuses: list[int] = []
@@ -406,7 +414,7 @@ class Stack:
         tail = f"\r\n--{boundary}--\r\n".encode()
         chunk = 4096
 
-        def body() -> Any:  # noqa: ANN401 httpx に渡すバイト列の生成器
+        def body() -> Iterator[bytes]:
             yield head
             for start in range(0, len(data), chunk):
                 yield data[start : start + chunk]
@@ -458,13 +466,15 @@ class Stack:
         """区間が count 個区切れるだけの音を、今開いている入力へ流す。"""
         self.microphone.feed(CUT_CYCLE_SEC * count)
 
-    def session(self) -> Session | None:
-        """今の録音セッションを返す。無ければ None。"""
-        return self.manager._session
+    def session(self) -> Session:
+        """今の録音セッションを返す。無ければ失敗させる。"""
+        session = self.manager.current()
+        assert session is not None, "録音セッションが無い"
+        return session
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session
+        session = self.manager.current()
         return None if session is None else str(session.state)
 
     def recordings(self) -> list[Path]:
@@ -473,7 +483,7 @@ class Stack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)
+        return wait_until(lambda: self.manager.current() is None)
 
     def wait_for_received(self, count: int) -> bool:
         """コールバック先に count 件届くまで待ち、届いたかを返す。"""
@@ -496,7 +506,7 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
     if kind == "video_only_mp4":
         # 音声のストリームを持たない、映像だけの mp4
         with av.open(str(path), "w", format="mp4") as out:
-            stream = out.add_stream("mpeg4", rate=10)
+            stream = out.add_stream("mpeg4", rate=10)  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
             stream.width = 64
             stream.height = 64
             stream.pix_fmt = "yuv420p"
@@ -504,8 +514,8 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
                 frame = av.VideoFrame.from_ndarray(
                     np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24"
                 )
-                out.mux(stream.encode(frame))
-            out.mux(stream.encode(None))
+                out.mux(stream.encode(frame))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+            out.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
         return path.read_bytes()
 
     container, codec, rate, options = {
@@ -521,15 +531,16 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
         av.open(str(wav)) as src,
         av.open(str(path), "w", format=container, options=options) as dst,
     ):
-        stream = dst.add_stream(codec, rate=rate)
+        # 音声の形式の名前で作るため、音声のストリーム
+        stream = cast("AudioStream", dst.add_stream(codec, rate=rate))  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         stream.layout = "mono"
         resampler = av.AudioResampler(format=stream.format, layout="mono", rate=stream.rate)
         for frame in src.decode(audio=0):
             for resampled in resampler.resample(frame):
-                dst.mux(stream.encode(resampled))
+                dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
         for resampled in resampler.resample(None):
-            dst.mux(stream.encode(resampled))
-        dst.mux(stream.encode(None))
+            dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        dst.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return path.read_bytes()
 
 
@@ -583,7 +594,7 @@ def build_stack(
         restore_volume=volume.restore_volume,
         inhibit_display=display.inhibit,
         release_display=display.release,
-        open_input=microphone.open_input,
+        open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=vad.create,
     )
@@ -591,7 +602,7 @@ def build_stack(
     # 呼び出し元へ返す出力先は、本物のタイムアウトと再送の回数で、再送の間隔だけ短くする
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
-        callback_spec.handler,
+        deliver_to_caller,
         post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,
@@ -760,7 +771,7 @@ class OutputStack:
 
     def wait_for_idle(self) -> bool:
         """録音セッションが空（待機中）に戻るまで待ち、戻ったかを返す。"""
-        return wait_until(lambda: self.manager._session is None)
+        return wait_until(lambda: self.manager.current() is None)
 
     def events(self) -> list[str]:
         """notify に渡された知らせの種類を、渡された順に返す。"""
@@ -791,7 +802,7 @@ def build_output_stack(
         restore_volume=volume.restore_volume,
         inhibit_display=lambda: None,
         release_display=lambda: None,
-        open_input=microphone.open_input,
+        open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=VadScript().create,
     )
@@ -799,7 +810,7 @@ def build_output_stack(
     # main.py の build_handlers と同じ束を、偽物にした外部連携で組む
     output_deps = OutputDeps(
         copy=adapters.copy_to_clipboard,
-        paste=_make_paste(lambda: settings, adapters.send_paste),
+        paste=make_paste(lambda: settings, adapters.send_paste),
         send_enter=adapters.send_enter,
         sleep=adapters.sleep,
         jitter=lambda upper: upper,
@@ -810,10 +821,10 @@ def build_output_stack(
         get_enter_delay_sec=lambda: read_enter_delay_sec(settings),
     )
     deliver_session = partial(
-        _deliver_session,
+        deliver_session_outcome,
         enabled_ids=enabled_ids,
-        outputs=_wire_outputs(output_deps, OUTPUTS),
-        preset_kinds=_wire_preset_kinds(output_deps, PRESET_KINDS),
+        outputs=wire_outputs(output_deps, OUTPUTS),
+        preset_kinds=wire_preset_kinds(output_deps, PRESET_KINDS),
     )
     deps = SessionDeps(
         start_recording=recorder.start,

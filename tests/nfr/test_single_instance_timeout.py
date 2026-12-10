@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import statistics
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -22,6 +22,9 @@ from tests.support.instances import (
 from tests.support.processes import kill_service_processes_for
 from tests.support.real_service import RealService, spawn_process
 from tests.support.whisper_fixtures import local_whisper_yaml, requires_real_whisper
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pytestmark = [pytest.mark.real_machine, requires_real_whisper]
 

@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
 from http import HTTPStatus
+from typing import TYPE_CHECKING, cast
 
 from voice_paste.features.outputs.endpoint.settings import EndpointPreset, EndpointPresetOptions
 from voice_paste.features.outputs.types import OutputDeps, ResultPayload
-from voice_paste.integrations.http.types import PostJsonFn
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.settings import PresetBase
-from voice_paste.shared.types import TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from voice_paste.integrations.http.types import PostJsonFn
+    from voice_paste.shared.settings import PresetBase
+    from voice_paste.shared.types import TranscriptionOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +33,8 @@ def deliver_to_endpoint(
     """送信する内容を、プリセットの URL へ 1 回だけ POST する。届かなければ再送せず DeliveryError。"""
     # 1. エンドポイントへ送信のプリセットでなければ断る（種類と関数の取り違え）
     if not isinstance(preset, EndpointPreset):
-        raise DeliveryError(
-            f"エンドポイントへ送信のプリセットではありません（種類: {preset.kind}）"
-        )
+        msg = f"エンドポイントへ送信のプリセットではありません（種類: {preset.kind}）"
+        raise DeliveryError(msg)
 
     # 2. 送信する内容と、Authorization の値が空でなければそのヘッダーを作る（値はログにも例外の文にも書かない）
     payload = ResultPayload.from_outcome(outcome).model_dump()
@@ -42,11 +45,13 @@ def deliver_to_endpoint(
 
     # 4. 2xx なら終える。2xx 以外（3xx を含む）は再送せず断る
     if not HTTPStatus.OK <= result.status < HTTPStatus.MULTIPLE_CHOICES:
-        raise DeliveryError(
-            f"エンドポイントへ届けられませんでした（{preset.title}・ステータス {result.status}）"
-        )
+        msg = f"エンドポイントへ届けられませんでした（{preset.title}・ステータス {result.status}）"
+        raise DeliveryError(msg)
     logger.info(
-        f"エンドポイントへ届けた（{outcome.session_id}・{preset.title}・ステータス {result.status}）"
+        "エンドポイントへ届けた（%s・%s・ステータス %s）",
+        outcome.session_id,
+        preset.title,
+        result.status,
     )
 
 
@@ -55,7 +60,7 @@ def inject_endpoint(deps: OutputDeps) -> Mapping[str, object]:
 
     def get_timeout_sec() -> float:
         """呼ぶたびに今の設定のエンドポイントへ送信のタイムアウトの秒数を返却する。"""
-        options: EndpointPresetOptions = deps.get_settings().preset_options.endpoint  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType] 種類のオプションは組み立てたモデルが持つ
+        options = cast("EndpointPresetOptions", deps.get_settings().preset_options.endpoint)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType] 種類のオプションは組み立てたモデルが持つ
         return options.timeout_sec
 
     return {"post": deps.post, "get_timeout_sec": get_timeout_sec}

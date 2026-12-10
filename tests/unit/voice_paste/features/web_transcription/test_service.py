@@ -1,21 +1,24 @@
 """features/web_transcription/service.py（WebJobQueue・accept_audio）の単体テスト。
 
 ほかの feature・外部連携の関数（WebTranscriptionDeps）は Mock にする。
-ワーカースレッドを立てないテストは、_process を直接呼んで 1 件ずつ進める。
+ワーカースレッドを立てないテストは、process_job を直接呼んで 1 件ずつ進める。
 """
 
 from __future__ import annotations
 
 import io
 import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests.support.mocks import mock_of
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from voice_paste.features.web_transcription.service import WebJobQueue
     from voice_paste.features.web_transcription.types import (
         WebApiDeps,
@@ -41,6 +44,21 @@ def _audio() -> AudioProbe:
     return AudioProbe(container="webm", suffix=".webm", duration_sec=10.0, size_bytes=4096)
 
 
+def _store_in_place(_job_id: str, source: Path) -> Path:
+    """音声を移さず、元の場所を返す。"""
+    return source
+
+
+def _transcribe_fixed(_audio_path: Path, _on_progress: object) -> str:
+    """決まった文字を返す。"""
+    return TRANSCRIBED
+
+
+def _correct_marked(text: str, _glossary_preset: str | None) -> str:
+    """補正したことの分かる印を付けて返す。"""
+    return f"補正:{text}"
+
+
 def _make_deps(
     *,
     transcribe: Callable[..., str] | None = None,
@@ -50,11 +68,9 @@ def _make_deps(
     from voice_paste.features.web_transcription.types import WebTranscriptionDeps
 
     return WebTranscriptionDeps(
-        store_audio=MagicMock(side_effect=lambda job_id, source: source),
-        transcribe=MagicMock(
-            side_effect=transcribe or (lambda audio_path, on_progress: TRANSCRIBED)
-        ),
-        correct=MagicMock(side_effect=correct or (lambda text, glossary_preset: f"補正:{text}")),
+        store_audio=MagicMock(side_effect=_store_in_place),
+        transcribe=MagicMock(side_effect=transcribe or _transcribe_fixed),
+        correct=MagicMock(side_effect=correct or _correct_marked),
         append_text=MagicMock(),
         discard_temporary=MagicMock(),
     )
@@ -176,7 +192,7 @@ def test_process() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -184,10 +200,10 @@ def test_process() -> None:
     assert job.progress == 1.0
     assert job.text == f"補正:{TRANSCRIBED}"
     assert job.error is None
-    assert deps.correct.call_args_list == [call(TRANSCRIBED, None)]
-    assert deps.store_audio.call_count == 1
-    assert deps.append_text.call_count == 1
-    assert deps.discard_temporary.call_count == 1
+    assert mock_of(deps.correct).call_args_list == [call(TRANSCRIBED, None)]
+    assert mock_of(deps.store_audio).call_count == 1
+    assert mock_of(deps.append_text).call_count == 1
+    assert mock_of(deps.discard_temporary).call_count == 1
     assert seen[0].state == JobState.RUNNING
     assert seen[0].progress == pytest.approx(0.5)
 
@@ -199,14 +215,15 @@ def test_process_when_transcription_failed() -> None:
 
     # 準備
     def transcribe(audio_path: Path, on_progress: Callable[[float, float], None]) -> str:
-        raise TranscriptionError("文字起こしワーカー無応答")
+        msg = "文字起こしワーカー無応答"
+        raise TranscriptionError(msg)
 
     deps = _make_deps(transcribe=transcribe)
     queue = _make_queue(deps)
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -214,8 +231,8 @@ def test_process_when_transcription_failed() -> None:
     assert job.error is not None
     assert "文字起こしワーカー無応答" in job.error
     assert job.text is None
-    assert deps.discard_temporary.call_count == 1
-    assert deps.append_text.call_count == 0
+    assert mock_of(deps.discard_temporary).call_count == 1
+    assert mock_of(deps.append_text).call_count == 0
 
 
 def test_process_when_unexpected_error() -> None:
@@ -224,13 +241,14 @@ def test_process_when_unexpected_error() -> None:
 
     # 準備: correct が ValueError を送出する
     def correct(text: str, glossary_preset: str | None) -> str:
-        raise ValueError("内部の詳細")
+        msg = "内部の詳細"
+        raise ValueError(msg)
 
     queue = _make_queue(_make_deps(correct=correct))
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
@@ -250,8 +268,8 @@ def test_process_when_over_finished_limit() -> None:
     queue.submit("job2", Path("job2.webm"), _audio(), glossary_preset=None)
 
     # 実行
-    queue._process("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
-    queue._process("job2")  # 同上
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job2")  # 同上
 
     # 検証
     with pytest.raises(WebJobNotFoundError):
@@ -269,13 +287,13 @@ def test_process_when_glossary_preset() -> None:
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset="会議")
 
     # 実行
-    queue._process("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
 
     # 検証
     job = queue.get("job1")
     assert job.state == JobState.DONE
     assert job.text == "会議で補正した文字"
-    assert deps.correct.call_args_list == [call(TRANSCRIBED, "会議")]
+    assert mock_of(deps.correct).call_args_list == [call(TRANSCRIBED, "会議")]
 
 
 def test_close() -> None:
@@ -290,7 +308,7 @@ def test_close() -> None:
     queue.close()
 
     # 検証
-    assert deps.discard_temporary.call_count == 2
+    assert mock_of(deps.discard_temporary).call_count == 2
 
 
 # === accept_audio ===
@@ -409,7 +427,7 @@ def test_accept_audio_when_glossary_preset(tmp_path: Path) -> None:
     job = accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, glossary_preset="会議")
 
     # 検証
-    assert deps.glossary_preset_exists.call_args_list == [call("会議")]
+    assert mock_of(deps.glossary_preset_exists).call_args_list == [call("会議")]
     assert [queue_call[3] for queue_call in queue.calls] == ["会議"]
     assert job.glossary_preset == "会議"
 
@@ -427,7 +445,7 @@ def test_accept_audio_when_glossary_preset_empty(tmp_path: Path) -> None:
     job = accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, glossary_preset="")
 
     # 検証
-    assert deps.glossary_preset_exists.call_count == 0
+    assert mock_of(deps.glossary_preset_exists).call_count == 0
     assert [queue_call[3] for queue_call in queue.calls] == [None]
     assert job.glossary_preset is None
 
@@ -445,6 +463,6 @@ def test_accept_audio_when_glossary_preset_not_found(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(GlossaryPresetNotFoundError, match="無いプリセット"):
         accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, glossary_preset="無いプリセット")
-    assert deps.probe_audio.call_count == 0
+    assert mock_of(deps.probe_audio).call_count == 0
     assert queue.calls == []
     assert list(tmp_dir.iterdir()) == []

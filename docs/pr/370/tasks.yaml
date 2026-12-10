@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（MOD-2・MOD-50 ほか）は既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 導入済みの ruff・basedpyright の違反の修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 挙動を変えないリファクタで、業務フローが変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目・操作を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と処理の流れが変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目・操作を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため対象外。Any を置き換える型はモジュール構成設計の data_models で扱う
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: API・コマンドの入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品の見た目・振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面の表示・操作を変えないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T14:09:47.108865+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:15:29.877774+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: LIB-40・LIB-41・TP-1・LAY-1・CMD-1 から既存の違反の記録の記述を除外した。LIB-40・LIB-41 の動作確認（verification）は、記録を空にした実装の後に確認し、関連ドキュメントの修正で更新する
+    updated_by: planner
+    updated_at: '2026-12-10T14:33:27.117808+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 設計が unit_tests を追加・変更していないため新規のテストは無い。実装は振る舞いを変えない型と lint の修正で Red にならないため、実装の前の全件実行（996 passed）のログを配置し、実装を todo のまま続ける
+    updated_by: planner
+    updated_at: '2026-12-10T14:45:56.773061+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:59:07.342732+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: インターフェース定義・画面設計を変えていないため新規の結合テストは無い。結合テストの実行範囲の表（tests/integration の全て）のとおり全件をランナーで実行し、835 passed・1 skipped
+    updated_by: planner
+    updated_at: '2026-12-10T17:19:05.011647+00:00'

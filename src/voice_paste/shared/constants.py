@@ -37,7 +37,7 @@ LOG_DIR_NAME: str = "log"
 TMP_DIR_NAME: str = "tmp"
 """履歴を残さないときの一時の音声のフォルダの名前。"""
 
-TOKEN_FILE_NAME: str = "api_token"
+TOKEN_FILE_NAME: str = "api_token"  # noqa: S105 トークンを書くファイルの名前で、トークンそのものではない
 """起動ごとのトークンとポートを書くファイルの名前。"""
 
 UI_IMAGE_DIR_NAME: str = "ui"

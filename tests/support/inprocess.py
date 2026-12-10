@@ -15,10 +15,9 @@ import socket
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import httpx
 import numpy as np
@@ -31,8 +30,6 @@ from tests.integration.helpers import CallbackReceiver, wait_until
 from tests.support.settings import default_output, load_test_default_settings, make_test_settings
 from tests.support.web_body import CONTENT_TYPE, chunks_of
 from voice_paste.features.recording.client import SAMPLE_RATE
-from voice_paste.features.session import SessionApiDeps, SessionManager
-from voice_paste.features.web_transcription import WebApiDeps
 from voice_paste.main import API_START_TIMEOUT_SEC, Handlers
 from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.server.app import build_fastapi
@@ -46,10 +43,16 @@ from voice_paste.shared.os_kind import (
     detect_display_session,
     unavailable_features,
 )
-from voice_paste.shared.settings import (
-    Settings,
-)
 from voice_paste.shared.types import EnterModifier, Entry
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Sequence
+
+    from voice_paste.features.session import SessionApiDeps, SessionManager
+    from voice_paste.features.web_transcription import WebApiDeps
+    from voice_paste.shared.settings import (
+        Settings,
+    )
 
 SPEECH_TEXT = "これはテストです"
 """録音として流す文（音声合成で WAV に書き出す）。"""
@@ -504,7 +507,12 @@ class StubTranscription:
         """放すまで文字起こしを戻さない状態にする。"""
         self.release.clear()
 
-    def __call__(self, audio_path: Path, on_progress: Any = None, **options: Any) -> str:
+    def __call__(
+        self,
+        audio_path: Path,
+        on_progress: Callable[[float, float], None] | None = None,
+        **options: object,
+    ) -> str:
         """音声のパスを覚え、進みを知らせ、放されるまで待ってから、文を返すか例外を送出する。"""
         self.paths.append(audio_path)
         for point in self.progress_points:
@@ -649,6 +657,10 @@ class InProcessApi:
         self.runner.stop()
 
 
+def _ignore(*_args: object, **_kwargs: object) -> None:
+    """受けた引数を捨てる。"""
+
+
 def serve_api(
     session_api: SessionApiDeps,
     web_api: WebApiDeps | None,
@@ -683,7 +695,7 @@ def complete_session(api: InProcessApi, session_id: str) -> None:
 
 def wait_for_continuous_end(
     receiver: CallbackReceiver, *, offset: int = 0, timeout_sec: float = CONTINUOUS_END_TIMEOUT_SEC
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """連続録音の終わり（通し番号の無い返送）が届くのを待ち、続きが届かないことを確かめて、offset 件目以降に届いた返送を返す。"""
     assert wait_until(
         lambda: any(payload["segment_number"] is None for payload in receiver.received[offset:]),
@@ -722,7 +734,9 @@ class InProcessApp:
 
     def web_temp_files(self) -> list[Path]:
         """ブラウザの音声の一時のフォルダに残っているファイルを返す（フォルダが無ければ空）。"""
-        tmp_dir = self.handlers.web_api.tmp_dir
+        web_api = self.handlers.web_api
+        assert web_api is not None
+        tmp_dir = web_api.tmp_dir
         return sorted(tmp_dir.iterdir()) if tmp_dir.exists() else []
 
     def history_files(self, suffix: str) -> list[Path]:
@@ -747,6 +761,7 @@ class InProcessApp:
         start_queue が偽なら、キューは始めない（立て直しでワーカースレッドを重ねない）。
         """
         web_api = self.handlers.web_api
+        assert web_api is not None
         if start_queue:
             web_api.queue.start(web_api.tmp_dir)
         self.api = serve_api(
@@ -810,8 +825,8 @@ def start_inprocess_app(
         settings,
         paths,
         notifications,
-        lambda *_args, **_kwargs: None,
-        lambda *_args, **_kwargs: None,
+        _ignore,
+        _ignore,
         adapters=adapters,
         environ=os.environ,
         unavailable=unavailable_features(CURRENT_OS),

@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
@@ -17,6 +15,9 @@ import pytest
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
     from voice_paste.integrations.haas.settings import HaasSettings
     from voice_paste.shared.settings import HintVocabularyWord
 
@@ -151,12 +152,14 @@ def test_transcribe_when_server_error(tmp_path: Path) -> None:
 
 def _raise_connect_error(_request: httpx.Request) -> httpx.Response:
     """接続できない。"""
-    raise httpx.ConnectError("refused")
+    msg = "refused"
+    raise httpx.ConnectError(msg)
 
 
 def _raise_read_timeout(_request: httpx.Request) -> httpx.Response:
     """応答がタイムアウトする。"""
-    raise httpx.ReadTimeout("timeout")
+    msg = "timeout"
+    raise httpx.ReadTimeout(msg)
 
 
 def test_transcribe_when_unreachable(tmp_path: Path) -> None:

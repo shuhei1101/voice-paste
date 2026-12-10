@@ -7,15 +7,17 @@
 
 from __future__ import annotations
 
-import subprocess
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 from tests.support.processes import service_processes_for
 from tests.support.real_service import POLL_SEC, read_log_records
+
+if TYPE_CHECKING:
+    import subprocess
+    from pathlib import Path
 
 ASKED_MESSAGE = "前の常駐サービスに終わるよう頼んだ"
 """後のプロセスが、前のプロセスの終了の依頼を立てたときのログの文。"""
@@ -52,13 +54,13 @@ class Takeover:
         return (self.acquired_at - self.asked_at).total_seconds()
 
 
-def _find_takeover(records: list[dict[str, Any]]) -> Takeover | None:
+def _find_takeover(records: list[dict[str, object]]) -> Takeover | None:
     """ログの行を書かれた順に見て、「頼んだ」の後の「確保した」と、その後の「始めた」の時刻を探す。無ければ None。"""
     asked_at: datetime | None = None
     acquired_at: datetime | None = None
     for record in records:
         message = str(record["msg"])
-        timestamp = datetime.fromisoformat(record["ts"])
+        timestamp = datetime.fromisoformat(str(record["ts"]))
         # 頼んだ行より前は、前のプロセスの行
         if asked_at is None:
             if message == ASKED_MESSAGE:
@@ -92,7 +94,8 @@ def wait_for_takeover(
                 for record in records[-LOG_TAIL_RECORDS:]
             )
             state = "終わった" if process.poll() is not None else "立ち上がらなかった"
-            raise RuntimeError(f"後から起動したプロセスが入れ替われずに{state}:\n{tail}")
+            msg = f"後から起動したプロセスが入れ替われずに{state}:\n{tail}"
+            raise RuntimeError(msg)
         time.sleep(POLL_SEC)
 
 
@@ -103,7 +106,8 @@ def wait_for_acquired(data_dir: Path, process: subprocess.Popen[bytes], timeout_
         str(record["msg"]).startswith(ACQUIRED_PREFIX) for record in read_log_records(data_dir)
     ):
         if process.poll() is not None or time.monotonic() > deadline:
-            raise RuntimeError("最初に起動したプロセスが排他を取れなかった")
+            msg = "最初に起動したプロセスが排他を取れなかった"
+            raise RuntimeError(msg)
         time.sleep(POLL_SEC)
 
 

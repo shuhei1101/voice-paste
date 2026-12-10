@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +24,10 @@ class RepeatingTimer:
         self._interval_sec = interval_sec
         self._stopped = threading.Event()
         self._thread: threading.Thread | None = None
+
+    def is_alive(self) -> bool:
+        """呼ぶスレッドが動いているかを返す。始めていなければ False。"""
+        return self._thread is not None and self._thread.is_alive()
 
     def start(self) -> None:
         """デーモンスレッドを始め、終わりの合図が立つまで間隔ごとに関数を呼ぶ。"""

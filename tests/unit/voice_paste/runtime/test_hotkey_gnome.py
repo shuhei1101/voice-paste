@@ -13,12 +13,14 @@ import logging
 import shlex
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない"
@@ -51,10 +53,11 @@ class FakeGsettings:
         self.fail_on: tuple[str, str] | None = None
         self.not_found = False
 
-    def __call__(self, args: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def __call__(self, args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         """gsettings の get・set を受ける。"""
         if self.not_found:
-            raise FileNotFoundError("gsettings")
+            msg = "gsettings"
+            raise FileNotFoundError(msg)
         assert Path(args[0]).name == "gsettings"
         verb, schema, key = args[1], args[2], args[3]
         if verb == "get":
@@ -113,7 +116,8 @@ class CountingHandler:
         """呼ばれた回数を 1 増やす。"""
         self.count += 1
         if self._raise_first and self.count == 1:
-            raise RuntimeError("関数の失敗")
+            msg = "関数の失敗"
+            raise RuntimeError(msg)
 
 
 # === GnomeShortcutListener.start ===

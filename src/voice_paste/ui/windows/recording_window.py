@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QLineF, QPoint, QRectF, QSize, Qt, QTimer, Signal
@@ -19,13 +18,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import PresetBase, Settings
 from voice_paste.ui.placement import move_to_configured_position
 from voice_paste.ui.style import theme_color
 from voice_paste.ui.windows.settings_window import format_hotkey
 from voice_paste.ui.windows.window_parts import GripIcon, HeadRow, HotkeyButton, clear_layout
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiDeps
 
 WAVE_INTERVAL_MS: int = 50

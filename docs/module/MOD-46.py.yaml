@@ -145,6 +145,28 @@ functions:
         mock: なし
         expected: '0.5'
     status: implemented
+  - name: choice_labels
+    title: 選択肢の名前
+    container: ui/windows/settings_fields.py
+    usecase: 設定を変える
+    summary: 項目の `json_schema_extra` の key の値（選択肢の値 → 名前）を返却する。名前は文字にする。key を持たないか値が表でなければ None
+    kind: 関数
+    scope: public
+    args:
+      - name: info
+        type: FieldInfo
+        required: true
+        passing: positional
+        description: 設定のモデルの項目
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: '`json_schema_extra` のキー（choice_labels など）'
+    returns:
+      type: dict[str, str] | None
+      description: 選択肢の値 → 名前
+    status: implemented
 lead: 設定画面の列挙を選ぶラジオボタンの欄の組み立てと選んだ値の読み取り、設定のキーでの値の読み書きを受け持ち、選択の欄の並びや欄と設定のキーの対応を変えるときに参照する。
 tags:
   - name: topic:設定
@@ -158,3 +180,8 @@ aliases:
   - value_at
 test_files:
   - tests/unit/voice_paste/ui/windows/test_settings_window.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | choice_labels（項目の json_schema_extra の選択肢の値 → 名前） | choice_labels・labels・json_schema_extra・選択肢の名前 | settings_window.py の _engine_labels（transcription.engine の選択肢の名前。choice_labels を使用する側）・shared/settings.py の field_extra（json_schema_extra を dict で返却する） | 同じ役割の既存は無い。field_extra は使用する（choice_labels の中で呼ぶ）。選択肢の名前を文字の dict に絞る処理は画面の欄の組み立てだけが使用するため、画面の欄の配置先（settings_fields.py）に新規作成する |

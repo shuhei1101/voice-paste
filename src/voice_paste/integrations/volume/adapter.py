@@ -26,7 +26,7 @@ SINGLE_WRITE_MAX_DELTA: float = 0.005
 
 # 音量の読み書きとフェードの状態を守るロック
 _volume_lock = threading.Lock()
-# 進行中のフェードのスレッド・打ち切りの合図・目標の音量（_cancel_fade と _fade_to だけが触る）
+# 進行中のフェードのスレッド・打ち切りの合図・目標の音量（cancel_fade と fade_to だけが触る）
 _fade_thread: threading.Thread | None = None
 _fade_stop: threading.Event = threading.Event()
 _fade_target: float | None = None
@@ -36,16 +36,13 @@ def lower_volume(ratio: float, fade_sec: float) -> float:
     """今のマスター音量に ratio を掛けた音量へ fade_sec をかけて下げ始め、下げる前の音量を返す。"""
     with _volume_lock:
         # 1. 進行中のフェードを打ち切る
-        cancelled_target = _cancel_fade()
+        cancelled_target = cancel_fade()
 
         # 2. 下げる前の音量を決める。戻している途中なら、戻しの目標の音量にする
-        if cancelled_target is not None:
-            volume_before = cancelled_target
-        else:
-            volume_before = _read_master_volume()
+        volume_before = cancelled_target if cancelled_target is not None else _read_master_volume()
 
         # 3. 割合を掛けた音量へ変える
-        _fade_to(_clamp(volume_before * ratio), fade_sec)
+        fade_to(_clamp(volume_before * ratio), fade_sec)
         return volume_before
 
 
@@ -53,8 +50,8 @@ def restore_volume(volume: float, fade_sec: float) -> None:
     """マスター音量を volume へ fade_sec をかけて戻し始める。"""
     with _volume_lock:
         # 下げている途中のフェードも打ち切ってから、戻す音量へ変える
-        _cancel_fade()
-        _fade_to(_clamp(volume), fade_sec)
+        cancel_fade()
+        fade_to(_clamp(volume), fade_sec)
 
 
 def _clamp(volume: float) -> float:
@@ -79,7 +76,8 @@ def _read_master_volume() -> float:
         finally:
             comtypes.CoUninitialize()
     except Exception as error:  # pycaw・COM が送出する例外の型はバージョンで変わる
-        raise VolumeControlError(f"音量を読めませんでした: {error}") from error
+        msg = f"音量を読めませんでした: {error}"
+        raise VolumeControlError(msg) from error
 
 
 def _write_master_volume(volume: float) -> None:
@@ -91,10 +89,11 @@ def _write_master_volume(volume: float) -> None:
         finally:
             comtypes.CoUninitialize()
     except Exception as error:  # pycaw・COM が送出する例外の型はバージョンで変わる
-        raise VolumeControlError(f"音量を書けませんでした: {error}") from error
+        msg = f"音量を書けませんでした: {error}"
+        raise VolumeControlError(msg) from error
 
 
-def _fade_to(target: float, fade_sec: float) -> None:
+def fade_to(target: float, fade_sec: float) -> None:
     """target へ fade_sec をかけて変える。fade_sec が 0 以下なら呼び出しの中ですぐ変える。"""
     global _fade_thread, _fade_stop, _fade_target
 
@@ -140,12 +139,12 @@ def _run_fade(target: float, fade_sec: float, stop: threading.Event) -> None:
             stop.wait(step_sec)
     # スレッドの最上位。pycaw・COM が送出する例外の型はバージョンで変わる
     except Exception as error:
-        logger.exception(f"音量を変えられなかった（{error}）")
+        logger.exception("音量を変えられなかった（%s）", error)
     finally:
         comtypes.CoUninitialize()
 
 
-def _cancel_fade() -> float | None:
+def cancel_fade() -> float | None:
     """進行中のフェードに打ち切りを知らせて終わりを待ち、そのフェードの目標の音量を返す。"""
     global _fade_target
 

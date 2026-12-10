@@ -11,14 +11,16 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import IO, cast
+from typing import IO, TYPE_CHECKING, cast
 
 from pydantic import JsonValue, ValidationError
 
-from voice_paste.integrations.whisper.protocol import WorkerMessage
-from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+from voice_paste.integrations.whisper.protocol import WorkerMessage, WorkerMessageType
 from voice_paste.shared.errors import EngineError, StartupError
-from voice_paste.shared.types import ProgressFn
+
+if TYPE_CHECKING:
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+    from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +45,11 @@ def ensure_local_whisper_installed() -> None:
     # find_spec は __init__ を実行しない（faster_whisper の import は ctranslate2 と CUDA の DLL を読み込むため、常駐サービスでは行わない）
     if importlib.util.find_spec(LOCAL_WHISPER_PACKAGE) is None:
         logger.error("ローカルの Whisper の依存が無い")
-        raise StartupError(
+        msg = (
             "ローカルの Whisper の依存（faster-whisper）が入っていません: "
             "local-whisper の extra を含めて環境を作り直してください（uv sync --extra local-whisper）"
         )
+        raise StartupError(msg)
 
 
 class _WorkerExitedError(Exception):
@@ -80,6 +83,11 @@ class WhisperWorkerClient:
 
     # === 起動 ===
 
+    @property
+    def process(self) -> subprocess.Popen[str] | None:
+        """動いているワーカーの子プロセス。始めていなければ None。"""
+        return self._process
+
     def start(self, *, ready_timeout_sec: float | None = None) -> None:
         """子プロセスを起動し、ready を待つ。None（起動時の 1 回目）は待つ上限をかけない。"""
         with self._lock:
@@ -101,7 +109,8 @@ class WhisperWorkerClient:
             # 起動の間に stop が呼ばれていた（stop は起動した子プロセスを見つけられない）: 起動した子プロセスを止める
             if self._stopping:
                 self._halt()
-                raise EngineError("文字起こしワーカーが起動の間に終了のために止められた")
+                msg = "文字起こしワーカーが起動の間に終了のために止められた"
+                raise EngineError(msg)
             self._messages = queue.Queue()
             # 標準出力は 1 行ずつキューへ、標準エラーはロガーへ流す
             threading.Thread(
@@ -123,14 +132,16 @@ class WhisperWorkerClient:
             except _WorkerExitedError:
                 # config を送信する前に子プロセスが終わっていた
                 self._halt()
-                raise EngineError("文字起こしワーカーが起動の直後に終わった") from None
+                msg = "文字起こしワーカーが起動の直後に終わった"
+                raise EngineError(msg) from None
             except EngineError:
                 # ready が届かない: 子プロセスを止めてから知らせる
                 self._halt()
                 raise
             logger.info(
-                f"文字起こしワーカーが立ち上がった（pid {process.pid}・"
-                f"{time.perf_counter() - started:.1f} 秒）"
+                "文字起こしワーカーが立ち上がった（pid %s・%.1f 秒）",
+                process.pid,
+                time.perf_counter() - started,
             )
 
     def _build_environment(self) -> dict[str, str]:
@@ -155,18 +166,17 @@ class WhisperWorkerClient:
                 timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
                 message = self._messages.get(timeout=timeout)
             except queue.Empty:
-                raise EngineError(
-                    f"文字起こしワーカーの ready を {ready_timeout_sec} 秒待ったが届かない"
-                ) from None
+                msg = f"文字起こしワーカーの ready を {ready_timeout_sec} 秒待ったが届かない"
+                raise EngineError(msg) from None
             if message is None:
-                raise EngineError("文字起こしワーカーが ready の前に終わった")
+                msg = "文字起こしワーカーが ready の前に終わった"
+                raise EngineError(msg)
             if message.type == "ready":
                 return
             if message.type == "error":
-                raise EngineError(
-                    f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）"
-                )
-            logger.warning(f"ready の待ちに知らない種類が届いた（{message.type}）")
+                msg = f"文字起こしワーカーがモデルを読めない（{message.payload.get('message')}）"
+                raise EngineError(msg)
+            logger.warning("ready の待ちに知らない種類が届いた（%s）", message.type)
 
     # === 文字起こし ===
 
@@ -180,7 +190,7 @@ class WhisperWorkerClient:
             except _WorkerExitedError:
                 self._raise_if_stopping()
                 logger.warning(
-                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                    "文字起こしワーカーが落ちたので立て直す（終了コード %s）", self._exit_code()
                 )
                 self._restart()
 
@@ -191,10 +201,11 @@ class WhisperWorkerClient:
                 self._raise_if_stopping()
                 # やり直しも落ちた: 次の録音に備えて起動し直してから知らせる
                 logger.warning(
-                    f"文字起こしワーカーが落ちたので立て直す（終了コード {self._exit_code()}）"
+                    "文字起こしワーカーが落ちたので立て直す（終了コード %s）", self._exit_code()
                 )
                 self._restart()
-                raise EngineError("やり直した文字起こしワーカーも異常終了した") from None
+                msg = "やり直した文字起こしワーカーも異常終了した"
+                raise EngineError(msg) from None
 
     def _exchange(
         self, audio_path: Path, on_progress: ProgressFn | None, hint: str | None
@@ -234,16 +245,16 @@ class WhisperWorkerClient:
                 return list(cast("list[str]", message.payload["segments"]))
             elif message.type == "error":
                 # ワーカーがエラーを返した: 起動し直さずに知らせる
-                raise EngineError(
-                    f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）"
-                )
+                msg = f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）"
+                raise EngineError(msg)
             else:
-                logger.warning(f"知らない種類が届いた（{message.type}）")
+                logger.warning("知らない種類が届いた（%s）", message.type)
 
     def _raise_if_stopping(self) -> None:
         """stop で止めている最中なら、立て直さずに EngineError を送出する。"""
         if self._stopping:
-            raise EngineError("文字起こしワーカーが終了のために止められた") from None
+            msg = "文字起こしワーカーが終了のために止められた"
+            raise EngineError(msg) from None
 
     def _restart(self) -> None:
         """子プロセスを止め、立て直しの上限をかけて起動し直す。"""
@@ -307,7 +318,7 @@ class WhisperWorkerClient:
 
     # === 子プロセスとのやり取り ===
 
-    def _send(self, message_type: str, **payload: JsonValue) -> None:
+    def _send(self, message_type: WorkerMessageType, **payload: JsonValue) -> None:
         """子プロセスの標準入力へメッセージを 1 行書く。書けなければ _WorkerExitedError を送出する。"""
         process = self._process
         # 子プロセスが無い・終わっている
@@ -332,7 +343,7 @@ class WhisperWorkerClient:
             except ValidationError:
                 # メッセージでない行（ライブラリが標準出力へ書いた文字など）は飛ばす
                 logger.warning(
-                    f"文字起こしワーカーの標準出力にメッセージでない行があった（{line.strip()}）"
+                    "文字起こしワーカーの標準出力にメッセージでない行があった（%s）", line.strip()
                 )
         messages.put(None)
 
@@ -342,4 +353,4 @@ class WhisperWorkerClient:
         stderr: IO[str] = process.stderr  # pyright: ignore[reportAssignmentType] stderr=PIPE で開いたため None にならない
         for line in stderr:
             if line.strip():
-                logger.info(f"[ワーカー] {line.rstrip()}")
+                logger.info("[ワーカー] %s", line.rstrip())

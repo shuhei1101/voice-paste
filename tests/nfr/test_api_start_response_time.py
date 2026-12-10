@@ -10,14 +10,16 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver, start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import InProcessApi, InProcessApp, make_settings, silence_input
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 pytestmark = pytest.mark.real_machine
 
@@ -51,14 +53,16 @@ def _run_cycles(api: InProcessApi, receiver: CallbackReceiver, cycles: int) -> l
         time.sleep(RECORD_SEC)
         assert api.post(f"/sessions/{session_id}/stop").status_code == 200
         assert api.post(f"/sessions/{session_id}/complete").status_code == 202
-        assert wait_until(lambda: len(receiver.received) >= index + 1, RECEIVE_TIMEOUT_SEC)
+        assert wait_until(
+            lambda expected=index + 1: len(receiver.received) >= expected, RECEIVE_TIMEOUT_SEC
+        )
     return elapsed_list
 
 
 def test_api_start_response_time(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> None:
     """開始 → 停止 → 完了を 50 回続け、50 回ともコールバック先に文字が届き、開始の応答が決定値以内である（実機）。"""
     # 準備

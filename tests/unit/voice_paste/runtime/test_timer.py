@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
     from voice_paste.runtime.timer import RepeatingTimer
 
 INTERVAL_SEC = 0.01
@@ -31,7 +32,8 @@ class CountingAction:
         """呼ばれた回数を 1 増やす。"""
         self.count += 1
         if self._raise_on_first and self.count == 1:
-            raise RuntimeError("1 回目の失敗")
+            msg = "1 回目の失敗"
+            raise RuntimeError(msg)
 
 
 def _wait_until(condition: Callable[[], bool], timeout_sec: float = WAIT_SEC) -> bool:
@@ -107,4 +109,4 @@ def test_stop(timers: list[RepeatingTimer]) -> None:
 
     # 検証
     assert action.count == count_after_stop
-    assert not timer._thread.is_alive()
+    assert not timer.is_alive()

@@ -1,14 +1,13 @@
 """エンジンを追加するときに変える既存のモジュール（engine_extensibility）の非機能要件テスト。
 
 試しのエンジン（設定のモデル・起動する関数）を ENGINES の後ろへ登録しただけの一覧に差し替え、
-main.py と同じ手順で設定のモデル（build_settings_model）・UiDeps・_build_engine を組み、
+main.py と同じ手順で設定のモデル（build_settings_model）・UiDeps・build_engine を組み、
 設定の読み書き・ポートの重なりの確認・設定画面のタブと欄・起動・OS で出さない欄に乗ることを確認する。
 src/ のファイルは変えない。画面は offscreen の QApplication で開き、外部連携は Mock に差し替える。
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 from unittest.mock import MagicMock
 
@@ -17,12 +16,13 @@ from pydantic import Field, ValidationError
 from PySide6.QtWidgets import QComboBox, QTabWidget, QWidget
 
 import voice_paste.features.transcription.registry as registry_module
+from tests.unit.voice_paste.settings_helpers import field_as
 from tests.unit.voice_paste.ui.helpers import make_ui_deps
 from voice_paste.features.outputs import OUTPUTS
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.transcription.registry import ENGINES, hidden_engine_setting_keys
 from voice_paste.features.transcription.types import EngineDeps, EngineSpec
-from voice_paste.main import _build_engine
+from voice_paste.main import build_engine
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.os_kind import OsKind
 from voice_paste.shared.settings import (
@@ -37,6 +37,8 @@ from voice_paste.shared.settings import (
 from voice_paste.ui.windows.settings_window import SettingsWindow
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
 TRIAL_NAME = "try_engine"
@@ -119,8 +121,10 @@ def test_engine_extensibility(
 
     # 検証: 読み直した設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）
     assert reloaded.transcription.engine == TRIAL_NAME
-    assert isinstance(reloaded.transcription.try_engine, TrialEngineSettings)
-    assert reloaded.transcription.try_engine.delay_sec == TRIAL_DELAY_SEC
+    assert (
+        field_as(reloaded.transcription, "try_engine", TrialEngineSettings).delay_sec
+        == TRIAL_DELAY_SEC
+    )
 
     # 実行・検証: ポートの重なりの確認（port を api.port と同じ値にした設定は transcription.try_engine.port で断る）
     data = reloaded.model_dump(mode="json")
@@ -148,7 +152,7 @@ def test_engine_extensibility(
     finally:
         settings_window.close_without_confirm()
 
-    # 実行・検証: 起動（_build_engine が試しの engine・stop と試しの EngineSpec を返却する）
+    # 実行・検証: 起動（build_engine が試しの engine・stop と試しの EngineSpec を返却する）
     engine_deps = EngineDeps(
         settings=reloaded,
         get_settings=lambda: reloaded,
@@ -160,7 +164,7 @@ def test_engine_extensibility(
         notify=MagicMock(),
         os_kind=OsKind.WINDOWS,
     )
-    assert _build_engine(engine_deps) == (TRIAL_ENGINE, TRIAL_STOP, trial)
+    assert build_engine(engine_deps) == (TRIAL_ENGINE, TRIAL_STOP, trial)
 
     # 実行・検証: OS で出さない欄（Linux では試しのエンジンの欄を出さない）
     assert {

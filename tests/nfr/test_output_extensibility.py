@@ -1,14 +1,13 @@
 """出力先を追加するときに変える既存のモジュール（output_extensibility）の非機能要件テスト。
 
 試しの出力先（設定のモデル・届ける関数・注入するものを選ぶ関数）を OUTPUTS の後ろへ登録しただけの一覧から、
-main.py と同じ手順で設定のモデル（build_settings_model）・配線（_wire_outputs）・UiDeps を組み、
+main.py と同じ手順で設定のモデル（build_settings_model）・配線（wire_outputs）・UiDeps を組み、
 設定の読み書き・確定のホットキー・設定画面の欄・録音の画面のボタン・届けに乗ることを確かめる。
 src/ のファイルは変えない。画面は offscreen の QApplication で開き、外部連携は Mock に差し替える。
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
@@ -16,11 +15,12 @@ from pydantic import Field
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from tests.integration.ui.helpers import button_texts
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, OutputSpec, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_outputs, build_hotkey_bindings
+from voice_paste.main import build_hotkey_bindings, wire_outputs
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -36,6 +36,7 @@ from voice_paste.ui.windows.settings_window import SettingsWindow
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
     from PySide6.QtWidgets import QApplication
 
@@ -50,18 +51,18 @@ TRIAL_INDEX = 3
 class TrialOutputSettings(OutputSettingsBase):
     """試しの出力先の設定のモデル（ID・ホットキーと、出力先に固有の delay_sec）。"""
 
-    id: Literal["try_output"] = Field(
-        TRIAL_ID,
+    id: Literal["try_output"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子は出力先の ID に狭める
+        default=TRIAL_ID,
         description="出力先の ID（設定の outputs[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     hotkey: str = Field(
-        TRIAL_HOTKEY,
+        default=TRIAL_HOTKEY,
         description="この出力先で確定するホットキー",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     delay_sec: float = Field(
-        TRIAL_DELAY_SEC,
+        default=TRIAL_DELAY_SEC,
         description="試しの間（秒）",
         ge=0,
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
@@ -90,7 +91,7 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = OutputSpec(
         id=TRIAL_ID,
         title=TRIAL_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_outputs が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
         settings_model=TrialOutputSettings,
         inject=_trial_inject,
     )
@@ -171,7 +172,7 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         None,
         outcome,
         enabled_ids=frozenset({TRIAL_ID}),
-        outputs=_wire_outputs(deps, outputs),
+        outputs=wire_outputs(deps, outputs),
         preset_kinds=(),
     )
-    deps.copy.assert_called_once_with("テスト")
+    mock_of(deps.copy).assert_called_once_with("テスト")

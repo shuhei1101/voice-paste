@@ -242,7 +242,8 @@ def test_send_paste_when_write_failed(uinput: MagicMock) -> None:
     def _write(_type: int, code: int, value: int) -> None:
         """主キー v を押す書き込みで OSError を出す。"""
         if code == ecodes.KEY_V and value == 1:
-            raise OSError("書き込めない")
+            msg = "書き込めない"
+            raise OSError(msg)
 
     keyboard = UInputKeyboard()
     keyboard.open()

@@ -1,22 +1,25 @@
 """設定のエンドポイントへ送信（カスタムプリセットの届け先へ POST）の結合テスト。
 
 SessionManager でホットキーの録音セッションを始め、エンドポイントへ送信のプリセットを選んで確定し、
-main.py の配線（_wire_preset_kinds）で作った送信先へ届くことを、127.0.0.1 のテスト用の受信先で確かめる。
+main.py の配線（wire_preset_kinds）で作った送信先へ届くことを、127.0.0.1 のテスト用の受信先で確かめる。
 マイク・システム音量・文字起こしのエンジンと、キーボード・ブラウザのアダプタ・間は偽物。送信は本物の httpx。
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-import pytest
-
-from tests.integration.helpers import CallbackReceiver, OutputStack
-from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.settings import make_settings
 from voice_paste.features.outputs.endpoint.settings import EndpointPreset
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import pytest
+
+    from tests.integration.helpers import CallbackReceiver, OutputStack
+    from voice_paste.shared.settings import Settings
 
 AUTHORIZATION = "Bearer test-token"
 """プリセットに持たせる Authorization の値。ログに書かれてはいけない。"""

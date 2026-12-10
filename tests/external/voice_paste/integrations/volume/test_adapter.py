@@ -9,15 +9,19 @@ from __future__ import annotations
 
 import sys
 import time
-from collections.abc import Iterator
 
 import pytest
 
 if sys.platform != "win32":
     pytest.skip("音量の契約テストは Windows の実機でだけ実行する", allow_module_level=True)
 
+from typing import TYPE_CHECKING
+
 import comtypes  # Windows 以外では読み込めないため、skip の後に置く
 from comtypes import COMError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 E_NOTFOUND = 0x80070490
 """既定の再生デバイスが無いときに GetSpeakers が送出する COMError の hresult（符号なし）。"""

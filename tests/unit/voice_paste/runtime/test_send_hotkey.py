@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import sys
 import threading
-from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
 pytestmark = pytest.mark.skipif(
@@ -59,7 +60,12 @@ def test_main(
 
     # 準備: 一意の名前で排他を取り、ホットキーの受け手を渡す
     called = threading.Event()
-    on_hotkey = MagicMock(side_effect=lambda _hotkey: called.set())
+
+    def _set_called(_hotkey: str) -> None:
+        """ホットキーを受けたことを立てる。"""
+        called.set()
+
+    on_hotkey = MagicMock(side_effect=_set_called)
     lock = acquire_linux_lock(unique_name)
     lock.on_hotkey(on_hotkey)
 

@@ -40,4 +40,4 @@ def relaunch(argv: list[str], *, os_kind: OsKind) -> None:
     except OSError:
         logger.exception("起動し直せなかった")
         return
-    logger.info(f"起動し直した（{' '.join(argv)}）")
+    logger.info("起動し直した（%s）", " ".join(argv))

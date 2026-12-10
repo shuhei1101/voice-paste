@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 from http import HTTPStatus
-
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from typing import TYPE_CHECKING
 
 from voice_paste.server.error_handlers import problem_response
 from voice_paste.shared.errors import RequestBodyTooLargeError
+
+if TYPE_CHECKING:
+    from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +49,7 @@ class BodyLimitMiddleware:
         # 2. Content-Length があり上限以上なら、本文を読まずに 413 を返す
         content_length = self._content_length(scope)
         if content_length is not None and content_length >= self._limit:
-            logger.warning(f"本文が大きすぎるため断った（{content_length} バイト）")
+            logger.warning("本文が大きすぎるため断った（%s バイト）", content_length)
             response = problem_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "本文が大きすぎます")
             await response(scope, receive, send)
             return
@@ -64,9 +66,12 @@ class BodyLimitMiddleware:
                 received += len(message.get("body", b""))
                 # Content-Length の無い本文が、読んでいる途中で上限に達した
                 if received >= self._limit:
-                    logger.warning(f"本文が大きすぎるため断った（{received} バイトで上限に達した）")
+                    logger.warning(
+                        "本文が大きすぎるため断った（%s バイトで上限に達した）", received
+                    )
                     exceeded = True
-                    raise RequestBodyTooLargeError("本文が大きすぎます")
+                    msg = "本文が大きすぎます"
+                    raise RequestBodyTooLargeError(msg)
             return message
 
         async def guarded_send(message: Message) -> None:

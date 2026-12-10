@@ -2,14 +2,13 @@
 
 試しのプリセットの種類（プリセットとオプションの設定のモデル・届ける関数・注入するものを選ぶ関数）を
 PRESET_KINDS の後ろへ登録しただけの一覧から、main.py と同じ手順で設定のモデル（build_settings_model）・
-配線（_wire_preset_kinds）・UiDeps を組み、設定の読み書き・オプションの既定値・設定画面のタブと欄・
+配線（wire_preset_kinds）・UiDeps を組み、設定の読み書き・オプションの既定値・設定画面のタブと欄・
 録音の画面のボタン・届けに乗ることを確認する。
 src/ のファイルは変えない。画面は offscreen の QApplication で開き、外部連携は Mock に差し替える。
 """
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
@@ -17,12 +16,14 @@ from pydantic import BaseModel, Field
 from PySide6.QtWidgets import QLineEdit, QListWidget, QPushButton, QWidget
 
 from tests.integration.ui.helpers import button_texts
+from tests.support.mocks import mock_of
+from tests.unit.voice_paste.settings_helpers import field_as
 from tests.unit.voice_paste.ui.helpers import PRESET_KIND_TITLES, make_ui_deps
 from voice_paste.features.outputs import OUTPUTS, OutputDeps, deliver
 from voice_paste.features.outputs.registry import PRESET_KINDS
 from voice_paste.features.outputs.types import PresetKindSpec
 from voice_paste.features.transcription.registry import ENGINES
-from voice_paste.main import _wire_preset_kinds
+from voice_paste.main import wire_preset_kinds
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import (
     RELOAD_IMMEDIATE,
@@ -38,6 +39,7 @@ from voice_paste.ui.windows.settings_window import SettingsWindow
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
     from PySide6.QtWidgets import QApplication
 
@@ -51,8 +53,8 @@ TRIAL_DELAY_SEC = 1.0
 class TrialPreset(PresetBase):
     """試しの種類のプリセットの設定のモデル（種類・名前・URL・確定のホットキー・有効か）。"""
 
-    kind: Literal["try_kind"] = Field(
-        TRIAL_KIND,
+    kind: Literal["try_kind"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子は種類の値に狭める
+        default=TRIAL_KIND,
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -62,7 +64,7 @@ class TrialOptions(BaseModel):
     """試しの種類の全てのプリセットで使用するオプション。"""
 
     delay_sec: float = Field(
-        TRIAL_DELAY_SEC,
+        default=TRIAL_DELAY_SEC,
         description="試しの間（秒）",
         ge=0,
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
@@ -86,7 +88,7 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = PresetKindSpec(
         kind=TRIAL_KIND,
         title=TRIAL_KIND_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_preset_kinds が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=TrialPreset,
         options_model=TrialOptions,
         inject=_trial_inject,
@@ -121,8 +123,7 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     # 検証: presets の最後が試しのプリセットで、preset_options.try_kind が既定値（delay_sec 1.0）で補われる
     assert isinstance(reloaded.presets[-1], TrialPreset)
     assert reloaded.presets[-1].url == TRIAL_URL
-    assert isinstance(reloaded.preset_options.try_kind, TrialOptions)
-    assert reloaded.preset_options.try_kind.delay_sec == TRIAL_DELAY_SEC
+    assert field_as(reloaded.preset_options, "try_kind", TrialOptions).delay_sec == TRIAL_DELAY_SEC
 
     # 実行・検証: 設定画面の種類のタブと presets の url の欄（種類の名前は UiDeps.preset_kind_titles から参照する）
     ui_deps = make_ui_deps(
@@ -177,6 +178,6 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
         outcome,
         enabled_ids=frozenset(),
         outputs=(),
-        preset_kinds=_wire_preset_kinds(deps, preset_kinds),
+        preset_kinds=wire_preset_kinds(deps, preset_kinds),
     )
-    deps.copy.assert_called_once_with(f"{TRIAL_URL} テスト")
+    mock_of(deps.copy).assert_called_once_with(f"{TRIAL_URL} テスト")

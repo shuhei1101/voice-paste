@@ -37,7 +37,9 @@ def test_normal(stack: Stack) -> None:
     assert stack.state() == "stopped"
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
-    assert stack.session().recording.samples.size == int(SAMPLE_RATE * FED_SEC)
+    recording = stack.session().recording
+    assert recording is not None
+    assert recording.samples.size == int(SAMPLE_RATE * FED_SEC)
 
 
 def test_error_when_continuous(stack: Stack) -> None:

@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Literal
-from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
@@ -21,15 +19,19 @@ from tests.integration.ui.helpers import (
     button_texts,
     edge_and_face_colors,
     find,
+    first_widget,
     fixed_hotkey_settings,
     grab_head_row,
     no_modal,
 )
+from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
 from voice_paste.ui.style import build_stylesheet, is_dark_theme
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
     from pathlib import Path
+    from unittest.mock import MagicMock
 
     from PySide6.QtWidgets import QApplication
 
@@ -275,16 +277,16 @@ def test_waveform_when_recording(make_ui: Callable[..., Ui]) -> None:
     ui = _opened(make_ui)
     level = ui.deps.level
     QTest.qWait(300)
-    calls_while_recording = level.call_count
+    calls_while_recording = mock_of(level).call_count
 
     # 実行
     ui.recording_window.set_paused(True)
-    calls_at_pause = level.call_count
+    calls_at_pause = mock_of(level).call_count
     QTest.qWait(300)
 
     # 検証
     assert calls_while_recording > 0
-    assert level.call_count == calls_at_pause
+    assert mock_of(level).call_count == calls_at_pause
     assert find(ui.recording_window, QWidget, "waveform").isVisible()
 
 
@@ -335,8 +337,8 @@ def test_pause_button_action(make_ui: Callable[..., Ui]) -> None:
     )
 
     # 検証
-    ui.deps.pause.assert_called_once()
-    ui.deps.resume.assert_called_once()
+    mock_of(ui.deps.pause).assert_called_once()
+    mock_of(ui.deps.resume).assert_called_once()
 
 
 # === cancel_button ===
@@ -364,7 +366,7 @@ def test_cancel_button_action(make_ui: Callable[..., Ui]) -> None:
     )
 
     # 検証
-    ui.deps.cancel.assert_called_once()
+    mock_of(ui.deps.cancel).assert_called_once()
     assert not ui.recording_window.isVisible()
 
 
@@ -477,7 +479,7 @@ def test_output_button_action(make_ui: Callable[..., Ui], paused: bool) -> None:
     )
 
     # 検証
-    ui.deps.complete.assert_called_once_with("paste_only", None)
+    mock_of(ui.deps.complete).assert_called_once_with("paste_only", None)
     assert not ui.recording_window.isVisible()
 
 
@@ -628,7 +630,7 @@ def test_preset_button_action(make_ui: Callable[..., Ui], paused: bool) -> None:
     )
 
     # 検証
-    ui.deps.complete.assert_called_once_with(None, claude)
+    mock_of(ui.deps.complete).assert_called_once_with(None, claude)
     assert not ui.recording_window.isVisible()
 
 
@@ -814,7 +816,7 @@ def test_hotkey_buttons_when_show_hotkeys_off_then_reopened(make_ui: Callable[..
     ui.recording_window.close_window()
 
     # 実行
-    ui.deps.get_settings.return_value = _long_hotkeys_settings(show_hotkeys=False)
+    mock_of(ui.deps.get_settings).return_value = _long_hotkeys_settings(show_hotkeys=False)
     ui.recording_window.open()
     # 組み直しで外した古いボタンの破棄を済ませる
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -857,7 +859,9 @@ def test_hotkey_buttons_width_when_preset_columns(styled: None, make_ui: Callabl
     first_row = find(window, QPushButton, "preset_button_0")
     second_row = find(window, QPushButton, "preset_button_3")
     assert first_row.width() == second_row.width()
-    assert first_row.width() >= _name_and_key(second_row)[1].width()
+    second_key = _name_and_key(second_row)[1]
+    assert second_key is not None
+    assert first_row.width() >= second_key.width()
 
 
 def test_recording_window_width_when_narrow(styled: None, make_ui: Callable[..., Ui]) -> None:
@@ -914,7 +918,7 @@ def test_recording_window_width_when_reopened(styled: None, make_ui: Callable[..
 
     # 実行（出力先もプリセットも無い設定で開き直す）
 
-    ui.deps.get_settings.return_value = _settings(
+    mock_of(ui.deps.get_settings).return_value = _settings(
         outputs=[
             default_output("paste_and_send", enabled=False),
             default_output("paste_only", enabled=False),
@@ -939,7 +943,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
     # 検証
     row = find(ui.recording_window, QWidget, "head_row")
-    assert isinstance(row.layout().itemAt(0).widget(), GripIcon)
+    assert isinstance(first_widget(row), GripIcon)
     for name, cls in (
         ("state_label", QLabel),
         ("elapsed_label", QLabel),
@@ -1014,8 +1018,8 @@ def test_head_row_action_does_not_stop_recording(
 
     # 検証
     assert find(ui.recording_window, QLabel, "elapsed_label").text() == "00:01"
-    ui.deps.pause.assert_not_called()
-    ui.deps.cancel.assert_not_called()
+    mock_of(ui.deps.pause).assert_not_called()
+    mock_of(ui.deps.cancel).assert_not_called()
     assert ui.recording_window.isVisible()
 
 
@@ -1127,9 +1131,9 @@ def test_hide_button_action(make_ui: Callable[..., Ui]) -> None:
 
     # 検証
     assert not ui.recording_window.isVisible()
-    ui.deps.pause.assert_not_called()
-    ui.deps.cancel.assert_not_called()
-    ui.deps.complete.assert_not_called()
+    mock_of(ui.deps.pause).assert_not_called()
+    mock_of(ui.deps.cancel).assert_not_called()
+    mock_of(ui.deps.complete).assert_not_called()
 
 
 def test_hide_button_action_then_next_recording(make_ui: Callable[..., Ui]) -> None:
@@ -1236,8 +1240,8 @@ def test_close_button_action(make_ui: Callable[..., Ui]) -> None:
         )
 
     # 検証
-    ui.deps.cancel.assert_called_once()
-    ui.deps.complete.assert_not_called()
+    mock_of(ui.deps.cancel).assert_called_once()
+    mock_of(ui.deps.complete).assert_not_called()
     assert not ui.recording_window.isVisible()
 
 

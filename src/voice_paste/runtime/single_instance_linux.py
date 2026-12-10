@@ -16,10 +16,13 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -51,12 +54,12 @@ STOP_SIGNAL: bytes = b"x"
 """待つスレッドを止める合図として停止のソケットへ送信するバイト列。"""
 
 
-def _quit_socket_name(name: str) -> str:
+def quit_socket_name(name: str) -> str:
     """排他の名前から、終了の依頼のソケットの抽象名前空間の名前（先頭が NUL）を作る。"""
     return f"\0{name}-quit"
 
 
-def _peer_uid(conn: socket.socket) -> int:
+def peer_uid(conn: socket.socket) -> int:
     """Unix ドメインソケットの接続の相手の uid を SO_PEERCRED で読む。"""
     credentials = conn.getsockopt(
         socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize(PEER_CREDENTIALS_FORMAT)
@@ -169,7 +172,7 @@ class LinuxSingleInstanceLock:
         """同じ uid の接続から送信されたバイト列を MAX_REQUEST_BYTES まで読む。ほかの uid・読めない接続は None。接続は閉じる。"""
         with connection:
             # ほかのユーザーの接続は読まない
-            if _peer_uid(connection) != os.getuid():
+            if peer_uid(connection) != os.getuid():
                 return None
             connection.settimeout(CONNECTION_READ_TIMEOUT_SEC)
             try:
@@ -182,7 +185,7 @@ def _request_quit(name: str) -> bool:
     """前のプロセスの終了の依頼のソケットへ接続して QUIT_REQUEST を送信する。接続できなければ False。"""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-            client.connect(_quit_socket_name(name))
+            client.connect(quit_socket_name(name))
             client.sendall(QUIT_REQUEST)
     except OSError:
         return False
@@ -228,27 +231,27 @@ def acquire_single_instance_linux(
     lock_file.parent.mkdir(parents=True, exist_ok=True)
     lock_fd = os.open(lock_file, os.O_RDWR | os.O_CREAT, LOCK_FILE_MODE)
     try:
-        # 2. 取れたか
-        if not _try_lock(lock_fd):
-            # 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
-            if not _wait_for_release(lock_fd, name, timeout_sec):
-                raise StartupError(f"前の常駐サービスが {timeout_sec} 秒たっても終わらない")
+        # 2. 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
+        if not _try_lock(lock_fd) and not _wait_for_release(lock_fd, name, timeout_sec):
+            msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+            raise StartupError(msg)
         # 取れた場合はそのまま進む（前のプロセスが片付けずに落ちていても、OS がロックを放している）
 
         # 3. 終了の依頼のソケットを bind して listen する
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
-            server.bind(_quit_socket_name(name))
+            server.bind(quit_socket_name(name))
             server.listen()
         except OSError as error:
             # 同じ名前のソケットが残っている
             server.close()
-            raise StartupError(f"終了の依頼のソケットを作れない（{error}）") from error
+            msg = f"終了の依頼のソケットを作れない（{error}）"
+            raise StartupError(msg) from error
     except BaseException:
         # ロックを放してから伝える
         os.close(lock_fd)
         raise
 
     # 4. 終了の依頼を待つスレッドを始める
-    logger.info(f"単一インスタンスを確保した（{name}）")
+    logger.info("単一インスタンスを確保した（%s）", name)
     return LinuxSingleInstanceLock(lock_fd, server)

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
-def read_log_records(log_dir: Path, level: str | None = None) -> list[dict[str, Any]]:
+def read_log_records(log_dir: Path, level: str | None = None) -> list[dict[str, object]]:
     """log_dir の `*.log` の全ての行を JSON として読み、level があればそのレベルの行だけ返す。"""
     records = [
         json.loads(line)

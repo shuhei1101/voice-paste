@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from enum import StrEnum
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
-import numpy as np
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    import numpy as np
 
 type ProgressFn = Callable[[float, float], None]
 """文字起こしの区間の終わりの時刻と録音の長さ（秒）を知らせる関数。"""

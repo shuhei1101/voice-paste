@@ -6,7 +6,6 @@ import io
 import wave
 from dataclasses import dataclass, field
 from fractions import Fraction
-from typing import Any
 
 import av
 import numpy as np
@@ -26,14 +25,14 @@ class FakeModel:
     """Haas のモデルの代わり。受けた音声・Vocabulary・調整の値を記録し、決まった文字を返す。"""
 
     samples: list[np.ndarray] = field(default_factory=list)
-    vocabularies: list[Any] = field(default_factory=list)
+    vocabularies: list[object] = field(default_factory=list)
     options: list[TranscribeOptions] = field(default_factory=list)
     alphas: list[float] = field(default_factory=list)
     longform_calls: int = 0
     errors: list[Exception] = field(default_factory=list)
 
     def transcribe(
-        self, samples: np.ndarray, vocabulary: Any | None, options: TranscribeOptions
+        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
     ) -> str:
         """音声・Vocabulary・調整の値を記録し、決まった文字を返す。errors があれば先頭を送出する。"""
         self.samples.append(samples)
@@ -44,13 +43,13 @@ class FakeModel:
         return FAKE_TEXT
 
     def transcribe_longform(
-        self, samples: np.ndarray, vocabulary: Any | None, options: TranscribeOptions
+        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
     ) -> str:
         """上限の長さを超える音声の起こし方。呼ばれた回数を数える。"""
         self.longform_calls += 1
         return self.transcribe(samples, vocabulary, options)
 
-    def build_vocabulary(self, words: dict[str, list[str]], alpha: float) -> Any:
+    def build_vocabulary(self, words: dict[str, list[str]], alpha: float) -> object:
         """手がかりの強さを記録し、受けた対応をそのまま返す。"""
         self.alphas.append(alpha)
         return words
@@ -83,13 +82,11 @@ def make_webm(seconds: float) -> bytes:
     """webm（Opus）の無音のバイト列を PyAV で作る。"""
     buffer = io.BytesIO()
     with av.open(buffer, "w", format="webm") as container:
-        stream = container.add_stream("libopus", rate=SOURCE_RATE)
+        stream = container.add_stream("libopus", rate=SOURCE_RATE)  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         samples = np.zeros((1, int(SOURCE_RATE * seconds)), dtype=np.int16)
         frame = av.AudioFrame.from_ndarray(samples, format="s16", layout="mono")
         frame.sample_rate = SOURCE_RATE
         frame.time_base = Fraction(1, SOURCE_RATE)
-        for packet in stream.encode(frame):
-            container.mux(packet)
-        for packet in stream.encode(None):
-            container.mux(packet)
+        container.mux(stream.encode(frame))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        container.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return buffer.getvalue()

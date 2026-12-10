@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel
 from PySide6.QtCore import Qt
@@ -23,8 +22,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings
+from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings, field_extra
 from voice_paste.ui.style import load_tokens
+from voice_paste.ui.windows.window_parts import without_arguments
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from pydantic.fields import FieldInfo
 
 KEY_TOKEN_PATTERN: re.Pattern[str] = re.compile(r"\[(\d+)\]|([^.\[\]]+)")
 """設定のキー（`outputs[0].enter_delay_sec`）を、添字と名前に分ける。"""
@@ -121,34 +126,44 @@ def reload_of(key: str, settings_model: type[Settings]) -> str:
         info = model.model_fields.get(token)
         if info is None:
             break
-        extra = info.json_schema_extra
-        if isinstance(extra, dict) and "reload" in extra:
+        extra = field_extra(info)
+        if "reload" in extra:
             reload = str(extra["reload"])
         model = info.annotation
     return reload
 
 
+def choice_labels(info: FieldInfo, key: str) -> dict[str, str] | None:
+    """項目の json_schema_extra の key（選択肢の値 → 名前）を返す。持たなければ None。"""
+    labels = field_extra(info).get(key)
+    if not isinstance(labels, dict):
+        return None
+    return {name: str(label) for name, label in labels.items()}
+
+
 def connect_changed(widget: QWidget, slot: Callable[[], None]) -> None:
     """部品の値が変わったら slot を呼ぶ（部品の種類ごとの変更の Signal につなぐ）。"""
     if isinstance(widget, QCheckBox):
-        widget.toggled.connect(lambda _checked: slot())
+        widget.toggled.connect(without_arguments(slot))
     elif isinstance(widget, QSlider):
-        widget.valueChanged.connect(lambda _value: slot())
+        widget.valueChanged.connect(without_arguments(slot))
     elif isinstance(widget, QComboBox):
-        widget.currentTextChanged.connect(lambda _text: slot())
+        widget.currentTextChanged.connect(without_arguments(slot))
     elif isinstance(widget, QPlainTextEdit):
         widget.textChanged.connect(slot)
     elif isinstance(widget, QLineEdit):
-        widget.textChanged.connect(lambda _text: slot())
+        widget.textChanged.connect(without_arguments(slot))
     else:
         # ラジオボタンの組・チェックボックスの組（部品を束ねた QWidget）は、中のボタンの切り替えにつなぐ
         for button in widget.findChildren(QAbstractButton):
-            button.toggled.connect(lambda _checked: slot())
+            button.toggled.connect(without_arguments(slot))
 
 
 def make_check_box(label: str, checked: bool) -> QCheckBox:
     """チェックボックスを作る。"""
-    return QCheckBox(label, checked=checked)
+    box = QCheckBox(label)
+    box.setChecked(checked)
+    return box
 
 
 def make_check_box_group(

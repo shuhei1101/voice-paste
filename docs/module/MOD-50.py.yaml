@@ -762,7 +762,7 @@ functions:
       type: Settings
       description: 検証した設定
     process: |-
-      1. 既定値を読み込む（_read_defaults(paths.defaults_file)）
+      1. 既定値を読み込む（read_defaults(paths.defaults_file)）
          - SettingsError の場合、そのまま送出する
       2. settings_file が無く legacy_settings_file があれば、settings.toml を移す（migrate_settings_toml(legacy_settings_file, settings_file, 既定値)）
          - SettingsError の場合、settings_file を作らずにそのまま送出する
@@ -894,7 +894,6 @@ functions:
       - to: LIB-25
         type: requires
         when: "『ruamel.yaml』の使い方と制約を確認するとき。"
-    status: planned
   - name: load_default_settings
     title: 既定の設定の読み込み
     kind: 関数
@@ -923,7 +922,7 @@ functions:
       type: Settings
       description: 既定の設定
     process: |-
-      1. 既定値を読み込み（_read_defaults(defaults_file, os_kind=os_kind)）、model.model_validate で検証して返却する
+      1. 既定値を読み込み（read_defaults(defaults_file, os_kind=os_kind)）、model.model_validate で検証して返却する
          - pydantic.ValidationError の場合、合わないキーを並べた SettingsError を送出する
     exceptions:
       - name: SettingsError
@@ -948,13 +947,12 @@ functions:
         mock: なし（一時フォルダ）
         expected: SettingsError。メッセージに hotkeys.cancel を含む
         exception: キーが欠けている
-    status: planned
-  - name: _read_defaults
+  - name: read_defaults
     title: 既定値の読み込み
     kind: 関数
     container: shared/settings.py
     usecase: 常駐アプリを起動する
-    scope: internal
+    scope: public
     summary: 既定値のファイルを読み込み、os_overrides のうち動いている OS の分を重ねて、os_overrides を除外した dict を返却する
     args:
       - name: defaults_file
@@ -969,7 +967,7 @@ functions:
         passing: keyword
         description: 上書きを適用する OS
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: OS の上書きを重ねた既定値
     process: |-
       1. defaults_file が無ければ SettingsError を送出する
@@ -978,7 +976,6 @@ functions:
     exceptions:
       - name: SettingsError
         condition: 既定値が無い・読み込めない
-    status: planned
   - name: save_settings
     title: 設定の書き戻し
     kind: 関数
@@ -1188,10 +1185,10 @@ functions:
         passing: positional
         description: settings.yaml（無いこと）
       - name: defaults
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
-        description: OS の上書きを重ねた既定値（_read_defaults）
+        description: OS の上書きを重ねた既定値（read_defaults）
     returns:
       type: None
       description: なし
@@ -1247,7 +1244,6 @@ functions:
       - to: LIB-28
         type: requires
         when: "『tomlkit』の使い方と制約を確認するとき。"
-    status: planned
   - name: inherit_transcribing_show_hotkeys
     title: 文字起こし中の表示のホットキーの引き継ぎ
     kind: 関数
@@ -1257,12 +1253,12 @@ functions:
     summary: show_hotkeys を持ち transcribing_show_hotkeys を持たない `ui` へ、show_hotkeys の値を入れる。移すときの settings.toml の dict にだけ当てる
     args:
       - name: layer
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
         description: 移すときに読み込んだ settings.toml の素の dict
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: transcribing_show_hotkeys を入れたコピー。入れる必要が無いときは layer をそのまま返却する
     process: |-
       1. layer の `ui` が dict でないか、transcribing_show_hotkeys を持つか、show_hotkeys を持たないときは layer をそのまま返却する（両方を持たないときは既定値に任せる）
@@ -1286,7 +1282,6 @@ functions:
         condition: '{"ui": {"show_hotkeys": false, "transcribing_show_hotkeys": true}} を引き渡す'
         mock: なし
         expected: transcribing_show_hotkeys が true のまま
-    status: planned
   - name: find_hotkey_overlaps
     title: ホットキーの重なりの検出
     container: shared/settings.py
@@ -1374,12 +1369,12 @@ functions:
     summary: 重ねた設定の dict から `id = "ai_chat"` の出力先を除外し、送信先をブラウザ添付のプリセットへ読み替えた dict を返却する。load_settings と migrate_settings_toml が呼ぶ
     args:
       - name: document
-        type: dict[str, Any]
+        type: dict[str, JsonValue]
         required: true
         passing: positional
         description: 設定を素の dict にしたもの（書き換えない）
     returns:
-      type: dict[str, Any]
+      type: dict[str, JsonValue]
       description: 読み替えた dict。ai_chat の項目が無ければ document と同じ中身
     process: |-
       1. outputs の中の `id = "ai_chat"` の項目を探す
@@ -1788,19 +1783,19 @@ functions:
       - name: test_build_settings_model
         case: 正常
         summary: 引き渡したモデルで outputs を検証する
-        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）と、PRESET_KINDS・ENGINES から作ったプリセットの種類とエンジンを引き渡し、リポジトリの config/defaults.yaml を _read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
+        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）と、PRESET_KINDS・ENGINES から作ったプリセットの種類とエンジンを引き渡し、リポジトリの config/defaults.yaml を read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
         mock: なし
         expected: 'model_validate の outputs[0] が b のモデル（delay_sec 2.0）、model_dump(mode="json") の outputs[0] に delay_sec があり、output_models が {a: a のモデル, b: b のモデル}'
       - name: test_build_settings_model_when_unknown_output
         case: 異常
         summary: 引き渡していない出力先の ID を断る
-        condition: '試しのモデル a・b と、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
+        condition: '試しのモデル a・b と、PRESET_KINDS・ENGINES から作った引数で組み立て、read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
         mock: なし
         expected: ValidationError。list_validation_failures のキーが outputs[0] で始まる
       - name: test_build_settings_model_when_single_output
         case: 正常
         summary: 出力先が 1 つでも組み立てられる
-        condition: '試しのモデル a だけと、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
+        condition: '試しのモデル a だけと、PRESET_KINDS・ENGINES から作った引数で組み立て、read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
         mock: なし
         expected: model_validate は ValidationError で、list_validation_failures のキーが outputs[0].hotkey
       - name: test_build_settings_model_when_duplicate_id
@@ -1813,7 +1808,7 @@ functions:
       - name: test_build_settings_model_when_presets
         case: 正常
         summary: 引き渡した種類のモデルで presets と preset_options を検証する
-        condition: '試しのプリセットのモデル x（PresetBase を継ぎ、kind x・count: int = 1 を持つ）とオプションのモデル（delay_sec: float）を {x: オプションのモデル} で引き渡し、_read_defaults で読み込んだ dict の presets を [{kind: x, title: t, url: https://example.com}]、preset_options を {x: {delay_sec: 2.0}} に替えて model_validate する'
+        condition: '試しのプリセットのモデル x（PresetBase を継ぎ、kind x・count: int = 1 を持つ）とオプションのモデル（delay_sec: float）を {x: オプションのモデル} で引き渡し、read_defaults で読み込んだ dict の presets を [{kind: x, title: t, url: https://example.com}]、preset_options を {x: {delay_sec: 2.0}} に替えて model_validate する'
         mock: なし
         expected: 'presets[0] が x のモデル（count 1）、preset_options.x.delay_sec が 2.0、model_dump(mode="json") の presets[0] に count があり、preset_models が {x: x のモデル}'
       - name: test_build_settings_model_when_unknown_preset_kind
@@ -1832,13 +1827,13 @@ functions:
       - name: test_build_settings_model_when_preset_options_omitted
         case: 正常
         summary: 省いたプリセットの種類のオプションを既定値で補う
-        condition: 'test_build_settings_model_when_presets のオプションのモデルを delay_sec: float = 1.0 にして組み立て、_read_defaults で読み込んだ dict から preset_options を削除して model_validate する'
+        condition: 'test_build_settings_model_when_presets のオプションのモデルを delay_sec: float = 1.0 にして組み立て、read_defaults で読み込んだ dict から preset_options を削除して model_validate する'
         mock: なし
         expected: preset_options.x.delay_sec が 1.0
       - name: test_build_settings_model_when_engines
         case: 正常
         summary: 引き渡したエンジンだけを選べ、選択肢の名前を引き渡した並びで持つ
-        condition: 'engines を [EngineChoice("openai", "OpenAI API", 試しのモデル o), EngineChoice("local_whisper", "ローカルの Whisper", 試しのモデル w)]（どちらも EngineSettingsBase を継ぎ、o は model: str = "m" を持つ）にして組み立て、_read_defaults で読み込んだ dict の transcription を {engine: openai} と {engine: haas} にそれぞれ替えて model_validate する'
+        condition: 'engines を [EngineChoice("openai", "OpenAI API", 試しのモデル o), EngineChoice("local_whisper", "ローカルの Whisper", 試しのモデル w)]（どちらも EngineSettingsBase を継ぎ、o は model: str = "m" を持つ）にして組み立て、read_defaults で読み込んだ dict の transcription を {engine: openai} と {engine: haas} にそれぞれ替えて model_validate する'
         mock: なし
         expected: 'openai は通り、transcription.openai が o のモデル（model が m）。haas は ValidationError で list_validation_failures のキーが transcription.engine。transcription のモデルの engine の choice_labels が {openai: OpenAI API, local_whisper: ローカルの Whisper}（この並び）で、反映のマーカーが restart'
       - name: test_build_settings_model_when_engine_name_reserved
@@ -1848,6 +1843,23 @@ functions:
         mock: なし
         expected: ValueError
         exception: エンジンの名前が TranscriptionSettings の項目と重なる
+  - name: field_extra
+    title: 項目の追加の情報
+    kind: 関数
+    container: shared/settings.py
+    usecase: 設定を変える
+    scope: public
+    summary: 設定のモデルの項目の `json_schema_extra`（反映のマーカーの reload・選択肢の名前の choice_labels・補助文の note）を返却する。持たない項目は空の dict。has_restart_change・build_settings_model と、設定画面の欄の組み立て（settings_fields.py・settings_window.py）が使用する
+    args:
+      - name: info
+        type: FieldInfo
+        required: true
+        passing: positional
+        description: 設定のモデルの項目
+    returns:
+      type: JsonDict
+      description: 項目の `json_schema_extra`
+    status: implemented
 lead: 既定値・環境の値・checkout の上書きを重ねた設定のモデルと、設定の読み込み・保存・移行を受け持ち、設定のキーや読み書きを変えるときに参照する。
 tags:
   - name: topic:設定
@@ -1857,3 +1869,8 @@ tags:
   - name: tool:pydantic
   - name: action:検証
   - name: action:移行
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | field_extra（項目の json_schema_extra を dict で返却する） | json_schema_extra・extra・reload・choice_labels | has_restart_change（reload を取り出す）・build_settings_model（transcription.engine の json_schema_extra を広げる）・設定画面の settings_fields.py（欄の組み立て） | 既存と意味が同じ知識（項目の json_schema_extra を dict で参照する）のため、既存を広げる。3 か所の処理をこの関数にまとめ、画面からも参照できる共通の配置先（shared/settings.py）に配置した |

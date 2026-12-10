@@ -16,6 +16,6 @@ PrepareTree = Callable[[Path], None]
 
 def run(args: list[str], cwd: Path) -> str:
     """コマンドを実行し、標準出力を返す（失敗したら例外にする）。"""
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603 テストが組み立てた git・gh のコマンドを実行する
         args, cwd=cwd, check=True, capture_output=True, text=True, encoding="utf-8"
     ).stdout

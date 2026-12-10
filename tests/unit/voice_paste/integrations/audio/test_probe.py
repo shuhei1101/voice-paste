@@ -7,11 +7,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import av
 import numpy as np
 import pytest
 from scipy.io import wavfile
+
+if TYPE_CHECKING:
+    from av.audio.stream import AudioStream
 
 FIXTURES = Path(__file__).parent / "fixtures"
 """PR #171 の PoC で Edge の MediaRecorder が録った音声の置き場所。"""
@@ -43,15 +47,16 @@ def _write_wav(path: Path) -> Path:
 def _encode(source: Path, target: Path, container: str, codec: str, rate: int) -> Path:
     """WAV を指定のコンテナとコーデックへ書き直す。"""
     with av.open(str(source)) as src, av.open(str(target), "w", format=container) as dst:
-        stream = dst.add_stream(codec, rate=rate)
+        # 音声の形式の名前で作るため、音声のストリーム
+        stream = cast("AudioStream", dst.add_stream(codec, rate=rate))  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         stream.layout = "mono"
         resampler = av.AudioResampler(format=stream.format, layout="mono", rate=stream.rate)
         for frame in src.decode(audio=0):
             for resampled in resampler.resample(frame):
-                dst.mux(stream.encode(resampled))
+                dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
         for resampled in resampler.resample(None):
-            dst.mux(stream.encode(resampled))
-        dst.mux(stream.encode(None))
+            dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        dst.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return target
 
 
@@ -72,7 +77,7 @@ def _make_audio(kind: str, tmp_path: Path) -> Path:
 def _write_video_only_mp4(path: Path) -> Path:
     """音声のストリームを持たない、映像だけの mp4 を書く。"""
     with av.open(str(path), "w", format="mp4") as out:
-        stream = out.add_stream("mpeg4", rate=10)
+        stream = out.add_stream("mpeg4", rate=10)  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         stream.width = 64
         stream.height = 64
         stream.pix_fmt = "yuv420p"
@@ -80,8 +85,8 @@ def _write_video_only_mp4(path: Path) -> Path:
             frame = av.VideoFrame.from_ndarray(
                 np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24"
             )
-            out.mux(stream.encode(frame))
-        out.mux(stream.encode(None))
+            out.mux(stream.encode(frame))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        out.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return path
 
 

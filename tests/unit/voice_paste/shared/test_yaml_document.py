@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from pydantic import JsonValue
 
 DOCUMENT_FILE_NAME = "document.yaml"
 """一時フォルダに置く YAML の文書のファイル名。"""
@@ -54,6 +56,23 @@ def test_read_yaml_document_when_not_mapping(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(SettingsError, match=DOCUMENT_FILE_NAME):
         read_yaml_document(path)
+
+
+# === read_yaml_mapping ===
+
+
+def test_read_yaml_mapping_when_not_json_value(tmp_path: Path) -> None:
+    """JSON の値にできない値（日時）を持つファイルはパスを示して断る（異常系）。"""
+    from voice_paste.shared.errors import SettingsError
+    from voice_paste.shared.yaml_document import read_yaml_mapping
+
+    # 準備（日時の値を持つファイル）
+    path = _write_document(tmp_path, "saved_at: 2026-12-11 10:00:00\n")
+
+    # 実行・検証
+    with pytest.raises(SettingsError, match="JSON の値にできない値") as exc_info:
+        read_yaml_mapping(path)
+    assert str(path) in str(exc_info.value)
 
 
 # === set_key ===
@@ -207,8 +226,8 @@ def test_merge_layers() -> None:
     from voice_paste.shared.yaml_document import merge_layers
 
     # 準備
-    base: dict[str, Any] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
-    upper: dict[str, Any] = {"a": {"y": 3}, "l": [9]}
+    base: dict[str, JsonValue] = {"a": {"x": 1, "y": 2}, "l": [1, 2]}
+    upper: dict[str, JsonValue] = {"a": {"y": 3}, "l": [9]}
     base_before = copy.deepcopy(base)
     upper_before = copy.deepcopy(upper)
 
@@ -243,8 +262,8 @@ def test_diff_from_defaults() -> None:
     from voice_paste.shared.yaml_document import diff_from_defaults, merge_layers
 
     # 準備
-    values: dict[str, Any] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
-    defaults: dict[str, Any] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
+    values: dict[str, JsonValue] = {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}
+    defaults: dict[str, JsonValue] = {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}
 
     # 実行
     diff = diff_from_defaults(values, defaults)

@@ -1,4 +1,4 @@
-"""features/session/service.py（SessionManager の start・start_audio_file・pause・stop・complete・cancel・truncate_if_expired・_run_after_confirm・switch_output・close・連続録音の _on_segment・_run_segments・_on_continuous_failed）の単体テスト。
+"""features/session/service.py（SessionManager の start・start_audio_file・pause・stop・complete・cancel・truncate_if_expired・run_after_confirm・switch_output・close・連続録音の _on_segment・_run_segments・_on_continuous_failed）の単体テスト。
 
 SessionDeps の関数は全て Mock に差し替える。
 ワーカースレッドは、起動を覚えるだけの偽物（defer_workers）に差し替えて、テストが動かすタイミングを決める。
@@ -9,9 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Iterator
 from datetime import timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -40,6 +38,9 @@ from voice_paste.shared.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from voice_paste.features.session.types import Session
     from voice_paste.shared.types import TranscriptionOutcome
 
@@ -210,11 +211,20 @@ def test_stop_when_already_stopped(audio_path: Path) -> None:
     assert h.state() == "stopped"
 
 
+def _no_session(_h: Harness) -> None:
+    """録音セッションを始めない。"""
+
+
+def _start_other_session(h: Harness) -> None:
+    """別の録音セッションを始める。"""
+    h.manager.start("api", callback_url=CALLBACK_URL)
+
+
 @pytest.mark.parametrize(
     "prepare",
     [
-        pytest.param(lambda h: None, id="no_session"),
-        pytest.param(lambda h: h.manager.start("api", callback_url=CALLBACK_URL), id="other_id"),
+        pytest.param(_no_session, id="no_session"),
+        pytest.param(_start_other_session, id="other_id"),
     ],
 )
 def test_stop_when_session_unknown(audio_path: Path, prepare: Callable[[Harness], object]) -> None:
@@ -276,7 +286,7 @@ def test_complete_when_preset(audio_path: Path, monkeypatch: pytest.MonkeyPatch)
 
     # 実行
     h.manager.complete(preset=preset)
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     delivered_session = h.deliver.call_args.args[0]
@@ -362,23 +372,31 @@ def test_complete_when_save_failed_from_hotkey(
     assert str(h.manager.start("hotkey").state) == "recording"
 
 
-# === cancel・_cancel・_expire_cancel ===
+# === cancel・cancel_now・_expire_cancel ===
 
 
-def test_cancel_returns_without_waiting(audio_path: Path) -> None:
+def test_cancel_returns_without_waiting(audio_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """取り消しの終わりを待たずに戻る（正常系）。"""
-    # 準備
+    # 準備: 取り消しの判定は release が立つまで始めない
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._lock.acquire()
+    release = threading.Event()
+    cancel_now = h.manager.cancel_now
+
+    def _cancel_after_release() -> None:
+        """release が立ってから取り消しの判定を動かす。"""
+        release.wait(WAIT_SEC)
+        cancel_now()
+
+    monkeypatch.setattr(h.manager, "cancel_now", _cancel_after_release)
 
     # 実行
     h.manager.cancel()
-    returned_while_locked = h.state() == "recording"
-    h.manager._lock.release()
+    returned_while_blocked = h.state() == "recording"
+    release.set()
 
     # 検証
-    assert returned_while_locked
+    assert returned_while_blocked
     assert h.wait_for(lambda: h.state() == "cancel_pending")
 
 
@@ -390,7 +408,7 @@ def test_cancel_within_grace(audio_path: Path) -> None:
     h.clock.current = START + timedelta(seconds=1)
 
     # 実行
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 検証
     assert h.state() == "cancel_pending"
@@ -408,7 +426,7 @@ def test_cancel_after_grace(audio_path: Path) -> None:
     h.clock.current = START + timedelta(seconds=6)
 
     # 実行
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 検証
     h.discard_recording.assert_called_once()
@@ -424,7 +442,7 @@ def test_cancel_when_grace_zero(audio_path: Path) -> None:
     h.manager.start("hotkey")
 
     # 実行
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 検証
     h.discard_recording.assert_called_once()
@@ -438,7 +456,7 @@ def test_cancel_when_api_session(audio_path: Path) -> None:
     h.manager.start("api", callback_url=CALLBACK_URL)
 
     # 実行
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 検証
     h.discard_recording.assert_not_called()
@@ -450,7 +468,7 @@ def test_expire_cancel_when_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     h.fire_cancel_timer()
@@ -466,7 +484,7 @@ def test_expire_cancel_after_restart(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
     h.manager.start("hotkey")
 
     # 実行
@@ -482,9 +500,9 @@ def test_expire_cancel_after_recancel(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     h.fire_cancel_timer(0)
@@ -502,7 +520,7 @@ def test_start_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
     h.clock.current = START + timedelta(seconds=2)
 
     # 実行
@@ -524,7 +542,7 @@ def test_start_api_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     session = h.manager.start("api", callback_url=CALLBACK_URL)
@@ -542,7 +560,7 @@ def test_complete_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     h.manager.complete(output_id="paste_and_send")
@@ -558,7 +576,7 @@ def test_pause_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     h.manager.pause()
@@ -573,7 +591,7 @@ def test_close_when_cancel_pending(audio_path: Path) -> None:
     # 準備
     h = make_harness(audio_path)
     h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
 
     # 実行
     h.manager.close()
@@ -739,7 +757,7 @@ def test_truncate_if_expired_when_save_failed(
     assert h.manager.truncate_if_expired() is False
 
 
-# === _run_after_confirm ===
+# === run_after_confirm ===
 
 
 def test_run_after_confirm(audio_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -752,7 +770,7 @@ def test_run_after_confirm(audio_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     h.append_text.assert_called_once_with(audio_path, "テスト")
@@ -771,7 +789,7 @@ def test_run_after_confirm_when_transcription_failed_from_hotkey(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     assert "transcription_failed" in h.events()
@@ -789,7 +807,7 @@ def test_run_after_confirm_when_transcription_failed_from_api(
     _confirm_api(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     assert h.delivered().result == "failed"
@@ -806,7 +824,7 @@ def test_run_after_confirm_when_empty_from_hotkey(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     h.deliver.assert_not_called()
@@ -824,7 +842,7 @@ def test_run_after_confirm_when_empty_from_api(
     _confirm_api(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     assert h.delivered().result == "transcribed"
@@ -841,7 +859,7 @@ def test_run_after_confirm_when_deliver_raised_unexpected(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     assert "delivery_failed" in h.events()
@@ -859,7 +877,7 @@ def test_run_after_confirm_when_unknown_output(
     _confirm_hotkey(h, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), audio_path)
+    h.manager.run_after_confirm(h.current(), audio_path)
 
     # 検証
     assert "delivery_failed" in h.events()
@@ -877,7 +895,7 @@ def test_run_after_confirm_when_audio_file(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager.run_after_confirm(h.current(), chosen_file)
 
     # 検証
     assert h.transcribe.call_args.args[0] == chosen_file
@@ -898,7 +916,7 @@ def test_run_after_confirm_when_empty_from_audio_file(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager.run_after_confirm(h.current(), chosen_file)
 
     # 検証
     h.deliver.assert_not_called()
@@ -916,7 +934,7 @@ def test_run_after_confirm_when_audio_file_transcription_failed(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager.run_after_confirm(h.current(), chosen_file)
 
     # 検証
     h.notify.assert_any_call("audio_file_transcription_failed", "文字起こしに失敗した")
@@ -937,7 +955,7 @@ def test_run_after_confirm_when_audio_file_delivery_failed(
     _start_audio_file(h, chosen_file, monkeypatch)
 
     # 実行
-    h.manager._run_after_confirm(h.current(), chosen_file)
+    h.manager.run_after_confirm(h.current(), chosen_file)
 
     # 検証
     h.notify.assert_any_call("audio_file_delivery_failed", "貼り付けられなかった")
@@ -1017,7 +1035,7 @@ def test_start_audio_file_when_cancel_pending(
     # 準備
     h = make_harness(audio_path)
     first = h.manager.start("hotkey")
-    h.manager._cancel()
+    h.manager.cancel_now()
     defer_workers(monkeypatch)
 
     # 実行
@@ -1227,8 +1245,8 @@ def test_complete_when_reports_progress(audio_path: Path, monkeypatch: pytest.Mo
     _confirm_api(api_harness, monkeypatch)
 
     # 実行
-    hotkey_harness.manager._run_after_confirm(hotkey_harness.current(), audio_path)
-    api_harness.manager._run_after_confirm(api_harness.current(), audio_path)
+    hotkey_harness.manager.run_after_confirm(hotkey_harness.current(), audio_path)
+    api_harness.manager.run_after_confirm(api_harness.current(), audio_path)
 
     # 検証（transcribe の第 2 引数が進みを知らせる関数）
     assert hotkey_harness.transcribe.call_args.args[1] is report_progress
@@ -1245,7 +1263,7 @@ def _drive_single(
     defer_workers(monkeypatch)
     session = h.manager.start("api", callback_url=CALLBACK_URL, glossary_preset=glossary_preset)
     h.manager.complete(session.id)
-    h.manager._run_after_confirm(h.current(), h.audio_path)
+    h.manager.run_after_confirm(h.current(), h.audio_path)
     return session
 
 
@@ -1553,7 +1571,8 @@ def test_run_segments_when_deliver_raised(
 
     def _raising_deliver(_session: Session, outcome: TranscriptionOutcome) -> None:
         if outcome.segment_number == 2:
-            raise RuntimeError("コールバック先に届かない")
+            msg = "コールバック先に届かない"
+            raise RuntimeError(msg)
 
     h.deliver.side_effect = _raising_deliver
     caplog.set_level(logging.ERROR)

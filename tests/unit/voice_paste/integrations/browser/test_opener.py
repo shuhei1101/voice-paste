@@ -46,7 +46,12 @@ def startfile(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 def _existing_paths(monkeypatch: pytest.MonkeyPatch, *existing: str) -> None:
     """Path.exists が、existing に挙げたパスだけ True を返すようにする。"""
     paths = {str(Path(path)) for path in existing}
-    monkeypatch.setattr(Path, "exists", lambda self, **_kwargs: str(self) in paths)
+
+    def _exists(self: Path, **_kwargs: object) -> bool:
+        """existing に挙げたパスかを返す。"""
+        return str(self) in paths
+
+    monkeypatch.setattr(Path, "exists", _exists)
 
 
 def test_open_app_window(which: MagicMock, popen: MagicMock, startfile: MagicMock) -> None:

@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "nfr" / "fixtures"
@@ -87,11 +88,14 @@ def _read_env_values(path: Path) -> dict[str, str]:
 def load_local_whisper_settings() -> LocalWhisperSettings:
     """固めた設定（whisper.env）を、ローカルの Whisper の設定にして返す。"""
     from tests.support.settings import load_test_default_settings
+    from tests.unit.voice_paste.settings_helpers import field_as
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
     # 既定の設定に、固めた値を重ねる
     env_values = _read_env_values(WHISPER_ENV_FILE)
-    defaults = load_test_default_settings().transcription.local_whisper
+    defaults = field_as(
+        load_test_default_settings().transcription, "local_whisper", LocalWhisperSettings
+    )
     return LocalWhisperSettings.model_validate(
         {
             **defaults.model_dump(),

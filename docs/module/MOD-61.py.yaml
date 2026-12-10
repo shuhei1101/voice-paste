@@ -91,7 +91,7 @@ functions:
     container: features/outputs/paste_and_send/service.py
     usecase: 起こした文字を届ける
     scope: public
-    summary: 設定の outputs[] の貼り付けて送信の enter_delay_sec を返却する。inject_paste_and_send と、ブラウザ添付の種類の配線（main.py の _wire_preset_kinds）が使用する
+    summary: 設定の outputs[] の貼り付けて送信の enter_delay_sec を返却する。inject_paste_and_send と、ブラウザ添付の種類の配線（main.py の wire_preset_kinds）が使用する
     args:
       - name: settings
         type: Settings

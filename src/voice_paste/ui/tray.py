@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
 from enum import StrEnum
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QIcon
@@ -14,6 +12,10 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.ui.windows.settings_window import format_hotkey
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path, PurePath
 
 logger = logging.getLogger(__name__)
 
@@ -258,6 +260,16 @@ class Tray(QObject):
         self.set_state(TrayState.STARTING, busy=False)
         self.set_recording_window(RecordingWindowState.NOT_RECORDING)
 
+    @property
+    def icon(self) -> QSystemTrayIcon:
+        """トレイのアイコン（メニュー・通知・ツールチップを持つ）。"""
+        return self._icon
+
+    @property
+    def start_action(self) -> QAction:
+        """メニューの録音の開始・確定の項目。"""
+        return self._start_action
+
     def set_state(self, state: TrayState, *, busy: bool) -> None:
         """アイコン・ヒント・メニューの押せる項目と文言を状態に合わせる。"""
         # 1. 失敗の起動なら、状態を失敗のままにし、録音と音声ファイルを押せなくする。設定の 3 項目は settings_enabled のときだけ押せるままにする
@@ -308,7 +320,7 @@ class Tray(QObject):
         self._show_window_action.setFont(font)
 
     def show_failure(
-        self, event: FailureEvent, detail: str | None, *, paths: Sequence[Path] = ()
+        self, event: FailureEvent, detail: str | None, *, paths: Sequence[PurePath] = ()
     ) -> None:
         """知らせの種類の見出しと本文で、警告のアイコンの Windows の通知を出す。通知を押すとログフォルダを開く。"""
         # 押されたときにログフォルダを開くよう、コピーの完了の起こした文字を手放す

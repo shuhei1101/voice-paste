@@ -82,6 +82,10 @@ classes:
         access: 内部 (_)
         default: None
         description: 録音の始め（0 サンプル目）の時刻。最初の feed で決め、それまでは None
+      - name: buffered_samples
+        type: int
+        access: 公開
+        description: まだ区間にしていない、持っている音のサンプル数（_audio の長さ）。読み取り専用のプロパティ
     methods:
       - name: feed
         title: 音を流す
@@ -344,3 +348,8 @@ tags:
   - name: action:分割
   - name: action:判定
   - name: topic:時刻
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | buffered_samples（持っている音のサンプル数の読み取り） | audio・samples・buffer・size | 同じクラスの _audio（持っている音。数ではなく配列） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

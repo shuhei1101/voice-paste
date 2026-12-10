@@ -11,14 +11,16 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver, start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import InProcessApi, InProcessApp, make_settings, silence_input
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 pytestmark = pytest.mark.real_machine
 
@@ -60,9 +62,9 @@ def _count_session_starts(caplog: pytest.LogCaptureFixture) -> int:
 
 
 def test_busy_response_time(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """処理中に開始を呼ぶと 409 が決定値以内に返り、2 つ目の録音が始まらない（実機）。"""

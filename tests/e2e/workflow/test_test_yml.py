@@ -6,13 +6,16 @@ import shutil
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.e2e.workflow.helpers import REPO_ROOT, PrepareTree, run
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 pytestmark = pytest.mark.real_machine
 
@@ -70,8 +73,8 @@ def wait_until_completed(run_id: str) -> None:
     """実行の状態が `completed` になるまで待つ（ジョブが割り当たる前の `gh run watch` はすぐ終わるため、状態を確かめ続ける）。"""
     deadline = time.monotonic() + COMPLETION_LIMIT_SEC
     while time.monotonic() < deadline:
-        viewed = subprocess.run(
-            ["gh", "run", "view", run_id, "--json", "status"],
+        viewed = subprocess.run(  # noqa: S603 固定のコマンド
+            ["gh", "run", "view", run_id, "--json", "status"],  # noqa: S607 gh を PATH から起動する
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
@@ -101,8 +104,8 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     }
     log: str | None = None
     with tempfile.TemporaryDirectory() as tmp:
-        downloaded = subprocess.run(
-            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp],
+        downloaded = subprocess.run(  # noqa: S603 固定のコマンド
+            ["gh", "run", "download", run_id, "-n", ARTIFACT, "-D", tmp],  # noqa: S607 gh を PATH から起動する
             cwd=REPO_ROOT,
             capture_output=True,
         )
@@ -111,7 +114,7 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     return RunResult(conclusion=view["conclusion"], steps=steps, log=log)
 
 
-PASS_BODY: str = "def test_pass() -> None:\n    assert True\n"
+PASS_BODY: str = "def test_pass() -> None:\n    assert True\n"  # noqa: S105 テストのファイルの本文
 FAIL_BODY: str = "def test_fail() -> None:\n    assert False\n"
 SLEEP_BODY: str = "import time\n\n\ndef test_sleep() -> None:\n    time.sleep(400)\n"
 
@@ -134,7 +137,8 @@ def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
     result = dispatch(branch_factory(replace_layer("unit", PASS_BODY)), "unit")
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert result.log is not None and re.search(r"=+ 1 passed", result.log)
+    assert result.log is not None
+    assert re.search(r"=+ 1 passed", result.log)
 
 
 def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -144,7 +148,8 @@ def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -
     )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert result.log is not None and re.search(r"=+ 1 passed", result.log)
+    assert result.log is not None
+    assert re.search(r"=+ 1 passed", result.log)
 
 
 def add_fail_file(tree: Path) -> None:
@@ -164,11 +169,9 @@ def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -
     )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert (
-        result.log is not None
-        and "test_pass" in result.log
-        and re.search(r"=+ 1 passed", result.log)
-    )
+    assert result.log is not None
+    assert "test_pass" in result.log
+    assert re.search(r"=+ 1 passed", result.log)
     assert "test_fail" not in result.log
 
 
@@ -177,11 +180,9 @@ def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> 
     result = dispatch(branch_factory(replace_layer("unit", FAIL_BODY)), "unit")
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert (
-        result.log is not None
-        and "test_fail" in result.log
-        and re.search(r"=+ 1 failed", result.log)
-    )
+    assert result.log is not None
+    assert "test_fail" in result.log
+    assert re.search(r"=+ 1 failed", result.log)
 
 
 def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -189,7 +190,8 @@ def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str])
     result = dispatch(branch_factory(replace_layer("unit", SLEEP_BODY)), "unit")
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert result.log is not None and "Timeout" in result.log
+    assert result.log is not None
+    assert "Timeout" in result.log
 
 
 def test_error_when_setup_fails(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -208,5 +210,6 @@ def test_error_when_path_outside_layer(branch_factory: Callable[[PrepareTree], s
     )
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert result.log is not None and "tests/integration/../unit" in result.log
+    assert result.log is not None
+    assert "tests/integration/../unit" in result.log
     assert not re.search(r"=+ \d+ (passed|failed)", result.log)

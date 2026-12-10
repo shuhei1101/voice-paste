@@ -9,18 +9,20 @@ from __future__ import annotations
 import gc
 import logging
 from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
-import pytest
 from PySide6.QtCore import QEvent, QPoint, QRegularExpression, QTimer
 from PySide6.QtWidgets import QFileDialog, QLineEdit, QListWidget, QSlider, QWidget
 
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_deps
 from voice_paste.shared.errors import DeliveryError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings
@@ -48,7 +50,7 @@ class Parts:
 
 
 def _make_controller(
-    tmp_path: Path, *, settings: Settings | None = None, **deps_overrides: Any
+    tmp_path: Path, *, settings: Settings | None = None, **deps_overrides: object
 ) -> Parts:
     """UiDeps の関数・トレイ・録音の画面・文字起こし中の表示を Mock にした UiController を作る。deps_overrides は UiDeps の項目ごとの差し替え。"""
     from voice_paste.ui.controller import UiController
@@ -71,7 +73,7 @@ def _make_controller(
 
 def _open_recording_window(parts: Parts) -> None:
     """ホットキーの録音を知らせて、録音の画面を出した状態にする。"""
-    parts.deps.current_session.return_value = make_session("hotkey", "recording")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "recording")
     parts.controller.on_notified("state_changed", None)
 
 
@@ -96,7 +98,7 @@ def test_on_notified_when_recording(qapp: QApplication, tmp_path: Path) -> None:
 
     # 準備
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session("hotkey", "recording")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "recording")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -115,7 +117,7 @@ def test_on_notified_when_hidden_window(
 
     # 準備
     parts = _make_controller(tmp_path, settings=make_settings({"recording": {"hide_window": True}}))
-    parts.deps.current_session.return_value = make_session("hotkey", "recording")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "recording")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -131,7 +133,7 @@ def test_on_notified_when_api_session(qapp: QApplication, tmp_path: Path) -> Non
 
     # 準備
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session("api", "transcribing")
+    mock_of(parts.deps.current_session).return_value = make_session("api", "transcribing")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -145,15 +147,15 @@ def test_on_notified_when_idle_with_pending_quit(qapp: QApplication, tmp_path: P
     """待たせた終了を待機中で行う（正常系）。"""
     # 準備: 処理中に終了を頼み、待機中へ戻ったことを知らせる
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session("hotkey", "transcribing")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "transcribing")
     parts.controller.request_exit("quit")
-    parts.deps.current_session.return_value = None
+    mock_of(parts.deps.current_session).return_value = None
 
     # 実行
     parts.controller.on_notified("state_changed", None)
 
     # 検証
-    parts.deps.request_quit.assert_called_once()
+    mock_of(parts.deps.request_quit).assert_called_once()
 
 
 def test_on_notified_when_busy(
@@ -179,7 +181,7 @@ def test_on_notified_when_cancel_pending(qapp: QApplication, tmp_path: Path) -> 
     # 準備
     parts = _make_controller(tmp_path)
     _open_recording_window(parts)
-    parts.deps.current_session.return_value = make_session("hotkey", "cancel_pending")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "cancel_pending")
 
     # 実行
     parts.controller.on_notified("state_changed", "cancel_pending")
@@ -212,7 +214,7 @@ def test_on_notified_when_recording_hidden(qapp: QApplication, tmp_path: Path) -
     parts.controller.hide_recording()
     parts.recording_window.reset_mock()
     parts.tray.reset_mock()
-    parts.deps.current_session.return_value = make_session("hotkey", "paused")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "paused")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -233,7 +235,7 @@ def test_on_notified_when_transcribing_after_hidden(qapp: QApplication, tmp_path
     _open_recording_window(parts)
     parts.controller.hide_recording()
     parts.recording_window.moved_position.return_value = QPoint(300, 200)
-    parts.deps.current_session.return_value = make_session("hotkey", "transcribing")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "transcribing")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -269,7 +271,7 @@ def test_on_notified_when_transcribing_without_move(qapp: QApplication, tmp_path
     parts = _make_controller(tmp_path)
     _open_recording_window(parts)
     parts.recording_window.moved_position.return_value = None
-    parts.deps.current_session.return_value = make_session("hotkey", "transcribing")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "transcribing")
 
     # 実行
     parts.controller.on_notified("state_changed", None)
@@ -283,7 +285,7 @@ def test_on_notified_when_output_changed(qapp: QApplication, tmp_path: Path) -> 
     """出力先の差し替えを文字起こし中の表示へ渡す（正常系）。"""
     # 準備: 貼り付けて送信で確定した文字起こし中の表示を出した状態にする
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session(
+    mock_of(parts.deps.current_session).return_value = make_session(
         "hotkey", "transcribing", output_id="paste_and_send"
     )
     parts.controller.on_notified("state_changed", None)
@@ -303,11 +305,11 @@ def test_on_notified_when_transcribing_with_output(qapp: QApplication, tmp_path:
     # 準備: 固定の出力先で確定した回と、カスタムプリセットで確定した回を、別のコントローラで受ける
     preset = BrowserPreset(title="ChatGPT", url="https://chatgpt.com")
     with_output = _make_controller(tmp_path)
-    with_output.deps.current_session.return_value = make_session(
+    mock_of(with_output.deps.current_session).return_value = make_session(
         "hotkey", "transcribing", output_id="paste_and_send"
     )
     with_preset = _make_controller(tmp_path)
-    with_preset.deps.current_session.return_value = make_session(
+    mock_of(with_preset.deps.current_session).return_value = make_session(
         "hotkey", "transcribing", output_preset=preset
     )
 
@@ -340,7 +342,7 @@ def test_on_notified_when_output_selected(qapp: QApplication, tmp_path: Path) ->
     indicator.output_selected.emit("paste_only")
 
     # 検証
-    deps.switch_output.assert_called_once_with("paste_only")
+    mock_of(deps.switch_output).assert_called_once_with("paste_only")
 
 
 # === on_audio_file_requested ===
@@ -360,7 +362,7 @@ def test_on_audio_file_requested_when_selected(
     parts.controller.on_audio_file_requested()
 
     # 検証
-    parts.deps.start_audio_file.assert_called_once_with(chosen)
+    mock_of(parts.deps.start_audio_file).assert_called_once_with(chosen)
     passed = [str(arg) for arg in dialog.call_args.args] + [
         str(value) for value in dialog.call_args.kwargs.values()
     ]
@@ -382,7 +384,7 @@ def test_on_audio_file_requested_when_cancelled(
     parts.controller.on_audio_file_requested()
 
     # 検証
-    parts.deps.start_audio_file.assert_not_called()
+    mock_of(parts.deps.start_audio_file).assert_not_called()
 
 
 # === on_copied ===
@@ -412,7 +414,7 @@ def test_recopy(qapp: QApplication, tmp_path: Path) -> None:
     parts.controller.recopy("テスト")
 
     # 検証
-    parts.deps.copy.assert_called_once_with("テスト")
+    mock_of(parts.deps.copy).assert_called_once_with("テスト")
     parts.tray.show_failure.assert_not_called()
 
 
@@ -443,13 +445,13 @@ def test_request_exit_when_idle(qapp: QApplication, tmp_path: Path) -> None:
     """待機中ならすぐ再起動する（正常系）。"""
     # 準備
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = None
+    mock_of(parts.deps.current_session).return_value = None
 
     # 実行
     parts.controller.request_exit("restart")
 
     # 検証
-    parts.deps.request_restart.assert_called_once()
+    mock_of(parts.deps.request_restart).assert_called_once()
     parts.tray.hide.assert_not_called()
 
 
@@ -457,27 +459,27 @@ def test_request_exit_when_busy(qapp: QApplication, tmp_path: Path) -> None:
     """処理中はアイコンを非表示にして待たせる（正常系）。"""
     # 準備
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session("hotkey", "transcribing")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "transcribing")
 
     # 実行
     parts.controller.request_exit("quit")
 
     # 検証
     parts.tray.hide.assert_called_once()
-    parts.deps.request_quit.assert_not_called()
+    mock_of(parts.deps.request_quit).assert_not_called()
 
 
 def test_request_exit_when_cancel_pending(qapp: QApplication, tmp_path: Path) -> None:
     """取り消しの猶予中は待たずに終了する（正常系）。"""
     # 準備
     parts = _make_controller(tmp_path)
-    parts.deps.current_session.return_value = make_session("hotkey", "cancel_pending")
+    mock_of(parts.deps.current_session).return_value = make_session("hotkey", "cancel_pending")
 
     # 実行
     parts.controller.request_exit("quit")
 
     # 検証
-    parts.deps.request_quit.assert_called_once()
+    mock_of(parts.deps.request_quit).assert_called_once()
     parts.tray.hide.assert_not_called()
 
 
@@ -491,16 +493,16 @@ def test_open_settings(qapp: QApplication, tmp_path: Path) -> None:
 
     # 実行: 開いて、ホットキーの欄を入力待ちにしてから出し、取り消しで閉じる
     parts.controller.open_settings()
-    window = parts.controller._settings_window
+    window = parts.controller.settings_window
     assert window is not None
     window.hotkey_capturing.emit(True)
     window.hotkey_capturing.emit(False)
     window.try_close()
 
     # 検証
-    calls = [call.args for call in parts.deps.set_hotkey_capturing.call_args_list]
+    calls = [call.args for call in mock_of(parts.deps.set_hotkey_capturing).call_args_list]
     assert calls[:2] == [(True,), (False,)]
-    parts.deps.reload_hotkeys.assert_not_called()
+    mock_of(parts.deps.reload_hotkeys).assert_not_called()
 
 
 def test_open_settings_with_group(qapp: QApplication, tmp_path: Path) -> None:
@@ -512,7 +514,7 @@ def test_open_settings_with_group(qapp: QApplication, tmp_path: Path) -> None:
     parts.controller.open_settings(group="ショートカット", add_shortcut_row=True)
 
     # 検証
-    window = parts.controller._settings_window
+    window = parts.controller.settings_window
     assert window is not None
     assert _current_group(window) == "ショートカット"
     assert len(_shortcut_rows(window)) == 1
@@ -526,7 +528,7 @@ def test_open_settings_when_minimized(qapp: QApplication, tmp_path: Path) -> Non
     # 準備
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    first_window = parts.controller._settings_window
+    first_window = parts.controller.settings_window
     assert first_window is not None
     first_window.showMinimized()
 
@@ -534,7 +536,7 @@ def test_open_settings_when_minimized(qapp: QApplication, tmp_path: Path) -> Non
     parts.controller.open_settings(group="用語集")
 
     # 検証
-    assert parts.controller._settings_window is first_window
+    assert parts.controller.settings_window is first_window
     assert not first_window.windowState() & Qt.WindowState.WindowMinimized
     assert _current_group(first_window) == "用語集"
     first_window.close_without_confirm()
@@ -545,7 +547,7 @@ def test_open_settings_when_already_open(qapp: QApplication, tmp_path: Path) -> 
     # 準備
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    first_window = parts.controller._settings_window
+    first_window = parts.controller.settings_window
     assert first_window is not None
     first_window.show_group("表記のヒント")
 
@@ -553,7 +555,7 @@ def test_open_settings_when_already_open(qapp: QApplication, tmp_path: Path) -> 
     parts.controller.open_settings()
 
     # 検証
-    assert parts.controller._settings_window is first_window
+    assert parts.controller.settings_window is first_window
     assert _current_group(first_window) == "表記のヒント"
     first_window.try_close()
 
@@ -570,7 +572,7 @@ def _reopen_settings(parts: Parts, qapp: QApplication, times: int) -> int:
     distinct_count = 0
     for _ in range(times):
         parts.controller.open_settings()
-        window = parts.controller._settings_window
+        window = parts.controller.settings_window
         assert window is not None
         # 前に開いた窓と同じ物ではない（毎回新しく開いた）
         if all(window is not previous for previous in opened):
@@ -617,7 +619,7 @@ def test_on_settings_saved(qapp: QApplication, tmp_path: Path, make_settings: Ma
     parts.controller.on_settings_saved()
 
     # 検証
-    parts.deps.reload_hotkeys.assert_called_once_with()
+    mock_of(parts.deps.reload_hotkeys).assert_called_once_with()
     apply_theme.assert_called_once_with()
     parts.tray.set_start_hotkey.assert_called_once_with(settings.hotkeys.start)
 
@@ -634,7 +636,7 @@ def test_on_glossary_preset_switch_requested(qapp: QApplication, tmp_path: Path)
     parts.controller.on_glossary_preset_switch_requested("会議")
 
     # 検証
-    parts.deps.switch_glossary_preset.assert_called_once_with("会議")
+    mock_of(parts.deps.switch_glossary_preset).assert_called_once_with("会議")
     parts.tray.show_glossary_preset_switched.assert_called_once_with("会議")
 
 
@@ -699,7 +701,7 @@ def test_event_filter_when_quit_with_settings_open(
     monkeypatch.setattr("voice_paste.ui.windows.settings_window.confirm_discard", confirm_discard)
     parts = _make_controller(tmp_path)
     parts.controller.open_settings()
-    settings_window = parts.controller._settings_window
+    settings_window = parts.controller.settings_window
     assert settings_window is not None
     volume = settings_window.findChild(QWidget, "field_recording.volume_percent")
     assert isinstance(volume, QSlider)
@@ -716,9 +718,9 @@ def test_event_filter_when_quit_with_settings_open(
 
     # 検証
     confirm_discard.assert_not_called()
-    assert parts.controller._settings_window is None
+    assert parts.controller.settings_window is None
     assert exit_code == 0
-    parts.deps.save_settings.assert_not_called()
+    mock_of(parts.deps.save_settings).assert_not_called()
 
 
 def test_event_filter_when_quit_without_settings(qapp: QApplication, tmp_path: Path) -> None:
@@ -731,4 +733,4 @@ def test_event_filter_when_quit_without_settings(qapp: QApplication, tmp_path: P
 
     # 検証
     assert result is False
-    parts.deps.set_hotkey_capturing.assert_not_called()
+    mock_of(parts.deps.set_hotkey_capturing).assert_not_called()

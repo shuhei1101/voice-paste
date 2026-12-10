@@ -7,18 +7,25 @@ post_json が作る httpx.Client に MockTransport を渡すため、httpx.Clien
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import httpx
 import pytest
 
 from voice_paste.shared.errors import DeliveryError
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 URL = "http://127.0.0.1:9000/result"
-PAYLOAD = {"session_id": "session-1", "result": "transcribed", "text": "てすと", "error": None}
+PAYLOAD: dict[str, object] = {
+    "session_id": "session-1",
+    "result": "transcribed",
+    "text": "てすと",
+    "error": None,
+}
 TIMEOUT_SEC = 1.5
 
 
@@ -27,13 +34,13 @@ def _use_receiver(
 ) -> list[httpx.Request]:
     """httpx.Client の通信を handler（送信先のエンドポイント）へ向け、エンドポイントに届いた要求を覚えるリストを返す。"""
     received: list[httpx.Request] = []
-    real_client = httpx.Client
+    real_client = cast("Callable[..., httpx.Client]", httpx.Client)
 
     def _handle(request: httpx.Request) -> httpx.Response:
         received.append(request)
         return handler(request)
 
-    def _client(**kwargs: Any) -> httpx.Client:
+    def _client(**kwargs: object) -> httpx.Client:
         return real_client(transport=httpx.MockTransport(_handle), **kwargs)
 
     monkeypatch.setattr(httpx, "Client", _client)
@@ -149,7 +156,8 @@ def test_post_json_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 準備
     def _raise_timeout(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("タイムアウト", request=request)
+        msg = "タイムアウト"
+        raise httpx.ReadTimeout(msg, request=request)
 
     _use_receiver(monkeypatch, _raise_timeout)
 

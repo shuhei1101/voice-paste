@@ -8,13 +8,16 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import httpx
 import pytest
 
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    from voice_paste.integrations.haas.server import HaasServer
 
 PORT = 47824
 TICK_SEC = 1.0
@@ -58,13 +61,16 @@ def _health(*steps: bool) -> Handler:
             return httpx.Response(202)
         last["step"] = next(script, last["step"])
         if not last["step"]:
-            raise httpx.ConnectError("refused")
+            msg = "refused"
+            raise httpx.ConnectError(msg)
         return _ready()
 
     return handler
 
 
-def _make_server(handler: Handler, *, distribution: str = "Ubuntu-24.04") -> tuple[Any, MagicMock]:
+def _make_server(
+    handler: Handler, *, distribution: str = "Ubuntu-24.04"
+) -> tuple[HaasServer, MagicMock]:
     """差し替えた HaasServer と wsl.exe の起動の偽物を返す。"""
     from voice_paste.integrations.haas.server import HaasServer
     from voice_paste.integrations.haas.settings import HaasSettings
@@ -219,7 +225,8 @@ def test_stop_when_unreachable() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         """/shutdown は接続エラー、/health は台本のとおり。"""
         if request.url.path == "/shutdown":
-            raise httpx.ConnectError("refused")
+            msg = "refused"
+            raise httpx.ConnectError(msg)
         return inner(request)
 
     server, popen = _make_server(handler)
@@ -235,23 +242,27 @@ def test_stop_when_unreachable() -> None:
 def test_stop_when_loading() -> None:
     """起動の待ちの間に止めると wsl.exe を終わらせる（正常系）。"""
     # 準備（2 回目の /health の間に別スレッドから stop を呼ぶ）
-    holder: dict[str, Any] = {"count": 0}
+    health_count = 0
+    servers: list[HaasServer] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         """/health も /shutdown も接続エラー。"""
+        nonlocal health_count
         if request.url.path == "/health":
-            holder["count"] += 1
-            if holder["count"] == 2:
-                stopper = threading.Thread(target=holder["server"].stop)
+            health_count += 1
+            if health_count == 2:
+                stopper = threading.Thread(target=servers[0].stop)
                 stopper.start()
                 stopper.join()
-        raise httpx.ConnectError("refused")
+        msg = "refused"
+        raise httpx.ConnectError(msg)
 
-    holder["server"], popen = _make_server(handler)
+    server, popen = _make_server(handler)
+    servers.append(server)
 
     # 実行・検証
     with pytest.raises(EngineError):
-        holder["server"].ensure_started()
+        server.ensure_started()
     popen.return_value.terminate.assert_called()
 
 

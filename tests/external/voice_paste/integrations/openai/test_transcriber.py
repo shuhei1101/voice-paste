@@ -10,12 +10,17 @@ from __future__ import annotations
 import os
 import sys
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-from pydantic import SecretStr
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from pydantic import SecretStr
 
 SPOKEN_TEXT = "今日はいい天気ですね。散歩に行きましょう。"
 """読み上げて送信する、約 3 秒の日本語の文。"""
@@ -47,14 +52,16 @@ def spoken_wav(tmp_path: Path) -> Path:
 
 
 def test_ext_transcribe(
-    api_key: SecretStr, spoken_wav: Path, record_property: pytest.RecordProperty
+    api_key: SecretStr, spoken_wav: Path, record_property: Callable[[str, object], None]
 ) -> None:
     """実際の OpenAI API で、既定のモデル（gpt-transcribe）・languages[]=ja・keywords[] 付きの短い音声を起こせる（正常系）。"""
     from tests.support.settings import load_test_default_settings
+    from tests.unit.voice_paste.settings_helpers import field_as
+    from voice_paste.integrations.openai.settings import OpenAISettings
     from voice_paste.integrations.openai.transcriber import OpenAITranscriber
 
     # 準備
-    settings = load_test_default_settings().transcription.openai
+    settings = field_as(load_test_default_settings().transcription, "openai", OpenAISettings)
     transcriber = OpenAITranscriber(settings=settings, api_key=api_key)
     # 既定が変わったときは、課金する前に止める
     assert settings.model == "gpt-transcribe"
@@ -64,7 +71,7 @@ def test_ext_transcribe(
     segments = transcriber.transcribe(spoken_wav, hint=HINT)
     elapsed_sec = time.perf_counter() - started
     record_property("elapsed_sec", f"{elapsed_sec:.2f}")
-    print(f"OpenAI API の文字起こしにかかった秒: {elapsed_sec:.2f}")
+    print(f"OpenAI API の文字起こしにかかった秒: {elapsed_sec:.2f}")  # noqa: T201 実行のログで所要時間を確かめる
 
     # 検証: 空でない文字が 1 区間で返る
     assert len(segments) == 1

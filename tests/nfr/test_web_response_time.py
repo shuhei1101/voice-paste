@@ -9,13 +9,11 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import make_audio
-from tests.support.fixtures import start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApi,
@@ -26,6 +24,10 @@ from tests.support.inprocess import (
     stub_transcription,
 )
 from tests.support.web_body import sized_multipart_body
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 pytestmark = [pytest.mark.real_machine, requires_web_transcription]
 
@@ -52,7 +54,7 @@ def _send_times(api: InProcessApi, body: bytes, count: int) -> tuple[list[int], 
 
 
 def test_web_response_time(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

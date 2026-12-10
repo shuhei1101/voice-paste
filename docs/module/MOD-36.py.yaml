@@ -409,6 +409,14 @@ classes:
             mock: UiDeps の全関数
             expected: engine_in_use_openai だけが出ていて、出しているタブが「ローカルの Whisper」のまま
         status: planned
+      - name: changed_count
+        title: 変えた欄の数
+        kind: メソッド
+        scope: public
+        summary: 開いたとき・保存したときの値から変えた欄の数を返却する（変えた値を捨てる確認の件数）
+        returns:
+          type: int
+          description: 変えた欄の数
     refs:
       - to: SCR-9
         type: requires

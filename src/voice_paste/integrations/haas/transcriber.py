@@ -5,15 +5,19 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 
-from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import HintVocabularyWord
-from voice_paste.shared.types import ProgressFn
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from voice_paste.integrations.haas.settings import HaasSettings
+    from voice_paste.shared.settings import HintVocabularyWord
+    from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
 
@@ -77,17 +81,19 @@ class HaasTranscriber:
                     data=form,
                 )
         except httpx.HTTPError as error:
-            logger.error(f"Haas の文字起こしに失敗した（{type(error).__name__}）")
-            raise EngineError(f"Haas のサーバーへ送信できない（{type(error).__name__}）") from error
+            logger.exception("Haas の文字起こしに失敗した（%s）", type(error).__name__)
+            msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
+            raise EngineError(msg) from error
 
         # 3. 成功なら起こした文字を返す。それ以外はステータスと detail を理由にする
         if response.status_code != HTTP_OK:
             reason = _describe_failure(response)
-            logger.error(f"Haas の文字起こしに失敗した（{reason}）")
-            raise EngineError(f"Haas の文字起こしに失敗した（{reason}）")
+            logger.error("Haas の文字起こしに失敗した（%s）", reason)
+            msg = f"Haas の文字起こしに失敗した（{reason}）"
+            raise EngineError(msg)
         text = str(response.json()["text"]).strip()
         logger.info(
-            f"Haas で起こした（{len(audio)} バイト・{time.perf_counter() - started:.2f} 秒）"
+            "Haas で起こした（%s バイト・%.2f 秒）", len(audio), time.perf_counter() - started
         )
         return [text] if text else []
 

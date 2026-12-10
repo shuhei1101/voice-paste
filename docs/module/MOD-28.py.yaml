@@ -50,6 +50,10 @@ classes:
         type: threading.Thread | None
         access: 内部 (_)
         description: ワーカースレッド
+      - name: jobs
+        type: Mapping[str, WebJob]
+        access: 公開
+        description: 受け付けて残っているジョブ（ジョブの ID → ジョブ）。読み取り専用のプロパティ
     methods:
       - name: start
         title: 開始
@@ -166,10 +170,10 @@ classes:
              - None なら終わる
           2. _process を呼ぶ（例外は _process の中で受け、スレッドを止めない）
           3. 1 へ戻る
-      - name: _process
+      - name: process_job
         title: 1 件を起こす
         kind: メソッド
-        scope: internal
+        scope: public
         summary: ジョブを running にして、履歴へ移し、起こして補正し、done か failed で終える
         args:
           - name: job_id
@@ -361,3 +365,8 @@ tags:
   - name: topic:キュー
   - name: topic:ブラウザ
   - name: topic:上限
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | jobs（残っているジョブの読み取り） | jobs・job・ジョブ・get | 同じクラスの _jobs（同じものを持つ非公開の属性）・get（ジョブ 1 件の取得。全件は返却しない） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

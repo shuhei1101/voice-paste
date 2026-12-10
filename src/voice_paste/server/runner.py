@@ -6,9 +6,12 @@ import asyncio
 import logging
 import threading
 import time
+from typing import TYPE_CHECKING
 
 import uvicorn
-from fastapi import FastAPI
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +39,10 @@ class ApiServerRunner:
         self._server = uvicorn.Server(config)
         self._thread: threading.Thread | None = None
 
+    def is_alive(self) -> bool:
+        """待ち受けのスレッドが動いているかを返す。始めていなければ False。"""
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self, timeout_sec: float) -> bool:
         """スレッドで serve() を始め、started が True になるかスレッドが終わるまで待ち、待ち受けを始められたかを返す。"""
         # 1. スレッドで serve() を始める
@@ -51,7 +58,7 @@ class ApiServerRunner:
             return True
 
         # 3. 始められなかった（uvicorn は待ち受けに失敗しても例外を出さずスレッドを終える）
-        logger.error(f"API の待ち受けを始められなかった（ポート: {self._port}）")
+        logger.error("API の待ち受けを始められなかった（ポート: %s）", self._port)
         self._server.should_exit = True
         return False
 
@@ -70,4 +77,4 @@ class ApiServerRunner:
             return
         self._server.should_exit = True
         thread.join(timeout=STOP_TIMEOUT_SEC)
-        logger.info(f"API の待ち受けを止めた（ポート: {self._port}）")
+        logger.info("API の待ち受けを止めた（ポート: %s）", self._port)

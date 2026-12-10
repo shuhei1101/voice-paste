@@ -29,7 +29,8 @@ def send_paste_linux(paste_key: str) -> None:
     # 1. 貼り付けのキーを修飾キーと主キーに分ける（主キーは 1 文字だけ受ける。vk に替えられるのは 1 文字のキーだけのため）
     modifiers, main_key = split_paste_key(paste_key)
     if len(main_key) != 1:
-        raise DeliveryError(f"貼り付けのキーの主キーは 1 文字にしてください（{paste_key}）")
+        msg = f"貼り付けのキーの主キーは 1 文字にしてください（{paste_key}）"
+        raise DeliveryError(msg)
 
     # 2. 貼り付け先のフォーカスが落ち着くのを待つ
     time.sleep(FOCUS_SETTLE_SEC)
@@ -41,7 +42,7 @@ def send_paste_linux(paste_key: str) -> None:
         # 端末アプリ: Ctrl+V は貼り付けにならないため Ctrl+Shift+V に替える
         modifiers, main_key = TERMINAL_PASTE_MODIFIERS, TERMINAL_PASTE_MAIN_KEY
         sent_key = "<ctrl>+<shift>+v"
-        logger.info(f"端末アプリなので Ctrl+Shift+V を送信する（{', '.join(wm_class)}）")
+        logger.info("端末アプリなので Ctrl+Shift+V を送信する（%s）", ", ".join(wm_class))
 
     # 4. 主キーを vk で渡す（Xorg の pynput では vk が keysym で、ASCII の文字の keysym は文字コードと同じ。文字で渡すと XSendEvent で送られ GTK4 のアプリが受け付けない）
     main_key_code = keyboard.KeyCode.from_vk(ord(main_key))
@@ -58,4 +59,4 @@ def send_paste_linux(paste_key: str) -> None:
     finally:
         for modifier in reversed(pressed):
             controller.release(modifier)
-    logger.info(f"貼り付けのキーを送信した（{sent_key}）")
+    logger.info("貼り付けのキーを送信した（%s）", sent_key)

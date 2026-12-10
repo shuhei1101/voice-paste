@@ -2470,3 +2470,33 @@ files:
   tags:
   - topic:pr
   - pr:368
+- path: 370/README.md
+  name: 'PR #370 目次と概要'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
+- path: 370/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #370 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
+- path: 370/常駐アプリ.mark.md
+  name: 'PR #370 常駐アプリの計画書'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
+- path: 370/文字起こしワーカー.mark.md
+  name: 'PR #370 文字起こしワーカーの計画書'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」の文字起こしワーカーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
+- path: 370/要件.mark.md
+  name: 'PR #370 要件と変更箇所の由来'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370

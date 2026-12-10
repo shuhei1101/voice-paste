@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from voice_paste.features.transcription.engines.haas import HAAS_FALLBACK_MESSAGE, start_haas
 from voice_paste.features.transcription.engines.local_whisper import start_local_whisper
@@ -14,6 +14,9 @@ from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.errors import StartupError
 from voice_paste.shared.os_kind import OsKind
 from voice_paste.shared.settings import EngineSettingsBase, Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 ENGINES: tuple[EngineSpec, ...] = (
     EngineSpec(
@@ -49,7 +52,8 @@ def find_engine(name: str) -> EngineSpec:
     # 呼ぶたびにモジュールの ENGINES を参照する（テストが一覧を差し替える）
     spec = next((engine for engine in ENGINES if engine.name == name), None)
     if spec is None:
-        raise StartupError(f"登録していない文字起こしのエンジンです: {name}")
+        msg = f"登録していない文字起こしのエンジンです: {name}"
+        raise StartupError(msg)
     return spec
 
 
@@ -58,9 +62,8 @@ def get_engine_settings[T: EngineSettingsBase](settings: Settings, name: str, mo
     value = getattr(settings.transcription, name, None)
     # 項目が無いか型が違うのは登録の誤り
     if not isinstance(value, model):
-        raise TypeError(
-            f"transcription.{name} が {model.__name__} ではない（{type(value).__name__}）"
-        )
+        msg = f"transcription.{name} が {model.__name__} ではない（{type(value).__name__}）"
+        raise TypeError(msg)
     return value
 
 

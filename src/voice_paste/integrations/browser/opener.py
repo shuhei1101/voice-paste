@@ -38,15 +38,14 @@ def open_app_window(url: str) -> None:
     # 2. 見つかれば Edge の --app で、見つからなければ既定のブラウザで開く（開いた画面の読み込みは待たない）
     try:
         if edge is not None:
-            subprocess.Popen([edge, f"--app={url}"])
+            subprocess.Popen([edge, f"--app={url}"])  # noqa: S603 決まった場所の Edge の実行ファイルに、プリセットの URL を --app の値として渡す
         else:
-            os.startfile(url)
+            os.startfile(url)  # noqa: S606 Edge が無いとき、プリセットの URL を既定のブラウザで開く
     except OSError as error:
-        raise DeliveryError(
-            f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
-        ) from error
+        msg = f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
+        raise DeliveryError(msg) from error
 
     if edge is not None:
-        logger.info(f"ブラウザ添付のプリセットの画面を Edge のアプリのウィンドウで開いた（{url}）")
+        logger.info("ブラウザ添付のプリセットの画面を Edge のアプリのウィンドウで開いた（%s）", url)
     else:
-        logger.info(f"ブラウザ添付のプリセットの画面を既定のブラウザで開いた（{url}）")
+        logger.info("ブラウザ添付のプリセットの画面を既定のブラウザで開いた（%s）", url)

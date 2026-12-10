@@ -5,13 +5,9 @@ build_fastapi が登録した例外ハンドラを、SessionManager を Mock に
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from unittest.mock import MagicMock
+from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
-from httpx import Response
 
 from tests.unit.voice_paste.server.helpers import (
     AUTHORIZATION,
@@ -21,6 +17,14 @@ from tests.unit.voice_paste.server.helpers import (
     make_web_client,
 )
 from voice_paste.shared.errors import SessionBusyError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+    from unittest.mock import MagicMock
+
+    from fastapi.testclient import TestClient
+    from httpx import Response
 
 
 def test_register_exception_handlers_when_validation_error() -> None:

@@ -18,15 +18,17 @@ class OpenAISettings(EngineSettingsBase):
     """OpenAI API の文字起こしへ引き渡すモデル・言語・送信先のベース URL。API キーは持たない。"""
 
     model: str = Field(
-        "gpt-transcribe",
+        default="gpt-transcribe",
         description="OpenAI のモデル",
         json_schema_extra={"reload": RELOAD_RESTART, "note": OPENAI_NOTE},
     )
     language: str = Field(
-        "ja", description="OpenAI の言語（ISO-639-1）", json_schema_extra={"reload": RELOAD_RESTART}
+        default="ja",
+        description="OpenAI の言語（ISO-639-1）",
+        json_schema_extra={"reload": RELOAD_RESTART},
     )
     base_url: str = Field(
-        "https://api.openai.com/v1",
+        default="https://api.openai.com/v1",
         description="OpenAI のベース URL",
         json_schema_extra={"reload": RELOAD_RESTART},
         pattern=URL_PATTERN,

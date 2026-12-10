@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import pyperclip
 from pynput import keyboard
 
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.types import EnterModifier
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from voice_paste.shared.types import EnterModifier
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +64,9 @@ def copy_to_clipboard(text: str) -> None:
     try:
         pyperclip.copy(text)
     except pyperclip.PyperclipException as error:
-        raise DeliveryError(f"クリップボードへ書けませんでした（{error}）") from error
-    logger.info(f"クリップボードへ書いた（{len(text)} 文字）")
+        msg = f"クリップボードへ書けませんでした（{error}）"
+        raise DeliveryError(msg) from error
+    logger.info("クリップボードへ書いた（%s 文字）", len(text))
 
 
 def use_xclip_clipboard() -> None:
@@ -82,7 +87,8 @@ def split_paste_key(paste_key: str) -> tuple[list[keyboard.Key], str]:
     modifiers = [MODIFIER_KEYS[token] for token in tokens if token in MODIFIER_KEYS]
     main_keys = [token for token in tokens if token not in MODIFIER_KEYS]
     if len(main_keys) != 1:
-        raise DeliveryError(f"貼り付けのキーに主キーが 1 つありません（{paste_key}）")
+        msg = f"貼り付けのキーに主キーが 1 つありません（{paste_key}）"
+        raise DeliveryError(msg)
     return modifiers, main_keys[0]
 
 
@@ -102,13 +108,15 @@ def send_paste(paste_key: str) -> None:
     controller.release(main_key)
     for modifier in reversed(modifiers):
         controller.release(modifier)
-    logger.info(f"貼り付けのキーを送信した（{paste_key}）")
+    logger.info("貼り付けのキーを送信した（%s）", paste_key)
 
 
 def send_enter(modifiers: Sequence[EnterModifier] = ()) -> None:
     """渡した修飾キーを押したまま Enter を押して離す（修飾キーが無ければ Enter だけ）。待ちは呼ぶ側が置く。"""
     # 1. 修飾キーを Ctrl・Alt・Shift の並びに揃え、重なりを除く
-    ordered = [modifier for modifier in ENTER_MODIFIER_KEYS if modifier in modifiers]
+    ordered: list[EnterModifier] = [
+        modifier for modifier in ENTER_MODIFIER_KEYS if modifier in modifiers
+    ]
 
     # 2. 修飾キーを順に押し、Enter を押して離す
     controller = keyboard.Controller()
@@ -123,4 +131,4 @@ def send_enter(modifiers: Sequence[EnterModifier] = ()) -> None:
         # 途中で失敗しても、押した修飾キーは逆順に離す（押されたままにしない）
         for key in reversed(pressed):
             controller.release(key)
-    logger.info(f"Enter を送信した（修飾キー: {'+'.join(ordered) or 'なし'}）")
+    logger.info("Enter を送信した（修飾キー: %s）", "+".join(ordered) or "なし")

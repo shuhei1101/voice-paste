@@ -7,13 +7,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import make_audio, wait_until
-from tests.support.fixtures import start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     STUB_TEXT,
     InProcessApi,
@@ -23,6 +21,10 @@ from tests.support.inprocess import (
     silence_input,
     stub_transcription,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 pytestmark = [pytest.mark.real_machine, requires_web_transcription]
 
@@ -37,13 +39,13 @@ def _send_and_finish(api: InProcessApi, audio: bytes, count: int) -> list[str]:
         response = api.post_web_audio(audio)
         assert response.status_code == 202
         job_id = str(response.json()["job_id"])
-        assert wait_until(lambda: api.get_job(job_id).json().get("state") == "done")
+        assert wait_until(lambda sent=job_id: api.get_job(sent).json().get("state") == "done")
         job_ids.append(job_id)
     return job_ids
 
 
 def test_web_finished_jobs_kept(
-    start_inprocess: Callable[..., InProcessApp],  # noqa: F811
+    start_inprocess: Callable[..., InProcessApp],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -10,12 +10,11 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, cast
 
 from PySide6.QtCore import QMetaObject, QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication
@@ -51,12 +50,6 @@ from voice_paste.features.outputs import (
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.recording import Recorder
 from voice_paste.features.recording.client import open_input
-from voice_paste.features.recording.types import (
-    InhibitDisplayFn,
-    LowerVolumeFn,
-    ReleaseDisplayFn,
-    RestoreVolumeFn,
-)
 from voice_paste.features.session import (
     IDLE_DETAIL,
     Session,
@@ -156,12 +149,21 @@ from voice_paste.ui.windows.recording_window import RecordingWindow
 from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from types import FrameType
+
+    from voice_paste.features.recording.types import (
+        InhibitDisplayFn,
+        LowerVolumeFn,
+        ReleaseDisplayFn,
+        RestoreVolumeFn,
+    )
     from voice_paste.runtime.hotkey_gnome import GnomeShortcutListener
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
 logger = logging.getLogger(__name__)
 
-STARTUP_LOG_LEVEL: str = "INFO"
+STARTUP_LOG_LEVEL: Literal["INFO"] = "INFO"
 """設定を読むまでのログのレベル。"""
 
 EXIT_OK: int = 0
@@ -370,7 +372,10 @@ def select_platform_adapters(
             relaunch=partial(relaunch, os_kind=OsKind.LINUX),
             send_paste=keyboard.send_paste,
             send_enter=keyboard.send_enter,
-            create_hotkey_listener=GnomeShortcutListener,
+            # GNOME のショートカットは Linux の単一インスタンスの排他のソケットで受ける
+            create_hotkey_listener=lambda name, lock: GnomeShortcutListener(
+                name, cast("LinuxSingleInstanceLock", lock)
+            ),
             qt_platform=QT_PLATFORM_XCB,
             open_key_sender=keyboard.open,
             close_key_sender=keyboard.close,
@@ -479,7 +484,7 @@ def _correct(
     loaded = [(glossary.name, load_glossary(glossary.path)) for glossary in glossaries]
     entries = [entry for _name, rows in loaded for entry in rows]
     counts = "・".join(f"{name} {len(rows)} 行" for name, rows in loaded)
-    logger.info(f"用語集で補正する（{preset.name}・補正に使う {counts or '用語集なし'}）")
+    logger.info("用語集で補正する（%s・補正に使う %s）", preset.name, counts or "用語集なし")
     return apply_glossary(stripped, entries)
 
 
@@ -488,7 +493,7 @@ def _current_hint(store: SettingsStore) -> str | None:
     return join_hint_words(store.get().hint_presets) or None
 
 
-def _deliver_session(
+def deliver_session_outcome(
     session: Session,
     outcome: TranscriptionOutcome,
     *,
@@ -509,7 +514,7 @@ def _deliver_session(
     )
 
 
-def _make_paste(
+def make_paste(
     get_settings: Callable[[], Settings], send_paste: Callable[[str], None]
 ) -> Callable[[], None]:
     """呼ぶたびに設定の貼り付けのキーで、OS ごとの貼り付けのキーの送信を呼ぶ関数を作る。"""
@@ -521,7 +526,7 @@ def _make_paste(
     return paste
 
 
-def _wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[OutputSpec, ...]:
+def wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[OutputSpec, ...]:
     """各出力先の handler に、その出力先の inject が OutputDeps から選んだものを部分適用して返す（出力先の ID ごとの表は持たない）。"""
     wired: list[OutputSpec] = []
     for spec in outputs:
@@ -531,7 +536,7 @@ def _wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[Outp
     return tuple(wired)
 
 
-def _wire_preset_kinds(
+def wire_preset_kinds(
     deps: OutputDeps, preset_kinds: Sequence[PresetKindSpec]
 ) -> tuple[PresetKindSpec, ...]:
     """プリセットの種類の一覧の各 handler に、その種類の inject が OutputDeps から選んだものを部分適用して返却する。"""
@@ -543,7 +548,7 @@ def _wire_preset_kinds(
     return tuple(wired)
 
 
-def _pin_settings_while_recording(
+def pin_settings_while_recording(
     event: str, detail: str | None, *, store: SettingsStore, notify: NotifyFn
 ) -> None:
     """録音セッションが録音を始めたら設定を固定し、待機中に戻るか取り消しの猶予にしたら固定を解いてから知らせる（録音を始めた時点の設定でその回を確定まで動かす）。"""
@@ -578,10 +583,10 @@ def build_handlers(
     """
     # 1. 設定を SettingsStore に入れる。以降の配線は設定を値でなく SettingsStore.get から読む
     store = SettingsStore(settings)
-    session_notify = partial(_pin_settings_while_recording, store=store, notify=notify)
+    session_notify = partial(pin_settings_while_recording, store=store, notify=notify)
 
     # 2. 設定のエンジンで、文字起こしの関数と、エンジンを止める関数と、動いているエンジンを作る
-    engine, stop_engine, active_spec = _build_engine(
+    engine, stop_engine, active_spec = build_engine(
         EngineDeps(
             settings=settings,
             get_settings=store.get,
@@ -605,8 +610,12 @@ def build_handlers(
 
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
     # 音量を下げる機能を使えない OS か
-    if Feature.LOWER_VOLUME in unavailable:
-        # 使えない: 音量を変えない関数を渡す
+    if (
+        Feature.LOWER_VOLUME in unavailable
+        or adapters.lower_volume is None
+        or adapters.restore_volume is None
+    ):
+        # 使えない（OS が機能を持たないか、音量の関数が無い）: 音量を変えない関数を渡す
         lower_volume, restore_volume = lower_volume_noop, restore_volume_noop
     else:
         lower_volume, restore_volume = adapters.lower_volume, adapters.restore_volume
@@ -623,7 +632,7 @@ def build_handlers(
     # 5. 出力先とプリセットの種類を配線し、届けるたびに SettingsStore からオンの出力先の ID を引いて、Session を分けて渡すアダプタを作る
     output_deps = OutputDeps(
         copy=copy_to_clipboard,
-        paste=_make_paste(store.get, adapters.send_paste),
+        paste=make_paste(store.get, adapters.send_paste),
         send_enter=adapters.send_enter,
         sleep=time.sleep,
         jitter=_jitter,
@@ -633,13 +642,13 @@ def build_handlers(
         open_window=adapters.open_app_window,
         get_enter_delay_sec=lambda: read_enter_delay_sec(store.get()),
     )
-    wired_outputs = _wire_outputs(output_deps, OUTPUTS)
-    wired_preset_kinds = _wire_preset_kinds(output_deps, PRESET_KINDS)
+    wired_outputs = wire_outputs(output_deps, OUTPUTS)
+    wired_preset_kinds = wire_preset_kinds(output_deps, PRESET_KINDS)
 
     def deliver_session(session: Session, outcome: TranscriptionOutcome) -> None:
         """今の設定でオンの出力先へ、Session を分けて届ける。"""
         enabled_ids = frozenset(output.id for output in store.get().outputs if output.enabled)
-        _deliver_session(
+        deliver_session_outcome(
             session,
             outcome,
             enabled_ids=enabled_ids,
@@ -788,29 +797,32 @@ def _wire_web_api(
     )
 
 
-def _build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], EngineSpec]:
+def build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], EngineSpec]:
     """設定のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す。切り戻せなければ StartupError。"""
     # 1. 設定のエンジンを起動する（使用できない OS では start を呼ばずに EngineError として扱う）
     spec = find_engine(deps.settings.transcription.engine)
     try:
         if deps.os_kind in spec.unavailable_on:
-            raise EngineError(f"この OS では使用できない（{deps.os_kind}）")
+            msg = f"この OS では使用できない（{deps.os_kind}）"
+            raise EngineError(msg)
         engine, stop = spec.start(deps)
     except EngineError as error:
         # 切り戻す先が無い: 起動を止める
         if spec.fallback is None:
-            raise StartupError(f"文字起こしのエンジンを準備できませんでした: {error}") from error
+            msg = f"文字起こしのエンジンを準備できませんでした: {error}"
+            raise StartupError(msg) from error
         # 切り戻す先がある: 通知の文があれば通知して、切り戻す先を起動する
-        logger.warning(f"文字起こしのエンジンを切り戻す（{spec.name} → {spec.fallback}: {error}）")
+        logger.warning(
+            "文字起こしのエンジンを切り戻す（%s → %s: %s）", spec.name, spec.fallback, error
+        )
         if spec.fallback_message is not None:
             deps.notify("engine_fallback", spec.fallback_message)
         spec = find_engine(spec.fallback)
         try:
             engine, stop = spec.start(deps)
         except EngineError as fallback_error:
-            raise StartupError(
-                f"文字起こしのエンジンを準備できませんでした: {fallback_error}"
-            ) from fallback_error
+            msg = f"文字起こしのエンジンを準備できませんでした: {fallback_error}"
+            raise StartupError(msg) from fallback_error
 
     # 2. 起こす関数・止める関数と、動いているエンジンを返却する
     return engine, stop, spec
@@ -877,7 +889,8 @@ def _probe_audio_file(audio_path: Path) -> None:
         with audio_path.open("rb") as file:
             probe_audio(file)
     except OSError as error:
-        raise AudioUnreadableError(f"音声ファイルを開けない（{error}）") from error
+        msg = f"音声ファイルを開けない（{error}）"
+        raise AudioUnreadableError(msg) from error
 
 
 def _collect_hotkeys(settings: Settings) -> list[str]:
@@ -957,7 +970,21 @@ def build_hotkey_bindings(
         start_hotkey: on_start,
         settings.hotkeys.pause: on_pause,
         settings.hotkeys.cancel: session_manager.cancel,
+        **_destination_bindings(settings, session_manager, on_output, switch_glossary_preset),
     }
+    # 空のホットキーは登録しない（重なりは Settings の確かめが断っている）
+    return {hotkey: handler for hotkey, handler in bindings.items() if hotkey}
+
+
+def _destination_bindings(
+    settings: Settings,
+    session_manager: SessionManager,
+    on_output: Callable[[str], None],
+    switch_glossary_preset: Callable[[str], None],
+) -> dict[str, Callable[[], None]]:
+    """出力先・プリセット・用語集のプリセットのホットキーごとに、押されたときに呼ぶ関数を組む。"""
+    start_hotkey = settings.hotkeys.start
+    bindings: dict[str, Callable[[], None]] = {}
     for output in settings.outputs:
         # オンの出力先のホットキー（録音開始と同じキーを除く）: その出力先で確定する（文字起こし中はその出力先へ差し替える）
         if output.enabled and output.hotkey.lower() != start_hotkey.lower():
@@ -969,8 +996,7 @@ def build_hotkey_bindings(
     for row in settings.glossary_preset_hotkeys:
         # 用語集のプリセットを切り替えるショートカット: 録音セッションの状態によらず、そのプリセットへの切り替えを頼む
         bindings[row.hotkey] = partial(switch_glossary_preset, row.preset)
-    # 空のホットキーは登録しない（重なりは Settings の確かめが断っている）
-    return {hotkey: handler for hotkey, handler in bindings.items() if hotkey}
+    return bindings
 
 
 def apply_settings(
@@ -1000,8 +1026,10 @@ def apply_settings(
     # 4. SettingsStore を入れ替える（録音セッションが固定している間は、その回は前の値で動く。ホットキーは保存の後に UiController が張り直す）
     store.replace(settings)
     logger.info(
-        f"設定を保存した（{paths.settings_file}・再起動が要る: {restart_needed}・"
-        f"書いた用語集の CSV: {len(glossary_rows)} 件）"
+        "設定を保存した（%s・再起動が要る: %s・書いた用語集の CSV: %s 件）",
+        paths.settings_file,
+        restart_needed,
+        len(glossary_rows),
     )
     return restart_needed
 
@@ -1018,12 +1046,12 @@ def switch_glossary_preset(name: str, *, paths: AppPaths, store: SettingsStore) 
     try:
         save_settings(paths, current, switched)
     except OSError:
-        logger.exception(f"用語集のプリセットを切り替えられなかった（{name}）")
+        logger.exception("用語集のプリセットを切り替えられなかった（%s）", name)
         return False
 
     # 3. SettingsStore を入れ替える（録音セッションが固定している間は、その回は前のプリセットで補正する）
     store.replace(switched)
-    logger.info(f"用語集のプリセットを切り替えた（{name}）")
+    logger.info("用語集のプリセットを切り替えた（%s）", name)
     return True
 
 
@@ -1040,7 +1068,7 @@ def reset_applied_settings(
     # 3. 再起動が要るかを控えてから入れ替える
     restart_needed = has_restart_change(store.latest(), settings)
     store.replace(settings)
-    logger.info(f"設定を既定に戻した（{paths.settings_file}・再起動が要る: {restart_needed}）")
+    logger.info("設定を既定に戻した（%s・再起動が要る: %s）", paths.settings_file, restart_needed)
     return settings, restart_needed
 
 
@@ -1153,7 +1181,12 @@ def _apply_current_theme(
 
 def _watch_system_theme(app: QApplication, reapply: Callable[[], None]) -> None:
     """OS の明暗が変わったときに、画面の明暗を当て直す（ui.theme が system のときに配色が替わる）。"""
-    app.styleHints().colorSchemeChanged.connect(lambda _scheme: reapply())
+
+    def on_color_scheme_changed(_scheme: Qt.ColorScheme) -> None:
+        """OS の明暗が変わった: 画面の明暗を当て直す。"""
+        reapply()
+
+    app.styleHints().colorSchemeChanged.connect(on_color_scheme_changed)
 
 
 def _build_idle_ui_deps(
@@ -1218,7 +1251,7 @@ def _build_idle_ui_deps(
     )
 
 
-class _StartupBuild(QObject):
+class StartupBuild(QObject):
     """配線をメインスレッドの外のスレッドで流し、結果を done でメインスレッドへ戻す。配線の間に抜けたときはエンジンを止める。"""
 
     done = Signal(object)
@@ -1319,7 +1352,7 @@ class _Running:
     """キーの送信の機器を閉じる関数（開こうとした後に入る）。"""
     controller: UiController | None = None
     """画面の振り分け。Qt の部品は参照が切れると消えるため、終わりまで持つ。"""
-    startup: _StartupBuild | None = None
+    startup: StartupBuild | None = None
     """配線のスレッド。参照が切れると消えるため、終わりまで持つ。"""
     building: bool = False
     """配線を流していて、まだ結果を受けていないか。"""
@@ -1361,11 +1394,16 @@ def _install_signal_handlers(app: QApplication) -> QTimer:
     wake_timer = QTimer(app)
     wake_timer.timeout.connect(lambda: None)
     wake_timer.start(WAKE_INTERVAL_MS)
-    signal.signal(signal.SIGINT, lambda *_args: app.quit())
-    signal.signal(signal.SIGTERM, lambda *_args: app.quit())
-    sigbreak = getattr(signal, "SIGBREAK", None)
+
+    def quit_on_signal(_signum: int, _frame: FrameType | None) -> None:
+        """シグナルを受けた: QApplication.quit を呼ぶ。"""
+        app.quit()
+
+    signal.signal(signal.SIGINT, quit_on_signal)
+    signal.signal(signal.SIGTERM, quit_on_signal)
+    sigbreak: int | None = getattr(signal, "SIGBREAK", None)
     if sigbreak is not None:
-        signal.signal(sigbreak, lambda *_args: app.quit())
+        signal.signal(sigbreak, quit_on_signal)
     return wake_timer
 
 
@@ -1400,7 +1438,7 @@ def main(
         lock = adapters.acquire_single_instance(lock_name, SINGLE_INSTANCE_TIMEOUT_SEC)
     except StartupError as error:
         # トレイを出す前のため、ログにだけ残して終わる
-        logger.error(f"起動に失敗した（{error}）")
+        logger.exception("起動に失敗した（%s）", error)
         return EXIT_FAILED
 
     # 4〜11. 排他を持ったまま起動して回し、どう抜けても最後に排他を放す
@@ -1429,9 +1467,12 @@ def _run_service(
         os.environ.setdefault(QT_PLATFORM_ENV, adapters.qt_platform)
     app = _create_application()
     # 後から起動したプロセスに終わるよう頼まれたら、メインスレッドで QApplication.quit を呼ぶ
-    lock.on_quit_requested(
-        lambda: QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
-    )
+
+    def request_quit() -> None:
+        """終わるよう頼まれた: メインスレッドで QApplication.quit を呼ぶ。"""
+        QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
+
+    lock.on_quit_requested(request_quit)
     bridge = UiBridge()
     tray = Tray(paths.settings_file.parent, paths.log_dir, paths.history_dir)
     apply_theme(app, "system", image_dir=paths.ui_image_dir)
@@ -1487,7 +1528,7 @@ def _start_services(
     try:
         settings = load_settings(paths, SETTINGS_MODEL)
     except SettingsError as error:
-        logger.error(f"起動に失敗した（{error}）")
+        logger.exception("起動に失敗した（%s）", error)
         tray.set_failed(settings_enabled=False)
         tray.show_failure("settings_invalid", str(error), paths=error.paths)
         return
@@ -1498,8 +1539,10 @@ def _start_services(
     purge_old_files(settings, paths=paths, active_session_ids=set)
     enabled_outputs = [output.id for output in settings.outputs if output.enabled]
     logger.info(
-        f"設定を読んだ（{paths.settings_file}、エンジン: {settings.transcription.engine}、"
-        f"オンの出力先: {', '.join(enabled_outputs)}）"
+        "設定を読んだ（%s、エンジン: %s、オンの出力先: %s）",
+        paths.settings_file,
+        settings.transcription.engine,
+        ", ".join(enabled_outputs),
     )
 
     # 7. 配線をメインスレッドの外のスレッドに流す（流している間もイベントループを回し、トレイを準備中のまま出す）。結果はメインスレッドで受ける
@@ -1516,13 +1559,16 @@ def _start_services(
     )
     # 配線の間の知らせ（Haas からの切り戻し）はトレイが受ける（画面の振り分けは配線の後に作る）
     bridge.notified.connect(tray.show_failure, Qt.ConnectionType.QueuedConnection)
-    startup = _StartupBuild()
+    startup = StartupBuild()
     running.startup = startup
     running.building = True
+
+    def on_startup_done(result: Handlers | StartupError) -> None:
+        """配線が終わった: メインスレッドで起動の続きを行う。"""
+        _finish_startup(result, app, bridge, tray, paths, exit_request, running, platform, settings)
+
     startup.done.connect(
-        lambda result: _finish_startup(
-            result, app, bridge, tray, paths, exit_request, running, platform, settings
-        ),
+        on_startup_done,
         Qt.ConnectionType.QueuedConnection,
     )
     startup.start(lambda register_stop: build(on_engine_created=register_stop))
@@ -1559,7 +1605,7 @@ def _finish_startup(
     # エンジンを準備できなければトレイを失敗にして知らせ、設定画面だけを使えるようにする
     if isinstance(result, StartupError):
         error = result
-        logger.error(f"起動に失敗した（{error}）")
+        logger.error("起動に失敗した（%s）", error)
         tray.set_failed(settings_enabled=True)
         deps = _build_idle_ui_deps(
             settings,
@@ -1644,13 +1690,13 @@ def _finish_startup(
             )
         )
     except HotkeyError as error:
-        logger.error(f"ホットキーを受け付けられなかった（{error}）")
+        logger.exception("ホットキーを受け付けられなかった（%s）", error)
     # キーの送信の機器を開く（開けなければ貼り付けを使えないことを知らせて続ける。「コピーのみ」は使える）
     running.close_key_sender = adapters.close_key_sender
     try:
         adapters.open_key_sender()
     except DeliveryError as error:
-        logger.error(f"キーの送信の機器を開けなかった（{error}）")
+        logger.exception("キーの送信の機器を開けなかった（%s）", error)
         tray.show_failure("paste_unavailable", str(error))
     limit_timer = RepeatingTimer(
         handlers.session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC
@@ -1671,7 +1717,7 @@ def _finish_startup(
     running.timers.append(purge_timer)
     tray.set_start_hotkey(settings.hotkeys.start)
     tray.set_state(TrayState.IDLE, busy=False)
-    logger.info(f"常駐サービスを始めた（API のポート: {port}）")
+    logger.info("常駐サービスを始めた（API のポート: %s）", port)
 
 
 def _build_controller(bridge: UiBridge, tray: Tray, deps: UiDeps) -> UiController:

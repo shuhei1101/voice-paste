@@ -55,6 +55,9 @@ content_types:
   - name: web_transcription
     group: feature
     summary: 外の端末のブラウザから音声を送信して文字に起こす機能
+  - name: type_stub
+    group: role
+    summary: 型検査が参照する外部ライブラリの型の宣言
 entries:
   - type: file
     name: .gitattributes
@@ -826,17 +829,6 @@ entries:
                 contents: 受信した音声の読み込み
                 content_types:
                   - source
-      - type: folder
-        name: .basedpyright
-        contents: basedpyright の既存の違反の記録
-        content_types:
-          - tool_config
-        children:
-          - type: file
-            name: baseline.json
-            contents: Haas の文字起こしのサーバーの basedpyright のベースライン（`basedpyright -p haas_server --writebaseline` が書き出す）
-            content_types:
-              - tool_config
   - type: folder
     name: tests
     contents: 常駐アプリと Haas の文字起こしのサーバーのテスト
@@ -857,6 +849,7 @@ entries:
         naming:
           - test_{requirement}.py
           - __init__.py
+          - conftest.py
         children:
           - type: folder
             name: fixtures
@@ -870,7 +863,7 @@ entries:
           - test
       - type: folder
         name: support
-        contents: 結合・非機能要件のテストが共有する起動と fixture の部品
+        contents: テストの層をまたいで共有する起動と fixture の部品と、Mock・JSON の値を参照する補助
         content_types:
           - test
   - type: folder
@@ -1179,16 +1172,30 @@ entries:
           path: docs/
           command: CMD-1#categories[ビルド・生成]
   - type: folder
-    name: .basedpyright
-    contents: basedpyright の既存の違反の記録
-    content_types:
-      - tool_config
+    name: typings
+    contents: 型の情報を持たないか WSL の lint の環境に入らない外部ライブラリの、使用する API だけの型の宣言（basedpyright の stubPath の既定）
     children:
-      - type: file
-        name: baseline.json
-        contents: 常駐アプリの basedpyright のベースライン（`basedpyright --writebaseline` が書き出す）
+      - type: folder
+        name: '{package}'
+        contents: 1 つの外部ライブラリのパッケージの、使用する API だけの型の宣言
         content_types:
-          - tool_config
+          - type_stub
+        naming:
+          - __init__.pyi
+          - '{module}.pyi'
+        children:
+          - type: folder
+            name: '{subpackage}'
+            contents: パッケージの中のサブパッケージの型の宣言
+            content_types:
+              - type_stub
+            naming:
+              - __init__.pyi
+              - '{module}.pyi'
+    content_types:
+      - type_stub
+    naming:
+      - '{module}.pyi'
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

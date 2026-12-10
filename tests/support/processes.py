@@ -6,12 +6,15 @@ import json
 import os
 import signal
 import subprocess
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.integrations.whisper.client import WORKER_MODULE
 from voice_paste.shared.os_kind import CURRENT_OS, OsKind
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 POWERSHELL_TIMEOUT_SEC = 30.0
 
@@ -43,7 +46,7 @@ def process_table() -> list[ProcessInfo]:
         "Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress"
     )
     result = subprocess.run(  # noqa: S603 固定のコマンド
-        ["powershell", "-NoProfile", "-Command", script],
+        ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 OS のコマンドを PATH から起動する
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -110,7 +113,9 @@ def kill_tree(pid: int) -> None:
                 continue
         return
     subprocess.run(  # noqa: S603 固定のコマンド
-        ["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, check=False
+        ["taskkill", "/F", "/T", "/PID", str(pid)],  # noqa: S607 OS のコマンドを PATH から起動する
+        capture_output=True,
+        check=False,
     )
 
 

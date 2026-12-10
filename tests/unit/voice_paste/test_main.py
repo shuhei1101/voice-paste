@@ -1,4 +1,4 @@
-"""main.py（parse_args・main・_StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・_wire_outputs・_wire_preset_kinds・_build_engine）の単体テスト。
+"""main.py（parse_args・main・StartupBuild・select_platform_adapters・start_local_session・build_hotkey_bindings・apply_settings・switch_glossary_preset・reset_applied_settings・wire_outputs・wire_preset_kinds・build_engine）の単体テスト。
 
 main の配線（build_handlers）・API サーバー（ApiServerRunner）・上限の打ち切りのタイマー（RepeatingTimer）・
 ホットキーの受付（PlatformAdapters.create_hotkey_listener）・トレイ（Tray）・再起動（PlatformAdapters.relaunch）は偽物に差し替え、
@@ -16,22 +16,26 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, NoReturn, Protocol, cast
 from unittest.mock import MagicMock, call
 
 import pytest
 from PySide6.QtCore import QTimer
 
+from tests.support.json_values import at, rows
+from tests.support.mocks import mock_of
 from tests.unit.log_helpers import read_log_records
 from tests.unit.voice_paste.settings_helpers import DEFAULTS_FILE
 from tests.unit.voice_paste.ui.helpers import make_session
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from types import FrameType, MethodType
+
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.runtime.helpers import BackgroundAcquire
@@ -39,7 +43,10 @@ if TYPE_CHECKING:
     from voice_paste.features.outputs.types import OutputDeps
     from voice_paste.features.session.types import Session
     from voice_paste.features.transcription.types import EngineDeps, EngineSpec
-    from voice_paste.main import Handlers
+    from voice_paste.main import (
+        Handlers,
+        StartupBuild,
+    )
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.os_kind import DisplaySession, Feature, OsKind
     from voice_paste.shared.settings import Settings
@@ -118,7 +125,7 @@ class Wiring:
     web_api: MagicMock
     ui_deps: list[UiDeps]
     """main が build_ui_deps で作った UiDeps（作られた順）。"""
-    adapter_overrides: dict[str, Any]
+    adapter_overrides: dict[str, object]
     """select_platform_adapters が返す PlatformAdapters の項目のうち、差し替えるもの（項目の名前 → 偽物）。main が選ぶ前に入れる。"""
     build_threads: list[str]
     """build_handlers が呼ばれたスレッドの名前（呼ばれた順）。"""
@@ -159,7 +166,7 @@ def install_wiring(
     *,
     api_started: bool = True,
     build_error: Exception | None = None,
-    build_hook: Callable[[Callable[[Callable[[], None]], None]], None] | None = None,
+    build_hook: Callable[[Callable[[Callable[[], None]], None]], object] | None = None,
 ) -> Wiring:
     """main が使う build_handlers・ApiServerRunner・RepeatingTimer・ホットキーの受付（PlatformAdapters.create_hotkey_listener）・Tray・再起動（PlatformAdapters.relaunch）を偽物に差し替える。
 
@@ -183,7 +190,7 @@ def install_wiring(
     session_manager.close.side_effect = _record("session_manager.close")
 
     def _build(
-        settings: object,
+        settings: Settings,
         paths: object,
         notify: object,
         report_progress: object,
@@ -229,7 +236,7 @@ def install_wiring(
     relaunch = MagicMock(side_effect=_record("relaunch"))
 
     # OS ごとの実装は本物を選び、再起動と、テストが入れた項目だけを偽物に差し替える
-    adapter_overrides: dict[str, Any] = {}
+    adapter_overrides: dict[str, object] = {}
     real_select_platform_adapters = main_module.select_platform_adapters
 
     def _select_platform_adapters(
@@ -248,7 +255,7 @@ def install_wiring(
 
     # build_ui_deps は本物のまま、作った UiDeps を控える（テストが request_restart などを呼べるように）
     ui_deps: list[UiDeps] = []
-    real_build_ui_deps = main_module.build_ui_deps
+    real_build_ui_deps = cast("Callable[..., UiDeps]", main_module.build_ui_deps)
 
     def _capture_ui_deps(*args: object, **kwargs: object) -> UiDeps:
         """本物の build_ui_deps で UiDeps を作り、控えて返す。"""
@@ -334,14 +341,29 @@ class BlockingBuild:
         on_engine_created(self.stop_engine)
         self.registered.set()
         self.stopped.wait(BUILD_WAIT_SEC)
-        raise StartupError("文字起こしワーカーを止めた")
+        msg = "文字起こしワーカーを止めた"
+        raise StartupError(msg)
 
 
-def timer_interval(timer_call: Any) -> float:
+class _Call(Protocol):
+    """Mock が控えた 1 回の呼び出しの引数。"""
+
+    @property
+    def args(self) -> tuple[object, ...]:
+        """位置の引数。"""
+        ...
+
+    @property
+    def kwargs(self) -> dict[str, object]:
+        """名前付きの引数。"""
+        ...
+
+
+def timer_interval(timer_call: _Call) -> float:
     """RepeatingTimer を作った呼び出しから、呼ぶ間隔（秒）を取り出す。"""
-    if len(timer_call.args) > 1:
-        return timer_call.args[1]
-    return timer_call.kwargs["interval_sec"]
+    interval = timer_call.args[1] if len(timer_call.args) > 1 else timer_call.kwargs["interval_sec"]
+    assert isinstance(interval, int | float)
+    return float(interval)
 
 
 def record_lock_release(monkeypatch: pytest.MonkeyPatch, wiring: Wiring) -> None:
@@ -371,7 +393,12 @@ def record_about_to_quit_threads(app: QApplication) -> tuple[list[bool], Callabl
         on_main_thread.append(threading.current_thread() is threading.main_thread())
 
     app.aboutToQuit.connect(_on_about_to_quit)
-    return on_main_thread, lambda: app.aboutToQuit.disconnect(_on_about_to_quit)
+
+    def _stop() -> None:
+        """受けるのをやめる。"""
+        app.aboutToQuit.disconnect(_on_about_to_quit)
+
+    return on_main_thread, _stop
 
 
 def make_exec_loop_with_quit_request(
@@ -509,7 +536,7 @@ def test_main_when_building_off_main_thread(
     wiring = install_wiring(
         monkeypatch, qapp, build_hook=lambda _on_engine_created: release.wait(BUILD_WAIT_SEC)
     )
-    set_state_before_release: list[Any] = []
+    set_state_before_release: list[object] = []
     hotkey_started_before_release: list[bool] = []
 
     def _exec_loop(app: QApplication) -> int:
@@ -715,16 +742,26 @@ def test_main_when_no_data_dir(
     local_dir = tmp_path / "local"
     local_settings_file = tmp_path / "checkout" / "settings.local.yaml"
     wiring = install_wiring(monkeypatch, qapp)
-    monkeypatch.setattr(constants_module, "user_config_dir", lambda *_a, **_k: str(config_dir))
-    monkeypatch.setattr(constants_module, "user_data_dir", lambda *_a, **_k: str(local_dir))
+
+    def _user_config_dir(*_args: object, **_kwargs: object) -> str:
+        """設定の置き場所を一時フォルダの config にする。"""
+        return str(config_dir)
+
+    def _user_data_dir(*_args: object, **_kwargs: object) -> str:
+        """データの置き場所を一時フォルダの local にする。"""
+        return str(local_dir)
+
+    monkeypatch.setattr(constants_module, "user_config_dir", _user_config_dir)
+    monkeypatch.setattr(constants_module, "user_data_dir", _user_data_dir)
     resolve_app_paths = constants_module.resolve_app_paths
-    monkeypatch.setattr(
-        main_module,
-        "resolve_app_paths",
-        lambda data_dir: dataclasses.replace(
+
+    def _resolve_app_paths(data_dir: Path | None) -> AppPaths:
+        """checkout の上書きを一時フォルダの checkout の下へ向けた置き場所を返す。"""
+        return dataclasses.replace(
             resolve_app_paths(data_dir), local_settings_file=local_settings_file
-        ),
-    )
+        )
+
+    monkeypatch.setattr(main_module, "resolve_app_paths", _resolve_app_paths)
 
     # 実行
     exit_code = main([], exec_loop=wiring.exit_after_startup)
@@ -813,7 +850,12 @@ def test_main_when_sigterm(
     lock.release.side_effect = lambda: wiring.calls.append("lock.release")
     wiring.adapter_overrides["acquire_single_instance"] = MagicMock(return_value=lock)
     received_without_main_handler: list[bool] = []
-    signal.signal(signal.SIGTERM, lambda *_args: received_without_main_handler.append(True))
+
+    def _record_sigterm(_signum: int, _frame: FrameType | None) -> None:
+        """SIGTERM を受けたことを控える。"""
+        received_without_main_handler.append(True)
+
+    signal.signal(signal.SIGTERM, _record_sigterm)
     quit_app = MagicMock()
     monkeypatch.setattr(qapp, "quit", quit_app)
 
@@ -898,9 +940,12 @@ def test_main_when_web_transcription_unavailable(
 
     # 準備
     wiring = install_wiring(monkeypatch, qapp)
-    monkeypatch.setattr(
-        main_module, "unavailable_features", lambda _os_kind: frozenset({Feature.WEB_TRANSCRIPTION})
-    )
+
+    def _unavailable_features(_os_kind: OsKind) -> frozenset[Feature]:
+        """外の端末のブラウザの機能を使えない OS にする。"""
+        return frozenset({Feature.WEB_TRANSCRIPTION})
+
+    monkeypatch.setattr(main_module, "unavailable_features", _unavailable_features)
 
     # 実行
     exit_code = main(["--data-dir", str(data_dir)], exec_loop=wiring.exit_after_startup)
@@ -965,12 +1010,12 @@ def test_main_when_qt_platform(
     assert platform_at_creation == [expected]
 
 
-# === _StartupBuild ===
+# === StartupBuild ===
 
 
 @dataclass
 class StartupBuildProbe:
-    """_StartupBuild の done で受けた結果と、build が呼ばれたスレッドの控え。"""
+    """StartupBuild の done で受けた結果と、build が呼ばれたスレッドの控え。"""
 
     received: list[object]
     """done で受けた結果（受けた順）。"""
@@ -982,16 +1027,16 @@ class StartupBuildProbe:
 
 @pytest.fixture
 def startup_probe() -> StartupBuildProbe:
-    """_StartupBuild の結果とスレッドを控える入れ物を返す。"""
+    """StartupBuild の結果とスレッドを控える入れ物を返す。"""
     return StartupBuildProbe(received=[], threads=[], started=threading.Event())
 
 
-def _make_startup_build(probe: StartupBuildProbe) -> Any:
-    """done を probe.received へつないだ _StartupBuild を作る。"""
-    from voice_paste.main import _StartupBuild
+def _make_startup_build(probe: StartupBuildProbe) -> StartupBuild:
+    """done を probe.received へつないだ StartupBuild を作る。"""
+    from voice_paste.main import StartupBuild
 
-    startup = _StartupBuild()
-    startup.done.connect(lambda result: probe.received.append(result))
+    startup = StartupBuild()
+    startup.done.connect(probe.received.append)
     return startup
 
 
@@ -1013,9 +1058,9 @@ def _wait_received(app: QApplication, probe: StartupBuildProbe) -> None:
 def test_start(qapp: QApplication, startup_probe: StartupBuildProbe) -> None:
     """配線の結果を done で渡す（正常系）。"""
     # 準備
-    handlers = MagicMock()
+    handlers = cast("Handlers", MagicMock())
 
-    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> object:
+    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> Handlers:
         """呼ばれたスレッドを控えて Handlers を返す。"""
         _record_thread(startup_probe)
         return handlers
@@ -1036,7 +1081,7 @@ def test_start_when_startup_error(qapp: QApplication, startup_probe: StartupBuil
     # 準備
     error = StartupError("文字起こしのエンジンを準備できない")
 
-    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> object:
+    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> Handlers:
         """StartupError を送出する。"""
         raise error
 
@@ -1056,9 +1101,10 @@ def test_start_when_unexpected_error(
     """想定外の例外も StartupError にして done で渡す（異常系）。"""
 
     # 準備
-    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> object:
+    def _build(_register_stop: Callable[[Callable[[], None]], None]) -> Handlers:
         """RuntimeError を送出する。"""
-        raise RuntimeError("配線の不具合")
+        msg = "配線の不具合"
+        raise RuntimeError(msg)
 
     startup = _make_startup_build(startup_probe)
     caplog.set_level(logging.ERROR)
@@ -1101,9 +1147,9 @@ def test_cancel_when_not_registered(qapp: QApplication, startup_probe: StartupBu
     # 準備: build は gate が立つまで待ってから止める関数を控え、Handlers を返す
     gate = threading.Event()
     stop_engine = MagicMock()
-    handlers = MagicMock()
+    handlers = cast("Handlers", MagicMock())
 
-    def _build(register_stop: Callable[[Callable[[], None]], None]) -> object:
+    def _build(register_stop: Callable[[Callable[[], None]], None]) -> Handlers:
         """gate が立つまで待ち、止める関数を控えて Handlers を返す。"""
         _record_thread(startup_probe)
         gate.wait(BUILD_WAIT_SEC)
@@ -1121,7 +1167,7 @@ def test_cancel_when_not_registered(qapp: QApplication, startup_probe: StartupBu
 
     # 検証
     stop_engine.assert_called_once()
-    handlers.stop_engine.assert_called_once()
+    mock_of(handlers.stop_engine).assert_called_once()
     process_events_for(qapp, SETTLE_SEC)
     assert startup_probe.received == []
 
@@ -1134,7 +1180,7 @@ def test_cancel_when_thread_not_finished(
     registered = threading.Event()
     hold = threading.Event()
 
-    def _build(register_stop: Callable[[Callable[[], None]], None]) -> object:
+    def _build(register_stop: Callable[[Callable[[], None]], None]) -> Handlers:
         """止める関数を控え、hold が立つまで待つ。"""
         register_stop(MagicMock())
         registered.set()
@@ -1236,8 +1282,9 @@ def test_select_platform_adapters_when_linux(
     assert adapters.open_app_window is open_app_window_linux
     assert adapters.send_paste is send_paste_linux
     assert isinstance(adapters.acquire_single_instance, functools.partial)
-    assert adapters.acquire_single_instance.func is acquire_single_instance_linux
-    assert adapters.acquire_single_instance.keywords == {"lock_file": lock_file}
+    acquire = cast("functools.partial[object]", adapters.acquire_single_instance)
+    assert acquire.func is acquire_single_instance_linux
+    assert acquire.keywords == {"lock_file": lock_file}
     assert adapters.worker_creationflags == 0
     assert "voice_paste.integrations.volume.adapter" not in sys.modules
     assert adapters.send_enter is send_enter
@@ -1274,9 +1321,10 @@ def test_select_platform_adapters_when_wayland(
     )
 
     # 検証: キーの送信は同じ UInputKeyboard のメソッドで、開く前は UInput を作らない
-    assert adapters.send_paste.__self__ is adapters.send_enter.__self__
-    assert adapters.open_key_sender.__self__ is adapters.send_enter.__self__
-    assert adapters.close_key_sender.__self__ is adapters.send_enter.__self__
+    keyboard = cast("MethodType", adapters.send_enter).__self__
+    assert cast("MethodType", adapters.send_paste).__self__ is keyboard
+    assert cast("MethodType", adapters.open_key_sender).__self__ is keyboard
+    assert cast("MethodType", adapters.close_key_sender).__self__ is keyboard
     uinput_class.assert_not_called()
     assert isinstance(adapters.create_hotkey_listener("name", MagicMock()), GnomeShortcutListener)
     assert adapters.qt_platform == "xcb"
@@ -1460,7 +1508,7 @@ def test_start_audio_file_session_when_busy(
     assert [c.args for c in notify.call_args_list] == [("busy", getattr(busy_dialog, reason_name))]
 
 
-# === _pin_settings_while_recording ===
+# === pin_settings_while_recording ===
 
 
 PINNED_VOLUME_PERCENT = 30
@@ -1475,7 +1523,7 @@ def test_pin_settings_while_recording_when_cancel_pending(
 ) -> None:
     """取り消しの猶予にしたら設定の固定を解く（正常系）。"""
     from voice_paste.features.session.types import SessionState
-    from voice_paste.main import _pin_settings_while_recording
+    from voice_paste.main import pin_settings_while_recording
     from voice_paste.runtime.settings_store import SettingsStore
 
     # 準備
@@ -1484,11 +1532,11 @@ def test_pin_settings_while_recording_when_cancel_pending(
     new_settings = make_settings({"recording": {"volume_percent": PINNED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて設定を入れ替えてから、取り消しの猶予にする
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
     store.replace(new_settings)
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
     )
 
@@ -1502,7 +1550,7 @@ def test_pin_settings_while_recording_when_restart_within_grace(
 ) -> None:
     """猶予の間に始め直したら最新の設定に固定し直す（正常系）。"""
     from voice_paste.features.session.types import SessionState
-    from voice_paste.main import _pin_settings_while_recording
+    from voice_paste.main import pin_settings_while_recording
     from voice_paste.runtime.settings_store import SettingsStore
 
     # 準備
@@ -1512,14 +1560,14 @@ def test_pin_settings_while_recording_when_restart_within_grace(
     saved_after_restart = make_settings({"recording": {"volume_percent": RESTARTED_VOLUME_PERCENT}})
 
     # 実行: 録音を始めて猶予にし、猶予の間に設定を入れ替えてから始め直し、もう一度入れ替える
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.CANCEL_PENDING), store=store, notify=notify
     )
     store.replace(saved_in_grace)
-    _pin_settings_while_recording(
+    pin_settings_while_recording(
         "state_changed", str(SessionState.RECORDING), store=store, notify=notify
     )
     store.replace(saved_after_restart)
@@ -1528,7 +1576,7 @@ def test_pin_settings_while_recording_when_restart_within_grace(
     assert store.get().recording.volume_percent == PINNED_VOLUME_PERCENT
 
 
-# === _wire_outputs ===
+# === wire_outputs ===
 
 
 def _outputs_by_id(wired: tuple[OutputSpec, ...]) -> dict[str, OutputSpec]:
@@ -1577,7 +1625,7 @@ def _trial_handler(
 def test_wire_outputs(make_settings: Callable[..., Settings]) -> None:
     """各出力先に設定の値を配線する（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS
-    from voice_paste.main import _wire_outputs
+    from voice_paste.main import wire_outputs
 
     # 準備
     adapters = MagicMock()
@@ -1594,7 +1642,7 @@ def test_wire_outputs(make_settings: Callable[..., Settings]) -> None:
     deps = _make_output_deps(adapters, lambda: settings)
 
     # 実行
-    wired = _wire_outputs(deps, OUTPUTS)
+    wired = wire_outputs(deps, OUTPUTS)
     _outputs_by_id(wired)["paste_and_send"].handler(_outcome(), None)
 
     # 検証
@@ -1608,13 +1656,13 @@ def test_wire_outputs_when_settings_changed(
 ) -> None:
     """配線の後に変えた設定が次の届け方に効く（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS
-    from voice_paste.main import _wire_outputs
+    from voice_paste.main import wire_outputs
 
     # 準備
     adapters = MagicMock()
     get_settings = MagicMock(return_value=default_settings)
     deps = _make_output_deps(adapters, get_settings)
-    wired = _wire_outputs(deps, OUTPUTS)
+    wired = wire_outputs(deps, OUTPUTS)
 
     # 配線の後に設定を差し替える
     get_settings.return_value = make_settings(
@@ -1643,7 +1691,7 @@ def test_wire_outputs_when_settings_changed(
 def test_wire_outputs_when_registered_output(default_settings: Settings) -> None:
     """登録しただけの出力先も、その inject が選んだもので配線される（正常系）。"""
     from voice_paste.features.outputs import OUTPUTS, OutputSpec
-    from voice_paste.main import _wire_outputs
+    from voice_paste.main import wire_outputs
 
     # 準備: OUTPUTS の後ろに、inject が copy だけを選ぶ試しの出力先を追加する
     adapters = MagicMock()
@@ -1651,12 +1699,12 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
     trial = OutputSpec(
         id="trial",
         title="試し",
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は _wire_outputs が部分適用する
+        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
 
     # 実行
-    wired = _wire_outputs(deps, (*OUTPUTS, trial))
+    wired = wire_outputs(deps, (*OUTPUTS, trial))
     wired[-1].handler(_outcome(), None)
 
     # 検証
@@ -1664,7 +1712,7 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
     adapters.copy_to_clipboard.assert_called_once_with("テスト")
 
 
-# === _wire_preset_kinds ===
+# === wire_preset_kinds ===
 
 
 def _trial_preset_handler(
@@ -1680,7 +1728,7 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.integrations.http.types import PostResult
-    from voice_paste.main import _wire_preset_kinds
+    from voice_paste.main import wire_preset_kinds
 
     # 準備
     adapters = MagicMock()
@@ -1699,7 +1747,7 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     deps = _make_output_deps(adapters, lambda: settings)
 
     # 実行
-    wired = _wire_preset_kinds(deps, PRESET_KINDS)
+    wired = wire_preset_kinds(deps, PRESET_KINDS)
     by_kind = _kinds_by_name(wired)
     by_kind["browser"].handler(
         _outcome(), BrowserPreset(title="ChatGPT", url="https://chatgpt.com", send_enter=True)
@@ -1724,13 +1772,13 @@ def test_wire_preset_kinds_when_settings_changed(
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.integrations.http.types import PostResult
-    from voice_paste.main import _wire_preset_kinds
+    from voice_paste.main import wire_preset_kinds
 
     # 準備
     adapters = MagicMock()
     adapters.post_json.return_value = PostResult(status=200, retry_after_sec=None)
     get_settings = MagicMock(return_value=default_settings)
-    wired = _wire_preset_kinds(_make_output_deps(adapters, get_settings), PRESET_KINDS)
+    wired = wire_preset_kinds(_make_output_deps(adapters, get_settings), PRESET_KINDS)
 
     # 配線の後に設定を差し替える
     get_settings.return_value = make_settings(
@@ -1752,7 +1800,7 @@ def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> N
     from voice_paste.features.outputs import PresetKindSpec
     from voice_paste.features.outputs.browser.settings import BrowserPreset
     from voice_paste.features.outputs.registry import PRESET_KINDS
-    from voice_paste.main import _wire_preset_kinds
+    from voice_paste.main import wire_preset_kinds
 
     # 準備: PRESET_KINDS の後ろに、inject が copy だけを選ぶ試しの種類を追加する
     adapters = MagicMock()
@@ -1760,13 +1808,13 @@ def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> N
     trial = PresetKindSpec(
         kind="trial",
         title="試し",
-        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は _wire_preset_kinds が部分適用する
+        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=BrowserPreset,
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
 
     # 実行
-    wired = _wire_preset_kinds(deps, (*PRESET_KINDS, trial))
+    wired = wire_preset_kinds(deps, (*PRESET_KINDS, trial))
     wired[-1].handler(_outcome(), BrowserPreset(title="試し", url="https://example.com"))
 
     # 検証
@@ -2100,7 +2148,9 @@ def test_apply_settings(
     assert restart_needed is False
     check_hotkeys.assert_called_once()
     assert "<ctrl>+<alt>+c" not in set(check_hotkeys.call_args.args[0])
-    assert {output["id"]: output["enabled"] for output in written["outputs"]}["copy_only"] is False
+    assert {output["id"]: output["enabled"] for output in rows(written, "outputs")}[
+        "copy_only"
+    ] is False
     assert load_settings(paths, settings_model) == new_settings
     assert store.get() == new_settings
 
@@ -2236,7 +2286,7 @@ def test_apply_settings_when_glossary_write_fails(
 
 # === switch_glossary_preset ===
 
-GLOSSARY_PRESETS_FOR_SWITCH: list[dict[str, Any]] = [
+GLOSSARY_PRESETS_FOR_SWITCH: list[dict[str, object]] = [
     {"name": "既定", "glossaries": []},
     {"name": "会議", "glossaries": []},
 ]
@@ -2358,7 +2408,7 @@ def test_switch_glossary_preset_after_apply_settings(
     # 検証
     written = read_yaml_mapping(paths.settings_file)
     assert store.latest().recording.volume_percent == 30
-    assert written["recording"]["volume_percent"] == 30
+    assert at(written, "recording", "volume_percent") == 30
     assert store.latest().active_glossary_preset == "会議"
     assert written["active_glossary_preset"] == "会議"
 
@@ -2488,7 +2538,7 @@ def test_purge_old_files_when_history_disabled(
     purge_expired.assert_not_called()
 
 
-# === _build_engine ===
+# === build_engine ===
 
 
 def _trial_engine(
@@ -2520,7 +2570,7 @@ def _install_engines(monkeypatch: pytest.MonkeyPatch, *engines: EngineSpec) -> N
     monkeypatch.setattr("voice_paste.features.transcription.registry.ENGINES", engines)
 
 
-def _engine_deps_for(tmp_path: Path, engine_name: str, **overrides: Any) -> EngineDeps:
+def _engine_deps_for(tmp_path: Path, engine_name: str, **overrides: object) -> EngineDeps:
     """設定の transcription.engine を engine_name に替えた EngineDeps を作る（試しのエンジンの名前は設定の検証を通さない）。"""
     from tests.unit.voice_paste.features.transcription.helpers import make_engine_deps
     from tests.unit.voice_paste.settings_helpers import load_test_default_settings
@@ -2534,7 +2584,7 @@ def _engine_deps_for(tmp_path: Path, engine_name: str, **overrides: Any) -> Engi
 
 def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """設定のエンジンを起動する（正常系）。"""
-    from voice_paste.main import _build_engine
+    from voice_paste.main import build_engine
 
     # 準備
     engine, stop = MagicMock(), MagicMock()
@@ -2543,7 +2593,7 @@ def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     deps = _engine_deps_for(tmp_path, "a")
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     assert result == (engine, stop, spec_a)
@@ -2554,7 +2604,7 @@ def test_build_engine_when_fallback(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """EngineError なら fallback のエンジンへ切り戻す（正常系）。"""
-    from voice_paste.main import _build_engine
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2572,7 +2622,7 @@ def test_build_engine_when_fallback(
     caplog.set_level(logging.WARNING, logger="voice_paste.main")
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     assert result == (engine, stop, spec_b)
@@ -2584,7 +2634,7 @@ def test_build_engine_when_unavailable_on_os(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """使用できない OS では start を呼ばずに切り戻す（正常系）。"""
-    from voice_paste.main import _build_engine
+    from voice_paste.main import build_engine
     from voice_paste.shared.os_kind import OsKind as OsKindEnum
 
     # 準備
@@ -2602,7 +2652,7 @@ def test_build_engine_when_unavailable_on_os(
     deps = _engine_deps_for(tmp_path, "a", notify=notify, os_kind=OsKindEnum.LINUX)
 
     # 実行
-    result = _build_engine(deps)
+    result = build_engine(deps)
 
     # 検証
     spec_a.start.assert_not_called()  # type: ignore[attr-defined] Mock の関数
@@ -2612,7 +2662,7 @@ def test_build_engine_when_unavailable_on_os(
 
 def test_build_engine_when_no_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """切り戻し先が無ければ起動を止める（異常系）。"""
-    from voice_paste.main import _build_engine
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2623,12 +2673,12 @@ def test_build_engine_when_no_fallback(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     # 実行・検証
     with pytest.raises(StartupError, match="接続できない"):
-        _build_engine(deps)
+        build_engine(deps)
 
 
 def test_build_engine_when_fallback_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """切り戻した先も起動できなければ起動を止める（異常系）。"""
-    from voice_paste.main import _build_engine
+    from voice_paste.main import build_engine
     from voice_paste.shared.errors import EngineError
 
     # 準備
@@ -2641,7 +2691,7 @@ def test_build_engine_when_fallback_failed(monkeypatch: pytest.MonkeyPatch, tmp_
 
     # 実行・検証
     with pytest.raises(StartupError, match="ready にならない"):
-        _build_engine(deps)
+        build_engine(deps)
 
 
 # === build_handlers（エンジンの切り戻し） ===

@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
-from pydantic import SecretStr
 
 from voice_paste.features.session import SessionApiDeps, router
 from voice_paste.features.web_transcription import WebApiDeps
@@ -14,6 +13,11 @@ from voice_paste.server.body_limit import BodyLimitMiddleware
 from voice_paste.server.error_handlers import register_exception_handlers
 from voice_paste.server.middleware import RequestGuardMiddleware
 from voice_paste.server.web_page import mount_web_assets, web_page_router
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from pydantic import SecretStr
 
 
 def build_fastapi(

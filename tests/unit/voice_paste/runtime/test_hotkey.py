@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 START_KEY = "<ctrl>+<alt>+d"
 INVALID_KEY = "<ctrl>+<nokey>"
@@ -72,7 +75,8 @@ class CountingHandler:
         """呼ばれた回数を 1 増やす。"""
         self.count += 1
         if self._raise_always:
-            raise RuntimeError("関数の失敗")
+            msg = "関数の失敗"
+            raise RuntimeError(msg)
 
 
 # === HotkeyListener.start ===
@@ -160,7 +164,8 @@ def test_start_when_invalid_hotkey_while_running(
     def _factory(hotkeys: dict[str, Callable[[], None]]) -> FakeGlobalHotKeys:
         """1 回目は偽物を作り、2 回目は ValueError を出す。"""
         if created:
-            raise ValueError("書式を読めない")
+            msg = "書式を読めない"
+            raise ValueError(msg)
         fake = FakeGlobalHotKeys(hotkeys)
         created.append(fake)
         return fake

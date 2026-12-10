@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterable, Mapping
 from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 
 class OsKind(StrEnum):
@@ -78,6 +81,5 @@ def unavailable_features(os_kind: OsKind) -> frozenset[Feature]:
 
 def hidden_setting_keys(features: Iterable[Feature]) -> frozenset[str]:
     """使えない機能の設定のキーを FEATURE_SETTING_KEYS から集めて返す（設定画面で出さない欄）。"""
-    return frozenset().union(
-        *(FEATURE_SETTING_KEYS.get(feature, frozenset()) for feature in features)
-    )
+    empty: frozenset[str] = frozenset()
+    return empty.union(*(FEATURE_SETTING_KEYS.get(feature, empty) for feature in features))

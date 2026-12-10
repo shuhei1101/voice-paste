@@ -46,10 +46,8 @@ def test_open_app_window_linux(which: MagicMock, popen: MagicMock, browser_open:
     from voice_paste.integrations.browser.opener_linux import open_app_window_linux
 
     # 準備: 並びの後ろの microsoft-edge と、前の chromium だけが PATH にある
-    which.side_effect = lambda name: {
-        "chromium": "/usr/bin/chromium",
-        "microsoft-edge": "/usr/bin/microsoft-edge",
-    }.get(name)
+    found = {"chromium": "/usr/bin/chromium", "microsoft-edge": "/usr/bin/microsoft-edge"}
+    which.side_effect = found.get
 
     # 実行
     open_app_window_linux(URL)

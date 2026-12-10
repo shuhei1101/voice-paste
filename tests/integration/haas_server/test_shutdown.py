@@ -9,9 +9,9 @@ import os
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 import pytest
@@ -19,6 +19,9 @@ import pytest
 from tests.integration.haas_server.helpers import FAKE_TEXT, make_wav
 from tests.integration.helpers import wait_until
 from tests.support.real_service import free_port
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 EXIT_WAIT_SEC = 30.0
 START_WAIT_SEC = 30.0
@@ -50,7 +53,7 @@ def server(tmp_path: Path) -> Iterator[Server]:
     """偽のモデルのサーバーを別のプロセスで起動し、テストの後に残っていれば終わらせる。"""
     port = free_port()
     log_file = tmp_path / "haas_server.log"
-    process = subprocess.Popen(
+    process = subprocess.Popen(  # noqa: S603 テストのサーバーを今の Python で起動する
         [
             sys.executable,
             "-m",

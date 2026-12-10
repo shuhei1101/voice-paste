@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, field_serializer
 
-from voice_paste.integrations.http.types import PostJsonFn
 from voice_paste.shared.settings import OutputSettingsBase, PresetBase, Settings
 from voice_paste.shared.types import SendEnterFn, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from voice_paste.integrations.http.types import PostJsonFn
 
 type OutputFn = Callable[[TranscriptionOutcome, str | None], None]
 """結果と出力先に固有の宛先（コールバック先の URL。持たない出力先は None）を受け、1 つの出力先へ届ける。届けられなければ DeliveryError。"""
@@ -84,7 +86,7 @@ class OutputSpec:
     """出力先の設定のモデル（id の既定値が id と同じ）。オン・オフを持たず設定の outputs[] に置かない出力先（API 専用）は None。"""
 
     inject: InjectFn = field(default=_inject_nothing)
-    """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_outputs が呼ぶ）。"""
+    """配線で handler に部分適用するものを OutputDeps から選ぶ（wire_outputs が呼ぶ）。"""
 
     hint: str = ""
     """文字起こし中の画面に、この出力先で確定したときに出す案内の文言。API 専用の出力先は空。"""
@@ -110,7 +112,7 @@ class PresetKindSpec:
     """この種類の全てのプリセットで使用するオプションのモデル（設定の preset_options.{kind}）。持たない種類は None。"""
 
     inject: InjectFn = field(default=_inject_nothing)
-    """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_preset_kinds が呼ぶ）。"""
+    """配線で handler に部分適用するものを OutputDeps から選ぶ（wire_preset_kinds が呼ぶ）。"""
 
 
 class ResultPayload(BaseModel):
@@ -131,11 +133,14 @@ class ResultPayload(BaseModel):
     @classmethod
     def from_outcome(cls, outcome: TranscriptionOutcome) -> Self:
         """結果の session_id・result・text・error をコピーした中身を作る。"""
-        return cls(
-            session_id=outcome.session_id,
-            result=outcome.result,
-            text=outcome.text,
-            error=outcome.error,
+        # 結果の種類は子の CallbackPayload だけが completed を受けるため、型ごとの検証に任せる
+        return cls.model_validate(
+            {
+                "session_id": outcome.session_id,
+                "result": outcome.result,
+                "text": outcome.text,
+                "error": outcome.error,
+            }
         )
 
 

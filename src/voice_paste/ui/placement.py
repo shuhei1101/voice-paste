@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QCursor, QGuiApplication
-from PySide6.QtWidgets import QWidget
 
-from voice_paste.shared.settings import UiSettings
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QWidget
+
+    from voice_paste.shared.settings import UiSettings
 
 WINDOW_MARGIN_PX: int = 24
 """録音の画面を作業領域の端に置くときに空ける余白（論理ピクセル）。"""

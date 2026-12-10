@@ -41,6 +41,10 @@ classes:
         type: int
         access: 内部 (_)
         description: 子プロセスの起動のフラグ。main.py が PlatformAdapters.worker_creationflags（Windows は CREATE_NO_WINDOW、Linux は 0）を引き渡す
+      - name: process
+        type: subprocess.Popen[str] | None
+        access: 公開
+        description: 動いているワーカーの子プロセス（_process）。始めていなければ None。読み取り専用のプロパティ
     methods:
       - name: start
         title: 起動
@@ -280,3 +284,8 @@ tags:
   - name: topic:子プロセス
   - name: topic:標準入出力
   - name: tool:faster-whisper
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | process（ワーカーの子プロセスの読み取り） | process・子プロセス・Popen | 同じクラスの _process（同じものを持つ非公開の属性） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

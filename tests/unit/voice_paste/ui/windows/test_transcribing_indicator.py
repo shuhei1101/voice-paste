@@ -7,8 +7,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -18,9 +16,12 @@ from PySide6.QtGui import QFontMetrics, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QFrame, QLabel, QProgressBar, QPushButton
 
-from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, FakeClock, make_ui_deps
+from tests.unit.voice_paste.ui.helpers import OUTPUT_TITLES, FakeClock, find, make_ui_deps
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication, QWidget
 
     from voice_paste.shared.settings import Settings
@@ -77,7 +78,7 @@ def test_open_when_preset(qapp: QApplication, tmp_path: Path) -> None:
     indicator.open(preset_title="ChatGPT")
 
     # 検証
-    preset_label = indicator.findChild(QLabel, "preset_label")
+    preset_label = find(indicator, QLabel, "preset_label")
     switch_buttons = indicator.findChildren(QPushButton, QRegularExpression("^switch_button_"))
     paste_hints = indicator.findChildren(QLabel, "paste_hint")
     assert preset_label.text() == "ChatGPT"
@@ -99,7 +100,7 @@ def test_open_when_long_preset_title(qapp: QApplication, tmp_path: Path) -> None
     qapp.processEvents()
 
     # 検証
-    long_label = long_indicator.findChild(QLabel, "preset_label")
+    long_label = find(long_indicator, QLabel, "preset_label")
     assert long_indicator.width() == short_indicator.width()
     assert long_label.text().endswith("…")
     assert long_label.toolTip() == "A" * 200
@@ -153,7 +154,7 @@ def _widen_from_minimum(qapp: QApplication, indicator: QWidget, widen_px: int) -
 
 def _free_space_right_of_last(indicator: QWidget, buttons: list[QPushButton]) -> int:
     """最後のボタンの右に残る空きの幅（px）を返す。行の右端は、同じ枠に縦に並んで枠の幅いっぱいに置かれる出力先の見出しの右端で見る（どちらも枠の子なので座標をそのまま比べる）。"""
-    heading = indicator.findChild(QLabel, "output_heading")
+    heading = find(indicator, QLabel, "output_heading")
     last = max(buttons, key=lambda button: button.x())
     return heading.x() + heading.width() - (last.x() + last.width())
 
@@ -330,8 +331,8 @@ def test_open_when_progress_not_reported(qapp: QApplication, tmp_path: Path) -> 
     QTest.qWait(TICK_MSEC * 3)
 
     # 検証
-    progress_bar = indicator.findChild(QProgressBar, "progress_bar")
-    time_label = indicator.findChild(QLabel, "time_label")
+    progress_bar = find(indicator, QProgressBar, "progress_bar")
+    time_label = find(indicator, QLabel, "time_label")
     assert time_label.text() == "経過 1.4 秒"
     assert not progress_bar.isVisible()
 
@@ -350,8 +351,8 @@ def test_set_progress(qapp: QApplication, tmp_path: Path) -> None:
     indicator.set_progress(3.1, 5.0)
 
     # 検証
-    progress_bar = indicator.findChild(QProgressBar, "progress_bar")
-    time_label = indicator.findChild(QLabel, "time_label")
+    progress_bar = find(indicator, QProgressBar, "progress_bar")
+    time_label = find(indicator, QLabel, "time_label")
     assert progress_bar.value() == 62
     assert time_label.text() == "経過 3.0 秒 残り 2 秒 / 5 秒"
 
@@ -369,10 +370,10 @@ def test_set_output(qapp: QApplication, tmp_path: Path) -> None:
 
     # 検証
     checked = {
-        output_id: indicator.findChild(QPushButton, f"switch_button_{output_id}").isChecked()
+        output_id: find(indicator, QPushButton, f"switch_button_{output_id}").isChecked()
         for output_id in OUTPUT_TITLES
     }
-    paste_hint = indicator.findChild(QLabel, "paste_hint")
+    paste_hint = find(indicator, QLabel, "paste_hint")
     assert checked == {"paste_and_send": False, "paste_only": False, "copy_only": True}
     assert paste_hint.text() == "起こした文字をクリップボードにコピーします"
 
@@ -521,7 +522,7 @@ def test_set_output_badge_clear_of_text(
     indicator.set_output(output_id)
 
     # 検証: マーカーが描かれ、名前（とホットキー）の範囲が取れ、どれもマーカーの範囲と交わらない
-    button = indicator.findChild(QPushButton, f"switch_button_{output_id}")
+    button = find(indicator, QPushButton, f"switch_button_{output_id}")
     badge = _badge_range(button)
     text_ranges = _text_ranges(button)
     assert badge is not None

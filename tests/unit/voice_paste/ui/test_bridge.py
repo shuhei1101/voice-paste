@@ -8,12 +8,14 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-import pytest
 from PySide6.QtCore import QCoreApplication, QObject, Qt, Slot
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import pytest
     from PySide6.QtWidgets import QApplication
 
 WAIT_SEC = 2.0
@@ -25,7 +27,7 @@ class Receiver(QObject):
 
     def __init__(self) -> None:
         super().__init__()
-        self.received: list[tuple[Any, ...]] = []
+        self.received: list[tuple[object, ...]] = []
         self.threads: list[threading.Thread] = []
 
     @Slot(str, object)
@@ -47,7 +49,7 @@ class Receiver(QObject):
         self.threads.append(threading.current_thread())
 
 
-def _process_events_until(condition: Any) -> bool:
+def _process_events_until(condition: Callable[[], object]) -> bool:
     """condition が True になるか WAIT_SEC が過ぎるまで、イベントループを回して待つ。"""
     deadline = time.monotonic() + WAIT_SEC
     while time.monotonic() < deadline:

@@ -5,12 +5,10 @@ from __future__ import annotations
 import html
 import logging
 import re
-from collections.abc import Callable, Mapping
-from functools import reduce
+from functools import partial, reduce
 from typing import TYPE_CHECKING, Literal, TypeAliasType, cast, get_args, get_origin
 
 from pydantic import BaseModel, ValidationError
-from pydantic.fields import FieldInfo
 from PySide6.QtCore import QEvent, QKeyCombination, QObject, Qt, Signal
 from PySide6.QtGui import (
     QAccessible,
@@ -66,6 +64,7 @@ from voice_paste.shared.settings import (
     WEB_ORIGIN_FORM_ERROR_TYPE,
     OutputSettingsBase,
     Settings,
+    field_extra,
     format_error_location,
 )
 from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
@@ -73,6 +72,7 @@ from voice_paste.ui.windows.settings_fields import (
     WHISPER_MODEL_CHOICES,
     Field,
     checked_choices,
+    choice_labels,
     connect_changed,
     key_tokens,
     make_check_box,
@@ -103,6 +103,9 @@ from voice_paste.ui.windows.settings_presets import (
 from voice_paste.ui.windows.settings_shortcuts import ShortcutPanel
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from pydantic.fields import FieldInfo
     from pydantic_core import ErrorDetails
 
     from voice_paste.ui.controller import UiDeps
@@ -207,6 +210,9 @@ OUTPUT_COMMON_FIELD_NAMES: frozenset[str] = frozenset(OutputSettingsBase.model_f
 
 OUTPUT_NOTE_KEY: str = "note"
 """項目の json_schema_extra で、欄の下に出す補助文を持つキー。"""
+
+SCALAR_TYPES: tuple[object, ...] = (int, float, str)
+"""1 行の入力欄で入れる項目の型。"""
 
 CHOICE_LABELS_KEY: str = "choice_labels"
 """項目の json_schema_extra のうち、リテラルの列挙の一覧のチェックボックスの名前（値 → 名前）を持つキー。"""
@@ -435,7 +441,7 @@ def _field_info_at(
         # 一覧の項目なら、要素のモデルに替える
         if get_origin(model) is list:
             model = get_args(model)[0]
-        fields = getattr(model, "model_fields", None)
+        fields = cast("dict[str, FieldInfo] | None", getattr(model, "model_fields", None))
         if fields is None or part not in fields:
             return None
         info = fields[part]
@@ -479,6 +485,42 @@ def _number_example(info: FieldInfo, location: tuple[int | str, ...], defaults: 
     return value
 
 
+_FIXED_MESSAGES: dict[str, str] = {
+    HINT_WORD_EMPTY_ERROR_TYPE: "単語を入れるか、この欄を削除してください。",
+    HINT_WORD_SEPARATOR_ERROR_TYPE: "読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。",
+    HINT_READING_NOT_KANA_ERROR_TYPE: "読みはひらがなかカタカナで入れてください。",
+    HINT_READING_CONFLICT_ERROR_TYPE: "同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。",
+    HINT_READINGS_LENGTH_ERROR_TYPE: "読みの数が単語の数と合いません。settings.yaml の readings を修正してください。",
+    EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE: EDGE_WILDCARD_ONLY_MESSAGE,
+}
+"""独自の失敗の種類 → 文言に値を入れない入力チェックの文言。"""
+
+_CONTEXT_MESSAGES: dict[str, Callable[[Mapping[str, object]], str]] = {
+    GLOSSARY_NAME_OVERLAP_ERROR_TYPE: lambda ctx: (
+        f"用語集「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
+    ),
+    GLOSSARY_PRESET_MISSING_ERROR_TYPE: lambda ctx: (
+        f"用語集のプリセット「{ctx['name']}」がありません。別のプリセットを選んでください。"
+    ),
+    GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE: lambda ctx: (
+        f"用語集のプリセット「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
+    ),
+    HINT_TOO_LONG_ERROR_TYPE: lambda ctx: (
+        f"有効なヒントが長すぎます（{ctx['length']} / {HINT_MAX_BYTES} バイト）。"
+        "単語を減らすか、プリセットを無効にしてください。"
+    ),
+    HINT_PRESET_NAME_OVERLAP_ERROR_TYPE: lambda ctx: (
+        f"プリセット「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
+    ),
+    WEB_ORIGIN_FORM_ERROR_TYPE: lambda ctx: (
+        f"形式の違うオリジンがあります（{'、'.join(cast('tuple[str, ...]', ctx['invalid']))}）。"
+        "https://example.com のように、http:// か https:// で始め、"
+        "末尾の / とパスを付けずに入れてください。"
+    ),
+}
+"""独自の失敗の種類 → ctx の値を入れた入力チェックの文言を作る関数。"""
+
+
 def to_field_message(
     error: ErrorDetails,
     *,
@@ -494,7 +536,7 @@ def to_field_message(
     """
     error_type = error["type"]
     # 独自の失敗（用語集の名前の重なり・ホットキーの重なりなど）は、文言に入れる値を ctx に持つ
-    ctx = error.get("ctx", {})
+    ctx: Mapping[str, object] = error.get("ctx", {})
     info = _field_info_at(tuple(error["loc"]), model)
     if error_type in NUMBER_ERROR_TYPES and info is not None:
         return (
@@ -503,66 +545,52 @@ def to_field_message(
     if error_type in RANGE_ERROR_TYPES and info is not None:
         return _range_text(info)
     if error_type == "string_too_short":
-        # ショートカットのキーの空はキーを押してもらう
-        if error["loc"][:1] == (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME,):
-            return "キーの組み合わせを押してください。"
-        # 用語集の名前の空は名前を、プリセットのタイトルの空はタイトルを入れてもらう
-        if error["loc"][:1] in (
-            (GLOSSARIES_FIELD_NAME,),
-            (GLOSSARY_PRESETS_FIELD_NAME,),
-            (HINT_PRESETS_FIELD_NAME,),
-        ):
-            return "名前を入れてください。"
-        return "タイトルを入れてください。"
-    if error_type == GLOSSARY_NAME_OVERLAP_ERROR_TYPE:
-        return f"用語集「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
-    if error_type == GLOSSARY_PRESET_MISSING_ERROR_TYPE:
-        return f"用語集のプリセット「{ctx['name']}」がありません。別のプリセットを選んでください。"
-    if error_type == GLOSSARY_PRESET_NAME_OVERLAP_ERROR_TYPE:
-        return f"用語集のプリセット「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
-    if error_type == HINT_TOO_LONG_ERROR_TYPE:
-        return (
-            f"有効なヒントが長すぎます（{ctx['length']} / {HINT_MAX_BYTES} バイト）。"
-            "単語を減らすか、プリセットを無効にしてください。"
-        )
-    if error_type == HINT_WORD_EMPTY_ERROR_TYPE:
-        return "単語を入れるか、この欄を削除してください。"
-    if error_type == HINT_WORD_SEPARATOR_ERROR_TYPE:
-        return "読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。"
-    if error_type == HINT_READING_NOT_KANA_ERROR_TYPE:
-        return "読みはひらがなかカタカナで入れてください。"
-    if error_type == HINT_READING_CONFLICT_ERROR_TYPE:
-        return "同じ単語に違う読みが入っています。読みを揃えるか、単語を削除してください。"
-    if error_type == HINT_READINGS_LENGTH_ERROR_TYPE:
-        return "読みの数が単語の数と合いません。settings.yaml の readings を修正してください。"
-    if error_type == EDGE_PHRASE_WILDCARD_ONLY_ERROR_TYPE:
-        return EDGE_WILDCARD_ONLY_MESSAGE
-    if error_type == HINT_PRESET_NAME_OVERLAP_ERROR_TYPE:
-        return f"プリセット「{ctx['name']}」と同じ名前です。{GLOSSARY_NAME_HINT}"
-    if error_type == WEB_ORIGIN_FORM_ERROR_TYPE:
-        return (
-            f"形式の違うオリジンがあります（{'、'.join(ctx['invalid'])}）。"
-            "https://example.com のように、http:// か https:// で始め、"
-            "末尾の / とパスを付けずに入れてください。"
-        )
+        return _empty_text_message(tuple(error["loc"]))
+    if error_type in _FIXED_MESSAGES:
+        return _FIXED_MESSAGES[error_type]
+    if error_type in _CONTEXT_MESSAGES:
+        return _CONTEXT_MESSAGES[error_type](ctx)
     if error_type == "string_pattern_mismatch":
-        # 空なら入れてもらい、空でなければ形式を修正してもらう
-        if not error.get("input"):
-            # 既定値を持つ項目（エンジンの API の URL）はその値を例にし、持たない項目（プリセットの URL）は例の URL を示す
-            if info is not None and not info.is_required():
-                return f"API の URL を入れてください（例: {info.get_default()}）。"
-            return f"URL を入れてください（例: {PRESET_URL_EXAMPLE}）。"
-        return "http:// か https:// で始まる URL を入れてください。"
+        return _url_message(error, info)
     if error_type == HOTKEY_OVERLAP_ERROR_TYPE:
-        other = ctx["other"]
-        # 重なった先がプリセットなら、プリセットの呼び方で示す
-        if other.startswith(f"{PRESETS_FIELD_NAME}["):
-            return f"{name_of(other)}と同じキーです。別のキーにしてください。"
-        # 重なった先がショートカットの行なら、何行目かで示す
-        if other.startswith(f"{GLOSSARY_PRESET_HOTKEYS_FIELD_NAME}["):
-            return f"{name_of(other)}と同じホットキーです。別のキーにしてください。"
-        return f"「{name_of(other)}」と同じホットキーです。別のキーにしてください。"
+        return _hotkey_overlap_message(str(ctx["other"]), name_of)
     return str(error["msg"])
+
+
+def _empty_text_message(location: tuple[int | str, ...]) -> str:
+    """空の欄の入力チェックの文言（欄が何を入れるところかで変える）。"""
+    # ショートカットのキーの空はキーを押してもらう
+    if location[:1] == (GLOSSARY_PRESET_HOTKEYS_FIELD_NAME,):
+        return "キーの組み合わせを押してください。"
+    # 用語集の名前の空は名前を、プリセットのタイトルの空はタイトルを入れてもらう
+    if location[:1] in (
+        (GLOSSARIES_FIELD_NAME,),
+        (GLOSSARY_PRESETS_FIELD_NAME,),
+        (HINT_PRESETS_FIELD_NAME,),
+    ):
+        return "名前を入れてください。"
+    return "タイトルを入れてください。"
+
+
+def _url_message(error: ErrorDetails, info: FieldInfo | None) -> str:
+    """URL の欄の入力チェックの文言。空なら入れてもらい、空でなければ形式を修正してもらう。"""
+    if not error.get("input"):
+        # 既定値を持つ項目（エンジンの API の URL）はその値を例にし、持たない項目（プリセットの URL）は例の URL を示す
+        if info is not None and not info.is_required():
+            return f"API の URL を入れてください（例: {info.get_default()}）。"
+        return f"URL を入れてください（例: {PRESET_URL_EXAMPLE}）。"
+    return "http:// か https:// で始まる URL を入れてください。"
+
+
+def _hotkey_overlap_message(other: str, name_of: Callable[[str], str]) -> str:
+    """ホットキーが重なった欄の入力チェックの文言（重なった先の呼び方で変える）。"""
+    # 重なった先がプリセットなら、プリセットの呼び方で示す
+    if other.startswith(f"{PRESETS_FIELD_NAME}["):
+        return f"{name_of(other)}と同じキーです。別のキーにしてください。"
+    # 重なった先がショートカットの行なら、何行目かで示す
+    if other.startswith(f"{GLOSSARY_PRESET_HOTKEYS_FIELD_NAME}["):
+        return f"{name_of(other)}と同じホットキーです。別のキーにしてください。"
+    return f"「{name_of(other)}」と同じホットキーです。別のキーにしてください。"
 
 
 # === 確認ダイアログ ===
@@ -740,9 +768,7 @@ def _engine_labels(settings_model: type[Settings]) -> dict[str, str]:
     """`transcription.engine` の choice_labels（エンジンの名前 → 画面の名前。登録の並び）を返却する。"""
     transcription = settings_model.model_fields["transcription"].annotation
     engine_field = getattr(transcription, "model_fields", {})["engine"]
-    extra = engine_field.json_schema_extra
-    labels = extra.get(CHOICE_LABELS_KEY, {}) if isinstance(extra, dict) else {}
-    return dict(labels)
+    return choice_labels(engine_field, CHOICE_LABELS_KEY) or {}
 
 
 def _engine_keys(settings_model: type[Settings], engine: str) -> tuple[str, ...]:
@@ -904,6 +930,9 @@ class SettingsWindow(QWidget):
         # 1. 前の欄を捨てる
         while self._stack.count():
             page = self._stack.widget(0)
+            # 欄のページが無ければ数え終わり
+            if page is None:
+                break
             self._stack.removeWidget(page)
             page.deleteLater()
         self._fields = []
@@ -932,22 +961,7 @@ class SettingsWindow(QWidget):
                 if key in self._hidden_values:
                     # 出さない設定: 欄を置かない
                     continue
-                if key == OUTPUTS_FIELD_NAME:
-                    self._add_outputs(layout, settings, group)
-                elif key == PRESETS_FIELD_NAME:
-                    self._add_presets(layout, settings, name, group)
-                elif key == GLOSSARY_PRESET_HOTKEYS_FIELD_NAME:
-                    self._add_shortcuts(layout)
-                elif key == GLOSSARIES_FIELD_NAME:
-                    self._add_glossaries(layout, settings)
-                elif key == HINT_PRESETS_FIELD_NAME:
-                    self._add_hints(layout, settings)
-                elif key == EDGE_PHRASES_FIELD_NAME:
-                    self._add_edge_phrases(layout, settings)
-                elif key == ENGINE_TABS_FIELD_NAME:
-                    self._add_engine_tabs(layout, settings, group)
-                else:
-                    self._add_model_field(layout, settings, key, group)
+                self._add_field(layout, settings, key, name, group)
             layout.addStretch(1)
             content = QWidget()
             content.setLayout(layout)
@@ -965,6 +979,27 @@ class SettingsWindow(QWidget):
         self._stack.setCurrentIndex(self._group_menu.currentRow())
         self._baseline = self._flat_values()
         self._refresh_notices()
+
+    def _add_field(
+        self, layout: QVBoxLayout, settings: Settings, key: str, name: str, group: int
+    ) -> None:
+        """設定のキー 1 つの欄（一覧・パネル・タブを含む）を、キーに合った部品で layout に追加する。"""
+        if key == OUTPUTS_FIELD_NAME:
+            self._add_outputs(layout, settings, group)
+        elif key == PRESETS_FIELD_NAME:
+            self._add_presets(layout, settings, name, group)
+        elif key == GLOSSARY_PRESET_HOTKEYS_FIELD_NAME:
+            self._add_shortcuts(layout)
+        elif key == GLOSSARIES_FIELD_NAME:
+            self._add_glossaries(layout, settings)
+        elif key == HINT_PRESETS_FIELD_NAME:
+            self._add_hints(layout, settings)
+        elif key == EDGE_PHRASES_FIELD_NAME:
+            self._add_edge_phrases(layout, settings)
+        elif key == ENGINE_TABS_FIELD_NAME:
+            self._add_engine_tabs(layout, settings, group)
+        else:
+            self._add_model_field(layout, settings, key, group)
 
     def _register(
         self,
@@ -1047,8 +1082,7 @@ class SettingsWindow(QWidget):
             layout, key=key, label=label, widget=widget, get=get, group=group, extras=extras
         )
         # 補助文は OPTION_NOTES、無ければ項目の json_schema_extra の note
-        extra = info.json_schema_extra
-        note = extra.get(OUTPUT_NOTE_KEY) if isinstance(extra, dict) else None
+        note = field_extra(info).get(OUTPUT_NOTE_KEY)
         self._add_note(layout, OPTION_NOTES.get(key, note if isinstance(note, str) else None))
 
     @staticmethod
@@ -1065,7 +1099,8 @@ class SettingsWindow(QWidget):
         """設定のキーに当たる、設定のモデルの項目を引く。"""
         info = _field_info_at(tuple(key_tokens(key)), self._settings_model)
         if info is None:
-            raise KeyError(f"設定のモデルに無いキーです（{key}）")
+            msg = f"設定のモデルに無いキーです（{key}）"
+            raise KeyError(msg)
         return info
 
     @staticmethod
@@ -1083,11 +1118,15 @@ class SettingsWindow(QWidget):
         if key in SLIDER_KEYS:
             slider = make_slider(cast("float", value))
             percent = QLabel(f"{slider.value()} %")
-            slider.valueChanged.connect(lambda number: percent.setText(f"{number} %"))
+
+            def on_slider_changed(number: int) -> None:
+                """スライダーを動かした: 割合の文字を替える。"""
+                percent.setText(f"{number} %")
+
+            slider.valueChanged.connect(on_slider_changed)
             return slider, slider.value, (percent,)
         if key in COMBO_KEYS:
-            extra = info.json_schema_extra
-            labels = extra.get(CHOICE_LABELS_KEY) if isinstance(extra, dict) else None
+            labels = choice_labels(info, CHOICE_LABELS_KEY)
             choices = (
                 WHISPER_MODEL_CHOICES if key.endswith("model") else tuple(get_args(annotation))
             )
@@ -1099,8 +1138,7 @@ class SettingsWindow(QWidget):
             check_box = make_check_box("オン", cast("bool", value))
             return check_box, check_box.isChecked, ()
         if get_origin(annotation) is Literal:
-            extra = info.json_schema_extra
-            labels = extra.get(CHOICE_LABELS_KEY) if isinstance(extra, dict) else None
+            labels = choice_labels(info, CHOICE_LABELS_KEY)
             radios = make_radio_group(
                 tuple(get_args(annotation)), cast("str", value), labels=labels
             )
@@ -1109,17 +1147,17 @@ class SettingsWindow(QWidget):
             choices := _literal_choices(get_args(annotation)[0])
         ):
             # リテラルの列挙の一覧は、値ごとのチェックボックスを横に並べる
-            extra = info.json_schema_extra
-            labels = extra.get(CHOICE_LABELS_KEY, {}) if isinstance(extra, dict) else {}
+            labels = choice_labels(info, CHOICE_LABELS_KEY) or {}
             check_boxes = make_check_box_group(key, choices, labels, cast("list[str]", value))
             return check_boxes, lambda: checked_choices(check_boxes), ()
-        if annotation in (int, float, str):
+        if annotation in SCALAR_TYPES:
             line = make_line_edit(str(value))
             return line, lambda: line.text().strip(), ()
         if annotation == list[str]:
             plain = make_plain_text(cast("list[str]", value))
             return plain, lambda: plain_text_lines(plain), ()
-        raise TypeError(f"欄の部品を決められない型です（{key}: {annotation}）")
+        msg = f"欄の部品を決められない型です（{key}: {annotation}）"
+        raise TypeError(msg)
 
     def _add_engine_tabs(self, layout: QVBoxLayout, settings: Settings, group: int) -> None:
         """「文字起こし」のまとまりに、エンジンごとの欄を並べたタブ（engine_tabs）を追加する。"""
@@ -1313,8 +1351,7 @@ class SettingsWindow(QWidget):
             group=group,
             extras=extras,
         )
-        extra = info.json_schema_extra
-        note = extra.get(OUTPUT_NOTE_KEY) if isinstance(extra, dict) else None
+        note = field_extra(info).get(OUTPUT_NOTE_KEY)
         self._add_note(layout, note if isinstance(note, str) else None)
 
     def _add_presets(
@@ -1338,28 +1375,32 @@ class SettingsWindow(QWidget):
     def _glossaries_panel(self) -> GlossaryPanel:
         """用語集のまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._glossary_panel is None:
-            raise RuntimeError("用語集の部品がまだ無い")
+            msg = "用語集の部品がまだ無い"
+            raise RuntimeError(msg)
         return self._glossary_panel
 
     @property
     def _shortcuts_panel(self) -> ShortcutPanel:
         """ショートカットのまとまりの部品を返す（欄を組み立てた後に使用する）。"""
         if self._shortcut_panel is None:
-            raise RuntimeError("ショートカットの部品がまだ無い")
+            msg = "ショートカットの部品がまだ無い"
+            raise RuntimeError(msg)
         return self._shortcut_panel
 
     @property
     def _hints_panel(self) -> HintPresetPanel:
         """表記のヒントのまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._hint_panel is None:
-            raise RuntimeError("表記のヒントの部品がまだ無い")
+            msg = "表記のヒントの部品がまだ無い"
+            raise RuntimeError(msg)
         return self._hint_panel
 
     @property
     def _edges_panel(self) -> EdgePhrasePanel:
         """文頭・文末から削除する文言のまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._edge_panel is None:
-            raise RuntimeError("文頭・文末から削除する文言の部品がまだ無い")
+            msg = "文頭・文末から削除する文言の部品がまだ無い"
+            raise RuntimeError(msg)
         return self._edge_panel
 
     def _all_fields(self) -> list[Field]:
@@ -1420,7 +1461,7 @@ class SettingsWindow(QWidget):
         data[EDGE_PHRASES_FIELD_NAME] = self._edges_panel.collect()
         return data
 
-    def _changed_count(self) -> int:
+    def changed_count(self) -> int:
         """保存していない変更の件数（開いたとき・保存したときの値から変えた欄の数）。"""
         current = self._flat_values()
         keys = set(current) | set(self._baseline)
@@ -1570,20 +1611,21 @@ class SettingsWindow(QWidget):
         """前の保存で出したエラー（一覧・欄の下）を削除する。"""
         while self._error_summary_layout.count():
             item = self._error_summary_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.deleteLater()
         self._error_summary.hide()
         for panel in self._panels.values():
             panel.clear_errors()
-        if self._glossary_panel is not None:
-            self._glossary_panel.clear_errors()
-        if self._hint_panel is not None:
-            self._hint_panel.clear_errors()
-        if self._edge_panel is not None:
-            self._edge_panel.clear_errors()
-        if self._shortcut_panel is not None:
-            self._shortcut_panel.clear_errors()
+        # 組み立てた一覧のパネルだけを消す（その頁を出していなければ None）
+        for list_panel in (
+            self._glossary_panel,
+            self._hint_panel,
+            self._edge_panel,
+            self._shortcut_panel,
+        ):
+            if list_panel is not None:
+                list_panel.clear_errors()
         for label in self._engine_error_labels.values():
             label.clear()
             label.hide()
@@ -1595,7 +1637,7 @@ class SettingsWindow(QWidget):
             field.widget.style().unpolish(field.widget)
             field.widget.style().polish(field.widget)
 
-    def _show_errors(self, rows: list[tuple[str | None, str]]) -> None:
+    def _show_errors(self, rows: Sequence[tuple[str | None, str]]) -> None:
         """エラーの一覧（行 = 欄の名前: エラー。欄があれば行は欄へのリンク）を出し、欄の下にもエラーを出す。"""
         self._clear_errors()
         by_key = {field.key: field for field in self._all_fields()}
@@ -1711,7 +1753,7 @@ class SettingsWindow(QWidget):
         self._error_summary.show()
         self._error_summary.setFocus()
 
-    def _show_engine_error_counts(self, rows: list[tuple[str | None, str]]) -> None:
+    def _show_engine_error_counts(self, rows: Sequence[tuple[str | None, str]]) -> None:
         """エンジンのタブごとに、確認に通らなかった欄の件数を「エラー {件数} 件」で出す。"""
         counts: dict[int, set[str]] = {}
         for key, _message in rows:
@@ -1797,8 +1839,8 @@ class SettingsWindow(QWidget):
                         failure,
                         model=self._settings_model,
                         defaults=defaults,
-                        name_of=lambda other, own=format_error_location(tuple(failure["loc"])): (
-                            self._label_of(other, own)
+                        name_of=partial(
+                            self._label_of, relative_to=format_error_location(tuple(failure["loc"]))
                         ),
                     ),
                 )
@@ -1810,7 +1852,7 @@ class SettingsWindow(QWidget):
         ]
         if settings is None or failures:
             logger.info(
-                f"設定画面の値が確かめに通らなかった（{', '.join(key for key, _ in failures)}）"
+                "設定画面の値が確かめに通らなかった（%s）", ", ".join(key for key, _ in failures)
             )
             self._show_errors(failures)
             return False
@@ -1819,7 +1861,7 @@ class SettingsWindow(QWidget):
         try:
             self._deps.save_settings(settings, self._glossaries_panel.changed_rows())
         except HotkeyError as error:
-            logger.warning(f"保存するホットキーを受け付けられなかった（{error}）")
+            logger.warning("保存するホットキーを受け付けられなかった（%s）", error)
             self._show_errors(
                 [
                     (
@@ -1909,7 +1951,7 @@ class SettingsWindow(QWidget):
 
     def _confirm_close(self) -> bool:
         """欄を変えていなければそのまま、変えていれば確かめて、閉じてよいかを返す。"""
-        count = self._changed_count()
+        count = self.changed_count()
         return count == 0 or confirm_discard(self, count)
 
     def try_close(self) -> bool:

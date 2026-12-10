@@ -7,8 +7,10 @@ import logging
 import re
 import sys
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
-from typing import IO, Literal
+from typing import IO, TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -148,5 +150,5 @@ def purge_old_logs(log_dir: Path, retention_days: int, today: date) -> int:
             removed += 1
 
     if removed:
-        logger.info(f"古いログを削除した（{removed} 件）")
+        logger.info("古いログを削除した（%s 件）", removed)
     return removed

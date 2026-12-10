@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -28,15 +27,18 @@ from tests.integration.ui.helpers import (
     edge_and_face_colors,
     face_range,
     find,
+    first_widget,
     fixed_hotkey_settings,
     grab_head_row,
     make_ui_deps,
     text_ranges,
     top_level_windows,
 )
+from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
     from unittest.mock import MagicMock
 
     from PySide6.QtWidgets import QApplication
@@ -426,7 +428,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
     # 検証
     row = find(ui.indicator, QWidget, "head_row")
-    assert isinstance(row.layout().itemAt(0).widget(), GripIcon)
+    assert isinstance(first_widget(row), GripIcon)
     assert row.isAncestorOf(find(ui.indicator, QLabel, "state_label"))
 
 
@@ -813,7 +815,7 @@ def test_switch_button_action(make_ui: Callable[..., Ui]) -> None:
     QTest.mouseClick(_switch_button(ui, "copy_only"), Qt.MouseButton.LeftButton)
 
     # 検証
-    ui.deps.switch_output.assert_called_once_with("copy_only")
+    mock_of(ui.deps.switch_output).assert_called_once_with("copy_only")
     assert _checked(ui) == {"paste_and_send": True, "paste_only": False, "copy_only": False}
 
 
@@ -826,7 +828,7 @@ def test_switch_button_action_when_current(make_ui: Callable[..., Ui]) -> None:
     QTest.mouseClick(_switch_button(ui, "paste_only"), Qt.MouseButton.LeftButton)
 
     # 検証
-    ui.deps.switch_output.assert_not_called()
+    mock_of(ui.deps.switch_output).assert_not_called()
     assert _checked(ui) == {"paste_and_send": False, "paste_only": True, "copy_only": False}
 
 
@@ -846,7 +848,7 @@ def test_switch_button_action_when_output_changed(make_ui: Callable[..., Ui]) ->
     QTest.mouseClick(_switch_button(ui, "copy_only"), Qt.MouseButton.LeftButton)
 
     # 検証
-    ui.deps.switch_output.assert_called_once_with("copy_only")
+    mock_of(ui.deps.switch_output).assert_called_once_with("copy_only")
     assert _checked(ui) == {"paste_and_send": False, "paste_only": False, "copy_only": True}
 
 
@@ -920,7 +922,7 @@ def test_switch_buttons_when_transcribing_show_hotkeys_off_then_reopened(
     ui.notify_state(None)
 
     # 実行
-    ui.deps.get_settings.return_value = _settings(
+    mock_of(ui.deps.get_settings).return_value = _settings(
         ui=dict(show_hotkeys=True, transcribing_show_hotkeys=False)
     )
     ui.notify_state("hotkey", "transcribing", output_id="paste_and_send")

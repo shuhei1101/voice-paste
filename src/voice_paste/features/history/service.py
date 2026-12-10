@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import logging
 import shutil
-from collections.abc import Callable
 from datetime import datetime, timedelta
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from scipy.io import wavfile
 
-from voice_paste.shared.constants import AppPaths
-from voice_paste.shared.types import Recording
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from voice_paste.shared.constants import AppPaths
+    from voice_paste.shared.types import Recording
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +77,7 @@ def save_recording(
     # 2. 書き先のフォルダを作り、録音をモノラルの 16 bit の WAV で書く
     audio_path.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(audio_path, recording.sample_rate, recording.samples)
-    logger.info(f"録音を残した（{audio_path}・{recording.duration_sec:.1f} 秒）")
+    logger.info("録音を残した（%s・%.1f 秒）", audio_path, recording.duration_sec)
     return audio_path
 
 
@@ -100,7 +103,7 @@ def store_web_audio(
     )
     stored.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(source, stored)
-    logger.info(f"ブラウザの音声を残した（{stored}）")
+    logger.info("ブラウザの音声を残した（%s）", stored)
     return stored
 
 
@@ -125,7 +128,7 @@ def discard_temporary(audio_path: Path, *, paths: AppPaths) -> None:
         audio_path.unlink(missing_ok=True)
     except OSError as error:
         # 削除できない: 例外を出さずに残す（古い履歴の削除が掃除する）
-        logger.warning(f"一時の音声を削除できなかった（{audio_path}・{error}）")
+        logger.warning("一時の音声を削除できなかった（%s・%s）", audio_path, error)
 
 
 def _purge_expired_folders(retention_days: int, paths: AppPaths, now: datetime) -> int:
@@ -147,7 +150,7 @@ def _purge_expired_folders(retention_days: int, paths: AppPaths, now: datetime) 
             shutil.rmtree(folder)
         except OSError as error:
             # 削除できない: 残して次へ進む
-            logger.warning(f"古い履歴を削除できなかった（{folder}・{error}）")
+            logger.warning("古い履歴を削除できなかった（%s・%s）", folder, error)
             continue
         removed += 1
     return removed
@@ -166,7 +169,7 @@ def _purge_leftover_temporary(paths: AppPaths, active_session_ids: set[str]) -> 
             audio_path.unlink()
         except OSError as error:
             # 削除できない: 残して次へ進む
-            logger.warning(f"古い履歴を削除できなかった（{audio_path}・{error}）")
+            logger.warning("古い履歴を削除できなかった（%s・%s）", audio_path, error)
 
 
 def purge_expired(
@@ -179,7 +182,7 @@ def purge_expired(
     """保持期間を過ぎた履歴のフォルダと、取り残された一時の音声を削除し、削除したフォルダの数を返す。"""
     # 1. 日付が保持期間を過ぎた履歴のフォルダを削除する
     removed = _purge_expired_folders(retention_days, paths, now())
-    logger.info(f"古い履歴を削除した（{removed} 件）")
+    logger.info("古い履歴を削除した（%s 件）", removed)
 
     # 2. 取り残された一時の音声のうち、処理中の録音セッションでないものを削除する
     _purge_leftover_temporary(paths, active_session_ids())

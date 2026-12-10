@@ -6,7 +6,7 @@ POST（post）とタイムアウトを返す関数（get_timeout_sec）は Mock 
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -16,6 +16,8 @@ from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.features.outputs.endpoint.settings import EndpointPreset
     from voice_paste.integrations.http.types import PostResult
@@ -132,11 +134,11 @@ def test_inject_endpoint(make_settings: MakeSettings) -> None:
 
     # 実行: 取り出した後に設定を差し替え、前後でタイムアウトを取得する
     injected = inject_endpoint(deps)
-    seconds_before = injected["get_timeout_sec"]()
+    seconds_before = cast("Callable[[], float]", injected["get_timeout_sec"])()
     get_settings.return_value = make_settings(
         {"preset_options": {"endpoint": {"timeout_sec": 5.0}}}
     )
-    seconds_after = injected["get_timeout_sec"]()
+    seconds_after = cast("Callable[[], float]", injected["get_timeout_sec"])()
 
     # 検証
     assert set(injected) == {"post", "get_timeout_sec"}

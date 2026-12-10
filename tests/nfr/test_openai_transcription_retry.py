@@ -6,7 +6,7 @@ OpenAITranscriber の送信先は httpx.MockTransport に、待つ関数と待�
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import httpx
@@ -14,7 +14,12 @@ import pytest
 from pydantic import SecretStr
 
 from tests.support.settings import load_test_default_settings
+from tests.unit.voice_paste.settings_helpers import field_as
+from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 BASE_URL = "http://127.0.0.1:9000/v1"
 """テストが送信先に向ける、OpenAI API のベース URL の代わり。"""
@@ -36,11 +41,16 @@ def test_openai_transcription_retry(tmp_path: Path) -> None:
         return httpx.Response(500)
 
     sleep = MagicMock(return_value=None)
-    uniform = MagicMock(side_effect=lambda _low, high: high)
+
+    def _upper(_low: float, high: float) -> float:
+        """範囲の上限を返す。"""
+        return high
+
+    uniform = MagicMock(side_effect=_upper)
     transcriber = OpenAITranscriber(
-        settings=load_test_default_settings().transcription.openai.model_copy(
-            update={"base_url": BASE_URL}
-        ),
+        settings=field_as(
+            load_test_default_settings().transcription, "openai", OpenAISettings
+        ).model_copy(update={"base_url": BASE_URL}),
         api_key=SecretStr("sk-test"),
         sleep=sleep,
         uniform=uniform,

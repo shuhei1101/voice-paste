@@ -303,7 +303,7 @@ def test_read_glossary_rows_when_unreadable(tmp_path: Path) -> None:
     folder.mkdir()
 
     # 実行・検証
-    with pytest.raises(GlossaryReadError, match="^ファイルを開けません（"):
+    with pytest.raises(GlossaryReadError, match=r"^ファイルを開けません（"):
         read_glossary_rows(folder)
 
 
@@ -316,7 +316,7 @@ def test_read_glossary_rows_when_malformed(glossary_file: Path) -> None:
     glossary_file.write_text(f'{CSV_HEADER}あ,"' + "x" * OVER_FIELD_LIMIT_LENGTH, encoding="utf-8")
 
     # 実行・検証
-    with pytest.raises(GlossaryReadError, match="^CSV の書式が正しくありません（"):
+    with pytest.raises(GlossaryReadError, match=r"^CSV の書式が正しくありません（"):
         read_glossary_rows(glossary_file)
 
 

@@ -13,13 +13,14 @@ import shlex
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 
 from voice_paste.runtime.hotkey import validate_hotkeys
 from voice_paste.shared.errors import HotkeyError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
 logger = logging.getLogger(__name__)
@@ -70,7 +71,8 @@ def to_gnome_accelerator(hotkey: str) -> str:
     for modifier in modifiers:
         # 表に無い修飾キーか
         if modifier not in PYNPUT_TO_GNOME_MODIFIERS:
-            raise ValueError(f"GNOME のアクセラレーターに替えられない修飾キーです（{modifier}）")
+            msg = f"GNOME のアクセラレーターに替えられない修飾キーです（{modifier}）"
+            raise ValueError(msg)
         accelerator += PYNPUT_TO_GNOME_MODIFIERS[modifier]
 
     # 3. 主キーを替えて後ろにつなぐ（1 文字はそのまま、ファンクションキーは `F9` の書式）
@@ -79,7 +81,8 @@ def to_gnome_accelerator(hotkey: str) -> str:
         return accelerator + main_key
     if function_key is not None:
         return f"{accelerator}F{function_key.group(1)}"
-    raise ValueError(f"GNOME のアクセラレーターに替えられない主キーです（{main_key}）")
+    msg = f"GNOME のアクセラレーターに替えられない主キーです（{main_key}）"
+    raise ValueError(msg)
 
 
 def validate_gnome_hotkeys(hotkeys: Iterable[str]) -> None:
@@ -93,9 +96,8 @@ def validate_gnome_hotkeys(hotkeys: Iterable[str]) -> None:
         try:
             to_gnome_accelerator(hotkey)
         except ValueError as error:
-            raise HotkeyError(
-                f"GNOME のショートカットに登録できないキーです（{hotkey}）"
-            ) from error
+            msg = f"GNOME のショートカットに登録できないキーです（{hotkey}）"
+            raise HotkeyError(msg) from error
 
 
 def _run_gsettings(*args: str) -> str:
@@ -168,13 +170,14 @@ class GnomeShortcutListener:
                 # 書いた登録を外してから断る（押したキーを GNOME が受けてアプリへ届けない登録を残さない）
                 self._remove_own()
                 reason = getattr(error, "stderr", None) or error
-                raise HotkeyError(f"GNOME のショートカットを登録できません（{reason}）") from error
+                msg = f"GNOME のショートカットを登録できません（{reason}）"
+                raise HotkeyError(msg) from error
 
             # 4. 包んだ関数と、登録し直すためのアクセラレーターを持つ
             self._bindings = guarded
             self._accelerators = accelerators
             self._registered = True
-            logger.info(f"GNOME のショートカットを登録した（{', '.join(bindings)}）")
+            logger.info("GNOME のショートカットを登録した（%s）", ", ".join(bindings))
 
     def stop(self) -> None:
         """常駐サービスの登録を一覧から外し、受付の関数を空にする。外せなくても送出せず WARNING のログを書く。登録が無ければ一覧を書かない。"""
@@ -208,8 +211,9 @@ class GnomeShortcutListener:
                 self._register(self._accelerators, write_own=True)
             except (subprocess.CalledProcessError, OSError) as error:
                 self._remove_own()
-                logger.error(
-                    f"ショートカットを登録し直せなかった（{getattr(error, 'stderr', None) or error}）"
+                logger.exception(
+                    "ショートカットを登録し直せなかった（%s）",
+                    getattr(error, "stderr", None) or error,
                 )
 
     def _register(self, accelerators: dict[str, str], *, write_own: bool) -> None:
@@ -240,7 +244,7 @@ class GnomeShortcutListener:
         try:
             _write_paths(_others(_read_paths()))
         except (subprocess.CalledProcessError, OSError) as error:
-            logger.warning(f"GNOME のショートカットの登録を外せなかった（{error}）")
+            logger.warning("GNOME のショートカットの登録を外せなかった（%s）", error)
 
     def _dispatch(self, hotkey: str) -> None:
         """押されたホットキーの関数を呼ぶ。登録していないホットキーと、止めた後に受けたホットキーでは何もしない。"""

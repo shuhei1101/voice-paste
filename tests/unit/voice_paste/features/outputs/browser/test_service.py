@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -16,6 +16,8 @@ from voice_paste.shared.errors import DeliveryError
 from voice_paste.shared.types import TranscriptionOutcome
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
@@ -147,11 +149,11 @@ def test_inject_browser(make_settings: MakeSettings) -> None:
 
     # 実行: 取り出した後に設定を差し替え、前後で秒数を取得する
     injected = inject_browser(deps)
-    seconds_before = injected["get_open_delay_sec"]()
+    seconds_before = cast("Callable[[], float]", injected["get_open_delay_sec"])()
     get_settings.return_value = make_settings(
         {"preset_options": {"browser": {"open_delay_sec": 2.5}}}
     )
-    seconds_after = injected["get_open_delay_sec"]()
+    seconds_after = cast("Callable[[], float]", injected["get_open_delay_sec"])()
 
     # 検証
     assert set(injected) == {

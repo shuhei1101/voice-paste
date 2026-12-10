@@ -1,18 +1,21 @@
-"""integrations/volume/adapter.py（lower_volume・restore_volume・_fade_to・_cancel_fade）の単体テスト。
+"""integrations/volume/adapter.py（lower_volume・restore_volume・fade_to・cancel_fade）の単体テスト。
 
 pycaw の音量のインターフェースは、音量を持って書き込みを記録する偽物に差し替える（_open_endpoint_volume を差し替える）。
 """
 
 from __future__ import annotations
 
+import itertools
 import sys
 import threading
 import time
-from collections.abc import Callable
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import ModuleType
 
 # pycaw・comtypes を使うアダプタのため、Linux では流さない（Linux には comtypes が入らない）
 pytestmark = pytest.mark.skipif(
@@ -40,7 +43,7 @@ class FakeEndpointVolume:
             raise self.read_error
         return self.volume
 
-    def SetMasterVolumeLevelScalar(self, level: float, context: Any) -> None:  # noqa: N802 pycaw の名前に合わせる
+    def SetMasterVolumeLevelScalar(self, level: float, context: object) -> None:  # noqa: N802 pycaw の名前に合わせる
         """マスター音量を書き、書いた値を覚える。write_error があれば送出する。"""
         if self.write_error is not None:
             raise self.write_error
@@ -65,7 +68,7 @@ def install_endpoint(monkeypatch: pytest.MonkeyPatch) -> Callable[[float], FakeE
 
 def _is_non_increasing(values: list[float]) -> bool:
     """values が前から後ろへ増えずに並んでいるか。"""
-    return all(earlier >= later for earlier, later in zip(values, values[1:], strict=False))
+    return all(earlier >= later for earlier, later in itertools.pairwise(values))
 
 
 def _run_no_fade(adapter: ModuleType) -> None:
@@ -74,7 +77,7 @@ def _run_no_fade(adapter: ModuleType) -> None:
 
 def _run_finished_fade(adapter: ModuleType) -> None:
     """短いフェードを始め、終わるまで待つ。"""
-    adapter._fade_to(0.4, 0.05)
+    adapter.fade_to(0.4, 0.05)
     time.sleep(FADE_WAIT_SEC)
 
 
@@ -145,7 +148,8 @@ def test_lower_volume_when_api_changed(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 準備
     def _removed_api() -> FakeEndpointVolume:
-        raise AttributeError("EndpointVolume")
+        msg = "EndpointVolume"
+        raise AttributeError(msg)
 
     monkeypatch.setattr(
         "voice_paste.integrations.volume.adapter._open_endpoint_volume", _removed_api
@@ -180,7 +184,7 @@ def test_restore_volume_when_lowering(
     assert len(endpoint.writes) == writes_after_restoring
 
 
-# === _fade_to ===
+# === fade_to ===
 
 
 def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> None:
@@ -191,7 +195,7 @@ def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> Non
     endpoint = install_endpoint(0.8)
 
     # 実行
-    adapter._fade_to(0.4, 0.1)
+    adapter.fade_to(0.4, 0.1)
     time.sleep(FADE_WAIT_SEC)
 
     # 検証
@@ -206,7 +210,7 @@ def test_fade_to_when_write_failed(
     """すぐ変えるときに書けなければ VolumeControlError（異常系）。"""
     from comtypes import COMError
 
-    from voice_paste.integrations.volume.adapter import _fade_to
+    from voice_paste.integrations.volume.adapter import fade_to
     from voice_paste.shared.errors import VolumeControlError
 
     # 準備
@@ -215,10 +219,10 @@ def test_fade_to_when_write_failed(
 
     # 実行・検証
     with pytest.raises(VolumeControlError):
-        _fade_to(0.4, 0)
+        fade_to(0.4, 0)
 
 
-# === _cancel_fade ===
+# === cancel_fade ===
 
 
 @pytest.mark.parametrize(
@@ -240,7 +244,7 @@ def test_cancel_fade_when_idle(
     prepare(adapter)
 
     # 実行
-    target = adapter._cancel_fade()
+    target = adapter.cancel_fade()
 
     # 検証
     assert target is None

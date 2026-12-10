@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import threading
+from typing import TYPE_CHECKING
 
-from voice_paste.shared.settings import Settings
+if TYPE_CHECKING:
+    from voice_paste.shared.settings import Settings
 
 
 class SettingsStore:

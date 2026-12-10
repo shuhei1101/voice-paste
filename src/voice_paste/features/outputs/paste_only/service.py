@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
-from voice_paste.features.outputs.types import OutputDeps
-from voice_paste.shared.types import TranscriptionOutcome
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from voice_paste.features.outputs.types import OutputDeps
+    from voice_paste.shared.types import TranscriptionOutcome
 
 
 def paste_only(

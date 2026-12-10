@@ -2,22 +2,29 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from voice_paste.features.web_transcription.types import WebApiDeps
+
 PORT = 47823
-TOKEN = "test-token-value"
+TOKEN = "test-token-value"  # noqa: S105 テストの固定のトークン
 CALLBACK_URL = "http://127.0.0.1:9000/result"
 AUTHORIZATION = {"Authorization": f"Bearer {TOKEN}"}
 WEB_ORIGIN = "https://voice.example.com"
 """設定の許す Origin（api.allowed_web_origins）に入れる、ゲートウェイの公開のオリジン。"""
 
 
-def _build_client(*, is_callback_allowed: bool, web_api: object) -> tuple[TestClient, MagicMock]:
+def _build_client(
+    *, is_callback_allowed: bool, web_api: WebApiDeps | None
+) -> tuple[TestClient, MagicMock]:
     """SessionManager を Mock にし、web_api を載せた app の TestClient（base_url は 127.0.0.1:{PORT}）と、その Mock を返す。"""
     from voice_paste.features.session.types import SessionApiDeps
     from voice_paste.server.app import build_fastapi

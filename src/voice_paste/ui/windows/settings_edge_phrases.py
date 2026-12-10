@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from functools import partial
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import (
@@ -25,9 +25,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import EdgePhraseSettings
 from voice_paste.ui.windows.settings_fields import set_invalid
-from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton
+from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton, without_arguments
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from voice_paste.shared.settings import EdgePhraseSettings
 
 
 class EdgePhraseValues(TypedDict):
@@ -300,7 +304,7 @@ class EdgePhrasePanel(QWidget):
         self._ids = ids
         while self._rows_layout.count():
             item = self._rows_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -386,7 +390,7 @@ class EdgePhrasePanel(QWidget):
         """行 1 つ（左端のつまみ・文言の欄・位置の選択・削除ボタンと、欄の下のエラーの文）を追加する。"""
         frame = QFrame()
         frame.setProperty("role", "surface")
-        grid = QGridLayout(frame)
+        QGridLayout(frame)
 
         grip = RowGrip()
         grip.setObjectName(f"edge_phrase_grip_{position}")
@@ -409,10 +413,10 @@ class EdgePhrasePanel(QWidget):
         error_label.setWordWrap(True)
         error_label.hide()
 
-        text_edit.textChanged.connect(lambda _text: self.changed.emit())
-        position_box.currentIndexChanged.connect(lambda _index: self.changed.emit())
-        text_edit.move_requested.connect(lambda delta: self.move_phrase(position, delta))
-        grip.released.connect(lambda global_y: self._drop(position, global_y))
+        text_edit.textChanged.connect(without_arguments(self.changed.emit))
+        position_box.currentIndexChanged.connect(without_arguments(self.changed.emit))
+        text_edit.move_requested.connect(partial(self.move_phrase, position))
+        grip.released.connect(partial(self._drop, position))
         remove_button.clicked.connect(lambda: self._remove(position))
 
         row = _PhraseRow(frame, grip, text_edit, position_box, remove_button, error_label)

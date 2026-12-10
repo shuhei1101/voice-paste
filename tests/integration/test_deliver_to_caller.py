@@ -9,8 +9,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime
-
-import pytest
+from typing import TYPE_CHECKING
 
 from tests.integration.helpers import (
     SEGMENT_PHASES,
@@ -21,6 +20,9 @@ from tests.integration.helpers import (
 )
 from voice_paste.features.outputs.callback.service import CALLBACK_RETRY_COUNT
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    import pytest
 
 RECEIVER_DELAY_SEC = 1.0
 """受信先が返送を受け取ってから 2xx を返すまでの取り決めの上限（非機能要件の返送のタイムアウトと再送）。"""
@@ -97,7 +99,7 @@ def test_normal_when_transcription_failed(stack: Stack) -> None:
     assert payload["session_id"] == session_id
     assert payload["result"] == "failed"
     assert payload["text"] == ""
-    assert "エンジンが落ちた" in payload["error"]
+    assert "エンジンが落ちた" in str(payload["error"])
 
 
 def test_normal_when_truncated(stack: Stack) -> None:
@@ -141,10 +143,20 @@ def _times(payload: dict[str, object]) -> tuple[datetime, datetime]:
     return datetime.fromisoformat(started_at), datetime.fromisoformat(ended_at)
 
 
+def _optional_int(value: object) -> int | None:
+    """届いた中身の値が整数か None であることを確かめて返す。"""
+    assert value is None or isinstance(value, int), f"整数でない（{value!r}）"
+    return value
+
+
 def _rows(stack: Stack) -> list[tuple[str, int | None, int | None]]:
     """コールバック先に届いた中身を届いた順に、(result, segment_number, segment_count) の並びで返す。"""
     return [
-        (payload["result"], payload["segment_number"], payload["segment_count"])
+        (
+            str(payload["result"]),
+            _optional_int(payload["segment_number"]),
+            _optional_int(payload["segment_count"]),
+        )
         for payload in stack.receiver.received
     ]
 
@@ -189,7 +201,7 @@ def test_normal_when_continuous_segment_failed(stack: Stack) -> None:
     ]
     failed = stack.receiver.received[1]
     assert failed["text"] == ""
-    assert "失敗" in failed["error"]
+    assert "失敗" in str(failed["error"])
     failed_start, failed_end = _times(failed)
     assert failed_start < failed_end
     assert stack.state() == "recording"
@@ -241,7 +253,7 @@ def test_normal_when_continuous_segmenter_failed(stack: Stack) -> None:
     ]
     ending = stack.receiver.received[2]
     assert ending["text"] == ""
-    assert "VAD が落ちた" in ending["error"]
+    assert "VAD が落ちた" in str(ending["error"])
     assert stack.microphone.streams[0].closed
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.post(f"/sessions/{session_id}/complete").status_code == 404

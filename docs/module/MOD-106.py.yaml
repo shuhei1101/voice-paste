@@ -124,6 +124,23 @@ functions:
       type: None
       description: なし
     status: implemented
+  - name: without_arguments
+    title: 引数を捨てるシグナルの受け手
+    kind: 関数
+    container: ui/windows/window_parts.py
+    usecase: 設定を変える
+    scope: public
+    summary: シグナルの引数を受けて捨て、引数の無い slot を呼ぶ関数を返却する（引数を持つシグナルに、引数を使用しない処理をつなぐ）
+    args:
+      - name: slot
+        type: Callable[[], object]
+        required: true
+        passing: positional
+        description: シグナルで呼ぶ引数の無い処理
+    returns:
+      type: Callable[..., None]
+      description: 受けた引数を捨てて slot を呼ぶ関数
+    status: implemented
 constants:
   - name: ICON_BUTTON_SIZE_PX
     title: アイコンのボタンの大きさ
@@ -148,6 +165,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | IconButton（設定画面の行の操作のアイコンのボタン） | アイコン・ボタン・icon・HeadButton・QPainter・削除 | recording_window.py の HeadButton（見出しの行の「隠す」「×」を線で描く） | 別に新規作成する。HeadButton は枠を持たず「×」にかざすと警告の色にする見出しの行専用の見た目で、設定画面の行のボタン（枠を持ち、4 種のアイコンを描く）と見た目が違う。広げると見た目を切り替える引数が増えるため |
+    | without_arguments（シグナルの引数を捨てて引数の無い処理を呼ぶ関数） | arguments・slot・ignore・discard・lambda \*_・シグナルの引数 | main.py の _ignore_engine_stop（エンジンを止める関数を受けても記録しない既定の関数。引数を捨てる役割は似るが、別の処理を呼ばない） | 役割が似た既存があるが、意味が同じ知識ではなく、3 か所目でもないため、別に新規作成する。設定画面のパネルと settings_fields.py が使用するため、画面の部品の共通の配置先（window_parts.py）に配置する |
 lead: 録音の画面・文字起こし中の表示・設定画面が共通で使用する画面の部品（見出しの行・つかむマーカー・ホットキーを出すボタン・アイコンのボタン）を受け持ち、これらの部品を変えるときに参照する。
 tags:
   - name: topic:画面

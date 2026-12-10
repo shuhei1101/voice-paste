@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, Signal
@@ -18,12 +17,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import Settings
 from voice_paste.ui.placement import move_to_configured_position
 from voice_paste.ui.style import load_tokens, theme_color
 from voice_paste.ui.windows.window_parts import GripIcon, HeadRow, HotkeyButton, clear_layout
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.shared.settings import Settings
     from voice_paste.ui.controller import UiDeps
 
 TICK_MSEC: int = 100
@@ -163,8 +164,8 @@ class SwitchButton(HotkeyButton):
         self.setProperty("overhang", True)
         # 名前とホットキーも余白の分だけ内側に寄せ、枠の中央に置く
         overhang = load_tokens().shape["badge_overhang"]
-        margins = self.layout().contentsMargins()
-        self.layout().setContentsMargins(
+        margins = self._content_layout.contentsMargins()
+        self._content_layout.setContentsMargins(
             margins.left(), margins.top() + overhang, margins.right() + overhang, margins.bottom()
         )
 
@@ -218,6 +219,7 @@ class TranscribingIndicator(QWidget):
     def _build(self) -> None:
         """状態・進みのバー・経過と残りの時間・出力先の見出しと切り替えの並び・貼り付けの案内を並べる（切り替えのボタンは open が組み直す）。"""
         outer = QVBoxLayout(self)
+        self._outer = outer
         outer.setContentsMargins(0, 0, 0, 0)
         frame = QFrame()
         frame.setProperty("role", "window")
@@ -308,7 +310,7 @@ class TranscribingIndicator(QWidget):
         self._switch_layout.addStretch(1)
         self._set_switch_button_width(self._widest_switch_hint())
         # 窓の最小の幅は、その幅のボタンの行が収まる幅と SWITCH_WINDOW_WIDTH_PX の大きい方（最小の幅を明示すると、レイアウトの求める最小の幅は反映されない）
-        self.layout().activate()
+        self._outer.activate()
         self.setMinimumWidth(
             max(SWITCH_WINDOW_WIDTH_PX, self.minimumSizeHint().width())
             if self._switch_buttons

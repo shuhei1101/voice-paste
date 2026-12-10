@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
 from scipy.io import wavfile
 
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SAMPLE_RATE = 16000
 NOW = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)

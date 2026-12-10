@@ -10,15 +10,13 @@ truncated と区間の数が届くことを確かめる。
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
 from functools import partial
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
 
 from tests.integration.helpers import CallbackReceiver, wait_until
-from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     SEGMENT_CALLBACK_LATENCY_SEC,
     SPEECH_TEXT,
@@ -31,7 +29,12 @@ from voice_paste.features.outputs.callback.service import is_callback_allowed
 from voice_paste.features.session import SessionApiDeps, SessionManager
 from voice_paste.main import API_SESSION_LIMIT_SEC, SESSION_LIMIT_CHECK_INTERVAL_SEC
 from voice_paste.runtime.timer import RepeatingTimer
-from voice_paste.shared.types import ProgressFn
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from voice_paste.shared.types import ProgressFn
 
 pytestmark = pytest.mark.real_machine
 
@@ -56,7 +59,7 @@ def _stub_transcribe(_audio_path: Path, _on_progress: ProgressFn | None) -> str:
 @pytest.fixture
 def session(
     tmp_path: Path,
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> Iterator[tuple[SessionManager, InProcessApi]]:
     """連続録音の上限時間を短くした SessionManager と、それを叩く API を作り、上限のタイマーを回す。"""
     wav_input = speech_sequence_input(
@@ -87,7 +90,7 @@ def session(
 
 def test_continuous_session_limit(
     session: tuple[SessionManager, InProcessApi],
-    receiver: CallbackReceiver,  # noqa: F811
+    receiver: CallbackReceiver,
 ) -> None:
     """完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く（実機）。"""
     # 準備

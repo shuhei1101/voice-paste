@@ -12,8 +12,8 @@ from voice_paste.shared.settings import RELOAD_IMMEDIATE, URL_PATTERN, PresetBas
 class BrowserPreset(PresetBase):
     """ブラウザ添付の種類のプリセット 1 件。"""
 
-    kind: Literal["browser"] = Field(
-        "browser",
+    kind: Literal["browser"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
+        default="browser",
         description="プリセットの種類（設定の presets[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -23,7 +23,7 @@ class BrowserPreset(PresetBase):
         pattern=URL_PATTERN,
     )
     send_enter: bool = Field(
-        True,
+        default=True,
         description="貼り付けた後に Enter まで送信するか",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -35,7 +35,7 @@ class BrowserPresetOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     open_delay_sec: float = Field(
-        3.0,
+        default=3.0,
         description="画面を開いてから貼り付けるまで待つ秒数",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
         ge=0,

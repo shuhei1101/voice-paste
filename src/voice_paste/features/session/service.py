@@ -6,12 +6,10 @@ import logging
 import queue
 import threading
 import uuid
-from collections.abc import Callable
 from dataclasses import replace
 from datetime import timedelta
 from functools import partial
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from voice_paste.features.session.types import ContinuousEnd, Session, SessionDeps, SessionState
 from voice_paste.shared.errors import (
@@ -22,8 +20,13 @@ from voice_paste.shared.errors import (
     SessionNotFoundError,
     TranscriptionError,
 )
-from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import Entry, Recording, Segment, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from voice_paste.shared.settings import PresetBase
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +37,7 @@ WORKER_THREAD_NAME: str = "session-worker"
 """文字起こしから届けるまでを動かすワーカースレッドの名前。"""
 
 CANCEL_THREAD_NAME: str = "session-cancel"
-"""取り消しの判定（_cancel）を動かすスレッドの名前。"""
+"""取り消しの判定（cancel_now）を動かすスレッドの名前。"""
 
 type SegmentQueue = queue.Queue[tuple[int, Segment] | ContinuousEnd | None]
 """連続録音の区間（通し番号つき）を区切った順に、ワーカースレッドへ渡す待ち行列。ContinuousEnd は終わりのマーカー、None は終了で返さずにやめるマーカー。"""
@@ -91,14 +94,17 @@ class SessionManager:
                 self._drop_cancel_timer()
                 self._deps.discard_recording()
                 self._session = None
-                logger.info(f"猶予の間に API の開始が来たため録音を取り消した（{pending.id}）")
+                logger.info("猶予の間に API の開始が来たため録音を取り消した（%s）", pending.id)
 
             # 2. 録音セッションが残っていれば断る（処理中）
             if self._session is not None:
                 logger.info(
-                    f"処理中のため開始を断った（入口: {entry}・処理中の録音セッション: {self._session.id}）"
+                    "処理中のため開始を断った（入口: %s・処理中の録音セッション: %s）",
+                    entry,
+                    self._session.id,
                 )
-                raise SessionBusyError("ほかの録音か文字起こしを処理中です")
+                msg = "ほかの録音か文字起こしを処理中です"
+                raise SessionBusyError(msg)
 
             # 2. 録音を始める（マイクを開けなければ例外のまま伝え、録音セッションは作らない）
             segments: SegmentQueue | None = None
@@ -124,7 +130,10 @@ class SessionManager:
             )
             self._session = session
             logger.info(
-                f"録音セッションを始めた（{session.id}・入口: {session.entry}・連続録音: {continuous}）"
+                "録音セッションを始めた（%s・入口: %s・連続録音: %s）",
+                session.id,
+                session.entry,
+                continuous,
             )
 
             # 連続録音: 区間を起こして返すワーカースレッドを始める
@@ -143,21 +152,24 @@ class SessionManager:
                 self._deps.discard_recording()
                 self._session = None
                 logger.info(
-                    f"猶予の間に音声ファイルの開始が来たため録音を取り消した（{pending.id}）"
+                    "猶予の間に音声ファイルの開始が来たため録音を取り消した（%s）", pending.id
                 )
 
             # 2. 録音セッションが残っていれば断る（処理中）
             if self._session is not None:
                 logger.info(
-                    f"処理中のため開始を断った（入口: {Entry.AUDIO_FILE}・処理中の録音セッション: {self._session.id}）"
+                    "処理中のため開始を断った（入口: %s・処理中の録音セッション: %s）",
+                    Entry.AUDIO_FILE,
+                    self._session.id,
                 )
-                raise SessionBusyError("ほかの録音か文字起こしを処理中です")
+                msg = "ほかの録音か文字起こしを処理中です"
+                raise SessionBusyError(msg)
 
             # 3. 音声ファイルを確かめる（読めなければ例外のまま伝え、録音セッションは作らない）
             try:
                 self._deps.probe_audio_file(audio_path)
             except AudioUnreadableError as error:
-                logger.info(f"音声ファイルを読めないため開始を断った（{audio_path}・{error}）")
+                logger.info("音声ファイルを読めないため開始を断った（%s・%s）", audio_path, error)
                 raise
 
             # 4. 録音セッションを作り、状態を transcribing にする
@@ -173,11 +185,11 @@ class SessionManager:
             )
             self._session = session
             logger.info(
-                f"録音セッションを始めた（{session.id}・入口: {session.entry}・{audio_path}）"
+                "録音セッションを始めた（%s・入口: %s・%s）", session.id, session.entry, audio_path
             )
 
             # 5〜6. 文字起こしから届けるまでを確定後と同じ流れで始め、状態の変化を知らせる
-            self._start_worker(self._run_after_confirm, session, audio_path)
+            self._start_worker(self.run_after_confirm, session, audio_path)
             self._deps.notify("state_changed", str(session.state))
             return session
 
@@ -221,11 +233,13 @@ class SessionManager:
                 or session.id != session_id
                 or session.state not in (SessionState.RECORDING, SessionState.STOPPED)
             ):
-                raise SessionNotFoundError("止められる録音セッションがありません")
+                msg = "止められる録音セッションがありません"
+                raise SessionNotFoundError(msg)
 
             # 連続録音は止めずに断る（完了で終える）
             if session.continuous:
-                raise SessionConflictError("連続録音は止められません。完了で終えてください")
+                msg = "連続録音は止められません。完了で終えてください"
+                raise SessionConflictError(msg)
 
             # 録音中なら止めて、貯めた音を録音セッションに持たせる（止めた後の停止は何もしない）
             if session.state == SessionState.RECORDING:
@@ -250,7 +264,8 @@ class SessionManager:
                     or session.entry != Entry.API
                     or session.state not in (SessionState.RECORDING, SessionState.STOPPED)
                 ):
-                    raise SessionNotFoundError("完了できる録音セッションがありません")
+                    msg = "完了できる録音セッションがありません"
+                    raise SessionNotFoundError(msg)
             elif (
                 session is None
                 or session.entry == Entry.API
@@ -266,7 +281,8 @@ class SessionManager:
 
         # 連続録音は、ロックを離してから録音を止めて終える（止めるときに最後の区間が _on_segment を呼ぶため）
         if not self._finish_continuous_recording(session.id, "completed"):
-            raise SessionNotFoundError("完了できる録音セッションがありません")
+            msg = "完了できる録音セッションがありません"
+            raise SessionNotFoundError(msg)
 
     def _confirm(self, session: Session, output_id: str | None, preset: PresetBase | None) -> None:
         """ロックを持って、録音を止めて保存し（失敗したら片付けて送出し直す）、transcribing にして文字起こしから届けるまでを始める。"""
@@ -285,12 +301,12 @@ class SessionManager:
         )
         self._session = confirmed
         logger.info(
-            f"録音を確定した（{session.id}・{recording.duration_sec:.1f} 秒・{audio_path}）"
+            "録音を確定した（%s・%.1f 秒・%s）", session.id, recording.duration_sec, audio_path
         )
         self._deps.notify("state_changed", str(confirmed.state))
 
         # 文字起こしから届けるまではワーカースレッドで動かす
-        self._start_worker(self._run_after_confirm, confirmed, audio_path)
+        self._start_worker(self.run_after_confirm, confirmed, audio_path)
 
     def switch_output(self, output_id: str) -> None:
         """固定の出力先で確定したホットキー・トレイの録音の文字起こし中に、届ける出力先を差し替える。"""
@@ -308,14 +324,16 @@ class SessionManager:
             if output_id == session.output_id:
                 return
             self._session = replace(session, output_id=output_id)
-            logger.info(f"出力先を切り替えた（{session.id}・{session.output_id} → {output_id}）")
+            logger.info(
+                "出力先を切り替えた（%s・%s → %s）", session.id, session.output_id, output_id
+            )
             self._deps.notify("output_changed", output_id)
 
     def cancel(self) -> None:
         """ホットキー・トレイの録音の取り消しを新しいスレッドで始めて戻る（画面のスレッド・pynput のスレッドは待たない）。"""
-        threading.Thread(target=self._cancel, name=CANCEL_THREAD_NAME, daemon=True).start()
+        threading.Thread(target=self.cancel_now, name=CANCEL_THREAD_NAME, daemon=True).start()
 
-    def _cancel(self) -> None:
+    def cancel_now(self) -> None:
         """猶予の間なら画面だけを待機中に見せて猶予の終わりを予約し、猶予の後ならその場で録音を捨てる。"""
         with self._lock:
             session = self._session
@@ -338,7 +356,9 @@ class SessionManager:
                     partial(self._expire_cancel, self._cancel_generation),
                 )
                 logger.info(
-                    f"録音の取り消しを猶予にした（{session.id}・残り {remaining.total_seconds():.1f} 秒）"
+                    "録音の取り消しを猶予にした（%s・残り %.1f 秒）",
+                    session.id,
+                    remaining.total_seconds(),
                 )
                 self._deps.notify("state_changed", str(SessionState.CANCEL_PENDING))
                 return
@@ -346,7 +366,7 @@ class SessionManager:
             # 猶予の後: その場で捨てる
             self._deps.discard_recording()
             self._session = None
-            logger.info(f"録音を取り消した（{session.id}）")
+            logger.info("録音を取り消した（%s）", session.id)
             self._deps.notify("state_changed", IDLE_DETAIL)
 
     def _expire_cancel(self, generation: int) -> None:
@@ -363,7 +383,7 @@ class SessionManager:
             self._deps.discard_recording()
             self._session = None
             self._cancel_timer = None
-            logger.info(f"猶予が終わったため録音を取り消した（{session.id}）")
+            logger.info("猶予が終わったため録音を取り消した（%s）", session.id)
             self._deps.notify("state_changed", IDLE_DETAIL)
 
     def _restart_pending(self, pending: Session, entry: Entry) -> Session:
@@ -375,7 +395,7 @@ class SessionManager:
             pending, state=SessionState.RECORDING, entry=entry, started_at=self._deps.now()
         )
         self._session = session
-        logger.info(f"猶予の間に録音を始め直した（{session.id}・入口: {entry}）")
+        logger.info("猶予の間に録音を始め直した（%s・入口: %s）", session.id, entry)
         self._deps.notify("state_changed", str(session.state))
         return session
 
@@ -398,7 +418,7 @@ class SessionManager:
             self._session = None
             # 猶予中なら、猶予の終わりの予約も取りやめる
             self._drop_cancel_timer()
-            logger.warning(f"終了のため録音を捨てた（{session.id}・入口: {session.entry}）")
+            logger.warning("終了のため録音を捨てた（%s・入口: %s）", session.id, session.entry)
 
             if session.continuous:
                 # 連続録音: ワーカースレッドは残りの区間と終わりを返さずに終える
@@ -431,14 +451,15 @@ class SessionManager:
             if elapsed < limit:
                 return False
             logger.warning(
-                f"完了が来ないまま上限で打ち切った（{session.id}・経過 {elapsed.total_seconds():.0f} 秒）"
+                "完了が来ないまま上限で打ち切った（%s・経過 %.0f 秒）",
+                session.id,
+                elapsed.total_seconds(),
             )
 
             # 連続録音は、ロックを離してから録音を止めて残りを返し、終わりに truncated を返す
             if session.continuous:
-                continuous_id = session.id
+                delivery: tuple[Session, Path] | None = None
             else:
-                continuous_id = None
                 # 止めていなければ止めてから、録音を保存して delivering にする
                 try:
                     recording = self._stopped_recording(session)
@@ -449,18 +470,20 @@ class SessionManager:
                 truncated = replace(session, state=SessionState.DELIVERING, recording=None)
                 self._session = truncated
                 self._deps.notify("state_changed", str(truncated.state))
+                delivery = (truncated, audio_path)
 
-        if continuous_id is not None:
-            self._finish_continuous_recording(continuous_id, "truncated")
+        # 連続録音: ロックを離してから録音を止めて残りを返す
+        if delivery is None:
+            self._finish_continuous_recording(session.id, "truncated")
             return True
 
         # ロックを離してから届ける（返送の再送を待つ間もロックを持たず、その間の開始は断ってすぐ返す）
-        self._start_worker(self._deliver_truncated, truncated, audio_path)
+        self._start_worker(self._deliver_truncated, *delivery)
         return True
 
     # === ワーカースレッドの中 ===
 
-    def _run_after_confirm(self, session: Session, audio_path: Path) -> None:
+    def run_after_confirm(self, session: Session, audio_path: Path) -> None:
         """文字起こし → 補正 → 履歴への追記 → 届けるを行い、待機中に戻す。"""
         is_api = session.entry == Entry.API
         is_audio_file = session.entry == Entry.AUDIO_FILE
@@ -473,7 +496,7 @@ class SessionManager:
                 on_progress = None if is_api else self._deps.report_progress
                 text = self._deps.transcribe(audio_path, on_progress)
             except TranscriptionError as error:
-                logger.error(f"文字起こしに失敗した（{session.id}・{error}）")
+                logger.exception("文字起こしに失敗した（%s・%s）", session.id, error)
                 self._report_failure(session, str(error), stage)
                 return
 
@@ -484,7 +507,7 @@ class SessionManager:
 
             # 4. 結果が空で入口が api でなければ、届けずに終える
             if not corrected and not is_api:
-                logger.info(f"文字起こしの結果が空だった（{session.id}）")
+                logger.info("文字起こしの結果が空だった（%s）", session.id)
                 return
 
             # 5〜6. 届ける（届けられなければ知らせる）。届け始めた後の出力先の切り替えは受けないので、delivering にしたときの録音セッションで届ける
@@ -496,12 +519,12 @@ class SessionManager:
             try:
                 self._deps.deliver(delivering, outcome)
             except DeliveryError as error:
-                logger.error(f"出力先へ届けられなかった（{session.id}・{error}）")
+                logger.exception("出力先へ届けられなかった（%s・%s）", session.id, error)
                 self._deps.notify(
                     "audio_file_delivery_failed" if is_audio_file else "delivery_failed", str(error)
                 )
         except Exception as error:
-            logger.exception(f"確定後の流れで想定外の例外（{session.id}）")
+            logger.exception("確定後の流れで想定外の例外（%s）", session.id)
             self._report_failure(session, str(error), stage)
         finally:
             self._finish(session, audio_path)
@@ -521,7 +544,7 @@ class SessionManager:
         try:
             self._deps.deliver(session, outcome)
         except Exception:  # 届けられなくても待機中へ戻すため
-            logger.exception(f"打ち切りを届けられなかった（{session.id}）")
+            logger.exception("打ち切りを届けられなかった（%s）", session.id)
         finally:
             self._finish(session, audio_path)
 
@@ -536,7 +559,7 @@ class SessionManager:
             try:
                 self._deps.deliver(session, outcome)
             except Exception:  # 失敗の返送の失敗でワーカースレッドを落とさないため
-                logger.exception(f"失敗を届けられなかった（{session.id}）")
+                logger.exception("失敗を届けられなかった（%s）", session.id)
         elif session.entry == Entry.AUDIO_FILE:
             # audio_file: 指定した音声ファイルの種類で、文字起こしの前か後かを分ける
             event = (
@@ -559,7 +582,7 @@ class SessionManager:
             with self._lock:
                 self._session = None
             self._deps.notify("state_changed", IDLE_DETAIL)
-            logger.info(f"録音セッションを終えた（{session.id}）")
+            logger.info("録音セッションを終えた（%s）", session.id)
 
     # === 連続録音 ===
 
@@ -590,11 +613,11 @@ class SessionManager:
         try:
             self._deps.stop_continuous_recording()
         except Exception:  # 止められなくても区切った区間と終わりは返すため
-            logger.exception(f"連続録音を止められなかった（{session_id}）")
+            logger.exception("連続録音を止められなかった（%s）", session_id)
 
         # 3. 最後の区間の後ろに終わりのマーカーを積む
         segments.put(ContinuousEnd(result=result))
-        logger.info(f"連続録音を終えた（{session_id}・{result}）")
+        logger.info("連続録音を終えた（%s・%s）", session_id, result)
         return True
 
     def _on_segment(self, segment: Segment) -> None:
@@ -616,7 +639,11 @@ class SessionManager:
             self._session = replace(session, segment_count=number)
             segments.put((number, segment))
             logger.info(
-                f"区間を受けた（{session.id}・{number}・{segment.recording.duration_sec:.1f} 秒・{segment.reason}）"
+                "区間を受けた（%s・%s・%.1f 秒・%s）",
+                session.id,
+                number,
+                segment.recording.duration_sec,
+                segment.reason,
             )
 
     def _on_continuous_failed(self, reason: str) -> None:
@@ -636,7 +663,7 @@ class SessionManager:
             # 録音は録音が止めている。終わりのマーカーを積めば、ワーカースレッドがそれまでの区間の後ろに終わりを返す
             self._change_state(session, SessionState.TRANSCRIBING)
             segments.put(ContinuousEnd(result="failed", error=reason))
-            logger.error(f"連続録音が区切りの失敗で止まった（{session.id}・{reason}）")
+            logger.error("連続録音が区切りの失敗で止まった（%s・%s）", session.id, reason)
 
     def _run_segments(self, session: Session, segments: SegmentQueue) -> None:
         """ワーカースレッドで、区間の待ち行列を区切った順に 1 つずつ処理し、終わりのマーカーで終わりを返して待機中に戻す。
@@ -666,7 +693,7 @@ class SessionManager:
             self._session = None
             self._segments = None
         self._deps.notify("state_changed", IDLE_DETAIL)
-        logger.info(f"録音セッションを終えた（{session.id}）")
+        logger.info("録音セッションを終えた（%s）", session.id)
 
     def _deliver_continuous_end(
         self, session: Session, end: ContinuousEnd, segment_count: int
@@ -682,7 +709,7 @@ class SessionManager:
         try:
             self._deps.deliver(session, outcome)
         except Exception:  # 終わりを届けられなくても待機中へ戻すため
-            logger.exception(f"連続録音の終わりを届けられなかった（{session.id}）")
+            logger.exception("連続録音の終わりを届けられなかった（%s）", session.id)
 
     def _process_segment(self, session: Session, number: int, segment: Segment) -> None:
         """1 区間を保存 → 文字起こし → 補正 → 履歴への追記 → 返すの順に処理する。失敗はその区間の failed として返し、連続録音は止めない。"""
@@ -704,7 +731,7 @@ class SessionManager:
                     ended_at=segment.ended_at,
                 )
             except Exception as error:  # どの失敗もこの区間の failed として返し、次の区間へ進むため
-                logger.exception(f"区間の文字起こしに失敗した（{session.id}・{number}）")
+                logger.exception("区間の文字起こしに失敗した（%s・%s）", session.id, number)
                 outcome = TranscriptionOutcome(
                     session_id=session.id,
                     result="failed",
@@ -719,7 +746,7 @@ class SessionManager:
             try:
                 self._deps.deliver(session, outcome)
             except Exception:  # 区間を届けられなくても次の区間へ進むため
-                logger.exception(f"区間を届けられなかった（{session.id}・{number}）")
+                logger.exception("区間を届けられなかった（%s・%s）", session.id, number)
         finally:
             # 5. どの経路でも、保存した区間が一時の音声なら削除する
             if audio_path is not None:
@@ -741,11 +768,11 @@ class SessionManager:
             try:
                 self._deps.discard_recording()
             except Exception:  # 失敗の片付けの中の失敗で元の失敗を隠さないため
-                logger.warning(f"録音を捨てられなかった（{session.id}）", exc_info=True)
+                logger.warning("録音を捨てられなかった（%s）", session.id, exc_info=True)
 
         # 2. 録音セッションを空にする
         self._session = None
-        logger.exception(f"録音を確定できなかった（{session.id}・{error}）")
+        logger.error("録音を確定できなかった（%s・%s）", session.id, error, exc_info=error)
 
         # 3. 失敗を知らせ、待機中を知らせる（返送を待つ間もロックを持たないようワーカースレッドで行う）
         self._start_worker(self._announce_failure, session, str(error))

@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
 import numpy as np
-import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    import pytest
+
     from voice_paste.features.session.service import SessionManager
     from voice_paste.features.session.types import Session
     from voice_paste.shared.types import Segment, TranscriptionOutcome
@@ -52,8 +54,8 @@ class DeferredThread:
         group: None = None,
         target: Callable[..., object] | None = None,
         name: str | None = None,
-        args: tuple[Any, ...] = (),
-        kwargs: dict[str, Any] | None = None,
+        args: tuple[object, ...] = (),
+        kwargs: dict[str, object] | None = None,
         *,
         daemon: bool | None = None,
     ) -> None:
@@ -90,6 +92,11 @@ def defer_workers(monkeypatch: pytest.MonkeyPatch) -> list[DeferredThread]:
 
     monkeypatch.setattr(threading, "Thread", _RecordingThread)
     return started
+
+
+def _correct_nothing(text: str, glossary_preset: str | None = None) -> str:
+    """補正せずに起こした文字を返す。"""
+    return text
 
 
 @dataclass
@@ -171,7 +178,7 @@ class Harness:
 
     def current(self) -> Session:
         """今の録音セッションを返す（無ければ失敗させる）。"""
-        session = self.manager._session
+        session = self.manager.current()
         assert session is not None
         return session
 
@@ -181,7 +188,7 @@ class Harness:
 
     def state(self) -> str | None:
         """今の録音セッションの状態を返す。録音セッションが無ければ None。"""
-        session = self.manager._session
+        session = self.manager.current()
         return None if session is None else str(session.state)
 
 
@@ -208,7 +215,7 @@ def make_harness(audio_path: Path, *, report_progress: MagicMock | None = None) 
         "discard_recording": MagicMock(return_value=None),
         "save_recording": MagicMock(return_value=audio_path),
         "transcribe": MagicMock(return_value="てすと"),
-        "correct": MagicMock(side_effect=lambda text, glossary_preset=None: text),
+        "correct": MagicMock(side_effect=_correct_nothing),
         "append_text": MagicMock(return_value=None),
         "deliver": MagicMock(return_value=None),
         "notify": MagicMock(return_value=None),

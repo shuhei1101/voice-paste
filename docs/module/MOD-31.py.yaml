@@ -124,6 +124,14 @@ classes:
       - name: audio_file_requested
         type: Signal()
         description: 「音声ファイルを文字に起こす…」
+      - name: icon
+        type: QSystemTrayIcon
+        access: 公開
+        description: トレイのアイコン（メニュー・通知・ツールチップを持つ）。読み取り専用のプロパティ
+      - name: start_action
+        type: QAction
+        access: 公開
+        description: メニューの録音の開始・確定の項目。読み取り専用のプロパティ
     methods:
       - name: set_state
         title: 状態の切り替え
@@ -218,7 +226,7 @@ classes:
             passing: positional
             description: 理由
           - name: paths
-            type: Sequence[Path]
+            type: Sequence[PurePath]
             required: false
             default: ()
             passing: keyword
@@ -443,3 +451,8 @@ tags:
   - name: topic:メニュー
   - name: topic:通知
   - name: tool:pyside6
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | icon・start_action（トレイのアイコンと開始の項目の読み取り） | icon・tray・action・menu | 同じクラスの _icon・_start_action（同じものを持つ非公開の属性） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

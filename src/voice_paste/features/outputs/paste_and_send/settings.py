@@ -16,8 +16,8 @@ ENTER_MODIFIER_LABELS: dict[str, str] = {"ctrl": "Ctrl", "alt": "Alt", "shift": 
 class PasteAndSendSettings(OutputSettingsBase):
     """出力先 paste_and_send のオン・オフ・確定のホットキー・貼り付けから送信までの間・Enter と一緒に押す修飾キー。"""
 
-    id: Literal["paste_and_send"] = Field(
-        "paste_and_send",
+    id: Literal["paste_and_send"] = Field(  # pyright: ignore[reportIncompatibleVariableOverride] 判別子として親の str をこの種類の値に絞る
+        default="paste_and_send",
         description="出力先の ID（設定の outputs[] の判別子）",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
@@ -26,7 +26,7 @@ class PasteAndSendSettings(OutputSettingsBase):
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     enter_delay_sec: float = Field(
-        0.5,
+        default=0.5,
         description="貼り付けてから Enter を送信するまで待つ秒数",
         ge=0,
         json_schema_extra={
@@ -35,10 +35,10 @@ class PasteAndSendSettings(OutputSettingsBase):
         },
     )
     enter_modifiers: list[EnterModifier] = Field(
-        default_factory=list,
+        default_factory=list[EnterModifier],
         description="Enter と一緒に押す修飾キー。並びと重なりはそのまま持ち、押す順は send_enter が揃える",
         json_schema_extra={
             "reload": RELOAD_IMMEDIATE,
-            "choice_labels": ENTER_MODIFIER_LABELS,
+            "choice_labels": {**ENTER_MODIFIER_LABELS},
         },
     )

@@ -686,9 +686,9 @@ requirements:
     tests:
       - name: test_engine_extensibility
         summary: 試しのエンジンを ENGINES の並びへの登録だけで追加すると、設定の読み書き・ポートの重なりの確認・設定画面のタブと欄・起動・OS で出さない欄に乗る
-        condition: 'ENGINES の後ろに、試しの設定のモデル（EngineSettingsBase を継ぐ。port_field が port・port: int = 47830・delay_sec: float = 1.0）と、試しの engine・stop を返却する start を持つ EngineSpec（name try_engine・title 試しのエンジン・reports_progress True・unavailable_on frozenset({OsKind.LINUX})）を追加した一覧に差し替え、main.py と同じ手順で設定のモデル・UiDeps・_build_engine を組む。src/ のファイルは変えない'
-        measurement: 既定の設定（transcription.try_engine を持たない config/defaults.yaml）を一時フォルダで読み込み、transcription.engine を try_engine にして保存・再読み込みし、設定画面（offscreen）・_build_engine・hidden_engine_setting_keys(OsKind.LINUX) にその設定を指定する
-        expected: 再読み込みした設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）で、port を api.port と同じ値にした設定は transcription.try_engine.port の engine_port_overlap で断られ、設定画面の transcription.engine の選択肢に「試しのエンジン」とそのタブがあり、タブに transcription.try_engine.port・transcription.try_engine.delay_sec の欄があり、_build_engine が試しの engine・stop と試しの EngineSpec を返却し、hidden_engine_setting_keys(OsKind.LINUX) が transcription.try_engine.port・transcription.try_engine.delay_sec を含む
+        condition: 'ENGINES の後ろに、試しの設定のモデル（EngineSettingsBase を継ぐ。port_field が port・port: int = 47830・delay_sec: float = 1.0）と、試しの engine・stop を返却する start を持つ EngineSpec（name try_engine・title 試しのエンジン・reports_progress True・unavailable_on frozenset({OsKind.LINUX})）を追加した一覧に差し替え、main.py と同じ手順で設定のモデル・UiDeps・build_engine を組む。src/ のファイルは変えない'
+        measurement: 既定の設定（transcription.try_engine を持たない config/defaults.yaml）を一時フォルダで読み込み、transcription.engine を try_engine にして保存・再読み込みし、設定画面（offscreen）・build_engine・hidden_engine_setting_keys(OsKind.LINUX) にその設定を指定する
+        expected: 再読み込みした設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）で、port を api.port と同じ値にした設定は transcription.try_engine.port の engine_port_overlap で断られ、設定画面の transcription.engine の選択肢に「試しのエンジン」とそのタブがあり、タブに transcription.try_engine.port・transcription.try_engine.delay_sec の欄があり、build_engine が試しの engine・stop と試しの EngineSpec を返却し、hidden_engine_setting_keys(OsKind.LINUX) が transcription.try_engine.port・transcription.try_engine.delay_sec を含む
   - id: NFR-34
     name: プリセットの種類を追加するときに変える既存のモジュール
     english_name: preset_kind_extensibility

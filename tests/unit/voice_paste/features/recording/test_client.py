@@ -5,11 +5,13 @@ sounddevice.InputStream は、作られ方を記録してコールバックを�
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, ClassVar, cast
 
 import numpy as np
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 FRAME_COUNT = 160
 SAMPLE_RATE = 16000
@@ -18,9 +20,9 @@ SAMPLE_RATE = 16000
 class FakeInputStream:
     """sounddevice.InputStream の偽物。作られたときの引数と start の呼び出しを覚える。"""
 
-    instances: list[FakeInputStream] = []
+    instances: ClassVar[list[FakeInputStream]] = []
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, **kwargs: object) -> None:
         self.kwargs = kwargs
         self.started = False
         FakeInputStream.instances.append(self)
@@ -31,7 +33,7 @@ class FakeInputStream:
 
     def deliver(self, indata: np.ndarray) -> None:
         """入力のスレッドの代わりに、渡されたコールバックへ音を届ける。"""
-        callback: Callable[..., None] = self.kwargs["callback"]
+        callback = cast("Callable[..., None]", self.kwargs["callback"])
         callback(indata, len(indata), None, None)
 
 

@@ -7,14 +7,17 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import Stack, make_audio
 from tests.support.settings import make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 PRESET_SETTINGS = make_settings(
     glossary_presets=[
@@ -215,7 +218,7 @@ def test_error_when_glossary_preset_not_found(
     assert response.headers["content-type"].startswith("application/problem+json")
     assert "無いプリセット" in response.json()["detail"]
     assert list(stack.web_tmp_dir.iterdir()) == []
-    assert stack.web_queue._jobs == {}  # 積んだジョブが無いことを確かめる
+    assert stack.web_queue.jobs == {}  # 積んだジョブが無いことを確かめる
 
 
 @pytest.mark.parametrize(

@@ -6,7 +6,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 BOUNDARY = "voice-paste-sized-body-boundary"
 """本文の multipart の境界。"""
@@ -29,7 +32,8 @@ def sized_multipart_body(audio: bytes, total_bytes: int, filename: str = "record
     padding = total_bytes - len(head) - len(tail) - len(audio)
     # 音声と枠だけで指定の大きさを超えるときは、作れない
     if padding < 0:
-        raise ValueError(f"音声が大きすぎて {total_bytes} バイトの本文を作れない")
+        msg = f"音声が大きすぎて {total_bytes} バイトの本文を作れない"
+        raise ValueError(msg)
     return head + audio + bytes(padding) + tail
 
 

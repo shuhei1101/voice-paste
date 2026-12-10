@@ -7,9 +7,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
@@ -29,12 +27,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from tests.support.mocks import mock_of
 from tests.unit.voice_paste.settings_helpers import make_test_document
-from tests.unit.voice_paste.ui.helpers import make_ui_deps
+from tests.unit.voice_paste.ui.helpers import find, make_ui_deps
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
+    from tests.support.json_values import JsonInput
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings, Settings
     from voice_paste.shared.types import GlossaryEntry
@@ -73,7 +76,7 @@ def opened(qapp: QApplication, tmp_path: Path) -> Iterator[Opened]:
 
 def _field(window: SettingsWindow, key: str) -> QWidget:
     """設定のキーの欄（objectName が field_{キー}）を返す。"""
-    widget = window.findChild(QWidget, f"field_{key}")
+    widget = find(window, QWidget, f"field_{key}")
     assert widget is not None, f"field_{key} の欄が無い"
     return widget
 
@@ -92,7 +95,7 @@ def _enter_modifier_checkbox(window: SettingsWindow, value: str) -> QAbstractBut
 
 def _error_summary_text(window: SettingsWindow) -> str:
     """エラーの一覧の行（QLabel）の文字を、リンクの書式を外して改行で並べて返す。"""
-    summary = window.findChild(QWidget, "error_summary")
+    summary = find(window, QWidget, "error_summary")
     assert summary is not None
     labels = [summary, *summary.findChildren(QLabel)]
     lines: list[str] = []
@@ -106,10 +109,10 @@ def _error_summary_text(window: SettingsWindow) -> str:
 
 def _add_preset(window: SettingsWindow, kind: str, *, title: str, url: str) -> None:
     """種類のタブの「プリセットを追加」を押し、追加したプリセットのタイトルと URL の欄に値を入れる。"""
-    button = window.findChild(QAbstractButton, f"add_preset_button_{kind}")
+    button = find(window, QAbstractButton, f"add_preset_button_{kind}")
     assert button is not None, f"add_preset_button_{kind} のボタンが無い"
     button.click()
-    panel = window.findChild(QWidget, f"preset_list_{kind}")
+    panel = find(window, QWidget, f"preset_list_{kind}")
     assert panel is not None, f"preset_list_{kind} の一覧が無い"
     for field, value in (("title", title), ("url", url)):
         edits = panel.findChildren(QLineEdit, QRegularExpression(f"^preset_{field}_"))
@@ -135,11 +138,16 @@ def open_with_glossaries(qapp: QApplication, tmp_path: Path) -> Iterator[Callabl
         overrides = (
             {} if presets is None else {"list_glossary_presets": MagicMock(return_value=presets)}
         )
+
+        def _read_glossary(path: Path) -> list[GlossaryEntry]:
+            """場所の行を返す。"""
+            return list(rows[path])
+
         deps = make_ui_deps(
             tmp_path,
             settings=settings,
             list_glossaries=MagicMock(return_value=glossaries),
-            read_glossary=MagicMock(side_effect=lambda path: list(rows[path])),
+            read_glossary=MagicMock(side_effect=_read_glossary),
             **overrides,
         )
         window = SettingsWindow(deps)
@@ -155,7 +163,7 @@ def open_with_glossaries(qapp: QApplication, tmp_path: Path) -> Iterator[Callabl
 
 def _select_group(window: SettingsWindow, name: str) -> None:
     """左のメニュー（group_menu）で、名前のまとまりを選ぶ。"""
-    menu = window.findChild(QListWidget, "group_menu")
+    menu = find(window, QListWidget, "group_menu")
     assert menu is not None
     items = menu.findItems(name, Qt.MatchFlag.MatchExactly)
     assert len(items) == 1, f"{name} のまとまりが無い"
@@ -164,7 +172,7 @@ def _select_group(window: SettingsWindow, name: str) -> None:
 
 def _button(window: SettingsWindow, name: str) -> QAbstractButton:
     """objectName が name のボタンを返す。"""
-    button = window.findChild(QAbstractButton, name)
+    button = find(window, QAbstractButton, name)
     assert button is not None, f"{name} のボタンが無い"
     return button
 
@@ -185,7 +193,7 @@ def _visible_buttons(window: SettingsWindow, prefix: str) -> list[QAbstractButto
 
 def _add_preset_glossary(window: SettingsWindow, name: str) -> None:
     """追加する用語集の選択で name を選び、使う用語集の追加ボタンを押す。"""
-    combo = window.findChild(QComboBox, "glossary_preset_glossary_select")
+    combo = find(window, QComboBox, "glossary_preset_glossary_select")
     assert combo is not None, "glossary_preset_glossary_select の選択の欄が無い"
     combo.setCurrentIndex(combo.findText(name))
     _button(window, "glossary_preset_glossary_add").click()
@@ -193,14 +201,14 @@ def _add_preset_glossary(window: SettingsWindow, name: str) -> None:
 
 def _label(window: SettingsWindow, name: str) -> QLabel:
     """objectName が name の文字の表示を返す。"""
-    label = window.findChild(QLabel, name)
+    label = find(window, QLabel, name)
     assert label is not None, f"{name} の表示が無い"
     return label
 
 
 def _press_hotkey(window: SettingsWindow, name: str) -> None:
     """objectName が name のホットキーの欄に、Ctrl+Alt+9 を押して入れる。"""
-    edit = window.findChild(QLineEdit, name)
+    edit = find(window, QLineEdit, name)
     assert edit is not None, f"{name} の欄が無い"
     QTest.keyClick(
         edit,
@@ -245,9 +253,10 @@ def test_save(opened: Opened, monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
+    mock_of(opened.deps.save_settings).assert_called_once()
     assert (
-        opened.deps.save_settings.call_args.args[0].recording.volume_percent == NEW_VOLUME_PERCENT
+        mock_of(opened.deps.save_settings).call_args.args[0].recording.volume_percent
+        == NEW_VOLUME_PERCENT
     )
     assert saved_count == [1]
     assert closed_count == []
@@ -256,7 +265,7 @@ def test_save(opened: Opened, monkeypatch: pytest.MonkeyPatch) -> None:
     assert notice.isVisible()
     assert notice.text() == "保存しました。"
     assert volume.value() == NEW_VOLUME_PERCENT
-    menu = opened.window.findChild(QListWidget, "group_menu")
+    menu = find(opened.window, QListWidget, "group_menu")
     assert menu is not None
     assert menu.currentItem().text() == "録音"
     assert len(announced) == 1
@@ -276,7 +285,7 @@ def test_save_when_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"{ENTER_DELAY_DESCRIPTION}: 数値を入れてください（例: 0.5）。" in _error_summary_text(
         opened.window
     )
@@ -297,7 +306,7 @@ def test_save_when_fixed_after_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    summary = opened.window.findChild(QWidget, "error_summary")
+    summary = find(opened.window, QWidget, "error_summary")
     assert summary is not None
     assert summary.isHidden()
     summary_layout = summary.layout()
@@ -318,7 +327,7 @@ def test_save_when_hotkey_unavailable(opened: Opened) -> None:
     # 準備
     saved_count: list[int] = []
     opened.window.saved.connect(lambda: saved_count.append(1))
-    opened.deps.save_settings.side_effect = HotkeyError("<ctrl>+<nokey> を読めない")
+    mock_of(opened.deps.save_settings).side_effect = HotkeyError("<ctrl>+<nokey> を読めない")
 
     # 実行
     result = opened.window.save(restart=False)
@@ -342,7 +351,7 @@ def test_save_when_presets(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(preset.kind, preset.title) for preset in saved_settings.presets] == [
         ("browser", "ChatGPT"),
         ("endpoint", "受信先"),
@@ -359,7 +368,7 @@ def test_save_when_preset_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert "プリセット 1 件目のタイトル: タイトルを入れてください。" in _error_summary_text(
         opened.window
     )
@@ -379,8 +388,8 @@ def test_save_when_enter_modifiers(opened: Opened) -> None:
 
     # 検証（一覧は列挙の並び）
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].outputs[0].enter_modifiers == [
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].outputs[0].enter_modifiers == [
         "ctrl",
         "shift",
     ]
@@ -402,8 +411,8 @@ def test_save_when_theme(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    assert opened.deps.save_settings.call_args.args[0].ui.theme == "light"
+    mock_of(opened.deps.save_settings).assert_called_once()
+    assert mock_of(opened.deps.save_settings).call_args.args[0].ui.theme == "light"
 
 
 def test_save_when_glossaries(
@@ -442,8 +451,8 @@ def test_save_when_glossaries(
 
     # 検証
     assert result is True
-    opened.deps.save_settings.assert_called_once()
-    saved_settings, changed_rows = opened.deps.save_settings.call_args.args
+    mock_of(opened.deps.save_settings).assert_called_once()
+    saved_settings, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert [glossary.name for glossary in saved_settings.glossaries] == ["yogo", "会議用"]
     assert saved_settings.active_glossary_preset == "会議"
     assert saved_settings.glossary_path is None
@@ -468,7 +477,7 @@ def test_save_when_glossaries_untouched(
     opened = open_with_glossaries(
         [glossary], {glossary.path: [GlossaryEntry(wrong="あ", right="A")]}
     )
-    start_hotkey = opened.window.findChild(QLineEdit, "hotkey_hotkeys.start")
+    start_hotkey = find(opened.window, QLineEdit, "hotkey_hotkeys.start")
     assert start_hotkey is not None
     QTest.keyClick(
         start_hotkey,
@@ -481,7 +490,7 @@ def test_save_when_glossaries_untouched(
 
     # 検証
     assert result is True
-    saved_settings, changed_rows = opened.deps.save_settings.call_args.args
+    saved_settings, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert saved_settings.hotkeys.start == "<ctrl>+<alt>+9"
     assert saved_settings.glossaries == [glossary]
     assert changed_rows == {}
@@ -521,7 +530,7 @@ def test_save_when_glossary_invalid(
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert "用語集 3 件目の名前: 用語集「会議用」と同じ名前です" in summary
     assert "用語集 3 件目の 2 行目の誤変換: 誤変換を入れてください" in summary
@@ -550,11 +559,11 @@ def test_save_when_glossary_right_empty(
 
     # 検証
     assert result is True
-    summary = opened.window.findChild(QWidget, "error_summary")
+    summary = find(opened.window, QWidget, "error_summary")
     assert summary is not None
     assert not summary.isVisible()
-    opened.deps.save_settings.assert_called_once()
-    _, changed_rows = opened.deps.save_settings.call_args.args
+    mock_of(opened.deps.save_settings).assert_called_once()
+    _, changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert changed_rows == {
         glossary.path: [
             GlossaryEntry(wrong="あ", right="A"),
@@ -608,7 +617,7 @@ def test_save_when_glossary_presets(
 
     # 検証
     assert result is True
-    saved_settings, _changed_rows = opened.deps.save_settings.call_args.args
+    saved_settings, _changed_rows = mock_of(opened.deps.save_settings).call_args.args
     assert saved_settings.glossary_presets == [
         GlossaryPresetSettings(name="既定", glossaries=["会議用"]),
         GlossaryPresetSettings(name="議事録", glossaries=["yogo", "会議用"]),
@@ -642,7 +651,7 @@ def test_save_when_glossary_preset_invalid(
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert (
         "用語集のプリセット 2 件目の名前: 用語集のプリセット「既定」と同じ名前です。別の名前にしてください。"
@@ -651,7 +660,7 @@ def test_save_when_glossary_preset_invalid(
     assert "用語集のプリセット 3 件目の名前: 名前を入れてください。" in summary
     duplicated_link = next(
         label
-        for label in opened.window.findChild(QWidget, "error_summary").findChildren(QLabel)
+        for label in find(opened.window, QWidget, "error_summary").findChildren(QLabel)
         if "2 件目の名前" in label.text()
     )
     _select_group(opened.window, "出力先")
@@ -670,7 +679,7 @@ def test_save_when_hint_presets(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [
         (preset.name, preset.words, preset.enabled) for preset in saved_settings.hint_presets
     ] == [("開発", ["voice-paste"], True)]
@@ -688,9 +697,9 @@ def test_save_when_hint_too_long(opened: Opened) -> None:
     # 検証（エラーの一覧と、長さの行の下の両方に出る）
     message = "有効なヒントが長すぎます（223 / 222 バイト）。"
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert f"有効なヒントの長さ: {message}" in _error_summary_text(opened.window)
-    summary = opened.window.findChild(QWidget, "error_summary")
+    summary = find(opened.window, QWidget, "error_summary")
     assert summary is not None
     below_length_row = [
         label
@@ -711,7 +720,7 @@ def test_save_when_hint_word_invalid(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     summary = _error_summary_text(opened.window)
     assert "プリセット 1 件目の 1 つ目の単語: 単語を入れるか、この欄を削除してください。" in summary
     assert (
@@ -732,7 +741,7 @@ def _edge_phrase_row_widget[T: QWidget](
 ) -> T:
     """文言の欄と同じ行（objectName の末尾の {n} が同じ）の、prefix で始まる部品を返す。"""
     row_id = edit.objectName().removeprefix("edge_phrase_text_")
-    widget = window.findChild(kind, f"{prefix}{row_id}")
+    widget = find(window, kind, f"{prefix}{row_id}")
     assert widget is not None, f"{prefix}{row_id} が無い"
     return widget
 
@@ -766,7 +775,7 @@ def test_save_when_edge_phrases(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert [(phrase.text, phrase.position) for phrase in saved_settings.edge_phrases] == [
         ("お疲れ様でした", "start"),
         ("チャンネル登録*", "end"),
@@ -786,7 +795,7 @@ def test_save_when_edge_phrase_wildcard_only(opened: Opened) -> None:
 
     # 検証
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert (
         "ハルシネーションの 2 行目の文言: "
         "* だけの文言は、文頭・文末の行を丸ごと削除します。削除したい文言を入れてください。"
@@ -835,10 +844,10 @@ def test_save_when_shortcut_added(opened: Opened) -> None:
 
     # 準備: 行を追加し（プリセットは補正に使う「既定」）、キーの欄に Ctrl+Alt+S を押して入れる
     opened.window.show_group("ショートカット", add_shortcut_row=True)
-    preset = opened.window.findChild(QComboBox, "shortcut_preset_0")
+    preset = find(opened.window, QComboBox, "shortcut_preset_0")
     assert preset is not None
     assert preset.currentText() == "既定"
-    hotkey = opened.window.findChild(QLineEdit, "shortcut_hotkey_0")
+    hotkey = find(opened.window, QLineEdit, "shortcut_hotkey_0")
     assert hotkey is not None
     QTest.keyClick(
         hotkey, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
@@ -849,7 +858,7 @@ def test_save_when_shortcut_added(opened: Opened) -> None:
 
     # 検証
     assert result is True
-    saved_settings = opened.deps.save_settings.call_args.args[0]
+    saved_settings = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved_settings.glossary_preset_hotkeys == [
         GlossaryPresetHotkeySettings(hotkey="<ctrl>+<alt>+s", preset="既定")
     ]
@@ -916,8 +925,8 @@ def test_save_when_glossary_reverted(
 
     # 検証
     assert result is True
-    assert opened.deps.save_settings.call_count == 2
-    _, changed_rows = opened.deps.save_settings.call_args_list[1].args
+    assert mock_of(opened.deps.save_settings).call_count == 2
+    _, changed_rows = mock_of(opened.deps.save_settings).call_args_list[1].args
     assert changed_rows == {
         first.path: [
             GlossaryEntry(wrong="あ", right="A"),
@@ -1052,7 +1061,7 @@ def open_with_engine(
 
 def _engine_tabs(window: SettingsWindow) -> QTabWidget:
     """エンジンのタブ（objectName が engine_tabs）を返す。"""
-    tabs = window.findChild(QTabWidget, "engine_tabs")
+    tabs = find(window, QTabWidget, "engine_tabs")
     assert tabs is not None, "engine_tabs のタブが無い"
     return tabs
 
@@ -1072,9 +1081,10 @@ def _tab_title_of(tabs: QTabWidget, widget: QWidget) -> str:
     for index in range(tabs.count()):
         page = tabs.widget(index)
         # そのタブの中身か、中身の子孫の欄なら、そのタブの名前を返す
-        if page is widget or page.isAncestorOf(widget):
+        if page is not None and (page is widget or page.isAncestorOf(widget)):
             return tabs.tabText(index)
-    raise AssertionError(f"{widget.objectName()} がどのタブにも無い")
+    msg = f"{widget.objectName()} がどのタブにも無い"
+    raise AssertionError(msg)
 
 
 def _shown_labels(window: SettingsWindow, prefix: str) -> list[str]:
@@ -1085,7 +1095,7 @@ def _shown_labels(window: SettingsWindow, prefix: str) -> list[str]:
 
 def _summary_link(window: SettingsWindow, key: str) -> QLabel:
     """エラーの一覧の、設定のキーの欄へのリンクを持つ行を返す。"""
-    summary = window.findChild(QWidget, "error_summary")
+    summary = find(window, QWidget, "error_summary")
     assert summary is not None
     return next(label for label in summary.findChildren(QLabel) if key in label.text())
 
@@ -1133,7 +1143,7 @@ def test_add_engine_tabs_when_unselected_engine_edited(
 
     # 検証
     assert result is True
-    saved = opened.deps.save_settings.call_args.args[0]
+    saved = mock_of(opened.deps.save_settings).call_args.args[0]
     assert saved.transcription.local_whisper.beam_size == NEW_BEAM_SIZE
     assert saved.transcription.engine == "haas"
 
@@ -1185,7 +1195,7 @@ def test_save_when_unselected_engine_invalid(open_with_engine: Callable[..., Ope
 
     # 検証: OpenAI API のタブにだけ件数が出る
     assert result is False
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
     assert _shown_labels(opened.window, "engine_error_count_") == ["engine_error_count_openai"]
     assert _label(opened.window, "engine_error_count_openai").text() == "エラー 1 件"
     # 検証: 一覧の行を押すと OpenAI API のタブへ切り替わり、欄へフォーカスが移る
@@ -1209,13 +1219,13 @@ def test_show_group(opened: Opened) -> None:
     opened.window.show_group("ショートカット", add_shortcut_row=True)
 
     # 検証
-    menu = opened.window.findChild(QListWidget, "group_menu")
+    menu = find(opened.window, QListWidget, "group_menu")
     assert menu is not None
     assert menu.currentItem().text() == "ショートカット"
     rows = opened.window.findChildren(QLineEdit, QRegularExpression("^shortcut_hotkey_"))
     assert len(rows) == 1
     assert opened.window.focusWidget() is rows[0]
-    assert opened.window._changed_count() == 1
+    assert opened.window.changed_count() == 1
 
 
 def test_hotkey_capturing(opened: Opened) -> None:
@@ -1224,7 +1234,7 @@ def test_hotkey_capturing(opened: Opened) -> None:
     capturing: list[bool] = []
     opened.window.hotkey_capturing.connect(capturing.append)
     _select_group(opened.window, "ホットキー")
-    edit = opened.window.findChild(QLineEdit, "hotkey_hotkeys.start")
+    edit = find(opened.window, QLineEdit, "hotkey_hotkeys.start")
     assert edit is not None
 
     # 実行: 欄を押して入力待ちにし、キーを押して入力待ちを抜ける
@@ -1257,7 +1267,7 @@ def test_close_without_confirm(opened: Opened, monkeypatch: pytest.MonkeyPatch) 
     # 検証
     confirm_discard.assert_not_called()
     assert closed_count == [1]
-    opened.deps.save_settings.assert_not_called()
+    mock_of(opened.deps.save_settings).assert_not_called()
 
 
 # === make_radio_group ===
@@ -1724,7 +1734,9 @@ def test_to_field_message_when_web_origin_not_form(
 
 
 def _field_message(
-    settings_model: type[Settings], default_settings: Settings, overrides: dict[str, object]
+    settings_model: type[Settings],
+    default_settings: Settings,
+    overrides: Mapping[str, JsonInput],
 ) -> tuple[str, tuple[str | int, ...]]:
     """overrides の検証の失敗を文言にして、文言と失敗の場所を返す。"""
     from pydantic import ValidationError

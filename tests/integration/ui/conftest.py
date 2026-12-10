@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
 import pytest
@@ -19,6 +17,9 @@ from tests.integration.ui.helpers import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
     from voice_paste.shared.settings import Settings
@@ -67,11 +68,13 @@ def system_move(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 
 @pytest.fixture
-def apply_theme_to_app(qapp: QApplication, tmp_path: Path) -> Iterator[Callable[[str], None]]:
+def apply_theme_to_app(
+    qapp: QApplication, tmp_path: Path
+) -> Iterator[Callable[[Literal["system", "light", "dark"]], None]]:
     """ui.theme を QApplication に当てる関数を返す。テストの後にスタイルシートと Qt の明暗の上書きを外す。"""
     from voice_paste.ui.style import apply_theme
 
-    def _apply(theme: str) -> None:
+    def _apply(theme: Literal["system", "light", "dark"]) -> None:
         """ui.theme の値で明暗を当てる。"""
         apply_theme(qapp, theme, image_dir=tmp_path / "ui")
 

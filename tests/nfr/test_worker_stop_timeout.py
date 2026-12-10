@@ -8,9 +8,7 @@
 from __future__ import annotations
 
 import statistics
-import subprocess
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -23,6 +21,9 @@ from tests.support.whisper_fixtures import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
+    from pathlib import Path
+
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
 pytestmark = [pytest.mark.real_machine, requires_real_whisper]
@@ -37,7 +38,7 @@ STOP_LIMIT_SEC = WORKER_STOP_TIMEOUT_SEC
 def _measure_stop(client: WhisperWorkerClient) -> float:
     """ワーカーの標準入力を閉じてから、プロセスが終わるまでの秒数を返す。決定値までに終わらなければ TimeoutExpired。"""
     # 窓口が持つ子プロセス（stop が閉じるものと同じ）を直に取り、terminate を挟まずに終わるまでを測る
-    process: subprocess.Popen[str] | None = client._process
+    process: subprocess.Popen[str] | None = client.process
     assert process is not None
     assert process.stdin is not None
     started = time.perf_counter()

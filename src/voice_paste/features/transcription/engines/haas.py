@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from voice_paste.features.transcription.types import EngineDeps, EngineFn
 from voice_paste.integrations.haas.server import HaasServer
 from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.integrations.haas.transcriber import HaasTranscriber
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.features.transcription.types import EngineDeps, EngineFn
 
 HAAS_FALLBACK_MESSAGE: str = "Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"
 """Haas からローカルの Whisper へ切り戻したときの通知の文。"""
@@ -29,7 +33,7 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
     server = HaasServer(settings=settings)
     deps.on_engine_created(server.stop)
 
-    # 2. サーバーを確認する（接続できなければ EngineError のまま送出し、_build_engine が切り戻す）
+    # 2. サーバーを確認する（接続できなければ EngineError のまま送出し、build_engine が切り戻す）
     differs = server.ensure_started()
 
     # 3. 起動の前から動いていたサーバーが設定と違えば通知し、そのサーバーのまま起こす

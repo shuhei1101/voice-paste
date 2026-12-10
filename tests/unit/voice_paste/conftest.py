@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
     from tests.unit.voice_paste.runtime.helpers import BackgroundAcquire, OtherProcessHolder
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.runtime.single_instance import SingleInstanceLock

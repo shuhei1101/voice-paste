@@ -1,4 +1,4 @@
-"""runtime/single_instance_linux.py（acquire_single_instance_linux・_peer_uid・LinuxSingleInstanceLock の on_quit_requested・on_hotkey・release）の単体テスト。
+"""runtime/single_instance_linux.py（acquire_single_instance_linux・peer_uid・LinuxSingleInstanceLock の on_quit_requested・on_hotkey・release）の単体テスト。
 
 Mock は使わず、実物の flock と抽象名前空間の Unix ドメインソケットで確かめる（名前はテストごとに uuid を付け、
 ロックファイルは一時フォルダの instance.lock にする。同じロックを取り合うケースは同じパスを渡す）。
@@ -18,7 +18,6 @@ import textwrap
 import threading
 import time
 from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, call
 
@@ -27,6 +26,8 @@ import pytest
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
 pytestmark = pytest.mark.skipif(
@@ -183,6 +184,11 @@ def other_process_holder(lock_file: Path) -> Iterator[Callable[[str, float], Oth
         holder.finish()
 
 
+def _other_user_uid(_conn: socket.socket) -> int:
+    """接続の相手を、自分と違うユーザーの uid にする。"""
+    return os.getuid() + 1
+
+
 @pytest.fixture
 def child_process() -> Iterator[Callable[[str, Path], subprocess.Popen[str]]]:
     """子プロセスで排他を取らせる関数を返す。子プロセスはテストの後に必ず終わらせる。"""
@@ -190,7 +196,7 @@ def child_process() -> Iterator[Callable[[str, Path], subprocess.Popen[str]]]:
 
     def _start(name: str, lock_file: Path) -> subprocess.Popen[str]:
         """子プロセスを起動し、後始末のために控える。"""
-        process = subprocess.Popen(
+        process = subprocess.Popen(  # noqa: S603 テストのスクリプトを今の Python で起動する
             [sys.executable, "-c", CHILD_SCRIPT, name, str(lock_file)],
             stdout=subprocess.PIPE,
             text=True,
@@ -306,19 +312,19 @@ def test_acquire_single_instance_linux_when_holder_crashed(
     assert isinstance(lock, LinuxSingleInstanceLock)
 
 
-# === _peer_uid ===
+# === peer_uid ===
 
 
 def test_peer_uid() -> None:
     """自分の接続は自分の uid になる（正常系）。"""
-    from voice_paste.runtime.single_instance_linux import _peer_uid
+    from voice_paste.runtime.single_instance_linux import peer_uid
 
     # 準備
     own, peer = socket.socketpair(socket.AF_UNIX)
 
     # 実行
     with own, peer:
-        uid = _peer_uid(own)
+        uid = peer_uid(own)
 
     # 検証
     assert uid == os.getuid()
@@ -404,13 +410,13 @@ def test_on_quit_requested_linux_when_other_user(
     on_quit = MagicMock(side_effect=called.set)
     lock = acquire_linux_lock(unique_name, WAIT_SEC)
     lock.on_quit_requested(on_quit)
-    original_peer_uid = single_instance_linux._peer_uid
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
+    original_peer_uid = single_instance_linux.peer_uid
+    monkeypatch.setattr(single_instance_linux, "peer_uid", _other_user_uid)
 
     # 実行: ほかのユーザーの依頼を送信して待ち、相手の uid を自分に戻して、もう一度送信する
     _send(unique_name, QUIT_REQUEST)
     called_by_other_user = called.wait(SETTLE_SEC)
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", original_peer_uid)
+    monkeypatch.setattr(single_instance_linux, "peer_uid", original_peer_uid)
     _send(unique_name, QUIT_REQUEST)
     called_in_time = called.wait(CALLBACK_WAIT_SEC)
 
@@ -477,13 +483,13 @@ def test_on_hotkey_when_other_user(
     lock = acquire_linux_lock(unique_name, WAIT_SEC)
     lock.on_quit_requested(on_quit)
     lock.on_hotkey(on_hotkey)
-    original_peer_uid = single_instance_linux._peer_uid
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", lambda _conn: os.getuid() + 1)
+    original_peer_uid = single_instance_linux.peer_uid
+    monkeypatch.setattr(single_instance_linux, "peer_uid", _other_user_uid)
 
     # 実行: ほかのユーザーのホットキーを送信して待ち、相手の uid を自分に戻して、終了の依頼を送信する
     _send(unique_name, b"hotkey:<cmd>+<alt>+d")
     time.sleep(SETTLE_SEC)
-    monkeypatch.setattr(single_instance_linux, "_peer_uid", original_peer_uid)
+    monkeypatch.setattr(single_instance_linux, "peer_uid", original_peer_uid)
     _send(unique_name, QUIT_REQUEST)
     quit_called_in_time = quit_called.wait(CALLBACK_WAIT_SEC)
 

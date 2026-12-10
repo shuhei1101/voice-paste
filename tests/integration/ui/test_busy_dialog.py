@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING
 
 import pytest
 from PySide6.QtCore import Qt
@@ -13,6 +13,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from tests.integration.ui.helpers import Ui, dispose_windows_since, find, top_level_windows
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 
 def _dialogs() -> list[QMessageBox]:

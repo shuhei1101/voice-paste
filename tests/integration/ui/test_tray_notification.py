@@ -6,19 +6,24 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path, PureWindowsPath
-from typing import Any
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QSystemTrayIcon
 
-from tests.integration.ui.helpers import Ui
+from tests.support.mocks import mock_of
 from voice_paste.shared.errors import DeliveryError
 from voice_paste.ui.bridge import UiBridge, notify_copied, request_glossary_preset_switch
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PySide6.QtCore import QUrl
+
+    from tests.integration.ui.helpers import Ui
 
 NOTIFICATIONS = [
     pytest.param(
@@ -193,7 +198,7 @@ def test_tray_notification_when_glossary_preset_switched(
     request_switch(ui, "会議")
 
     # 検証
-    ui.deps.switch_glossary_preset.assert_called_once_with("会議")
+    mock_of(ui.deps.switch_glossary_preset).assert_called_once_with("会議")
     shown.assert_called_once()
     assert shown.call_args.args[2] == QSystemTrayIcon.MessageIcon.Information
 
@@ -247,7 +252,7 @@ def test_notification_title_and_body(
     ui.controller.on_notified(event, detail)
 
     # 検証
-    args: tuple[Any, ...] = shown.call_args.args
+    args: tuple[object, ...] = shown.call_args.args
     assert args[0] == title
     assert args[1] == body
 
@@ -263,7 +268,7 @@ def test_notification_title_and_body_when_copy_completed(
     notify_copy_completed(ui, "起こした文字")
 
     # 検証
-    args: tuple[Any, ...] = shown.call_args.args
+    args: tuple[object, ...] = shown.call_args.args
     assert args[0] == "コピーしました"
     assert args[1] == "任意の場所に貼り付けてください。この通知を押すと、もう一度コピーします。"
 
@@ -378,7 +383,7 @@ def test_open_log_folder_when_clicked(
     ui.controller.on_notified("delivery_failed", "クリップボードに書けませんでした")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert [Path(url.toLocalFile()) for url in urls] == [ui.deps.log_dir]
@@ -399,7 +404,7 @@ def test_open_log_folder_when_clicked_audio_file_failure(
     ui.controller.on_notified(event, "理由")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert shown.call_args.args[2] == QSystemTrayIcon.MessageIcon.Warning
@@ -421,7 +426,7 @@ def test_open_log_folder_when_not_clicked(
 
     # 検証
     open_url.assert_not_called()
-    assert ui.tray._icon.toolTip() == "voice-paste: 待機中"
+    assert ui.tray.icon.toolTip() == "voice-paste: 待機中"
 
 
 def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
@@ -436,11 +441,11 @@ def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
     ui.controller.on_notified("delivery_failed", "クリップボードに書けませんでした")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert [Path(url.toLocalFile()) for url in urls] == [ui.deps.log_dir]
-    ui.deps.copy.assert_not_called()
+    mock_of(ui.deps.copy).assert_not_called()
 
 
 def test_open_log_folder_when_clicked_glossary_preset_switched(
@@ -455,11 +460,11 @@ def test_open_log_folder_when_clicked_glossary_preset_switched(
     request_switch(ui, "会議")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     open_url.assert_not_called()
-    ui.deps.copy.assert_not_called()
+    mock_of(ui.deps.copy).assert_not_called()
 
 
 def test_open_log_folder_when_clicked_copy_completed(
@@ -473,7 +478,7 @@ def test_open_log_folder_when_clicked_copy_completed(
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     open_url.assert_not_called()
@@ -489,10 +494,10 @@ def test_recopy_when_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> No
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
-    ui.deps.copy.assert_called_once_with("起こした文字")
+    mock_of(ui.deps.copy).assert_called_once_with("起こした文字")
 
 
 def test_recopy_when_clicked_after_next_copy_completed(
@@ -505,10 +510,10 @@ def test_recopy_when_clicked_after_next_copy_completed(
     notify_copy_completed(ui, "2 回目の文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
-    ui.deps.copy.assert_called_once_with("2 回目の文字")
+    mock_of(ui.deps.copy).assert_called_once_with("2 回目の文字")
 
 
 def test_recopy_when_not_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
@@ -521,7 +526,7 @@ def test_recopy_when_not_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -
     ui.notify_state(None)
 
     # 検証
-    ui.deps.copy.assert_not_called()
+    mock_of(ui.deps.copy).assert_not_called()
 
 
 def test_recopy_when_copy_failed(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
@@ -531,11 +536,11 @@ def test_recopy_when_copy_failed(make_ui: Callable[..., Ui], shown: MagicMock) -
     notify_copy_completed(ui, "起こした文字")
 
     # 実行
-    ui.tray._icon.messageClicked.emit()
+    ui.tray.icon.messageClicked.emit()
 
     # 検証
     assert shown.call_count == 2
-    args: tuple[Any, ...] = shown.call_args.args
+    args: tuple[object, ...] = shown.call_args.args
     assert args[0] == "届けられませんでした"
     assert args[1] == "クリップボードに書けませんでした。起こした文字は履歴に残っています。"
     assert args[2] == QSystemTrayIcon.MessageIcon.Warning

@@ -5,18 +5,22 @@ from __future__ import annotations
 import logging
 import random
 import time
-from collections.abc import Callable
-from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import httpx
-from pydantic import SecretStr
 
-from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.errors import EngineError, PromptError
 from voice_paste.shared.prompts import render_prompt
 from voice_paste.shared.settings import HINT_SEPARATOR
-from voice_paste.shared.types import ProgressFn
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from pydantic import SecretStr
+
+    from voice_paste.integrations.openai.settings import OpenAISettings
+    from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +110,7 @@ class OpenAITranscriber:
         form = {
             "model": self._settings.model,
             "response_format": "json",
-            **self._build_form(hint),
+            **self.build_form(hint),
         }
         files = {"file": (audio_path.name, audio_path.read_bytes())}
         headers = {"Authorization": f"Bearer {self._api_key.get_secret_value()}"}
@@ -129,8 +133,11 @@ class OpenAITranscriber:
                     if response.status_code == HTTP_OK:
                         text = self._read_text(response)
                         logger.info(
-                            f"OpenAI API で起こした（{self._settings.model}・{audio_size} バイト・"
-                            f"{time.perf_counter() - started:.1f} 秒・{attempt + 1} 回）"
+                            "OpenAI API で起こした（%s・%s バイト・%.1f 秒・%s 回）",
+                            self._settings.model,
+                            audio_size,
+                            time.perf_counter() - started,
+                            attempt + 1,
                         )
                         return [text] if text else []
                     failure = self._describe_failure(response)
@@ -143,11 +150,11 @@ class OpenAITranscriber:
                     # 回数の上限まで送信し直しても失敗した
                     self._fail(failure)
                 wait_sec = self._wait_seconds(attempt, retry_after)
-                logger.warning(f"OpenAI API へ送信し直す（{failure}・{wait_sec} 秒待つ）")
+                logger.warning("OpenAI API へ送信し直す（%s・%s 秒待つ）", failure, wait_sec)
                 self._sleep(wait_sec)
                 attempt += 1
 
-    def _build_form(self, hint: str | None) -> dict[str, str | list[str]]:
+    def build_form(self, hint: str | None) -> dict[str, str | list[str]]:
         """設定のモデルに合わせて、言語と手がかりを載せる multipart の項目を返す。list の値は同じ項目名で繰り返す。"""
         # 設定のモデルが keywords[] と languages[] で受けるモデルか
         if self._settings.model.startswith(OPENAI_KEYWORDS_MODEL_PREFIX):
@@ -162,7 +169,7 @@ class OpenAITranscriber:
                 ]
                 if len(keywords) < len(words):
                     logger.warning(
-                        f"keywords[] に入れない語がある（{len(words) - len(keywords)} 語）"
+                        "keywords[] に入れない語がある（%s 語）", len(words) - len(keywords)
                     )
                 if keywords:
                     form["keywords[]"] = keywords
@@ -173,8 +180,9 @@ class OpenAITranscriber:
             try:
                 form["prompt"] = render_prompt(OPENAI_PROMPT_ID, {"hint": hint})
             except PromptError as error:
-                logger.error(f"OpenAI API のプロンプトを描けなかった（{OPENAI_PROMPT_ID}）")
-                raise EngineError("OpenAI API のプロンプトを描けません") from error
+                logger.exception("OpenAI API のプロンプトを描けなかった（%s）", OPENAI_PROMPT_ID)
+                msg = "OpenAI API のプロンプトを描けません"
+                raise EngineError(msg) from error
         return form
 
     @staticmethod
@@ -183,11 +191,13 @@ class OpenAITranscriber:
         audio_size = audio_path.stat().st_size
         suffix = audio_path.suffix.lower()
         if audio_size > OPENAI_MAX_AUDIO_BYTES:
-            logger.warning(f"OpenAI API へ送信しない音声（{audio_size} バイト・{suffix}）")
-            raise EngineError(f"音声が OpenAI API の上限（{OPENAI_MAX_AUDIO_MB} MB）を超えています")
+            logger.warning("OpenAI API へ送信しない音声（%s バイト・%s）", audio_size, suffix)
+            msg = f"音声が OpenAI API の上限（{OPENAI_MAX_AUDIO_MB} MB）を超えています"
+            raise EngineError(msg)
         if suffix not in OPENAI_AUDIO_SUFFIXES:
-            logger.warning(f"OpenAI API へ送信しない音声（{audio_size} バイト・{suffix}）")
-            raise EngineError(f"OpenAI API が受けられない形式です（{suffix}）")
+            logger.warning("OpenAI API へ送信しない音声（%s バイト・%s）", audio_size, suffix)
+            msg = f"OpenAI API が受けられない形式です（{suffix}）"
+            raise EngineError(msg)
         return audio_size
 
     @staticmethod
@@ -196,11 +206,13 @@ class OpenAITranscriber:
         try:
             text = response.json()["text"]
         except ValueError, KeyError, TypeError:
-            logger.error("OpenAI API の応答を読めなかった")
-            raise EngineError("OpenAI API の応答を読めません") from None
+            logger.exception("OpenAI API の応答を読めなかった")
+            msg = "OpenAI API の応答を読めません"
+            raise EngineError(msg) from None
         if not isinstance(text, str):
             logger.error("OpenAI API の応答の text が文字でない")
-            raise EngineError("OpenAI API の応答を読めません")
+            msg = "OpenAI API の応答を読めません"
+            raise EngineError(msg)
         return text.strip()
 
     @staticmethod
@@ -211,9 +223,10 @@ class OpenAITranscriber:
             body = response.json()
         except ValueError:
             return details[0]
-        error = body.get("error") if isinstance(body, dict) else None
+        error = cast("dict[str, object]", body).get("error") if isinstance(body, dict) else None
         if isinstance(error, dict):
-            details.extend(str(error[name]) for name in ("type", "code") if error.get(name))
+            fields = cast("dict[str, object]", error)
+            details.extend(str(fields[name]) for name in ("type", "code") if fields.get(name))
         return "・".join(details)
 
     @staticmethod
@@ -240,5 +253,6 @@ class OpenAITranscriber:
     @staticmethod
     def _fail(failure: str) -> NoReturn:
         """失敗をログに残し、EngineError を送出する。"""
-        logger.error(f"OpenAI API の文字起こしに失敗した（{failure}）")
-        raise EngineError(f"OpenAI API の文字起こしに失敗しました（{failure}）")
+        logger.error("OpenAI API の文字起こしに失敗した（%s）", failure)
+        msg = f"OpenAI API の文字起こしに失敗しました（{failure}）"
+        raise EngineError(msg)

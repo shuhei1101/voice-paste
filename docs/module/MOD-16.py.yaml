@@ -69,6 +69,14 @@ classes:
             condition: start を呼ばずに stop を呼ぶ
             mock: なし
             expected: 例外が出ない
+      - name: is_alive
+        title: 待ち受けているか
+        kind: メソッド
+        scope: public
+        summary: 待ち受けのスレッドが動いているかを返却する。始めていなければ False
+        returns:
+          type: bool
+          description: スレッドが動いているか
     refs:
       - to: LIB-29
         type: requires
@@ -95,3 +103,8 @@ tags:
   - name: topic:スレッド
   - name: tool:uvicorn
   - name: action:起動
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | is_alive（待ち受けのスレッドが動いているか） | alive・running・thread・is_alive | 同じクラスの _thread（スレッド）・runtime/timer.py の RepeatingTimer.is_alive（同じ構造のメソッド） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

@@ -31,8 +31,9 @@ def load_vad_session() -> ort.InferenceSession:
     resource = importlib.resources.files(__package__).joinpath(VAD_MODEL_RESOURCE)
     with importlib.resources.as_file(resource) as model_path:
         if not model_path.is_file():
-            logger.error(f"VAD を読めなかった（モデルのファイルが無い: {model_path}）")
-            raise StartupError(f"VAD のモデルを開けませんでした: {model_path} がありません")
+            logger.error("VAD を読めなかった（モデルのファイルが無い: %s）", model_path)
+            msg = f"VAD のモデルを開けませんでした: {model_path} がありません"
+            raise StartupError(msg)
 
         # 2. 推論のスレッドを 1 つにして CPU で開く（faster-whisper の SileroVADModel と同じ設定）
         options = ort.SessionOptions()
@@ -45,8 +46,9 @@ def load_vad_session() -> ort.InferenceSession:
                 str(model_path), sess_options=options, providers=["CPUExecutionProvider"]
             )
         except Exception as error:  # onnxruntime が送出する例外の型は決まっていない
-            logger.exception(f"VAD を読めなかった（{error}）")
-            raise StartupError(f"VAD のモデルを開けませんでした: {error}") from error
+            logger.exception("VAD を読めなかった（%s）", error)
+            msg = f"VAD のモデルを開けませんでした: {error}"
+            raise StartupError(msg) from error
 
 
 class StreamingVad:

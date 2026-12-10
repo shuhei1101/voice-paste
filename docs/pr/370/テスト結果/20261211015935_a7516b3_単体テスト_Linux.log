@@ -1,0 +1,182 @@
+$ .venv/bin/python -m pytest tests/unit -rs -p no:cacheprovider
+# 実行場所: 検証環境の VM（Ubuntu 24.04・Xorg のセッション）。a7516b3。テスト実行方法 TL-3 の notes『検証環境の VM で流す』の手順で clone して uv sync --frozen し、systemd-run で実行した
+# 失敗の 1 件（test_find_hotkey_overlaps_when_glossary_preset_hotkey）は base（d1dc772）でも同じく失敗する既存の不具合で、#371 に起票した
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/shuhe/vp-test
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.15.1, platformdirs-4.13.3
+collected 1054 items
+
+tests/unit/haas_server/test_app.py .........                             [  0%]
+tests/unit/haas_server/test_audio.py ...                                 [  1%]
+tests/unit/haas_server/test_main.py ......                               [  1%]
+tests/unit/voice_paste/features/correction/test_service.py ............. [  2%]
+...................................                                      [  6%]
+tests/unit/voice_paste/features/history/test_service.py .............    [  7%]
+tests/unit/voice_paste/features/outputs/browser/test_service.py ....     [  7%]
+tests/unit/voice_paste/features/outputs/callback/test_service.py ....... [  8%]
+.......                                                                  [  9%]
+tests/unit/voice_paste/features/outputs/copy_only/test_service.py ...    [  9%]
+tests/unit/voice_paste/features/outputs/endpoint/test_service.py .....   [  9%]
+tests/unit/voice_paste/features/outputs/paste_and_send/test_service.py . [ 10%]
+.......                                                                  [ 10%]
+tests/unit/voice_paste/features/outputs/paste_only/test_service.py ...   [ 11%]
+tests/unit/voice_paste/features/outputs/test_service.py .....            [ 11%]
+tests/unit/voice_paste/features/outputs/test_types.py ....               [ 11%]
+tests/unit/voice_paste/features/recording/test_client.py .               [ 11%]
+tests/unit/voice_paste/features/recording/test_segmenter.py ............ [ 13%]
+....                                                                     [ 13%]
+tests/unit/voice_paste/features/recording/test_service.py .............. [ 14%]
+.................                                                        [ 16%]
+tests/unit/voice_paste/features/session/test_route.py ......             [ 16%]
+tests/unit/voice_paste/features/session/test_service.py ................ [ 18%]
+..............................................................           [ 24%]
+tests/unit/voice_paste/features/transcription/engines/test_haas.py ...   [ 24%]
+tests/unit/voice_paste/features/transcription/engines/test_local_whisper.py . [ 24%]
+.                                                                        [ 24%]
+tests/unit/voice_paste/features/transcription/engines/test_openai.py .   [ 24%]
+tests/unit/voice_paste/features/transcription/test_registry.py .......   [ 25%]
+tests/unit/voice_paste/features/transcription/test_service.py ......     [ 26%]
+tests/unit/voice_paste/features/web_transcription/test_service.py ...... [ 26%]
+..........                                                               [ 27%]
+tests/unit/voice_paste/integrations/audio/test_probe.py .......          [ 28%]
+tests/unit/voice_paste/integrations/browser/test_opener.py ....          [ 28%]
+tests/unit/voice_paste/integrations/browser/test_opener_linux.py ....    [ 29%]
+tests/unit/voice_paste/integrations/display/test_adapter.py sssssss      [ 29%]
+tests/unit/voice_paste/integrations/display/test_adapter_linux.py ...... [ 30%]
+.                                                                        [ 30%]
+tests/unit/voice_paste/integrations/haas/test_server.py ...........      [ 31%]
+tests/unit/voice_paste/integrations/haas/test_settings.py ......         [ 32%]
+tests/unit/voice_paste/integrations/haas/test_transcriber.py .......     [ 32%]
+tests/unit/voice_paste/integrations/http/test_client.py .......          [ 33%]
+tests/unit/voice_paste/integrations/keyboard/test_active_window_linux.py . [ 33%]
+....                                                                     [ 33%]
+tests/unit/voice_paste/integrations/keyboard/test_active_window_wayland.py . [ 33%]
+.....                                                                    [ 34%]
+tests/unit/voice_paste/integrations/keyboard/test_sender.py ............ [ 35%]
+..                                                                       [ 35%]
+tests/unit/voice_paste/integrations/keyboard/test_sender_linux.py ...... [ 36%]
+.                                                                        [ 36%]
+tests/unit/voice_paste/integrations/keyboard/test_sender_wayland.py .... [ 36%]
+........                                                                 [ 37%]
+tests/unit/voice_paste/integrations/openai/test_credentials.py ....      [ 37%]
+tests/unit/voice_paste/integrations/openai/test_transcriber.py ......... [ 38%]
+..........                                                               [ 39%]
+tests/unit/voice_paste/integrations/vad/test_adapter.py ....             [ 40%]
+tests/unit/voice_paste/integrations/volume/test_adapter.py sssssssss     [ 40%]
+tests/unit/voice_paste/integrations/volume/test_noop.py .                [ 41%]
+tests/unit/voice_paste/integrations/whisper/test_client.py ............. [ 42%]
+.....                                                                    [ 42%]
+tests/unit/voice_paste/integrations/whisper/test_worker.py .......       [ 43%]
+tests/unit/voice_paste/runtime/test_hotkey.py ..........                 [ 44%]
+tests/unit/voice_paste/runtime/test_hotkey_gnome.py .............        [ 45%]
+tests/unit/voice_paste/runtime/test_process.py ...                       [ 45%]
+tests/unit/voice_paste/runtime/test_send_hotkey.py ...                   [ 46%]
+tests/unit/voice_paste/runtime/test_settings_store.py ..                 [ 46%]
+tests/unit/voice_paste/runtime/test_single_instance.py ssssssssss        [ 47%]
+tests/unit/voice_paste/runtime/test_single_instance_linux.py ........... [ 48%]
+...                                                                      [ 48%]
+tests/unit/voice_paste/runtime/test_timer.py ...                         [ 48%]
+tests/unit/voice_paste/server/test_app.py ....                           [ 49%]
+tests/unit/voice_paste/server/test_body_limit.py .....                   [ 49%]
+tests/unit/voice_paste/server/test_error_handlers.py .......             [ 50%]
+tests/unit/voice_paste/server/test_middleware.py ............            [ 51%]
+tests/unit/voice_paste/server/test_runner.py ....                        [ 51%]
+tests/unit/voice_paste/server/test_token.py ...                          [ 52%]
+tests/unit/voice_paste/server/test_web_page.py ...                       [ 52%]
+tests/unit/voice_paste/shared/test_constants.py ..                       [ 52%]
+tests/unit/voice_paste/shared/test_logger.py ......                      [ 53%]
+tests/unit/voice_paste/shared/test_os_kind.py ..........                 [ 54%]
+tests/unit/voice_paste/shared/test_prompts.py .....                      [ 54%]
+tests/unit/voice_paste/shared/test_settings.py ......................... [ 57%]
+................................F....................................... [ 63%]
+...............                                                          [ 65%]
+tests/unit/voice_paste/shared/test_yaml_document.py ............         [ 66%]
+tests/unit/voice_paste/test_main.py ...s......................s......... [ 69%]
+........................................                                 [ 73%]
+tests/unit/voice_paste/ui/test_bridge.py .....                           [ 74%]
+tests/unit/voice_paste/ui/test_controller.py ........................... [ 76%]
+.......                                                                  [ 77%]
+tests/unit/voice_paste/ui/test_placement.py ..                           [ 77%]
+tests/unit/voice_paste/ui/test_style.py ............................     [ 80%]
+tests/unit/voice_paste/ui/test_tray.py ...................               [ 82%]
+tests/unit/voice_paste/ui/windows/test_settings_edge_phrases.py ........ [ 82%]
+                                                                         [ 82%]
+tests/unit/voice_paste/ui/windows/test_settings_glossaries.py .......... [ 83%]
+..............                                                           [ 85%]
+tests/unit/voice_paste/ui/windows/test_settings_hints.py ............... [ 86%]
+..                                                                       [ 86%]
+tests/unit/voice_paste/ui/windows/test_settings_presets.py ...........   [ 87%]
+tests/unit/voice_paste/ui/windows/test_settings_shortcuts.py ..........  [ 88%]
+tests/unit/voice_paste/ui/windows/test_settings_window.py .............. [ 90%]
+.................................................                        [ 94%]
+tests/unit/voice_paste/ui/windows/test_transcribing_indicator.py ....... [ 95%]
+...............................................                          [ 99%]
+tests/unit/voice_paste/ui/windows/test_window_parts.py ..                [100%]
+
+=================================== FAILURES ===================================
+____________ test_find_hotkey_overlaps_when_glossary_preset_hotkey _____________
+
+default_settings = AppSettings(transcription=AppTranscriptionSettings(engine='local_whisper', local_whisper=LocalWhisperSettings(model='l...tions=PresetOptions(browser=BrowserPresetOptions(open_delay_sec=3.0), endpoint=EndpointPresetOptions(timeout_sec=1.5)))
+
+    def test_find_hotkey_overlaps_when_glossary_preset_hotkey(default_settings: Settings) -> None:
+        """ショートカットの行のキーと既存のホットキーの重なりを返却する（正常系）。"""
+        from voice_paste.shared.settings import GlossaryPresetHotkeySettings, find_hotkey_overlaps
+    
+        # 準備: 録音開始と同じキーのショートカットの行を入れる（確認を飛ばして作る）
+        settings = default_settings.model_copy(
+            update={
+                "glossary_preset_hotkeys": [
+                    GlossaryPresetHotkeySettings(hotkey="<ctrl>+<alt>+d", preset="既定")
+                ]
+            }
+        )
+    
+        # 実行
+        overlaps = find_hotkey_overlaps(settings)
+    
+        # 検証
+>       assert overlaps == [("glossary_preset_hotkeys[0].hotkey", "hotkeys.start")]
+E       AssertionError: assert [] == [('glossary_p...tkeys.start')]
+E         
+E         Right contains one more item: ('glossary_preset_hotkeys[0].hotkey', 'hotkeys.start')
+E         Use -v to get more diff
+
+tests/unit/voice_paste/shared/test_settings.py:1294: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/shuhe/vp-test/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:80: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:97: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:110: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:126: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:140: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:159: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/display/test_adapter.py:171: 電源要求のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:87: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:102: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:123: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:144: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:166: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:190: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/integrations/volume/test_adapter.py:207: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [2] tests/unit/voice_paste/integrations/volume/test_adapter.py:228: pycaw の音量のアダプタは Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:56: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:69: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:84: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:104: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:132: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:155: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:187: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:211: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:230: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/runtime/test_single_instance.py:252: Win32 の排他は Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/test_main.py:474: Win32 の排他（SingleInstanceLock と background_acquire）で確かめるため Windows でだけ流す
+SKIPPED [1] tests/unit/voice_paste/test_main.py:1209: Windows 専用の実装を読み込むため Linux では流さない
+====== 1 failed, 1025 passed, 28 skipped, 1 warning in 371.57s (0:06:11) =======
+exit=1

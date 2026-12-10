@@ -1,18 +1,22 @@
 """ホットキーの録音セッションが、確定で選んだ出力先・ブラウザ添付のプリセットへ届ける結合テスト。
 
-SessionManager でホットキーの録音セッションを始めて確定し、main.py の配線（_wire_outputs）で作った出力先へ届くことを確かめる。
+SessionManager でホットキーの録音セッションを始めて確定し、main.py の配線（wire_outputs）で作った出力先へ届くことを確かめる。
 マイク・システム音量・文字起こしのエンジンと、キーボード・ブラウザのアダプタ（copy_to_clipboard・send_paste・send_enter・open_app_window）・間（time.sleep）は偽物。
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 from unittest.mock import call
 
-from tests.integration.helpers import OutputStack
 from tests.support.settings import default_output, make_settings
 from voice_paste.features.outputs.browser.settings import BrowserPreset
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from tests.integration.helpers import OutputStack
+    from voice_paste.shared.settings import Settings
 
 CHAT_URL = "https://chatgpt.com"
 

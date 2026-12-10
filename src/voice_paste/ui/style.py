@@ -6,7 +6,6 @@ import hashlib
 import logging
 import tomllib
 from functools import cache
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -17,6 +16,8 @@ from PySide6.QtWidgets import QApplication
 from voice_paste.shared.constants import REPO_ROOT
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.ui.indicator_style import IndicatorStyle
 
 logger = logging.getLogger(__name__)
@@ -287,7 +288,7 @@ def apply_theme(
     # 状態のマーカー・波形・回るマーカーは theme_color で描くため、開いている窓を描き直して新しい組の色にする
     for widget in QApplication.topLevelWidgets():
         widget.update()
-    logger.info(f"画面の明暗を当てた（theme={theme}・暗い組={dark}）")
+    logger.info("画面の明暗を当てた（theme=%s・暗い組=%s）", theme, dark)
 
 
 def theme_color(name: str) -> QColor:

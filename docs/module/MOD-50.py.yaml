@@ -762,7 +762,7 @@ functions:
       type: Settings
       description: 検証した設定
     process: |-
-      1. 既定値を読み込む（_read_defaults(paths.defaults_file)）
+      1. 既定値を読み込む（read_defaults(paths.defaults_file)）
          - SettingsError の場合、そのまま送出する
       2. settings_file が無く legacy_settings_file があれば、settings.toml を移す（migrate_settings_toml(legacy_settings_file, settings_file, 既定値)）
          - SettingsError の場合、settings_file を作らずにそのまま送出する
@@ -923,7 +923,7 @@ functions:
       type: Settings
       description: 既定の設定
     process: |-
-      1. 既定値を読み込み（_read_defaults(defaults_file, os_kind=os_kind)）、model.model_validate で検証して返却する
+      1. 既定値を読み込み（read_defaults(defaults_file, os_kind=os_kind)）、model.model_validate で検証して返却する
          - pydantic.ValidationError の場合、合わないキーを並べた SettingsError を送出する
     exceptions:
       - name: SettingsError
@@ -949,12 +949,12 @@ functions:
         expected: SettingsError。メッセージに hotkeys.cancel を含む
         exception: キーが欠けている
     status: planned
-  - name: _read_defaults
+  - name: read_defaults
     title: 既定値の読み込み
     kind: 関数
     container: shared/settings.py
     usecase: 常駐アプリを起動する
-    scope: internal
+    scope: public
     summary: 既定値のファイルを読み込み、os_overrides のうち動いている OS の分を重ねて、os_overrides を除外した dict を返却する
     args:
       - name: defaults_file
@@ -1191,7 +1191,7 @@ functions:
         type: dict[str, JsonValue]
         required: true
         passing: positional
-        description: OS の上書きを重ねた既定値（_read_defaults）
+        description: OS の上書きを重ねた既定値（read_defaults）
     returns:
       type: None
       description: なし
@@ -1788,19 +1788,19 @@ functions:
       - name: test_build_settings_model
         case: 正常
         summary: 引き渡したモデルで outputs を検証する
-        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）と、PRESET_KINDS・ENGINES から作ったプリセットの種類とエンジンを引き渡し、リポジトリの config/defaults.yaml を _read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
+        condition: '試しのモデル 2 つ（ID a・b。b だけ delay_sec: float = 1.0 を持つ）と、PRESET_KINDS・ENGINES から作ったプリセットの種類とエンジンを引き渡し、リポジトリの config/defaults.yaml を read_defaults で読み込んだ dict の outputs を [{id: b, hotkey: <ctrl>+<alt>+b, delay_sec: 2.0}] に替えて、返ったモデルで model_validate する'
         mock: なし
         expected: 'model_validate の outputs[0] が b のモデル（delay_sec 2.0）、model_dump(mode="json") の outputs[0] に delay_sec があり、output_models が {a: a のモデル, b: b のモデル}'
       - name: test_build_settings_model_when_unknown_output
         case: 異常
         summary: 引き渡していない出力先の ID を断る
-        condition: '試しのモデル a・b と、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
+        condition: '試しのモデル a・b と、PRESET_KINDS・ENGINES から作った引数で組み立て、read_defaults で読み込んだ dict の outputs を [{id: c}] に替えて model_validate する'
         mock: なし
         expected: ValidationError。list_validation_failures のキーが outputs[0] で始まる
       - name: test_build_settings_model_when_single_output
         case: 正常
         summary: 出力先が 1 つでも組み立てられる
-        condition: '試しのモデル a だけと、PRESET_KINDS・ENGINES から作った引数で組み立て、_read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
+        condition: '試しのモデル a だけと、PRESET_KINDS・ENGINES から作った引数で組み立て、read_defaults で読み込んだ dict の outputs を [{id: a, hotkey: 1}]（hotkey が文字列でない）に替えて model_validate する'
         mock: なし
         expected: model_validate は ValidationError で、list_validation_failures のキーが outputs[0].hotkey
       - name: test_build_settings_model_when_duplicate_id
@@ -1813,7 +1813,7 @@ functions:
       - name: test_build_settings_model_when_presets
         case: 正常
         summary: 引き渡した種類のモデルで presets と preset_options を検証する
-        condition: '試しのプリセットのモデル x（PresetBase を継ぎ、kind x・count: int = 1 を持つ）とオプションのモデル（delay_sec: float）を {x: オプションのモデル} で引き渡し、_read_defaults で読み込んだ dict の presets を [{kind: x, title: t, url: https://example.com}]、preset_options を {x: {delay_sec: 2.0}} に替えて model_validate する'
+        condition: '試しのプリセットのモデル x（PresetBase を継ぎ、kind x・count: int = 1 を持つ）とオプションのモデル（delay_sec: float）を {x: オプションのモデル} で引き渡し、read_defaults で読み込んだ dict の presets を [{kind: x, title: t, url: https://example.com}]、preset_options を {x: {delay_sec: 2.0}} に替えて model_validate する'
         mock: なし
         expected: 'presets[0] が x のモデル（count 1）、preset_options.x.delay_sec が 2.0、model_dump(mode="json") の presets[0] に count があり、preset_models が {x: x のモデル}'
       - name: test_build_settings_model_when_unknown_preset_kind
@@ -1832,13 +1832,13 @@ functions:
       - name: test_build_settings_model_when_preset_options_omitted
         case: 正常
         summary: 省いたプリセットの種類のオプションを既定値で補う
-        condition: 'test_build_settings_model_when_presets のオプションのモデルを delay_sec: float = 1.0 にして組み立て、_read_defaults で読み込んだ dict から preset_options を削除して model_validate する'
+        condition: 'test_build_settings_model_when_presets のオプションのモデルを delay_sec: float = 1.0 にして組み立て、read_defaults で読み込んだ dict から preset_options を削除して model_validate する'
         mock: なし
         expected: preset_options.x.delay_sec が 1.0
       - name: test_build_settings_model_when_engines
         case: 正常
         summary: 引き渡したエンジンだけを選べ、選択肢の名前を引き渡した並びで持つ
-        condition: 'engines を [EngineChoice("openai", "OpenAI API", 試しのモデル o), EngineChoice("local_whisper", "ローカルの Whisper", 試しのモデル w)]（どちらも EngineSettingsBase を継ぎ、o は model: str = "m" を持つ）にして組み立て、_read_defaults で読み込んだ dict の transcription を {engine: openai} と {engine: haas} にそれぞれ替えて model_validate する'
+        condition: 'engines を [EngineChoice("openai", "OpenAI API", 試しのモデル o), EngineChoice("local_whisper", "ローカルの Whisper", 試しのモデル w)]（どちらも EngineSettingsBase を継ぎ、o は model: str = "m" を持つ）にして組み立て、read_defaults で読み込んだ dict の transcription を {engine: openai} と {engine: haas} にそれぞれ替えて model_validate する'
         mock: なし
         expected: 'openai は通り、transcription.openai が o のモデル（model が m）。haas は ValidationError で list_validation_failures のキーが transcription.engine。transcription のモデルの engine の choice_labels が {openai: OpenAI API, local_whisper: ローカルの Whisper}（この並び）で、反映のマーカーが restart'
       - name: test_build_settings_model_when_engine_name_reserved

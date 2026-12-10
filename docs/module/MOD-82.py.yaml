@@ -87,7 +87,7 @@ data_models:
       - name: fallback_message
         type: str | None
         default: None
-        description: fallback へ切り戻すときに通知する文（_build_engine が engine_fallback で通知する）。fallback を持つエンジンだけが持つ
+        description: fallback へ切り戻すときに通知する文（build_engine が engine_fallback で通知する）。fallback を持つエンジンだけが持つ
       - name: unavailable_on
         type: frozenset[OsKind]
         default: frozenset()
@@ -126,4 +126,4 @@ data_models:
         description: 利用者への通知（録音セッションの notify と同じ。engine_fallback・engine_settings_mismatch に使用する）
       - name: os_kind
         type: OsKind
-        description: 動いている OS（_build_engine が EngineSpec.unavailable_on と比べる）
+        description: 動いている OS（build_engine が EngineSpec.unavailable_on と比べる）

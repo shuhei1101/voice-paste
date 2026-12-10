@@ -54,17 +54,17 @@ functions:
       description: 下げる前の音量（0.0〜1.0）
     process: |-
       1. 音量のロックを取り、以降をその中で行う
-      2. 進行中のフェードを打ち切る（_cancel_fade）
+      2. 進行中のフェードを打ち切る（cancel_fade）
       3. 打ち切ったフェードがあればその目標の音量を、無ければ既定の再生デバイスのマスター音量（0.0〜1.0）を COM を初期化して読み込んだ値を、下げる前の音量にする（_open_endpoint_volume）
          - 戻している途中に始まった録音でも、戻しの目標（元の音量）を下げる前の音量にする。下げている途中にもう一度下げることは、Recorder が録音中の開始を断るため起きない
          - pycaw・COM が例外を出した場合、VolumeControlError を送出する（理由に元の例外を残す）
-      4. 下げる前の音量 × ratio を 0.0〜1.0 に収め、その音量へ変える（_fade_to）
+      4. 下げる前の音量 × ratio を 0.0〜1.0 に収め、その音量へ変える（fade_to）
       5. 下げる前の音量を返却する
     exceptions:
       - name: VolumeControlError
         condition: 音量を読み込むときに pycaw・COM が例外を出した
       - name: VolumeControlError
-        condition: fade_sec が 0 以下で、音量を書き込むときに pycaw・COM が例外を出した（_fade_to から伝わる）
+        condition: fade_sec が 0 以下で、音量を書き込むときに pycaw・COM が例外を出した（fade_to から伝わる）
     unit_tests:
       - name: test_lower_volume
         case: 正常
@@ -141,11 +141,11 @@ functions:
       description: なし
     process: |-
       1. 音量のロックを取り、以降をその中で行う
-      2. 進行中のフェードを打ち切る（_cancel_fade。下げている途中のフェードを含む）
-      3. volume を 0.0〜1.0 に収め、その音量へ変える（_fade_to）
+      2. 進行中のフェードを打ち切る（cancel_fade。下げている途中のフェードを含む）
+      3. volume を 0.0〜1.0 に収め、その音量へ変える（fade_to）
     exceptions:
       - name: VolumeControlError
-        condition: fade_sec が 0 以下で、音量を書き込むときに pycaw・COM が例外を出した（_fade_to から伝わる）
+        condition: fade_sec が 0 以下で、音量を書き込むときに pycaw・COM が例外を出した（fade_to から伝わる）
     unit_tests:
       - name: test_restore_volume_when_lowering
         case: 正常
@@ -161,12 +161,12 @@ functions:
         cost: 料金なし。実行中はシステム音量が変わり、終わりに実行前の音量へ戻す
         notes: 既定の再生デバイスが無い環境では skip する
     status: implemented
-  - name: _fade_to
+  - name: fade_to
     title: 音量を変える
     kind: 関数
     container: integrations/volume/adapter.py
     usecase: 録音する
-    scope: internal
+    scope: public
     summary: 目標の音量へ fade_sec をかけて変える。fade_sec が 0 以下なら呼び出しの中ですぐ変える。音量のロックを持ち、進行中のフェードを打ち切った後に呼ぶ
     args:
       - name: target
@@ -223,13 +223,13 @@ functions:
         type: requires
         when: "『pycaw』の使い方と制約を確認するとき。"
     status: implemented
-  - name: _cancel_fade
+  - name: cancel_fade
     title: 進行中のフェードを打ち切る
     kind: 関数
     container: integrations/volume/adapter.py
     usecase: 録音する
-    scope: internal
-    summary: 進行中のフェードに打ち切りを通知して終わりを待ち、そのフェードの目標の音量を返却する。音量のロックを持って呼ぶ（フェードのスレッド・打ち切りの合図・目標は _ 付きのモジュール変数で持ち、この関数と _fade_to だけが触る）
+    scope: public
+    summary: 進行中のフェードに打ち切りを通知して終わりを待ち、そのフェードの目標の音量を返却する。音量のロックを持って呼ぶ（フェードのスレッド・打ち切りの合図・目標は _ 付きのモジュール変数で持ち、この関数と fade_to だけが触る）
     returns:
       type: float | None
       description: 打ち切ったフェードの目標の音量。進行中のフェードが無ければ None

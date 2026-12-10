@@ -82,6 +82,10 @@ classes:
         access: 内部 (_)
         default: None
         description: 録音の始め（0 サンプル目）の時刻。最初の feed で決め、それまでは None
+      - name: buffered_samples
+        type: int
+        access: 公開
+        description: まだ区間にしていない、持っている音のサンプル数（_audio の長さ）。読み取り専用のプロパティ
     methods:
       - name: feed
         title: 音を流す

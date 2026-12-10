@@ -69,6 +69,14 @@ classes:
             condition: start を呼ばずに stop を呼ぶ
             mock: なし
             expected: 例外が出ない
+      - name: is_alive
+        title: 待ち受けているか
+        kind: メソッド
+        scope: public
+        summary: 待ち受けのスレッドが動いているかを返却する。始めていなければ False
+        returns:
+          type: bool
+          description: スレッドが動いているか
     refs:
       - to: LIB-29
         type: requires

@@ -489,6 +489,14 @@ classes:
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings・create_speech_detector・on_segment
             expected: RuntimeError が送出される
             exception: 連続録音していない（呼び出し順の誤り）
+      - name: queued_block_count
+        title: 区切りの待ち行列の音の数
+        kind: メソッド
+        scope: public
+        summary: 区切りのスレッドの待ち行列に残っている音の数を返却する（待ち行列が無ければ 0）
+        returns:
+          type: int
+          description: 残っている音の数
     refs:
       - to: LIB-11
         type: requires

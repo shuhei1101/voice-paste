@@ -383,18 +383,18 @@ classes:
           type: None
           description: なし
         process: |-
-          1. CANCEL_THREAD_NAME の新しいスレッドで _cancel を呼び、終わりを待たずに戻る
+          1. CANCEL_THREAD_NAME の新しいスレッドで cancel_now を呼び、終わりを待たずに戻る
         unit_tests:
           - name: test_cancel_returns_without_waiting
             case: 正常
             summary: 取り消しの終わりを待たずに戻る
-            condition: 別のスレッドがロックを持ち続ける間に cancel を呼ぶ
+            condition: cancel_now を、threading.Event が set されるまで待ってから本物を呼ぶ関数に差し替えて cancel を呼ぶ
             mock: SessionDeps の全関数
-            expected: cancel がロックを待たずに戻り、ロックを離した後に録音セッションが猶予中か空になる
-      - name: _cancel
+            expected: cancel が取り消しの判定を待たずに戻り（戻った時点で recording）、Event を set した後に録音セッションが猶予中になる
+      - name: cancel_now
         title: 取り消しの判定
         kind: メソッド
-        scope: internal
+        scope: public
         summary: 猶予の間なら画面だけを待機中に見せて猶予の終わりを予約し、猶予の後ならその場で録音を捨てる
         returns:
           type: None
@@ -543,10 +543,10 @@ classes:
             condition: 1 回の録音の上限 600 秒・連続録音の上限 3600 秒。連続録音の録音セッションが recording で、now を started_at + 601 秒と + 3600 秒にして呼ぶ。stop_continuous_recording は区間を 1 つ引き渡してから戻る
             mock: SessionDeps の全関数
             expected: 601 秒では False が返って recording のまま、3600 秒では True が返り、deliver に segment_number=1 の transcribed の後で result=truncated・segment_count=1 が渡る
-      - name: _run_after_confirm
+      - name: run_after_confirm
         title: 確定後の流れ
         kind: メソッド
-        scope: internal
+        scope: public
         summary: 文字起こし → 補正 → 履歴への追記 → 届けるを実行し、待機中に戻す（入口が audio_file の録音セッションも、履歴への追記と一時の音声の削除を飛ばして同じ流れで扱う）
         args:
           - name: session
@@ -1033,7 +1033,7 @@ classes:
              - AudioUnreadableError の場合、そのまま送出する（録音セッションは作らない）
                - `[INFO]` 音声ファイルを読めないため開始を断った（ファイルのパス・理由）
           4. 録音セッションを作り（entry=audio_file・audio_path・output_id）、状態を transcribing にする
-          5. 文字起こしから届けるまでを、録音の確定後と同じ流れでワーカースレッドに始める（_run_after_confirm(session, audio_path)）
+          5. 文字起こしから届けるまでを、録音の確定後と同じ流れでワーカースレッドに始める（run_after_confirm(session, audio_path)）
           6. 状態の変化を通知する（ユーザーへの通知）
              - `[INFO]` 録音セッションを始めた（録音セッションの ID・入口・ファイルのパス）
         exceptions:
@@ -1074,7 +1074,7 @@ constants:
     title: 取り消しのスレッドの名前
     container: features/session/service.py
     usecase: 録音する
-    summary: 取り消しの判定（_cancel）を動かすスレッドの名前
+    summary: 取り消しの判定（cancel_now）を動かすスレッドの名前
     value: "'session-cancel'"
     status: implemented
 aliases:

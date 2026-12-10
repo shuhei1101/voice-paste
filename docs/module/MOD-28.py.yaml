@@ -50,6 +50,10 @@ classes:
         type: threading.Thread | None
         access: 内部 (_)
         description: ワーカースレッド
+      - name: jobs
+        type: Mapping[str, WebJob]
+        access: 公開
+        description: 受け付けて残っているジョブ（ジョブの ID → ジョブ）。読み取り専用のプロパティ
     methods:
       - name: start
         title: 開始
@@ -166,10 +170,10 @@ classes:
              - None なら終わる
           2. _process を呼ぶ（例外は _process の中で受け、スレッドを止めない）
           3. 1 へ戻る
-      - name: _process
+      - name: process_job
         title: 1 件を起こす
         kind: メソッド
-        scope: internal
+        scope: public
         summary: ジョブを running にして、履歴へ移し、起こして補正し、done か failed で終える
         args:
           - name: job_id

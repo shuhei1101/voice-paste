@@ -105,7 +105,7 @@ data_models:
         description: 設定の保存の前に、ホットキーを動いているセッションの受付で受け付けられるかを確認する（Windows と Linux の Xorg のセッションは validate_hotkeys、Wayland のセッションは validate_gnome_hotkeys）
     status: planned
 classes:
-  - name: _StartupBuild
+  - name: StartupBuild
     title: 起動の配線のスレッド
     container: main.py
     usecase: 常駐アプリを起動する
@@ -357,17 +357,17 @@ functions:
         required: false
         default: 何もしない関数
         passing: keyword
-        description: エンジンを止める関数を、エンジンの準備（ワーカーの ready の待ち）を始める前に受け取る関数（main は _StartupBuild の記録する関数を引き渡す）
+        description: エンジンを止める関数を、エンジンの準備（ワーカーの ready の待ち）を始める前に受け取る関数（main は StartupBuild の記録する関数を引き渡す）
     returns:
       type: Handlers
       description: 配線済みの関数の束
     process: |-
       1. 設定を SettingsStore に入れる。以降の配線は設定を値でなく SettingsStore.get から読み込む（保存した immediate の項目を次の回から有効にする）
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
-      2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、_build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
+      2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
       4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
-      5. 出力先の deliver に、配線した OUTPUTS（_wire_outputs）・配線した PRESET_KINDS（_wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
+      5. 出力先の deliver に、配線した OUTPUTS（wire_outputs）・配線した PRESET_KINDS（wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
          - 出力先とプリセットの種類には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied・adapters.open_app_window・SettingsStore.get の設定で read_enter_delay_sec を呼ぶ関数）を引き渡し、各出力先・各種類の inject が選ぶ
       6. 文字起こしのたびに、SettingsStore の設定の edge_phrases で文頭・文末の文言を削除してから（strip_edge_phrases）用語集を読み込み直して置き換える correct（起こした文字と用語集のプリセットの名前か None を受ける）を作る。そのたびに、SettingsStore の設定と settings.yaml のフォルダから pick_glossary_preset（requested に受けた名前）でプリセットを引き、list_preset_glossaries（用語集の一覧は resolve_glossaries）の順に load_glossary した行を 1 本の並びにつないで apply_glossary を適用する（読み込めない CSV は load_glossary が空を返却するので飛ばされる。使用する用語集が無ければ置き換えない）
          - `[INFO]` 用語集で補正する（用語集のプリセットの名前・用語集ごとの名前と補正に使用する行数）
@@ -377,7 +377,7 @@ functions:
       10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、7 と同じ transcribe、6 の correct（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンの EngineSpec.reports_progress（reports_progress。build_ui_deps の reports_progress と同じ判定）を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
     exceptions:
       - name: StartupError
-        condition: 文字起こしのエンジンを準備できない（_build_engine が StartupError を送出する）・VAD を読み込めない
+        condition: 文字起こしのエンジンを準備できない（build_engine が StartupError を送出する）・VAD を読み込めない
     status: implemented
     unit_tests:
       - name: test_pin_settings_while_recording_when_cancel_pending
@@ -420,7 +420,7 @@ functions:
            - `[ERROR]` 起動に失敗した（理由）
       6. 設定の ui.theme で画面の明暗を当て直し（apply_theme。image_dir は paths.ui_image_dir）、QStyleHints.colorSchemeChanged に、SettingsStore.get の ui.theme で apply_theme を呼ぶ関数をつなぐ（OS の明暗が変わったときに当て直す）。ルートロガーのレベルを設定のログのレベルにし、保持期間で古いログと履歴を削除する（purge_old_files。処理中の録音セッションは無いため、一時の音声も全て削除する対象にする）
          - `[INFO]` 設定を読み込んだ（設定ファイルのパス・エンジン・オンの出力先の ID）
-      7. 配線を、_StartupBuild でメインスレッドの外のスレッドに流す（build_handlers。notify・report_progress・notify_copied は UiBridge を部分適用した ui のもの、adapters は 3 で選んだ PlatformAdapters、environ は os.environ、unavailable は 3 で取得した使用できない機能、on_engine_created は _StartupBuild がエンジンを止める関数を記録する関数）。配線の間の通知（engine_fallback・engine_settings_mismatch）は、受ける UiController がまだ無いため、UiBridge.notified を Tray.show_failure へ queued でつなぎ、配線の結果を受けたときに除外する。実行している間も 11 のイベントループを回し、トレイを準備中のまま出す（モデルの取得の間もトレイのアイコンが出て、メニューを操作できる）。結果は _StartupBuild.done でメインスレッドへ戻り、4 でつないだ「再起動」「終了」を除外してから、8〜10 か下の StartupError の扱いをメインスレッドで行う
+      7. 配線を、StartupBuild でメインスレッドの外のスレッドに流す（build_handlers。notify・report_progress・notify_copied は UiBridge を部分適用した ui のもの、adapters は 3 で選んだ PlatformAdapters、environ は os.environ、unavailable は 3 で取得した使用できない機能、on_engine_created は StartupBuild がエンジンを止める関数を記録する関数）。配線の間の通知（engine_fallback・engine_settings_mismatch）は、受ける UiController がまだ無いため、UiBridge.notified を Tray.show_failure へ queued でつなぎ、配線の結果を受けたときに除外する。実行している間も 11 のイベントループを回し、トレイを準備中のまま出す（モデルの取得の間もトレイのアイコンが出て、メニューを操作できる）。結果は StartupBuild.done でメインスレッドへ戻り、4 でつないだ「再起動」「終了」を除外してから、8〜10 か下の StartupError の扱いをメインスレッドで行う
          - StartupError の場合、トレイを失敗にして起動の失敗を通知し（Tray.set_failed(settings_enabled=True)・Tray.show_failure(engine_unavailable, 理由)）、「設定…」だけを押せるまま 11 へ（設定画面は読み込んだ設定で開き、保存は settings.yaml へ書き込むだけにする。Handlers が無いため、UiDeps のうち録音・ホットキーの関数（start・pause・resume・complete・cancel・current_session・level・set_hotkey_capturing・reload_hotkeys）は何もしない関数にし、設定画面で保存してもホットキーの受付を始めない）
            - `[ERROR]` 起動に失敗した（理由）
       8. ホットキーの受付を作り（PlatformAdapters.create_hotkey_listener(排他の名前, 3 で取った排他)）、UiController を作り（build_ui_deps）、UiBridge の通知の受け手につなぐ（notified → on_notified・progressed → on_progressed・copied → on_copied・glossary_preset_switch_requested → on_glossary_preset_switch_requested。9 で待ち受けを始められない通知を取りこぼさないよう、API より先に作る）
@@ -435,7 +435,7 @@ functions:
              - `[ERROR]` キーの送信の機器を開けなかった（理由）
          - `[INFO]` 常駐サービスを始めた（API のポート）
       11. イベントループを回す（exec_loop）
-      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・2 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、_StartupBuild.cancel(STARTUP_CANCEL_TIMEOUT_SEC) でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
+      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・2 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、StartupBuild.cancel(STARTUP_CANCEL_TIMEOUT_SEC) でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
           - `[INFO]` 常駐サービスを終えた
       13. 再起動を頼まれていれば、同じ引数で起動し直す（PlatformAdapters.relaunch。排他を放した後に呼ぶため、次のプロセスは待たずに排他を取れる）
       14. 0 を返却する
@@ -457,7 +457,7 @@ functions:
       - name: test_main
         case: 正常
         summary: 設定を読み込んで API・ホットキー・トレイを起動し、イベントループが抜けたら片付けて 0 を返却する
-        condition: --data-dir に空の一時フォルダ。QT_QPA_PLATFORM=offscreen、exec_loop は _StartupBuild.done を受けて 10 が終わるまでイベントを処理してから 0 を返却する
+        condition: --data-dir に空の一時フォルダ。QT_QPA_PLATFORM=offscreen、exec_loop は StartupBuild.done を受けて 10 が終わるまでイベントを処理してから 0 を返却する
         mock: build_handlers・ApiServerRunner（start が True）・RepeatingTimer・HotkeyListener・Tray
         expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が引数なしで作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC と PURGE_INTERVAL_SEC の 2 つ作られ、HotkeyListener.stop・2 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・stop_engine・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
       - name: test_main_when_building_off_main_thread
@@ -555,7 +555,7 @@ functions:
         mock: select_platform_adapters・build_handlers・ApiServerRunner・RepeatingTimer・HotkeyListener・Tray
         expected: 0。Tray.show_failure に engine_fallback と文が渡る
     notes:
-      テスト: 7 の配線の結果はイベントループの中で届くため、exec_loop の差し替えは、_StartupBuild.done を受けて 10（StartupError の場合は 7 の扱い）が終わるまでイベントを処理してから抜ける
+      テスト: 7 の配線の結果はイベントループの中で届くため、exec_loop の差し替えは、StartupBuild.done を受けて 10（StartupError の場合は 7 の扱い）が終わるまでイベントを処理してから抜ける
   - name: start_local_session
     title: ホットキー・トレイからの開始
     kind: 関数
@@ -654,13 +654,13 @@ functions:
         mock: なし
         expected: SystemExit（code 2）
     status: implemented
-  - name: _wire_outputs
+  - name: wire_outputs
     title: 出力先の配線
     kind: 関数
     container: main.py
     usecase: 常駐アプリを起動する
     role: composition root
-    scope: internal
+    scope: public
     summary: OUTPUTS の各出力先の handler に、その出力先の inject が OutputDeps から選んだものを部分適用して返却する（出力先の ID ごとの表を持たない）
     args:
       - name: deps
@@ -1247,13 +1247,13 @@ functions:
         condition: start_audio_file が SessionBusyError を送出し、今の録音セッションの入口が api・audio_file・hotkey（parametrize）
         mock: SessionManager・notify
         expected: notify が busy と、それぞれ BUSY_REASON_API・BUSY_REASON_AUDIO_FILE・BUSY_REASON_FINISHING で呼ばれる
-  - name: _build_engine
+  - name: build_engine
     title: エンジンの起動
     kind: 関数
     container: main.py
     usecase: 常駐アプリを起動する
     role: composition root
-    scope: internal
+    scope: public
     summary: 設定の transcription.engine のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す（エンジンの名前ごとの分岐を持たない）
     args:
       - name: deps
@@ -1311,13 +1311,13 @@ functions:
         item: constants[ENGINES]
         type: references
         when: 『常駐アプリ / 文字起こし / registry.py』の定数「ENGINES」の値を確認するとき。
-  - name: _wire_preset_kinds
+  - name: wire_preset_kinds
     title: プリセットの種類の配線
     kind: 関数
     container: main.py
     usecase: 常駐アプリを起動する
     role: composition root
-    scope: internal
+    scope: public
     summary: PRESET_KINDS の各種類の handler に、その種類の inject が OutputDeps から選んだものを部分適用して返却する（種類ごとの表を持たない）
     args:
       - name: deps
@@ -1358,6 +1358,100 @@ functions:
         item: constants[PRESET_KINDS]
         type: references
         when: 『常駐アプリ / 出力先 / registry.py』の定数「PRESET_KINDS」の値を確認するとき。
+  - name: deliver_session_outcome
+    title: 録音セッションの結果の届け
+    kind: 関数
+    container: main.py
+    usecase: 起こした文字を届ける
+    role: composition root
+    scope: public
+    summary: Session を入口・選んだ出力先・選んだプリセット・コールバック先に分けて、出力先の deliver に指定する（出力先は録音セッションを import しない）
+    args:
+      - name: session
+        type: Session
+        required: true
+        passing: positional
+        description: 確定した録音セッション
+      - name: outcome
+        type: TranscriptionOutcome
+        required: true
+        passing: positional
+        description: 届ける結果
+      - name: enabled_ids
+        type: frozenset[str]
+        required: true
+        passing: keyword
+        description: 設定でオンの出力先の ID
+      - name: outputs
+        type: tuple[OutputSpec, ...]
+        required: true
+        passing: keyword
+        description: 配線した出力先（wire_outputs）
+      - name: preset_kinds
+        type: tuple[PresetKindSpec, ...]
+        required: true
+        passing: keyword
+        description: 配線したプリセットの種類（wire_preset_kinds）
+    returns:
+      type: None
+      description: なし
+    status: implemented
+  - name: make_paste
+    title: 貼り付けのキーの送信の関数の組み立て
+    kind: 関数
+    container: main.py
+    usecase: 起こした文字を届ける
+    role: composition root
+    scope: public
+    summary: 呼ぶたびに設定の keyboard.paste_key で、OS ごとの貼り付けのキーの送信を呼ぶ関数を作る
+    args:
+      - name: get_settings
+        type: Callable[[], Settings]
+        required: true
+        passing: positional
+        description: 今の設定を返却する関数（SettingsStore.get）
+      - name: send_paste
+        type: Callable[[str], None]
+        required: true
+        passing: positional
+        description: OS ごとの貼り付けのキーの送信（PlatformAdapters.send_paste）
+    returns:
+      type: Callable[[], None]
+      description: 貼り付けのキーを送信する関数
+    status: implemented
+  - name: pin_settings_while_recording
+    title: 録音中の設定の固定
+    kind: 関数
+    container: main.py
+    usecase: 設定を変える
+    role: composition root
+    scope: public
+    summary: state_changed の recording で SettingsStore.pin、idle・cancel_pending で SettingsStore.unpin を呼んでから notify を呼ぶ（build_handlers が SessionDeps.notify に部分適用して指定する）
+    args:
+      - name: event
+        type: str
+        required: true
+        passing: positional
+        description: 通知の種類
+      - name: detail
+        type: str | None
+        required: true
+        passing: positional
+        description: 通知の中身（状態の名前など）
+      - name: store
+        type: SettingsStore
+        required: true
+        passing: keyword
+        description: 固定する設定の入れ物
+      - name: notify
+        type: NotifyFn
+        required: true
+        passing: keyword
+        description: 画面への通知
+    returns:
+      type: None
+      description: なし
+    status: implemented
 lead: 常駐サービスの起動と、設定から feature・外部連携・画面を配線する処理を受け持ち、起動の流れや配線を変えるときに参照する。
 tags:
   - name: topic:起動

@@ -22,7 +22,7 @@ constants:
         description: 呼び出し元へ返却する
     status: implemented
     notes:
-      配線: 各 handler が受け取るクリップボード・キー・HTTP の操作と設定の値は、各出力先の inject が OutputDeps から選び、main.py の _wire_outputs が部分適用する（main.py は出力先の ID ごとの表を持たない）。
+      配線: 各 handler が受け取るクリップボード・キー・HTTP の操作と設定の値は、各出力先の inject が OutputDeps から選び、main.py の wire_outputs が部分適用する（main.py は出力先の ID ごとの表を持たない）。
       一覧から組み立てるもの: 設定のモデル（main.py の SETTINGS_MODEL = build_settings_model(settings_model を持つ出力先のモデルを OUTPUTS の並びで)）・既定の出力先の一覧（同じ並び）・画面に出す出力先の名前（UiDeps.output_titles）・文字起こし中の画面の案内（UiDeps.output_hints）・配線。設定画面の出力先固有の欄は設定のモデルの項目から組み立てる。
   - name: PRESET_KINDS
     title: プリセットの種類の一覧
@@ -37,7 +37,7 @@ constants:
         value: PresetKindSpec(kind="endpoint", title="エンドポイントへ送信", handler=deliver_to_endpoint, settings_model=EndpointPreset, options_model=EndpointPresetOptions, inject=inject_endpoint)
         description: エンドポイントへ送信
     notes:
-      配線: 各 handler が受け取るクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、各種類の inject が OutputDeps から選び、main.py の _wire_preset_kinds が部分適用する（main.py は種類ごとの表を持たない）。
+      配線: 各 handler が受け取るクリップボード・キー・ブラウザ・HTTP の操作と設定の値は、各種類の inject が OutputDeps から選び、main.py の wire_preset_kinds が部分適用する（main.py は種類ごとの表を持たない）。
       一覧から組み立てるもの: 設定のモデル（main.py の SETTINGS_MODEL に settings_model と options_model を PRESET_KINDS の並びで指定する）・設定画面の種類のタブと名前（UiDeps.preset_kind_titles）・録音の画面のプリセットのボタンの並び・配線。設定画面の種類固有の欄は設定のモデルの項目から組み立てる。
     status: implemented
   - name: PASTE_HINT_TEXT

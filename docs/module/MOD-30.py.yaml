@@ -161,6 +161,10 @@ classes:
         type: bool
         access: 内部 (_)
         description: その回の録音の画面を「隠す」で隠しているか
+      - name: settings_window
+        type: SettingsWindow | None
+        access: 公開
+        description: 開いている設定画面。開いていなければ None。読み取り専用のプロパティ
     methods:
       - name: on_notified
         title: 知らせの受け取り

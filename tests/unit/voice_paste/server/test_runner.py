@@ -113,7 +113,9 @@ def test_stop(runners: list[ApiServerRunner]) -> None:
     runner.stop()
 
     # 検証
-    assert not runner._thread.is_alive()  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    thread = runner._thread  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
+    assert thread is not None
+    assert not thread.is_alive()
     with socket.socket() as reopened:
         reopened.bind((LOOPBACK, port))
 

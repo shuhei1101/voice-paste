@@ -6,12 +6,12 @@ UiDeps の関数は全て Mock に、経過の時計は進められる時計に�
 
 from __future__ import annotations
 
-import dataclasses
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from voice_paste.features.session.types import Session
@@ -55,7 +55,7 @@ def make_ui_deps(
 ) -> UiDeps:
     """全ての関数を Mock にした UiDeps を作る。settings は get_settings が返す設定（既定は既定の設定）、overrides は項目ごとの差し替え。"""
     from tests.unit.voice_paste.settings_helpers import load_test_default_settings
-    from voice_paste.shared.settings import GlossarySettings
+    from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
     from voice_paste.ui.controller import UiDeps as UiDepsModel
 
     fields: dict[str, object] = {
@@ -81,34 +81,24 @@ def make_ui_deps(
         "read_glossary": MagicMock(return_value=[]),
         "new_glossary_path": MagicMock(return_value=tmp_path / "glossaries" / "glossary_1.csv"),
         "copy": MagicMock(return_value=None),
-    }
-    for name in ("suspend_hotkeys", "resume_hotkeys", "set_hotkey_capturing", "reload_hotkeys"):
-        if name in {field.name for field in dataclasses.fields(UiDepsModel)}:
-            fields[name] = MagicMock(return_value=None)
-    if "switch_glossary_preset" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["switch_glossary_preset"] = MagicMock(return_value=True)
-    if "apply_theme" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["apply_theme"] = MagicMock(return_value=None)
-    if "switch_output" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["switch_output"] = MagicMock(return_value=None)
-    if "list_glossary_presets" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        from voice_paste.shared.settings import GlossaryPresetSettings
-
-        fields["list_glossary_presets"] = MagicMock(
+        "set_hotkey_capturing": MagicMock(return_value=None),
+        "reload_hotkeys": MagicMock(return_value=None),
+        "switch_glossary_preset": MagicMock(return_value=True),
+        "apply_theme": MagicMock(return_value=None),
+        "switch_output": MagicMock(return_value=None),
+        "list_glossary_presets": MagicMock(
             return_value=[GlossaryPresetSettings(name="既定", glossaries=["yogo"])]
-        )
-    if "hidden_setting_keys" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["hidden_setting_keys"] = frozenset()
-    if "reports_progress" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["reports_progress"] = True
-    if "reset_settings" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["reset_settings"] = MagicMock(return_value=(load_test_default_settings(), False))
-    if "default_settings" in {field.name for field in dataclasses.fields(UiDepsModel)}:
-        fields["default_settings"] = MagicMock(return_value=load_test_default_settings())
-    fields["start_audio_file"] = MagicMock(return_value=None)
-    fields["history_dir"] = tmp_path / "history"
+        ),
+        "hidden_setting_keys": frozenset(),
+        "reports_progress": True,
+        "reset_settings": MagicMock(return_value=(load_test_default_settings(), False)),
+        "default_settings": MagicMock(return_value=load_test_default_settings()),
+        "start_audio_file": MagicMock(return_value=None),
+        "history_dir": tmp_path / "history",
+    }
     fields.update(overrides)
-    return UiDepsModel(**fields)
+    # 項目の値は Mock のため、項目名を引数名にして渡す
+    return cast("Callable[..., UiDeps]", UiDepsModel)(**fields)
 
 
 def make_tray(tmp_path: Path) -> Tray:

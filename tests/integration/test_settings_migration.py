@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from tests.support.json_values import at, rows
+from tests.unit.voice_paste.settings_helpers import field_as
+from voice_paste.features.outputs.browser.settings import BrowserPresetOptions
 from voice_paste.main import SETTINGS_MODEL
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import load_settings, save_settings
@@ -104,12 +107,13 @@ def test_normal_when_only_settings_toml(tmp_path: Path) -> None:
         (preset.kind, preset.title, preset.url, preset.hotkey, preset.enabled)
         for preset in settings.presets
     ] == EXPECTED_PRESETS
-    assert settings.preset_options.browser.open_delay_sec == 2.0
+    assert field_as(settings.preset_options, "browser", BrowserPresetOptions).open_delay_sec == 2.0
     assert [output.id for output in settings.outputs] == EXPECTED_OUTPUT_IDS
     assert "ai_chat" not in paths.settings_file.read_text(encoding="utf-8")
     written = read_yaml_mapping(paths.settings_file)
     assert [
-        (p["kind"], p["title"], p["url"], p["hotkey"], p["enabled"]) for p in written["presets"]
+        (p["kind"], p["title"], p["url"], p["hotkey"], p["enabled"])
+        for p in rows(written, "presets")
     ] == EXPECTED_PRESETS
     assert written["preset_options"] == {"browser": {"open_delay_sec": 2.0}}
     assert paths.legacy_settings_file.read_text(encoding="utf-8") == AI_CHAT_TOML
@@ -137,14 +141,15 @@ def test_normal_when_ai_chat_remains(tmp_path: Path) -> None:
         (preset.kind, preset.title, preset.url, preset.hotkey, preset.enabled)
         for preset in settings.presets
     ] == EXPECTED_PRESETS
-    assert settings.preset_options.browser.open_delay_sec == 2.0
+    assert field_as(settings.preset_options, "browser", BrowserPresetOptions).open_delay_sec == 2.0
     assert loaded_text == AI_CHAT_YAML
     written = read_yaml_mapping(paths.settings_file)
     assert [
-        (p["kind"], p["title"], p["url"], p["hotkey"], p["enabled"]) for p in written["presets"]
+        (p["kind"], p["title"], p["url"], p["hotkey"], p["enabled"])
+        for p in rows(written, "presets")
     ] == EXPECTED_PRESETS
-    assert all(preset["send_enter"] is True for preset in written["presets"])
-    assert written["preset_options"]["browser"]["open_delay_sec"] == 2.0
+    assert all(preset["send_enter"] is True for preset in rows(written, "presets"))
+    assert at(written, "preset_options", "browser", "open_delay_sec") == 2.0
     assert "ai_chat" not in paths.settings_file.read_text(encoding="utf-8")
     # 書き直した設定を読み直しても、ai_chat の無い出力先と同じプリセットになる
     reloaded = load_settings(paths, SETTINGS_MODEL)

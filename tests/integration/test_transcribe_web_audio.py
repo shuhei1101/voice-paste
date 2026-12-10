@@ -7,8 +7,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -16,6 +15,10 @@ from tests.integration.helpers import Stack, make_audio, wait_until
 from tests.support.settings import make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings
 from voice_paste.shared.types import GlossaryEntry
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 HISTORY_DATE = "20261001"
 """偽の時計（2026-10-01 12:00）の日付のフォルダ。"""

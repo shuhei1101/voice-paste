@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
@@ -31,6 +30,8 @@ from voice_paste.shared.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
     from voice_paste.features.recording.service import Recorder
 
 SAMPLE_RATE = 16000

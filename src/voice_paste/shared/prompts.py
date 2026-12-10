@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import jinja2
 
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.shared.errors import PromptError, SettingsError
 from voice_paste.shared.yaml_document import read_yaml_mapping
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 PROMPTS_DIR: Path = REPO_ROOT / "content" / "prompts"
 """プロンプトファイルを置くリポジトリの直下の content/prompts/。"""
@@ -24,14 +26,16 @@ def render_prompt(prompt_id: str, values: Mapping[str, object]) -> str:
     # 1. ファイルがあるかを確かめる
     path = PROMPTS_DIR / f"{prompt_id}.yaml"
     if not path.is_file():
-        raise PromptError(f"プロンプトファイルが無い（{prompt_id}）")
+        msg = f"プロンプトファイルが無い（{prompt_id}）"
+        raise PromptError(msg)
 
     # 2. 素の dict として読む（読めないものは PromptError に変える）
     try:
         # プロンプトファイルは YAML の生の文書で、検証せずにキーを引く
         prompt: dict[str, Any] = read_yaml_mapping(path)
     except (SettingsError, OSError) as error:
-        raise PromptError(f"プロンプトファイルを読めない（{prompt_id}）") from error
+        msg = f"プロンプトファイルを読めない（{prompt_id}）"
+        raise PromptError(msg) from error
 
     # 3. 未定義の変数を例外にする環境を作る
     env = jinja2.Environment(undefined=jinja2.StrictUndefined, autoescape=False)
@@ -55,10 +59,12 @@ def render_prompt(prompt_id: str, values: Mapping[str, object]) -> str:
             )
             if body is None:
                 # 注入する言語の本文が無い: 描けない
-                raise PromptError(f"注入する言語の本文が無い（{prompt_id}・{part_id}・{lang}）")
+                msg = f"注入する言語の本文が無い（{prompt_id}・{part_id}・{lang}）"
+                raise PromptError(msg)
             texts.append(env.from_string(body).render(values))
         except jinja2.TemplateError as error:
-            raise PromptError(f"プロンプトを描けない（{prompt_id}・{part_id}: {error}）") from error
+            msg = f"プロンプトを描けない（{prompt_id}・{part_id}: {error}）"
+            raise PromptError(msg) from error
 
     # 6. 描いた本文を改行でつなぐ
     return "\n".join(texts)

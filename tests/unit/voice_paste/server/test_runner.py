@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import logging
 import socket
-from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 import httpx
@@ -15,6 +14,8 @@ import pytest
 from fastapi import FastAPI
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from voice_paste.server.runner import ApiServerRunner
 
 START_TIMEOUT_SEC = 5.0

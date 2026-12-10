@@ -17,19 +17,16 @@ import json
 import socket
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import httpx
 import numpy as np
-import pytest
 
 import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
@@ -84,8 +81,15 @@ from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.settings import PresetBase, Settings
-from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    import pytest
+
+    from voice_paste.shared.settings import PresetBase, Settings
+    from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.1
@@ -236,7 +240,8 @@ class FakeEngine:
         if self.error is not None:
             raise self.error
         if len(self.audio_paths) in self.error_on_calls:
-            raise EngineError("この区間の文字起こしに失敗した")
+            msg = "この区間の文字起こしに失敗した"
+            raise EngineError(msg)
         return list(self.segments)
 
 

@@ -10,8 +10,6 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from collections.abc import Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -26,6 +24,9 @@ from tests.support.whisper_fixtures import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
 EXPECTED_DIR = FIXTURES_DIR / "expected"

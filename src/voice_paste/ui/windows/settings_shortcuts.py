@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -17,9 +17,13 @@ from PySide6.QtWidgets import (
 )
 
 from voice_paste.shared.os_kind import OsKind
-from voice_paste.shared.settings import GlossaryPresetHotkeySettings
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import IconButton
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from voice_paste.shared.settings import GlossaryPresetHotkeySettings
 
 SHORTCUT_DEFAULT_HOTKEYS: dict[OsKind, str] = {
     OsKind.WINDOWS: "<ctrl>+<alt>+s",

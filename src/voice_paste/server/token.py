@@ -6,9 +6,12 @@ import json
 import logging
 import os
 import secrets
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import SecretStr
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -36,4 +39,4 @@ def write_token_file(token_file: Path, port: int, token: SecretStr) -> None:
         json.dumps({"port": port, "token": token.get_secret_value()}), encoding=TOKEN_FILE_ENCODING
     )
     os.replace(temporary, token_file)
-    logger.info(f"トークンのファイルを書いた（{token_file}・ポート: {port}）")
+    logger.info("トークンのファイルを書いた（%s・ポート: %s）", token_file, port)

@@ -9,11 +9,10 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests.support.inprocess import (
     WavInput,
@@ -32,13 +31,18 @@ from voice_paste.features.outputs.callback.service import (
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
 from voice_paste.features.recording import Recorder
 from voice_paste.features.session import Session, SessionDeps, SessionManager
-from voice_paste.features.session.types import TranscribeFn
 from voice_paste.features.transcription.service import transcribe
 from voice_paste.integrations.http.client import post_json
 from voice_paste.integrations.vad.adapter import StreamingVad, load_vad_session
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.types import TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from voice_paste.features.session.types import TranscribeFn
+    from voice_paste.shared.types import TranscriptionOutcome
 
 
 def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Callable[[], None]:
@@ -51,7 +55,8 @@ def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Calla
 
 def _no_engine(*_args: object, **_kwargs: object) -> list[str]:
     """文字起こしを呼ばない場面で、呼ばれたら失敗させる文字起こしのエンジン。"""
-    raise EngineError("この場面では文字起こしを呼ばない")
+    msg = "この場面では文字起こしを呼ばない"
+    raise EngineError(msg)
 
 
 def _local_now() -> datetime:

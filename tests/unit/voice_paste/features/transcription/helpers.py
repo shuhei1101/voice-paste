@@ -5,13 +5,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 from voice_paste.shared.os_kind import OsKind
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.features.transcription.types import EngineDeps
 
 

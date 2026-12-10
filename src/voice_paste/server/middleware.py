@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import hmac
 import logging
-from collections.abc import Awaitable, Callable, Sequence
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 
-from pydantic import SecretStr
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
-from starlette.types import ASGIApp
 
 from voice_paste.server.error_handlers import problem_response
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
+
+    from pydantic import SecretStr
+    from starlette.requests import Request
+    from starlette.responses import Response
+    from starlette.types import ASGIApp
 
 logger = logging.getLogger(__name__)
 
@@ -98,5 +102,5 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
     @staticmethod
     def _reject(status: HTTPStatus, reason: str, host: str | None, origin: str | None) -> Response:
         """断った理由をログに書いて、problem+json の応答を返す（トークンは書かない）。"""
-        logger.warning(f"断った要求（{reason}・Host: {host}・Origin: {origin}）")
+        logger.warning("断った要求（%s・Host: %s・Origin: %s）", reason, host, origin)
         return problem_response(status, reason)

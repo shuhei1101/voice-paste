@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,7 +19,12 @@ from voice_paste.features.web_transcription.service import (
     WEB_QUEUE_LIMIT,
 )
 from voice_paste.server.body_limit import BodyLimitMiddleware
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from voice_paste.shared.settings import Settings
 
 
 @pytest.fixture

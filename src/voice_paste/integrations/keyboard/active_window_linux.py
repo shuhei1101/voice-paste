@@ -33,7 +33,7 @@ def read_active_wm_class() -> tuple[str, ...]:
         return tuple(wm_class) if wm_class else ()
     except (Xlib.error.DisplayError, Xlib.error.XError, Xlib.error.ConnectionClosedError) as error:
         # つなげない・ウィンドウが消えた・接続が切れた: 読めなかったことを残して空を返す
-        logger.warning(f"アクティブなウィンドウの WM_CLASS を読めなかった（{error}）")
+        logger.warning("アクティブなウィンドウの WM_CLASS を読めなかった（%s）", error)
         return ()
     finally:
         # つないだ Display は最後に閉じる

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _make_key_file(tmp_path: Path, content: str | None) -> Path:

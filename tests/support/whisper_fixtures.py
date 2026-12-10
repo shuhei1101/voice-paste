@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "nfr" / "fixtures"

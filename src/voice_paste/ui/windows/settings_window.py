@@ -5,12 +5,10 @@ from __future__ import annotations
 import html
 import logging
 import re
-from collections.abc import Callable, Mapping
 from functools import reduce
 from typing import TYPE_CHECKING, Literal, TypeAliasType, cast, get_args, get_origin
 
 from pydantic import BaseModel, ValidationError
-from pydantic.fields import FieldInfo
 from PySide6.QtCore import QEvent, QKeyCombination, QObject, Qt, Signal
 from PySide6.QtGui import (
     QAccessible,
@@ -103,6 +101,9 @@ from voice_paste.ui.windows.settings_presets import (
 from voice_paste.ui.windows.settings_shortcuts import ShortcutPanel
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from pydantic.fields import FieldInfo
     from pydantic_core import ErrorDetails
 
     from voice_paste.ui.controller import UiDeps
@@ -1065,7 +1066,8 @@ class SettingsWindow(QWidget):
         """設定のキーに当たる、設定のモデルの項目を引く。"""
         info = _field_info_at(tuple(key_tokens(key)), self._settings_model)
         if info is None:
-            raise KeyError(f"設定のモデルに無いキーです（{key}）")
+            msg = f"設定のモデルに無いキーです（{key}）"
+            raise KeyError(msg)
         return info
 
     @staticmethod
@@ -1119,7 +1121,8 @@ class SettingsWindow(QWidget):
         if annotation == list[str]:
             plain = make_plain_text(cast("list[str]", value))
             return plain, lambda: plain_text_lines(plain), ()
-        raise TypeError(f"欄の部品を決められない型です（{key}: {annotation}）")
+        msg = f"欄の部品を決められない型です（{key}: {annotation}）"
+        raise TypeError(msg)
 
     def _add_engine_tabs(self, layout: QVBoxLayout, settings: Settings, group: int) -> None:
         """「文字起こし」のまとまりに、エンジンごとの欄を並べたタブ（engine_tabs）を追加する。"""
@@ -1338,28 +1341,32 @@ class SettingsWindow(QWidget):
     def _glossaries_panel(self) -> GlossaryPanel:
         """用語集のまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._glossary_panel is None:
-            raise RuntimeError("用語集の部品がまだ無い")
+            msg = "用語集の部品がまだ無い"
+            raise RuntimeError(msg)
         return self._glossary_panel
 
     @property
     def _shortcuts_panel(self) -> ShortcutPanel:
         """ショートカットのまとまりの部品を返す（欄を組み立てた後に使用する）。"""
         if self._shortcut_panel is None:
-            raise RuntimeError("ショートカットの部品がまだ無い")
+            msg = "ショートカットの部品がまだ無い"
+            raise RuntimeError(msg)
         return self._shortcut_panel
 
     @property
     def _hints_panel(self) -> HintPresetPanel:
         """表記のヒントのまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._hint_panel is None:
-            raise RuntimeError("表記のヒントの部品がまだ無い")
+            msg = "表記のヒントの部品がまだ無い"
+            raise RuntimeError(msg)
         return self._hint_panel
 
     @property
     def _edges_panel(self) -> EdgePhrasePanel:
         """文頭・文末から削除する文言のまとまりの部品を返す（欄を組み立てた後に使う）。"""
         if self._edge_panel is None:
-            raise RuntimeError("文頭・文末から削除する文言の部品がまだ無い")
+            msg = "文頭・文末から削除する文言の部品がまだ無い"
+            raise RuntimeError(msg)
         return self._edge_panel
 
     def _all_fields(self) -> list[Field]:
@@ -1810,7 +1817,7 @@ class SettingsWindow(QWidget):
         ]
         if settings is None or failures:
             logger.info(
-                f"設定画面の値が確かめに通らなかった（{', '.join(key for key, _ in failures)}）"
+                "設定画面の値が確かめに通らなかった（%s）", ", ".join(key for key, _ in failures)
             )
             self._show_errors(failures)
             return False
@@ -1819,7 +1826,7 @@ class SettingsWindow(QWidget):
         try:
             self._deps.save_settings(settings, self._glossaries_panel.changed_rows())
         except HotkeyError as error:
-            logger.warning(f"保存するホットキーを受け付けられなかった（{error}）")
+            logger.warning("保存するホットキーを受け付けられなかった（%s）", error)
             self._show_errors(
                 [
                     (

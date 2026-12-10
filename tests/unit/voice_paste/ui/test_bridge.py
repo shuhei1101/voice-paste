@@ -10,10 +10,10 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any
 
-import pytest
 from PySide6.QtCore import QCoreApplication, QObject, Qt, Slot
 
 if TYPE_CHECKING:
+    import pytest
     from PySide6.QtWidgets import QApplication
 
 WAIT_SEC = 2.0

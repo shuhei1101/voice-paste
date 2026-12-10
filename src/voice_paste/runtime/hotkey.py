@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING
 
 from pynput import keyboard
 
 from voice_paste.shared.errors import HotkeyError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +41,8 @@ def validate_hotkeys(hotkeys: Iterable[str]) -> None:
         try:
             keyboard.HotKey.parse(hotkey)
         except ValueError as error:
-            raise HotkeyError(f"ホットキーを読めません（{hotkey}）") from error
+            msg = f"ホットキーを読めません（{hotkey}）"
+            raise HotkeyError(msg) from error
 
 
 class HotkeyListener:
@@ -62,7 +66,8 @@ class HotkeyListener:
             try:
                 new_listener = keyboard.GlobalHotKeys(guarded)
             except ValueError as error:
-                raise HotkeyError(f"ホットキーを読めません（{error}）") from error
+                msg = f"ホットキーを読めません（{error}）"
+                raise HotkeyError(msg) from error
 
             # 3. 動いている受付があれば止め、スレッドの終わりを上限まで待つ
             self._stop_running()
@@ -70,7 +75,7 @@ class HotkeyListener:
             # 4. 新しい受付を始める
             new_listener.start()
             self._listener = new_listener
-            logger.info(f"ホットキーの受付を始めた（{', '.join(bindings)}）")
+            logger.info("ホットキーの受付を始めた（%s）", ", ".join(bindings))
 
     def set_suspended(self, suspended: bool) -> None:
         """押されたホットキーを関数へ伝えるかを切り替える（受付は止めない）。"""
@@ -93,6 +98,7 @@ class HotkeyListener:
             if self._listener.is_alive():
                 # 終わらなかった: 手放して進む（pynput のスレッドは daemon のため、プロセスの終了を妨げない）
                 logger.warning(
-                    f"ホットキーの受付が {HOTKEY_STOP_TIMEOUT_SEC} 秒たっても終わらないため手放した"
+                    "ホットキーの受付が %s 秒たっても終わらないため手放した",
+                    HOTKEY_STOP_TIMEOUT_SEC,
                 )
             self._listener = None

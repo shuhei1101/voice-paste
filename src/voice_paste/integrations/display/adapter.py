@@ -56,7 +56,8 @@ def inhibit_display() -> None:
         )
         handle = kernel32.PowerCreateRequest(ctypes.byref(reason))
         if handle is None or handle == _INVALID_HANDLE_VALUE:
-            raise DisplayInhibitError(f"電源要求を作れなかった（{ctypes.get_last_error()}）")
+            msg = f"電源要求を作れなかった（{ctypes.get_last_error()}）"
+            raise DisplayInhibitError(msg)
 
         # 3. 要求の種類を順に設定する。失敗したら設定した分を解いてハンドルを閉じる
         applied: list[int] = []
@@ -66,7 +67,8 @@ def inhibit_display() -> None:
                 for applied_kind in applied:
                     kernel32.PowerClearRequest(handle, applied_kind)
                 kernel32.CloseHandle(handle)
-                raise DisplayInhibitError(f"電源要求を設定できなかった（種類 {kind}・{error}）")
+                msg = f"電源要求を設定できなかった（種類 {kind}・{error}）"
+                raise DisplayInhibitError(msg)
             applied.append(kind)
 
         # 4. ハンドルを持つ
@@ -90,7 +92,8 @@ def release_display() -> None:
         if not kernel32.CloseHandle(handle):
             failures.append(f"CloseHandle（{ctypes.get_last_error()}）")
         if failures:
-            raise DisplayInhibitError(f"電源要求を解けなかった（{'・'.join(failures)}）")
+            msg = f"電源要求を解けなかった（{'・'.join(failures)}）"
+            raise DisplayInhibitError(msg)
 
 
 def _kernel32() -> ctypes.WinDLL:

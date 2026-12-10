@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 PORT = 47823
 TOKEN = "test-token-value"

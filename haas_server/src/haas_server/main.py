@@ -81,8 +81,11 @@ def load_engine(args: ServerArgs) -> HaasEngine:
     dtype: object = args.dtype if args.dtype == AUTO_DTYPE else getattr(torch, args.dtype)
     model = haas_asr.load_model(args.model, device=args.device, dtype=dtype)
     logger.info(
-        f"モデルを読み込んだ（{args.model}・{args.dtype}・{args.device}・"
-        f"{time.perf_counter() - started:.1f} 秒）"
+        "モデルを読み込んだ（%s・%s・%s・%.1f 秒）",
+        args.model,
+        args.dtype,
+        args.device,
+        time.perf_counter() - started,
     )
 
     def transcribe(

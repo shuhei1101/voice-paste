@@ -45,7 +45,7 @@ def read_focused_wm_class() -> tuple[str, ...]:
         window = json.loads(ast.literal_eval(completed.stdout.strip())[0])
     except (OSError, subprocess.SubprocessError, ValueError, SyntaxError) as error:
         # gdbus が無い・拡張が無いか無効・時間切れ・出力の書式が違う: 読めなかったことを残して空を返す
-        logger.warning(f"フォーカスしているウィンドウの wm_class を読めなかった（{error!r}）")
+        logger.warning("フォーカスしているウィンドウの wm_class を読めなかった（%r）", error)
         return ()
 
     # 3. 空でない文字列をこの順に返す

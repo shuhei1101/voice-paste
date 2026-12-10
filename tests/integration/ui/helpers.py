@@ -6,10 +6,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
@@ -32,6 +30,9 @@ from tests.support.settings import default_output, make_settings
 from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_deps
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiController, UiDeps
     from voice_paste.ui.tray import Tray
@@ -79,7 +80,7 @@ def dispose_windows_since(before: set[QWidget]) -> None:
     flush_deletions()
 
 
-def find(root: QWidget, cls: type[WidgetT], name: str) -> WidgetT:
+def find[WidgetT: QWidget](root: QWidget, cls: type[WidgetT], name: str) -> WidgetT:
     """画面の項目 ID（objectName）の部品を引く。無ければ失敗させる。"""
     found = root.findChild(cls, name)
     assert found is not None, f"{name} の部品が無い"

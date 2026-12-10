@@ -6,14 +6,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import Stack, make_audio, wait_until
 from voice_paste.shared.errors import EngineError
 from voice_paste.shared.types import GlossaryEntry
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 JOB_ID_LENGTH = 22
 

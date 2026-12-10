@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Iterator
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 from unittest.mock import MagicMock
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
 
 
 @pytest.fixture
@@ -39,7 +41,8 @@ def test_main_when_load_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 
     def fail_to_load(args: Any) -> NoReturn:
         """読み込みに失敗する。"""
-        raise RuntimeError("GPU のメモリが足りない")
+        msg = "GPU のメモリが足りない"
+        raise RuntimeError(msg)
 
     monkeypatch.setattr(main_module, "LOG_FILE", log_file)
     monkeypatch.setattr(main_module, "load_engine", fail_to_load)

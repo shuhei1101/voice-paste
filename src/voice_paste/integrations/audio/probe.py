@@ -49,7 +49,8 @@ def probe_audio(file: BinaryIO) -> AudioProbe:
         with av.open(file, mode="r") as container:
             audio_streams = container.streams.audio
             if not audio_streams:
-                raise AudioUnreadableError("音声のストリームが無い")
+                msg = "音声のストリームが無い"
+                raise AudioUnreadableError(msg)
 
             # 3. 容れ物の形式の名前から拡張子を決める
             container_name = container.format.name
@@ -62,7 +63,8 @@ def probe_audio(file: BinaryIO) -> AudioProbe:
                 duration_sec = _duration_from_packets(container, audio_streams[0])
     except FFmpegError as error:
         # PyAV が開けない: 音声の中身は理由に含めない
-        raise AudioUnreadableError("音声として読めない") from error
+        msg = "音声として読めない"
+        raise AudioUnreadableError(msg) from error
 
     # 5. 頭へ戻して返す
     file.seek(0)

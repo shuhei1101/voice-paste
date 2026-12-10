@@ -9,16 +9,20 @@
 from __future__ import annotations
 
 from itertools import cycle
-from pathlib import Path
-
-import numpy as np
+from typing import TYPE_CHECKING
 
 from tests.support.inprocess import long_reading_texts, speech_sequence_input
 from tests.support.settings import load_test_default_settings
 from voice_paste.features.recording.client import SAMPLE_RATE
 from voice_paste.features.recording.segmenter import MAX_SEGMENT_SEC, SEGMENT_PAD_SEC, Segmenter
 from voice_paste.integrations.vad.adapter import StreamingVad, load_vad_session
-from voice_paste.shared.types import Segment
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import numpy as np
+
+    from voice_paste.shared.types import Segment
 
 SENTENCE_GAP_SEC = 0.4
 """文と文の間に挟む無音の長さ。区切る無音の長さの既定（2 秒）より十分に短い。"""

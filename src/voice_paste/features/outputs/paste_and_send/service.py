@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
 from voice_paste.features.outputs.paste_and_send.settings import PasteAndSendSettings
-from voice_paste.features.outputs.types import OutputDeps
-from voice_paste.shared.settings import Settings
-from voice_paste.shared.types import EnterModifier, SendEnterFn, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from voice_paste.features.outputs.types import OutputDeps
+    from voice_paste.shared.settings import Settings
+    from voice_paste.shared.types import EnterModifier, SendEnterFn, TranscriptionOutcome
 
 
 def paste_and_send(

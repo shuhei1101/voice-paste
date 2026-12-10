@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Literal
-from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
@@ -29,7 +27,9 @@ from tests.support.settings import default_output, make_settings
 from voice_paste.ui.style import build_stylesheet, is_dark_theme
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
     from pathlib import Path
+    from unittest.mock import MagicMock
 
     from PySide6.QtWidgets import QApplication
 

@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
 from enum import StrEnum
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QIcon
@@ -14,6 +12,10 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.ui.windows.settings_window import format_hotkey
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 

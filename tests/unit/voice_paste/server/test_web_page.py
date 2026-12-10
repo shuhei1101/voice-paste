@@ -6,11 +6,14 @@ build_fastapi が組み込んだ画面の配信を、TestClient（base_url は 1
 from __future__ import annotations
 
 import mimetypes
-from pathlib import Path
-
-import pytest
+from typing import TYPE_CHECKING
 
 from tests.unit.voice_paste.server.helpers import make_web_client
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
 
 
 def test_serve_web_page(tmp_path: Path) -> None:

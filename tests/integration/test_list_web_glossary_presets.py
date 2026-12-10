@@ -7,14 +7,18 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import Stack
 from tests.support.settings import load_test_default_settings, make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from tests.integration.helpers import Stack
 
 
 def test_normal(web_stack: Callable[..., Stack], tmp_path: Path) -> None:

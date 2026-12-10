@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from voice_paste.shared.os_kind import OsKind
-from voice_paste.shared.types import ProgressFn
-
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.shared.constants import AppPaths
+    from voice_paste.shared.os_kind import OsKind
     from voice_paste.shared.settings import EngineSettingsBase, HintVocabularyWord, Settings
+    from voice_paste.shared.types import ProgressFn
 
 
 class EngineFn(Protocol):

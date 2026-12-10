@@ -58,7 +58,8 @@ def _health(*steps: bool) -> Handler:
             return httpx.Response(202)
         last["step"] = next(script, last["step"])
         if not last["step"]:
-            raise httpx.ConnectError("refused")
+            msg = "refused"
+            raise httpx.ConnectError(msg)
         return _ready()
 
     return handler
@@ -219,7 +220,8 @@ def test_stop_when_unreachable() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         """/shutdown は接続エラー、/health は台本のとおり。"""
         if request.url.path == "/shutdown":
-            raise httpx.ConnectError("refused")
+            msg = "refused"
+            raise httpx.ConnectError(msg)
         return inner(request)
 
     server, popen = _make_server(handler)
@@ -245,7 +247,8 @@ def test_stop_when_loading() -> None:
                 stopper = threading.Thread(target=holder["server"].stop)
                 stopper.start()
                 stopper.join()
-        raise httpx.ConnectError("refused")
+        msg = "refused"
+        raise httpx.ConnectError(msg)
 
     holder["server"], popen = _make_server(handler)
 

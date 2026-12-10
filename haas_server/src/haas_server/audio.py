@@ -24,12 +24,14 @@ def decode_audio(data: bytes) -> np.ndarray:
         with av.open(io.BytesIO(data)) as container:
             # 音声のストリームが無ければ起こせない
             if not container.streams.audio:
-                raise AudioDecodeError("音声のストリームが無い")
+                msg = "音声のストリームが無い"
+                raise AudioDecodeError(msg)
             for frame in container.decode(audio=0):
                 chunks.extend(_to_samples(part) for part in resampler.resample(frame))
             chunks.extend(_to_samples(part) for part in resampler.resample(None))
     except av.error.FFmpegError as error:
-        raise AudioDecodeError(f"音声を読めない（{error}）") from error
+        msg = f"音声を読めない（{error}）"
+        raise AudioDecodeError(msg) from error
     if not chunks:
         return np.zeros(0, dtype=np.float32)
     return np.concatenate(chunks)

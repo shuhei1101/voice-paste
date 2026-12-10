@@ -9,8 +9,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime
-
-import pytest
+from typing import TYPE_CHECKING
 
 from tests.integration.helpers import (
     SEGMENT_PHASES,
@@ -21,6 +20,9 @@ from tests.integration.helpers import (
 )
 from voice_paste.features.outputs.callback.service import CALLBACK_RETRY_COUNT
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    import pytest
 
 RECEIVER_DELAY_SEC = 1.0
 """受信先が返送を受け取ってから 2xx を返すまでの取り決めの上限（非機能要件の返送のタイムアウトと再送）。"""

@@ -9,11 +9,9 @@ from __future__ import annotations
 import gc
 import logging
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
-import pytest
 from PySide6.QtCore import QEvent, QPoint, QRegularExpression, QTimer
 from PySide6.QtWidgets import QFileDialog, QLineEdit, QListWidget, QSlider, QWidget
 
@@ -21,6 +19,9 @@ from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_d
 from voice_paste.shared.errors import DeliveryError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings

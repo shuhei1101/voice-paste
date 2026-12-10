@@ -18,7 +18,6 @@ import textwrap
 import threading
 import time
 from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, call
 
@@ -27,6 +26,8 @@ import pytest
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
 pytestmark = pytest.mark.skipif(

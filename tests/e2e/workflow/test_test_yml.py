@@ -6,13 +6,16 @@ import shutil
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.e2e.workflow.helpers import REPO_ROOT, PrepareTree, run
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 pytestmark = pytest.mark.real_machine
 
@@ -134,7 +137,8 @@ def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
     result = dispatch(branch_factory(replace_layer("unit", PASS_BODY)), "unit")
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert result.log is not None and re.search(r"=+ 1 passed", result.log)
+    assert result.log is not None
+    assert re.search(r"=+ 1 passed", result.log)
 
 
 def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -144,7 +148,8 @@ def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -
     )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert result.log is not None and re.search(r"=+ 1 passed", result.log)
+    assert result.log is not None
+    assert re.search(r"=+ 1 passed", result.log)
 
 
 def add_fail_file(tree: Path) -> None:
@@ -164,11 +169,9 @@ def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -
     )
     assert result.conclusion == "success"
     assert result.steps == ALL_SUCCESS
-    assert (
-        result.log is not None
-        and "test_pass" in result.log
-        and re.search(r"=+ 1 passed", result.log)
-    )
+    assert result.log is not None
+    assert "test_pass" in result.log
+    assert re.search(r"=+ 1 passed", result.log)
     assert "test_fail" not in result.log
 
 
@@ -177,11 +180,9 @@ def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> 
     result = dispatch(branch_factory(replace_layer("unit", FAIL_BODY)), "unit")
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert (
-        result.log is not None
-        and "test_fail" in result.log
-        and re.search(r"=+ 1 failed", result.log)
-    )
+    assert result.log is not None
+    assert "test_fail" in result.log
+    assert re.search(r"=+ 1 failed", result.log)
 
 
 def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -189,7 +190,8 @@ def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str])
     result = dispatch(branch_factory(replace_layer("unit", SLEEP_BODY)), "unit")
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert result.log is not None and "Timeout" in result.log
+    assert result.log is not None
+    assert "Timeout" in result.log
 
 
 def test_error_when_setup_fails(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -208,5 +210,6 @@ def test_error_when_path_outside_layer(branch_factory: Callable[[PrepareTree], s
     )
     assert result.conclusion == "failure"
     assert result.steps == TEST_STEP_FAILED
-    assert result.log is not None and "tests/integration/../unit" in result.log
+    assert result.log is not None
+    assert "tests/integration/../unit" in result.log
     assert not re.search(r"=+ \d+ (passed|failed)", result.log)

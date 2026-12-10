@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import ctypes
 import sys
-from collections.abc import Iterator
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 import pytest
 
 from voice_paste.shared.errors import DisplayInhibitError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from types import ModuleType
 
 # ctypes の Win32 を読み込むアダプタのため、Linux では流さない
 pytestmark = pytest.mark.skipif(
@@ -72,7 +75,7 @@ def adapter(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[ModuleType, FakeK
     kernel32 = FakeKernel32()
     monkeypatch.setattr(module, "_kernel32", lambda: kernel32)
     monkeypatch.setattr(module, "_handle", None)
-    yield module, kernel32
+    return module, kernel32
 
 
 def test_inhibit_display(adapter: tuple[ModuleType, FakeKernel32]) -> None:

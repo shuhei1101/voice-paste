@@ -6,12 +6,15 @@
 from __future__ import annotations
 
 import dataclasses
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests.support.settings import load_test_default_settings
 from voice_paste.main import SETTINGS_MODEL
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.settings import load_settings, save_settings
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 HOTKEY_A = "<ctrl>+<alt>+<shift>+a"
 """環境の値で替える録音開始のホットキー（組み合わせ A）。"""

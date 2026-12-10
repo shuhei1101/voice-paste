@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.unit.log_helpers import read_log_records
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TODAY = date(2026, 10, 1)
 TOMORROW = date(2026, 10, 2)

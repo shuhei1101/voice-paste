@@ -5,13 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, field_serializer
 
-from voice_paste.integrations.http.types import PostJsonFn
 from voice_paste.shared.settings import OutputSettingsBase, PresetBase, Settings
 from voice_paste.shared.types import SendEnterFn, TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from voice_paste.integrations.http.types import PostJsonFn
 
 type OutputFn = Callable[[TranscriptionOutcome, str | None], None]
 """結果と出力先に固有の宛先（コールバック先の URL。持たない出力先は None）を受け、1 つの出力先へ届ける。届けられなければ DeliveryError。"""

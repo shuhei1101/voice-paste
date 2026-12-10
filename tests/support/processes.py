@@ -6,12 +6,15 @@ import json
 import os
 import signal
 import subprocess
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.integrations.whisper.client import WORKER_MODULE
 from voice_paste.shared.os_kind import CURRENT_OS, OsKind
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 POWERSHELL_TIMEOUT_SEC = 30.0
 

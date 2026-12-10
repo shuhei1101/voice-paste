@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +16,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QWidget
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
     from voice_paste.shared.settings import EdgePhraseSettings
     from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
 

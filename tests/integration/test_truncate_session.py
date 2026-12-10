@@ -6,8 +6,7 @@
 from __future__ import annotations
 
 import logging
-
-import pytest
+from typing import TYPE_CHECKING
 
 from tests.integration.helpers import (
     CONTINUOUS_SESSION_LIMIT,
@@ -16,6 +15,9 @@ from tests.integration.helpers import (
     VOLUME_BEFORE,
     Stack,
 )
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def test_normal(stack: Stack, caplog: pytest.LogCaptureFixture) -> None:

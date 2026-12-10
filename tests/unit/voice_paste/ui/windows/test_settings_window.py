@@ -7,9 +7,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
@@ -33,6 +31,9 @@ from tests.unit.voice_paste.settings_helpers import make_test_document
 from tests.unit.voice_paste.ui.helpers import make_ui_deps
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings
@@ -1074,7 +1075,8 @@ def _tab_title_of(tabs: QTabWidget, widget: QWidget) -> str:
         # そのタブの中身か、中身の子孫の欄なら、そのタブの名前を返す
         if page is widget or page.isAncestorOf(widget):
             return tabs.tabText(index)
-    raise AssertionError(f"{widget.objectName()} がどのタブにも無い")
+    msg = f"{widget.objectName()} がどのタブにも無い"
+    raise AssertionError(msg)
 
 
 def _shown_labels(window: SettingsWindow, prefix: str) -> list[str]:

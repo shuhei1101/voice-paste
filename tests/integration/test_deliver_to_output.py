@@ -6,13 +6,17 @@ SessionManager でホットキーの録音セッションを始めて確定し�
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 from unittest.mock import call
 
-from tests.integration.helpers import OutputStack
 from tests.support.settings import default_output, make_settings
 from voice_paste.features.outputs.browser.settings import BrowserPreset
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from tests.integration.helpers import OutputStack
+    from voice_paste.shared.settings import Settings
 
 CHAT_URL = "https://chatgpt.com"
 

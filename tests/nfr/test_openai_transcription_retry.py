@@ -6,7 +6,7 @@ OpenAITranscriber の送信先は httpx.MockTransport に、待つ関数と待�
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import httpx
@@ -15,6 +15,9 @@ from pydantic import SecretStr
 
 from tests.support.settings import load_test_default_settings
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 BASE_URL = "http://127.0.0.1:9000/v1"
 """テストが送信先に向ける、OpenAI API のベース URL の代わり。"""

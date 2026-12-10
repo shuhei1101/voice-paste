@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
 from functools import partial
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from voice_paste.features.outputs.types import CallbackPayload, OutputDeps
-from voice_paste.integrations.http.types import PostResult
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.types import TranscriptionOutcome
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from voice_paste.integrations.http.types import PostResult
+    from voice_paste.shared.types import TranscriptionOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +68,8 @@ def deliver_to_caller(
     """コールバック先へ結果を POST し、届かなければ決めた回数まで再送する。届かなくてもログに書いて終える。"""
     # 1. コールバック先が許されるかをもう一度確かめる（開始の後に設定が変わったかもしれない）
     if target is None or not is_callback_allowed(target, allowed_hosts):
-        raise DeliveryError("コールバック先が許されていません")
+        msg = "コールバック先が許されていません"
+        raise DeliveryError(msg)
 
     # 2. 返送の中身（連続録音の区間なら通し番号つき）を作り、1 + 再送回数まで POST する
     payload = CallbackPayload.from_outcome(outcome).model_dump()
@@ -83,8 +88,11 @@ def deliver_to_caller(
         else:
             if HTTPStatus.OK <= result.status < HTTPStatus.MULTIPLE_CHOICES:
                 logger.info(
-                    f"コールバック先へ届けた（{outcome.session_id}・{outcome.result}"
-                    f"・区間: {outcome.segment_number}・{attempt} 回目）"
+                    "コールバック先へ届けた（%s・%s・区間: %s・%s 回目）",
+                    outcome.session_id,
+                    outcome.result,
+                    outcome.segment_number,
+                    attempt,
                 )
                 return
             retryable = _is_retryable(result.status)
@@ -103,15 +111,20 @@ def deliver_to_caller(
         else:
             wait_sec = jitter(retry_base_sec * BACKOFF_FACTOR ** (attempt - 1))
         logger.warning(
-            f"返送に失敗した（{outcome.session_id}・区間: {outcome.segment_number}"
-            f"・{attempt} 回目・{reason}）"
+            "返送に失敗した（%s・区間: %s・%s 回目・%s）",
+            outcome.session_id,
+            outcome.segment_number,
+            attempt,
+            reason,
         )
         sleep(wait_sec)
 
     # 3. 届かなかったらログに書いて終える（送出しない。履歴は残っている）
     logger.error(
-        f"コールバック先に届かなかった（{outcome.session_id}・区間: {outcome.segment_number}"
-        f"・最後の理由: {reason}）"
+        "コールバック先に届かなかった（%s・区間: %s・最後の理由: %s）",
+        outcome.session_id,
+        outcome.segment_number,
+        reason,
     )
 
 

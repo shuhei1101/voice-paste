@@ -8,9 +8,7 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 from unittest.mock import MagicMock
 
@@ -55,6 +53,9 @@ from tests.support.settings import default_output, load_test_default_settings, m
 from voice_paste.main import SETTINGS_MODEL
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from PySide6.QtWidgets import QApplication
 
     from voice_paste.shared.settings import Settings
@@ -7150,7 +7151,8 @@ def _show_field(window: QWidget, key: str, cls: type = QWidget) -> Any:
         field = _field(window, key, cls)
         if field.isVisible():
             return field
-    raise AssertionError(f"{key} の欄が出ているまとまりが無い")
+    msg = f"{key} の欄が出ているまとまりが無い"
+    raise AssertionError(msg)
 
 
 @pytest.mark.parametrize("theme", THEME_PARAMS)

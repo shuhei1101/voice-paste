@@ -9,13 +9,15 @@ from __future__ import annotations
 import io
 import logging
 import subprocess
-from collections.abc import Iterator
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from voice_paste.shared.errors import DisplayInhibitError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from types import ModuleType
 
 
 class FakeStdin:
@@ -49,7 +51,8 @@ class FakeProcess:
         self.events.append(f"wait({timeout})")
         if self.timeout_once:
             self.timeout_once = False
-            raise subprocess.TimeoutExpired("gnome-session-inhibit", timeout or 0)
+            msg = "gnome-session-inhibit"
+            raise subprocess.TimeoutExpired(msg, timeout or 0)
         self.returncode = 0
         return 0
 
@@ -83,7 +86,7 @@ def adapter(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[ModuleType, Popen
     popen = PopenRecorder()
     monkeypatch.setattr(module.subprocess, "Popen", popen)
     monkeypatch.setattr(module, "_process", None)
-    yield module, popen
+    return module, popen
 
 
 def test_inhibit_display_linux(adapter: tuple[ModuleType, PopenRecorder]) -> None:

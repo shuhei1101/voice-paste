@@ -7,16 +7,19 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import httpx
 
-from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.integrations.haas.transcriber import HAAS_CONNECT_TIMEOUT_SEC, HTTP_OK
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from voice_paste.integrations.haas.settings import HaasSettings
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +69,7 @@ class HaasServer:
         # 1. 動いているサーバーがあれば、設定と比べてそのまま使う
         health = self._read_health()
         if health is not None:
-            logger.info(f"動いている Haas のサーバーを使う（ポート {self._settings.port}）")
+            logger.info("動いている Haas のサーバーを使う（ポート %s）", self._settings.port)
             return self._compare_with_settings(health)
 
         # 2. wsl.exe でサーバーを起動する
@@ -77,19 +80,24 @@ class HaasServer:
         while self._clock() - started < HAAS_START_TIMEOUT_SEC:
             if self._stopped.wait(HAAS_HEALTH_INTERVAL_SEC):
                 process.terminate()
-                raise EngineError("Haas のサーバーの起動を待つ間に止められた")
+                msg = "Haas のサーバーの起動を待つ間に止められた"
+                raise EngineError(msg)
             if self._read_health() is not None:
                 logger.info(
-                    f"Haas のサーバーを起動した（{self._clock() - started:.1f} 秒・ポート {self._settings.port}）"
+                    "Haas のサーバーを起動した（%.1f 秒・ポート %s）",
+                    self._clock() - started,
+                    self._settings.port,
                 )
                 return ()
             return_code = process.poll()
             if return_code:
-                raise EngineError(f"Haas のサーバーの起動に失敗した（終了コード {return_code}）")
+                msg = f"Haas のサーバーの起動に失敗した（終了コード {return_code}）"
+                raise EngineError(msg)
 
         # 4. 読み込み中のサーバーが残って GPU を使い続けないよう、wsl.exe を終わらせる
         process.terminate()
-        raise EngineError(f"Haas のサーバーが {HAAS_START_TIMEOUT_SEC:.0f} 秒以内に応答しない")
+        msg = f"Haas のサーバーが {HAAS_START_TIMEOUT_SEC:.0f} 秒以内に応答しない"
+        raise EngineError(msg)
 
     def stop(self) -> None:
         """このインスタンスが起動したサーバーを止める。起動の待ちも打ち切る。応答は待たない。"""
@@ -104,7 +112,8 @@ class HaasServer:
         except httpx.HTTPError as error:
             process.terminate()
             logger.warning(
-                f"Haas のサーバーへ /shutdown が届かないため wsl.exe を終わらせた（{type(error).__name__}）"
+                "Haas のサーバーへ /shutdown が届かないため wsl.exe を終わらせた（%s）",
+                type(error).__name__,
             )
 
     def _start_process(self) -> subprocess.Popen[bytes]:
@@ -134,7 +143,8 @@ class HaasServer:
                 creationflags=creationflags,
             )
         except OSError as error:
-            raise EngineError(f"wsl.exe を起動できない（{type(error).__name__}）") from error
+            msg = f"wsl.exe を起動できない（{type(error).__name__}）"
+            raise EngineError(msg) from error
         return self._process
 
     def _read_health(self) -> dict[str, object] | None:
@@ -164,8 +174,8 @@ class HaasServer:
         if differs:
             detail = "・".join(f"{item} {health.get(item)} → {expected[item]}" for item in differs)
             logger.warning(
-                f"動いている Haas のサーバーが設定と違う（{detail}。"
-                "設定の値で動かすにはサーバーを止めてから起動し直す）"
+                "動いている Haas のサーバーが設定と違う（%s。設定の値で動かすにはサーバーを止めてから起動し直す）",
+                detail,
             )
         return differs
 

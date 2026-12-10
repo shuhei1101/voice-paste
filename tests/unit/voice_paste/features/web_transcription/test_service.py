@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import io
 import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, call
@@ -16,6 +15,8 @@ from unittest.mock import MagicMock, call
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from voice_paste.features.web_transcription.service import WebJobQueue
     from voice_paste.features.web_transcription.types import (
         WebApiDeps,
@@ -199,7 +200,8 @@ def test_process_when_transcription_failed() -> None:
 
     # 準備
     def transcribe(audio_path: Path, on_progress: Callable[[float, float], None]) -> str:
-        raise TranscriptionError("文字起こしワーカー無応答")
+        msg = "文字起こしワーカー無応答"
+        raise TranscriptionError(msg)
 
     deps = _make_deps(transcribe=transcribe)
     queue = _make_queue(deps)
@@ -224,7 +226,8 @@ def test_process_when_unexpected_error() -> None:
 
     # 準備: correct が ValueError を送出する
     def correct(text: str, glossary_preset: str | None) -> str:
-        raise ValueError("内部の詳細")
+        msg = "内部の詳細"
+        raise ValueError(msg)
 
     queue = _make_queue(_make_deps(correct=correct))
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)

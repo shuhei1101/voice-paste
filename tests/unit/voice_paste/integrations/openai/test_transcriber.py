@@ -7,9 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import httpx
@@ -17,6 +15,10 @@ import pytest
 from pydantic import SecretStr
 
 from voice_paste.shared.errors import EngineError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 BASE_URL = "http://127.0.0.1:9000/v1"
 TRANSCRIPTIONS_URL = "http://127.0.0.1:9000/v1/audio/transcriptions"
@@ -424,7 +426,8 @@ def test_build_form_when_prompt_broken(
 
     # 準備: render_prompt が PromptError を送出する
     def broken(prompt_id: str, values: Any) -> str:
-        raise PromptError(f"プロンプトを描けない（{prompt_id}）")
+        msg = f"プロンプトを描けない（{prompt_id}）"
+        raise PromptError(msg)
 
     monkeypatch.setattr(transcriber_module, "render_prompt", broken)
     transcriber = make_transcriber(FakeEndpoint(), "gpt-4o-mini-transcribe")

@@ -9,9 +9,11 @@ from __future__ import annotations
 import logging
 import subprocess
 import sys
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
-import pytest
+if TYPE_CHECKING:
+    import pytest
 
 ARGV = ["--data-dir", "C:/tmp/vp"]
 LINUX_ARGV = ["--data-dir", "/tmp/vp"]

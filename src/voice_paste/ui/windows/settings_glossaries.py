@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QKeyEvent
@@ -27,11 +26,15 @@ from PySide6.QtWidgets import (
 )
 
 from voice_paste.shared.errors import GlossaryReadError
-from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
 from voice_paste.shared.types import GlossaryEntry
 from voice_paste.ui.windows.settings_edge_phrases import RowGrip
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Sequence
+
+    from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
 
 logger = logging.getLogger(__name__)
 
@@ -377,7 +380,7 @@ class GlossaryPanel(QWidget):
             try:
                 rows = self._read_glossary(glossary.path)
             except GlossaryReadError as error:
-                logger.warning(f"用語集を読めなかった（{glossary.path}: {error}）")
+                logger.warning("用語集を読めなかった（%s: %s）", glossary.path, error)
                 self._glossaries.append(
                     _GlossaryState(glossary.name, glossary.path, [], None, str(error))
                 )

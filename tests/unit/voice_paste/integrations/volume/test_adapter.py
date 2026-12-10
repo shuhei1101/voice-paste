@@ -8,11 +8,14 @@ from __future__ import annotations
 import sys
 import threading
 import time
-from collections.abc import Callable
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
+import itertools
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import ModuleType
 
 # pycaw・comtypes を使うアダプタのため、Linux では流さない（Linux には comtypes が入らない）
 pytestmark = pytest.mark.skipif(
@@ -65,7 +68,7 @@ def install_endpoint(monkeypatch: pytest.MonkeyPatch) -> Callable[[float], FakeE
 
 def _is_non_increasing(values: list[float]) -> bool:
     """values が前から後ろへ増えずに並んでいるか。"""
-    return all(earlier >= later for earlier, later in zip(values, values[1:], strict=False))
+    return all(earlier >= later for earlier, later in itertools.pairwise(values))
 
 
 def _run_no_fade(adapter: ModuleType) -> None:
@@ -145,7 +148,8 @@ def test_lower_volume_when_api_changed(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 準備
     def _removed_api() -> FakeEndpointVolume:
-        raise AttributeError("EndpointVolume")
+        msg = "EndpointVolume"
+        raise AttributeError(msg)
 
     monkeypatch.setattr(
         "voice_paste.integrations.volume.adapter._open_endpoint_volume", _removed_api

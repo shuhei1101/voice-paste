@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import SecretStr
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +36,7 @@ def read_openai_api_key(key_file: Path, environ: Mapping[str, str]) -> SecretStr
         return SecretStr(from_file)
 
     logger.error(
-        f"OpenAI の API キーを読めなかった（環境変数 {OPENAI_API_KEY_ENV}・ファイル {key_file}）"
+        "OpenAI の API キーを読めなかった（環境変数 %s・ファイル %s）", OPENAI_API_KEY_ENV, key_file
     )
-    raise StartupError(
-        f"OpenAI の API キーがありません: 環境変数 {OPENAI_API_KEY_ENV} か {key_file} に置いてください"
-    )
+    msg = f"OpenAI の API キーがありません: 環境変数 {OPENAI_API_KEY_ENV} か {key_file} に置いてください"
+    raise StartupError(msg)

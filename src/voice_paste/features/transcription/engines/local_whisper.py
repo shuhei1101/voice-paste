@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from voice_paste.features.transcription.types import EngineDeps, EngineFn
 from voice_paste.integrations.whisper.client import (
     WhisperWorkerClient,
     ensure_local_whisper_installed,
 )
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.features.transcription.types import EngineDeps, EngineFn
 
 WORKER_READY_TIMEOUT_SEC: float = 27.0
 """文字起こしワーカーの立て直しで ready を待つ上限。非機能要件の文字起こしワーカーの立て直しの時間の決定値。"""

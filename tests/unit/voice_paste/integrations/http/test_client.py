@@ -7,15 +7,17 @@ post_json が作る httpx.Client に MockTransport を渡すため、httpx.Clien
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import pytest
 
 from voice_paste.shared.errors import DeliveryError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 URL = "http://127.0.0.1:9000/result"
 PAYLOAD = {"session_id": "session-1", "result": "transcribed", "text": "てすと", "error": None}
@@ -149,7 +151,8 @@ def test_post_json_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 準備
     def _raise_timeout(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("タイムアウト", request=request)
+        msg = "タイムアウト"
+        raise httpx.ReadTimeout(msg, request=request)
 
     _use_receiver(monkeypatch, _raise_timeout)
 

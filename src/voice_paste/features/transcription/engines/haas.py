@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from voice_paste.features.transcription.types import EngineDeps, EngineFn
 from voice_paste.integrations.haas.server import HaasServer
 from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.integrations.haas.transcriber import HaasTranscriber
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.features.transcription.types import EngineDeps, EngineFn
 
 HAAS_FALLBACK_MESSAGE: str = "Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"
 """Haas からローカルの Whisper へ切り戻したときの通知の文。"""

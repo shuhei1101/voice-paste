@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
 from voice_paste.features.recording.client import SAMPLE_RATE
-from voice_paste.features.recording.types import SpeechProbabilityFn
 from voice_paste.shared.types import OnSegmentFn, Recording, Segment
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.features.recording.types import SpeechProbabilityFn
 
 logger = logging.getLogger(__name__)
 
@@ -185,7 +188,7 @@ class Segmenter:
             started_at=self._time_at(self._speech_start),
             ended_at=self._time_at(speech_end),
         )
-        logger.info(f"区間を区切った（{reason}・{recording.duration_sec:.1f} 秒）")
+        logger.info("区間を区切った（%s・%.1f 秒）", reason, recording.duration_sec)
         self._on_segment(segment)
 
         # 3. cut を前の区切りにして、それより前の音を手放す
@@ -196,5 +199,6 @@ class Segmenter:
     def _time_at(self, position: int) -> datetime:
         """録音の始めから position サンプル目の時刻を返す。区間は feed の後にだけ区切るので、録音の始めは決まっている。"""
         if self._origin is None:
-            raise RuntimeError("音を受ける前に区間の時刻を求めました")
+            msg = "音を受ける前に区間の時刻を求めました"
+            raise RuntimeError(msg)
         return self._origin + timedelta(seconds=position / SAMPLE_RATE)

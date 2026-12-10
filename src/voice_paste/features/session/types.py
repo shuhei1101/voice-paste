@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from voice_paste.shared.settings import PresetBase
 from voice_paste.shared.types import (
     Entry,
     OnContinuousFailedFn,
@@ -20,7 +18,10 @@ from voice_paste.shared.types import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime, timedelta
+
     from voice_paste.features.session.service import SessionManager
+    from voice_paste.shared.settings import PresetBase
 
 
 class SessionState(StrEnum):

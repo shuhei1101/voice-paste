@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-import numpy as np
 import sounddevice as sd
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +32,7 @@ def open_input(on_frames: Callable[[np.ndarray], None]) -> sd.InputStream:
     ) -> None:
         """入力のスレッドから呼ばれ、届いた音のコピーを渡す。"""
         if status:
-            logger.warning(f"入力の状態（{status}）")
+            logger.warning("入力の状態（%s）", status)
         # indata は次のコールバックで使い回されるため、コピーを渡す
         on_frames(indata.copy())
 

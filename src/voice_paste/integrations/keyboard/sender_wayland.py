@@ -10,7 +10,7 @@ import contextlib
 import logging
 import threading
 import time
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from evdev import UInput, UInputError, ecodes
 
@@ -22,7 +22,11 @@ from voice_paste.integrations.keyboard.sender import (
     split_paste_key,
 )
 from voice_paste.shared.errors import DeliveryError
-from voice_paste.shared.types import EnterModifier
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from voice_paste.shared.types import EnterModifier
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +73,8 @@ class UInputKeyboard:
                 self._device = UInput(name=VIRTUAL_KEYBOARD_NAME)
             except (OSError, UInputError) as error:
                 # `/dev/uinput` を開く権限が無い・uinput が無い
-                raise DeliveryError(f"キーの送信の機器を開けません（{error}）") from error
+                msg = f"キーの送信の機器を開けません（{error}）"
+                raise DeliveryError(msg) from error
             time.sleep(DEVICE_READY_SEC)
             logger.info("仮想キーボードを開いた")
 
@@ -82,11 +87,13 @@ class UInputKeyboard:
             # 2. 貼り付けのキーを修飾キーと主キーに分け、キーコードに替える
             modifiers, main_key = split_paste_key(paste_key)
             if len(main_key) != 1:
-                raise DeliveryError(f"貼り付けのキーの主キーは 1 文字にしてください（{paste_key}）")
+                msg = f"貼り付けのキーの主キーは 1 文字にしてください（{paste_key}）"
+                raise DeliveryError(msg)
             modifier_codes = [EVDEV_MODIFIER_CODES[modifier.name] for modifier in modifiers]
             main_code = ecodes.ecodes.get(f"KEY_{main_key.upper()}")
             if main_code is None:
-                raise DeliveryError(f"貼り付けのキーの主キーを送信できません（{paste_key}）")
+                msg = f"貼り付けのキーの主キーを送信できません（{paste_key}）"
+                raise DeliveryError(msg)
 
             # 3. 貼り付け先のフォーカスが落ち着くのを待つ
             time.sleep(FOCUS_SETTLE_SEC)
@@ -99,11 +106,11 @@ class UInputKeyboard:
                 modifier_codes = [ecodes.KEY_LEFTCTRL, ecodes.KEY_LEFTSHIFT]
                 main_code = ecodes.KEY_V
                 sent_key = "<ctrl>+<shift>+v"
-                logger.info(f"端末アプリなので Ctrl+Shift+V を送信する（{', '.join(wm_class)}）")
+                logger.info("端末アプリなので Ctrl+Shift+V を送信する（%s）", ", ".join(wm_class))
 
             # 5. 送信する
             self._press(device, modifier_codes, main_code)
-        logger.info(f"貼り付けのキーを送信した（{sent_key}、uinput）")
+        logger.info("貼り付けのキーを送信した（%s、uinput）", sent_key)
 
     def send_enter(self, modifiers: Sequence[EnterModifier] = ()) -> None:
         """渡した修飾キーを押したまま Enter を仮想キーボードで送信する。待ちは呼ぶ側が置く。"""
@@ -117,7 +124,7 @@ class UInputKeyboard:
 
             # 3. 修飾キーを押したまま Enter を送信する
             self._press(device, modifier_codes, ecodes.KEY_ENTER)
-        logger.info(f"Enter を送信した（修飾キー: {'+'.join(ordered) or 'なし'}、uinput）")
+        logger.info("Enter を送信した（修飾キー: %s、uinput）", "+".join(ordered) or "なし")
 
     def close(self) -> None:
         """仮想キーボードを閉じる。開いていなければ何もしない（2 回呼んでもよい）。"""
@@ -155,4 +162,5 @@ class UInputKeyboard:
                 for code in reversed(pressed):
                     device.write(ecodes.EV_KEY, code, KEY_UP)
                 device.syn()
-            raise DeliveryError(f"キーを送信できません（{error}）") from error
+            msg = f"キーを送信できません（{error}）"
+            raise DeliveryError(msg) from error

@@ -5,11 +5,13 @@ sounddevice.InputStream は、作られ方を記録してコールバックを�
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 FRAME_COUNT = 160
 SAMPLE_RATE = 16000

@@ -9,7 +9,6 @@ src/ のファイルは変えない。画面は offscreen の QApplication で�
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
@@ -38,6 +37,7 @@ from voice_paste.ui.windows.settings_window import SettingsWindow
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from pathlib import Path
 
     from PySide6.QtWidgets import QApplication
 

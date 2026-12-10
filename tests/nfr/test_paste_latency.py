@@ -15,7 +15,6 @@ import statistics
 import threading
 import time
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -33,6 +32,8 @@ from tests.support.whisper_fixtures import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.main import Handlers
 
 pytestmark = [

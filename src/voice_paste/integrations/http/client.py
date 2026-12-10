@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import functools
-import ssl
-from collections.abc import Mapping
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from typing import TYPE_CHECKING
 
 import httpx
 
 from voice_paste.integrations.http.types import PostResult
 from voice_paste.shared.errors import DeliveryError
+
+if TYPE_CHECKING:
+    import ssl
+    from collections.abc import Mapping
 
 
 @functools.cache
@@ -56,7 +59,8 @@ def post_json(
             response = client.post(url, json=payload, headers=headers)
     except httpx.TransportError as error:
         # 例外の文には URL もヘッダーも書かず、例外の種類だけを残す（認証の値を出さない）
-        raise DeliveryError(f"送信先へ送信できませんでした（{type(error).__name__}）") from error
+        msg = f"送信先へ送信できませんでした（{type(error).__name__}）"
+        raise DeliveryError(msg) from error
 
     # 2〜3. Retry-After を秒に換算し、2xx 以外でも送出せずにステータスと一緒に返す
     return PostResult(

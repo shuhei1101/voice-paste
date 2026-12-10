@@ -6,12 +6,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.main import SETTINGS_MODEL
 from voice_paste.shared.constants import resolve_app_paths
 from voice_paste.shared.settings import load_settings, save_settings
 from voice_paste.shared.yaml_document import read_yaml_mapping
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 AI_CHAT_TOML = """\
 [[outputs]]

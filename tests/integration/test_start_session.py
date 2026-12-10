@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,6 +20,9 @@ from voice_paste.shared.settings import (
     load_settings,
     save_settings,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 BROWSER_REQUEST_HEADERS = [
     pytest.param({"Origin": "http://evil.example"}, id="origin"),

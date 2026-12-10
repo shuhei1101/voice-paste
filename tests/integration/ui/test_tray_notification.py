@@ -6,19 +6,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path, PureWindowsPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QSystemTrayIcon
 
-from tests.integration.ui.helpers import Ui
 from voice_paste.shared.errors import DeliveryError
 from voice_paste.ui.bridge import UiBridge, notify_copied, request_glossary_preset_switch
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PySide6.QtCore import QUrl
+
+    from tests.integration.ui.helpers import Ui
 
 NOTIFICATIONS = [
     pytest.param(

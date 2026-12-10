@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel
 from PySide6.QtCore import Qt
@@ -25,6 +24,9 @@ from PySide6.QtWidgets import (
 
 from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings
 from voice_paste.ui.style import load_tokens
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 KEY_TOKEN_PATTERN: re.Pattern[str] = re.compile(r"\[(\d+)\]|([^.\[\]]+)")
 """設定のキー（`outputs[0].enter_delay_sec`）を、添字と名前に分ける。"""

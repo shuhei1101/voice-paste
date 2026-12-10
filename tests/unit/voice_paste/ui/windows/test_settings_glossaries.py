@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -20,6 +19,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QComboBox, QLabel, QLineEdit
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+
     from PySide6.QtWidgets import QApplication
 
     from voice_paste.shared.errors import GlossaryReadError

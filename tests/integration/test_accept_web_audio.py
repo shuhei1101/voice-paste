@@ -7,14 +7,17 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.integration.helpers import Stack, make_audio
 from tests.support.settings import make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 PRESET_SETTINGS = make_settings(
     glossary_presets=[

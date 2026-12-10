@@ -14,12 +14,10 @@ import shutil
 import sys
 import time
 from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from tests.integration.helpers import CallbackReceiver
 from tests.support.fixtures import receiver, start_inprocess  # noqa: F401 フィクスチャとして使う
 from tests.support.inprocess import (
     SEGMENT_CALLBACK_LATENCY_SEC,
@@ -33,6 +31,11 @@ from tests.support.inprocess import (
     start_continuous,
     wait_for_continuous_end,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests.integration.helpers import CallbackReceiver
 
 pytestmark = [
     pytest.mark.real_machine,

@@ -5,28 +5,33 @@ from __future__ import annotations
 import logging
 import queue
 import threading
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import numpy as np
-import sounddevice as sd
 
 from voice_paste.features.recording.client import DTYPE, SAMPLE_RATE
 from voice_paste.features.recording.segmenter import Segmenter
-from voice_paste.features.recording.types import (
-    CreateSpeechDetectorFn,
-    InhibitDisplayFn,
-    LowerVolumeFn,
-    OpenInputFn,
-    ReleaseDisplayFn,
-    RestoreVolumeFn,
-)
 from voice_paste.shared.errors import (
     DisplayInhibitError,
     MicrophoneUnavailableError,
     VolumeControlError,
 )
-from voice_paste.shared.settings import RecordingSettings
 from voice_paste.shared.types import OnContinuousFailedFn, OnSegmentFn, Recording
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import sounddevice as sd
+
+    from voice_paste.features.recording.types import (
+        CreateSpeechDetectorFn,
+        InhibitDisplayFn,
+        LowerVolumeFn,
+        OpenInputFn,
+        ReleaseDisplayFn,
+        RestoreVolumeFn,
+    )
+    from voice_paste.shared.settings import RecordingSettings
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +90,8 @@ class Recorder:
         """音量を下げてマイクを開く。開けなければ音量を戻して MicrophoneUnavailableError を送出する。"""
         # 1. 録音中なら断る（呼び出し順の誤り。録音セッションが排他する）
         if self._stream is not None:
-            raise RuntimeError("すでに録音中です")
+            msg = "すでに録音中です"
+            raise RuntimeError(msg)
 
         # 2〜3. 設定を読み直して貯めた音を空に戻し、設定が音量を下げるなら下げる
         self._prepare_recording()
@@ -94,13 +100,15 @@ class Recorder:
         try:
             self._stream = self._open_input(self._on_frames)
         except Exception as error:  # sounddevice が送出する例外の型は決まっていない
-            logger.exception(f"マイクを開けなかった（{error}）")
+            logger.exception("マイクを開けなかった（%s）", error)
             self._restore_volume_once()
             self._release_display_once()
-            raise MicrophoneUnavailableError(f"マイクを開けませんでした: {error}") from error
+            msg = f"マイクを開けませんでした: {error}"
+            raise MicrophoneUnavailableError(msg) from error
         logger.info(
-            f"録音を始めた（音量を下げた: {self._volume_before is not None}・"
-            f"画面の消灯を抑止した: {self._display_inhibited}）"
+            "録音を始めた（音量を下げた: %s・画面の消灯を抑止した: %s）",
+            self._volume_before is not None,
+            self._display_inhibited,
         )
 
     def start_continuous(
@@ -113,7 +121,8 @@ class Recorder:
         """音量を下げてマイクを開き、届いた音を区切りのスレッドで Segmenter へ流す。区切った区間は on_segment へ渡る。"""
         # 1. 録音中なら断る（呼び出し順の誤り。録音セッションが排他する）
         if self._stream is not None:
-            raise RuntimeError("すでに録音中です")
+            msg = "すでに録音中です"
+            raise RuntimeError(msg)
 
         # 2. 設定を読み直し、設定が音量を下げるなら下げる
         self._prepare_recording()
@@ -140,14 +149,17 @@ class Recorder:
         try:
             self._stream = self._open_input(self._on_frames)
         except Exception as error:  # sounddevice が送出する例外の型は決まっていない
-            logger.exception(f"マイクを開けなかった（{error}）")
+            logger.exception("マイクを開けなかった（%s）", error)
             self._stop_segment_thread(flush=False)
             self._restore_volume_once()
             self._release_display_once()
-            raise MicrophoneUnavailableError(f"マイクを開けませんでした: {error}") from error
+            msg = f"マイクを開けませんでした: {error}"
+            raise MicrophoneUnavailableError(msg) from error
         logger.info(
-            f"連続録音を始めた（区切る無音: {min_silence_sec} 秒・音量を下げた: {self._volume_before is not None}・"
-            f"画面の消灯を抑止した: {self._display_inhibited}）"
+            "連続録音を始めた（区切る無音: %s 秒・音量を下げた: %s・画面の消灯を抑止した: %s）",
+            min_silence_sec,
+            self._volume_before is not None,
+            self._display_inhibited,
         )
 
     def stop_continuous(self) -> None:
@@ -156,7 +168,8 @@ class Recorder:
         with self._lock:
             continuous = self._blocks is not None
         if self._stream is None or not continuous:
-            raise RuntimeError("連続録音していません")
+            msg = "連続録音していません"
+            raise RuntimeError(msg)
 
         # 2. 入力を閉じて音量を戻す（閉じた後は音が届かない）
         self._close()
@@ -184,7 +197,8 @@ class Recorder:
         """入力を閉じ、音量を戻し、貯めた音を返す。録音していなければ RuntimeError を送出する。"""
         # 1. 録音していなければ断る（呼び出し順の誤り）
         if self._stream is None:
-            raise RuntimeError("録音していません")
+            msg = "録音していません"
+            raise RuntimeError(msg)
 
         # 2. 入力を閉じて音量を戻す（閉じた後は音が届かない）
         self._close()
@@ -193,14 +207,11 @@ class Recorder:
         with self._lock:
             frames = self._frames
             self._frames = []
-        if frames:
-            samples = np.concatenate(frames).reshape(-1)
-        else:
-            samples = np.zeros(0, dtype=DTYPE)
+        samples = np.concatenate(frames).reshape(-1) if frames else np.zeros(0, dtype=DTYPE)
         recording = Recording(
             samples=samples, sample_rate=SAMPLE_RATE, duration_sec=samples.size / SAMPLE_RATE
         )
-        logger.info(f"録音を止めた（{recording.duration_sec:.1f} 秒）")
+        logger.info("録音を止めた（%.1f 秒）", recording.duration_sec)
         return recording
 
     def discard(self) -> None:
@@ -235,7 +246,7 @@ class Recorder:
             )
         except VolumeControlError as error:
             # 音量を操作できなくても録音は止めない
-            logger.warning(f"音量を下げられなかった（{error}）")
+            logger.warning("音量を下げられなかった（%s）", error)
 
     def clear(self) -> None:
         """入力は開いたまま、貯めた音と直近の音を捨て、一時停止を解く（猶予の間に始め直したとき）。"""
@@ -284,7 +295,7 @@ class Recorder:
                 )
             except VolumeControlError as error:
                 # 音量を操作できなくても録音は止めない
-                logger.warning(f"音量を下げられなかった（{error}）")
+                logger.warning("音量を下げられなかった（%s）", error)
 
         # 3. 設定が画面を暗くしないなら、画面の消灯を抑止する
         if settings.keep_display_on:
@@ -293,7 +304,7 @@ class Recorder:
                 self._display_inhibited = True
             except DisplayInhibitError as error:
                 # 抑止できなくても録音は止めない
-                logger.warning(f"画面の消灯を抑止できなかった（{error}）")
+                logger.warning("画面の消灯を抑止できなかった（%s）", error)
 
     def _run_segmenter(
         self,
@@ -355,7 +366,7 @@ class Recorder:
                 stream.close()
             except Exception as error:  # noqa: BLE001 sounddevice が送出する例外の型は決まっていない
                 # 閉じられなくても閉じたものとして続ける
-                logger.warning(f"マイクの入力を閉じられなかった（{error}）")
+                logger.warning("マイクの入力を閉じられなかった（%s）", error)
         with self._lock:
             self._stream = None
             self._latest_frame = None
@@ -373,7 +384,7 @@ class Recorder:
         try:
             self._restore_volume(volume, self._fade_sec)
         except VolumeControlError as error:
-            logger.warning(f"音量を戻せなかった（{error}）")
+            logger.warning("音量を戻せなかった（%s）", error)
 
     def _release_display_once(self) -> None:
         """画面の消灯を抑止していれば解除する（解除は 1 回だけ）。"""
@@ -383,4 +394,4 @@ class Recorder:
         try:
             self._release_display()
         except DisplayInhibitError as error:
-            logger.warning(f"画面の消灯の抑止を解除できなかった（{error}）")
+            logger.warning("画面の消灯の抑止を解除できなかった（%s）", error)

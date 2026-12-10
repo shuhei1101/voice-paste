@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -37,6 +36,7 @@ from tests.integration.ui.helpers import (
 from tests.support.settings import default_output, make_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
     from unittest.mock import MagicMock
 
     from PySide6.QtWidgets import QApplication

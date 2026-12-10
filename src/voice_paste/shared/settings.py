@@ -468,7 +468,8 @@ class GlossaryPresetSettings(_SettingsModel):
         duplicated = sorted({name for name in names if names.count(name) > 1})
         # 重なる名前があれば断る
         if duplicated:
-            raise ValueError(f"同じ用語集を 2 回並べられない（{', '.join(duplicated)}）")
+            msg = f"同じ用語集を 2 回並べられない（{', '.join(duplicated)}）"
+            raise ValueError(msg)
         return names
 
 
@@ -683,7 +684,8 @@ class Settings(_SettingsModel):
         duplicated = sorted({output_id for output_id in ids if ids.count(output_id) > 1})
         # 重なる ID があれば断る
         if duplicated:
-            raise ValueError(f"出力先の ID が重なる（{', '.join(duplicated)}）")
+            msg = f"出力先の ID が重なる（{', '.join(duplicated)}）"
+            raise ValueError(msg)
         return outputs
 
     @model_validator(mode="after")
@@ -871,7 +873,8 @@ def _build_preset_options_model(
     unknown = sorted(set(preset_option_models) - set(kinds))
     # 登録していない種類のオプションは登録の誤り
     if unknown:
-        raise ValueError(f"オプションの種類がプリセットの種類に無い（{', '.join(unknown)}）")
+        msg = f"オプションの種類がプリセットの種類に無い（{', '.join(unknown)}）"
+        raise ValueError(msg)
     # create_model の項目の定義（型と FieldInfo の組）は、pydantic が Any で受ける
     fields: dict[str, Any] = {
         kind: (
@@ -888,13 +891,14 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
     names = [engine.name for engine in engines]
     reserved = sorted(set(names) & set(TranscriptionSettings.model_fields))
     if not names:
-        raise ValueError("エンジンが 1 つも無い")
+        msg = "エンジンが 1 つも無い"
+        raise ValueError(msg)
     if _duplicates(names):
-        raise ValueError(f"エンジンの名前が重なる（{', '.join(_duplicates(names))}）")
+        msg = f"エンジンの名前が重なる（{', '.join(_duplicates(names))}）"
+        raise ValueError(msg)
     if reserved:
-        raise ValueError(
-            f"エンジンの名前が TranscriptionSettings の項目と重なる（{', '.join(reserved)}）"
-        )
+        msg = f"エンジンの名前が TranscriptionSettings の項目と重なる（{', '.join(reserved)}）"
+        raise ValueError(msg)
 
     base_field = TranscriptionSettings.model_fields["engine"]
     base_extra = (
@@ -935,16 +939,20 @@ def build_settings_model(
     # 1. 出力先の各モデルの id の既定値を集める（空か重なるなら登録の誤りなので断る）
     ids = [_default_of(model, "id") for model in output_models]
     if not ids:
-        raise ValueError("出力先の設定のモデルが 1 つも無い")
+        msg = "出力先の設定のモデルが 1 つも無い"
+        raise ValueError(msg)
     if _duplicates(ids):
-        raise ValueError(f"出力先の設定のモデルの ID が重なる（{', '.join(_duplicates(ids))}）")
+        msg = f"出力先の設定のモデルの ID が重なる（{', '.join(_duplicates(ids))}）"
+        raise ValueError(msg)
 
     # 2. プリセットの種類の各モデルの kind の既定値を集める（空か重なるなら断る）
     kinds = [_default_of(model, "kind") for model in preset_models]
     if not kinds:
-        raise ValueError("プリセットの種類の設定のモデルが 1 つも無い")
+        msg = "プリセットの種類の設定のモデルが 1 つも無い"
+        raise ValueError(msg)
     if _duplicates(kinds):
-        raise ValueError(f"プリセットの種類が重なる（{', '.join(_duplicates(kinds))}）")
+        msg = f"プリセットの種類が重なる（{', '.join(_duplicates(kinds))}）"
+        raise ValueError(msg)
 
     # 3. outputs・presets を判別共用体の一覧にし、preset_options・transcription を登録したものから組み立てる
     settings_model = create_model(
@@ -1198,7 +1206,7 @@ def migrate_ai_chat(document: dict[str, Any]) -> dict[str, Any]:
         for output in outputs
         if not (isinstance(output, dict) and output.get("id") == AI_CHAT_ID)
     ]
-    logger.info(f"古い AI チャットの設定をプリセットへ読み替えた（{len(presets)} 件）")
+    logger.info("古い AI チャットの設定をプリセットへ読み替えた（%s 件）", len(presets))
     return migrated
 
 
@@ -1211,16 +1219,16 @@ def _validate(model: type[Settings], data: dict[str, Any], *, paths: tuple[Path,
         return model.model_validate(data)
     except ValidationError as error:
         failures = "、".join(f"{key}: {reason}" for key, reason in list_validation_failures(error))
-        raise SettingsError(f"設定の値が合わない（{failures}）", paths=paths) from error
+        msg = f"設定の値が合わない（{failures}）"
+        raise SettingsError(msg, paths=paths) from error
 
 
 def _read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict[str, Any]:
     """既定値のファイルを読み、os_overrides のうち os_kind の分を重ねて、os_overrides を外した dict を返す。"""
     # 1. 既定値のファイルが無ければ断る
     if not defaults_file.exists():
-        raise SettingsError(
-            f"設定ファイルを読めない（{defaults_file}: ファイルが無い）", paths=(defaults_file,)
-        )
+        msg = f"設定ファイルを読めない（{defaults_file}: ファイルが無い）"
+        raise SettingsError(msg, paths=(defaults_file,))
 
     # 2. 読む
     defaults = read_yaml_mapping(defaults_file)
@@ -1262,7 +1270,7 @@ def load_settings(paths: AppPaths, model: type[Settings]) -> Settings:
     # 4. 重ねて検証する（合わないときは、読んだ環境の値・checkout の上書きのファイルを示す。どちらも読んでいなければ既定値のファイル）
     layer_files = tuple(read_files[1:]) or (paths.defaults_file,)
     settings = _validate(model, merge_layers(*layers), paths=layer_files)
-    logger.info(f"設定を読んだ（{'・'.join(str(path) for path in read_files)}）")
+    logger.info("設定を読んだ（%s）", "・".join(str(path) for path in read_files))
     return settings
 
 
@@ -1391,8 +1399,9 @@ def migrate_settings_toml(
     try:
         legacy = tomlkit.parse(legacy_settings_file.read_text(encoding="utf-8")).unwrap()
     except TOMLKitError as error:
+        msg = f"設定ファイルを読めない（{legacy_settings_file}: {error}）"
         raise SettingsError(
-            f"設定ファイルを読めない（{legacy_settings_file}: {error}）",
+            msg,
             paths=(legacy_settings_file,),
         ) from error
 
@@ -1403,5 +1412,8 @@ def migrate_settings_toml(
     diff = diff_from_defaults(migrated, defaults)
     write_yaml_document(settings_file, diff)
     logger.info(
-        f"settings.toml から settings.yaml へ移した（{legacy_settings_file} → {settings_file}・{len(diff)} キー）"
+        "settings.toml から settings.yaml へ移した（%s → %s・%s キー）",
+        legacy_settings_file,
+        settings_file,
+        len(diff),
     )

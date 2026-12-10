@@ -34,18 +34,16 @@ def open_app_window_linux(url: str) -> None:
         try:
             subprocess.Popen([browser, f"--app={url}"])
         except OSError as error:
-            raise DeliveryError(
-                f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
-            ) from error
+            msg = f"ブラウザ添付のプリセットの画面を開けませんでした（{error}）"
+            raise DeliveryError(msg) from error
         logger.info(
-            f"ブラウザ添付のプリセットの画面をアプリのウィンドウで開いた（{browser}・{url}）"
+            "ブラウザ添付のプリセットの画面をアプリのウィンドウで開いた（%s・%s）", browser, url
         )
         return
 
     # 3. 見つからない: 既定のブラウザ（xdg-open）で開く
     if not webbrowser.open(url):
         # 開けるブラウザが無い
-        raise DeliveryError(
-            "ブラウザ添付のプリセットの画面を開けませんでした（開けるブラウザが見つかりません）"
-        )
-    logger.info(f"ブラウザ添付のプリセットの画面を既定のブラウザで開いた（{url}）")
+        msg = "ブラウザ添付のプリセットの画面を開けませんでした（開けるブラウザが見つかりません）"
+        raise DeliveryError(msg)
+    logger.info("ブラウザ添付のプリセットの画面を既定のブラウザで開いた（%s）", url)

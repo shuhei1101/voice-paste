@@ -10,9 +10,8 @@ truncated と区間の数が届くことを確かめる。
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
 from functools import partial
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
@@ -31,7 +30,12 @@ from voice_paste.features.outputs.callback.service import is_callback_allowed
 from voice_paste.features.session import SessionApiDeps, SessionManager
 from voice_paste.main import API_SESSION_LIMIT_SEC, SESSION_LIMIT_CHECK_INTERVAL_SEC
 from voice_paste.runtime.timer import RepeatingTimer
-from voice_paste.shared.types import ProgressFn
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from voice_paste.shared.types import ProgressFn
 
 pytestmark = pytest.mark.real_machine
 

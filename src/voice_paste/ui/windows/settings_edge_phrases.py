@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import (
@@ -25,9 +24,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import EdgePhraseSettings
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from voice_paste.shared.settings import EdgePhraseSettings
 
 
 class EdgePhraseValues(TypedDict):
@@ -386,7 +389,7 @@ class EdgePhrasePanel(QWidget):
         """行 1 つ（左端のつまみ・文言の欄・位置の選択・削除ボタンと、欄の下のエラーの文）を追加する。"""
         frame = QFrame()
         frame.setProperty("role", "surface")
-        grid = QGridLayout(frame)
+        QGridLayout(frame)
 
         grip = RowGrip()
         grip.setObjectName(f"edge_phrase_grip_{position}")

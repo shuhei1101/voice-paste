@@ -8,9 +8,7 @@
 from __future__ import annotations
 
 import statistics
-import subprocess
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -23,6 +21,9 @@ from tests.support.whisper_fixtures import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
+    from pathlib import Path
+
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
 pytestmark = [pytest.mark.real_machine, requires_real_whisper]

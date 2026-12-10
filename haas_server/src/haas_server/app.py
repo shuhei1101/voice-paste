@@ -7,16 +7,19 @@ import logging
 import math
 import threading
 import time
-from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
-import numpy as np
 from fastapi import BackgroundTasks, FastAPI, Form, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from haas_server.audio import SAMPLE_RATE, AudioDecodeError, decode_audio
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Mapping
+
+    import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -120,14 +123,17 @@ def parse_vocabulary(raw: str | None) -> dict[str, list[str]]:
     try:
         items = json.loads(raw)
     except ValueError as error:
-        raise VocabularyFormatError("手がかりが JSON ではない") from error
+        msg = "手がかりが JSON ではない"
+        raise VocabularyFormatError(msg) from error
     if not isinstance(items, list):
-        raise VocabularyFormatError("手がかりが配列ではない")
+        msg = "手がかりが配列ではない"
+        raise VocabularyFormatError(msg)
     words: dict[str, list[str]] = {}
     for item in items:
         written = item.get("written") if isinstance(item, dict) else None
         if not isinstance(written, str) or not written:
-            raise VocabularyFormatError("手がかりの written が空か文字列ではない")
+            msg = "手がかりの written が空か文字列ではない"
+            raise VocabularyFormatError(msg)
         reading = item.get("reading")
         readings = words.setdefault(written, [])
         if reading and reading not in readings:
@@ -161,22 +167,26 @@ def parse_tuning(fields: Mapping[str, str | None]) -> TranscribeOptions:
         try:
             batch_size = int(raw_batch)
         except ValueError as error:
-            raise TuningValueError("batch_size", "整数ではない") from error
+            msg = "batch_size"
+            raise TuningValueError(msg, "整数ではない") from error
         low, high = BATCH_SIZE_RANGE
         if not low <= batch_size <= high:
-            raise TuningValueError("batch_size", f"{low} 以上 {high} 以下ではない")
+            msg = "batch_size"
+            raise TuningValueError(msg, f"{low} 以上 {high} 以下ではない")
         values["batch_size"] = batch_size
 
     raw_guard = fields.get("guard")
     if raw_guard is not None:
         if raw_guard not in GUARD_VALUES:
-            raise TuningValueError("guard", "true でも false でもない")
+            msg = "guard"
+            raise TuningValueError(msg, "true でも false でもない")
         values["guard"] = GUARD_VALUES[raw_guard]
 
     separator = fields.get("separator")
     if separator is not None:
         if len(separator) > SEPARATOR_MAX_LENGTH:
-            raise TuningValueError("separator", f"{SEPARATOR_MAX_LENGTH} 文字を超える")
+            msg = "separator"
+            raise TuningValueError(msg, f"{SEPARATOR_MAX_LENGTH} 文字を超える")
         values["separator"] = separator
 
     return TranscribeOptions(**values)
@@ -196,7 +206,7 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
         host = request.headers.get("host")
         origin = request.headers.get("origin")
         if host not in allowed_hosts or origin is not None:
-            logger.warning(f"要求を断った（Host {host}・Origin {origin}）")
+            logger.warning("要求を断った（Host %s・Origin %s）", host, origin)
             return problem_response(HTTPStatus.FORBIDDEN, "この要求元からは受け付けない")
         return await call_next(request)
 
@@ -233,7 +243,7 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
         try:
             words = parse_vocabulary(vocabulary)
         except VocabularyFormatError as error:
-            logger.warning(f"手がかりの形が合わない（{error}）")
+            logger.warning("手がかりの形が合わない（%s）", error)
             return problem_response(HTTPStatus.BAD_REQUEST, str(error))
 
         # 2. 調整の値を読む（bool・数値の型で受けると FastAPI が yes を通し、型の合わない値を 422 にするため文字列で受ける）
@@ -251,14 +261,14 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
                 }
             )
         except TuningValueError as error:
-            logger.warning(f"調整の値が合わない（{error}）")
+            logger.warning("調整の値が合わない（%s）", error)
             return problem_response(HTTPStatus.BAD_REQUEST, str(error))
 
         # 3. 音声を復号する
         try:
             samples = decode_audio(audio.file.read())
         except AudioDecodeError as error:
-            logger.warning(f"音声を復号できない（{error}）")
+            logger.warning("音声を復号できない（%s）", error)
             return problem_response(HTTPStatus.BAD_REQUEST, str(error))
 
         # 4. 長さで起こし方を選んで起こす
@@ -278,7 +288,7 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
             return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
 
         # 5. 起こした文字を返す
-        logger.info(f"起こした（音声 {seconds:.1f} 秒・{time.perf_counter() - started:.2f} 秒）")
+        logger.info("起こした（音声 %.1f 秒・%.2f 秒）", seconds, time.perf_counter() - started)
         return {"text": text}
 
     return app

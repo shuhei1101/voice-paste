@@ -9,9 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Iterator
 from datetime import timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -40,6 +38,9 @@ from voice_paste.shared.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
     from voice_paste.features.session.types import Session
     from voice_paste.shared.types import TranscriptionOutcome
 
@@ -1553,7 +1554,8 @@ def test_run_segments_when_deliver_raised(
 
     def _raising_deliver(_session: Session, outcome: TranscriptionOutcome) -> None:
         if outcome.segment_number == 2:
-            raise RuntimeError("コールバック先に届かない")
+            msg = "コールバック先に届かない"
+            raise RuntimeError(msg)
 
     h.deliver.side_effect = _raising_deliver
     caplog.set_level(logging.ERROR)

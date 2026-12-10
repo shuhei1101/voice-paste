@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import dataclasses
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from voice_paste.features.session.types import Session
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiDeps

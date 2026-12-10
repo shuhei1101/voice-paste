@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from unittest.mock import MagicMock
 
 import numpy as np
-import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    import pytest
+
     from voice_paste.features.session.service import SessionManager
     from voice_paste.features.session.types import Session
     from voice_paste.shared.types import Segment, TranscriptionOutcome

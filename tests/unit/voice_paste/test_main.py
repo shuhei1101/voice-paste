@@ -16,7 +16,6 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -32,6 +31,8 @@ from tests.unit.voice_paste.ui.helpers import make_session
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.runtime.helpers import BackgroundAcquire
@@ -334,7 +335,8 @@ class BlockingBuild:
         on_engine_created(self.stop_engine)
         self.registered.set()
         self.stopped.wait(BUILD_WAIT_SEC)
-        raise StartupError("文字起こしワーカーを止めた")
+        msg = "文字起こしワーカーを止めた"
+        raise StartupError(msg)
 
 
 def timer_interval(timer_call: Any) -> float:
@@ -1058,7 +1060,8 @@ def test_start_when_unexpected_error(
     # 準備
     def _build(_register_stop: Callable[[Callable[[], None]], None]) -> object:
         """RuntimeError を送出する。"""
-        raise RuntimeError("配線の不具合")
+        msg = "配線の不具合"
+        raise RuntimeError(msg)
 
     startup = _make_startup_build(startup_probe)
     caplog.set_level(logging.ERROR)

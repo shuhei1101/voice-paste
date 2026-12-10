@@ -7,8 +7,8 @@ import logging
 import os
 import re
 import tempfile
-from collections.abc import Collection, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.errors import GlossaryReadError
 from voice_paste.shared.settings import (
@@ -20,6 +20,9 @@ from voice_paste.shared.settings import (
     Settings,
 )
 from voice_paste.shared.types import GlossaryEntry
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +67,7 @@ def read_glossary_rows(path: Path) -> list[GlossaryEntry]:
     """
     # 1. ファイルが無ければ空を返す
     if not path.exists():
-        logger.warning(f"用語集が無い（{path}）")
+        logger.warning("用語集が無い（%s）", path)
         return []
 
     # 2. UTF-8（BOM ありも）の CSV を列名で読み、前後の空白を除く
@@ -74,7 +77,8 @@ def read_glossary_rows(path: Path) -> list[GlossaryEntry]:
             reader = csv.DictReader(file)
             # 見出しに誤変換と正しい表記の列が無ければ読めない
             if not {WRONG_COLUMN, RIGHT_COLUMN} <= set(reader.fieldnames or []):
-                raise GlossaryReadError("見出しに「誤変換」「正しい表記」の列がありません")
+                msg = "見出しに「誤変換」「正しい表記」の列がありません"
+                raise GlossaryReadError(msg)
             for row in reader:
                 wrong = (row.get(WRONG_COLUMN) or "").strip()
                 right = (row.get(RIGHT_COLUMN) or "").strip()
@@ -85,11 +89,14 @@ def read_glossary_rows(path: Path) -> list[GlossaryEntry]:
                 enabled = (row.get(ENABLED_COLUMN) or "").strip() != DISABLED_VALUE
                 rows.append(GlossaryEntry(wrong=wrong, right=right, enabled=enabled))
     except OSError as error:
-        raise GlossaryReadError(f"ファイルを開けません（{error}）") from error
+        msg = f"ファイルを開けません（{error}）"
+        raise GlossaryReadError(msg) from error
     except UnicodeDecodeError as error:
-        raise GlossaryReadError("文字コードが UTF-8 ではありません") from error
+        msg = "文字コードが UTF-8 ではありません"
+        raise GlossaryReadError(msg) from error
     except csv.Error as error:
-        raise GlossaryReadError(f"CSV の書式が正しくありません（{error}）") from error
+        msg = f"CSV の書式が正しくありません（{error}）"
+        raise GlossaryReadError(msg) from error
     return rows
 
 
@@ -99,12 +106,12 @@ def load_glossary(path: Path) -> list[GlossaryEntry]:
     try:
         rows = read_glossary_rows(path)
     except GlossaryReadError as error:
-        logger.warning(f"用語集を読めなかった（{path}: {error}）")
+        logger.warning("用語集を読めなかった（%s: %s）", path, error)
         return []
 
     # 2. オフの行と、誤変換が空の行を飛ばす（正しい表記が空の行は、誤変換を削除する行として残す）
     entries = [row for row in rows if row.enabled and row.wrong]
-    logger.info(f"用語集を読んだ（{path}・{len(rows)} 行・補正に使う {len(entries)} 行）")
+    logger.info("用語集を読んだ（%s・%s 行・補正に使う %s 行）", path, len(rows), len(entries))
     return entries
 
 
@@ -138,7 +145,7 @@ def save_glossary(path: Path, entries: Sequence[GlossaryEntry]) -> None:
     except OSError:
         temp_path.unlink(missing_ok=True)
         raise
-    logger.info(f"用語集を書いた（{path}・{len(written)} 行）")
+    logger.info("用語集を書いた（%s・%s 行）", path, len(written))
 
 
 def resolve_glossaries(settings: Settings, settings_dir: Path) -> list[GlossarySettings]:
@@ -180,7 +187,9 @@ def resolve_glossary_presets(
         removed = [name for name in preset.glossaries if name not in names]
         if removed:
             logger.warning(
-                f"用語集の一覧に無い名前をプリセットから外した（{preset.name}・{'、'.join(removed)}）"
+                "用語集の一覧に無い名前をプリセットから外した（%s・%s）",
+                preset.name,
+                "、".join(removed),
             )
         presets.append(GlossaryPresetSettings(name=preset.name, glossaries=kept))
     return presets
@@ -199,7 +208,8 @@ def pick_glossary_preset(
             return found
         # 開始の後に設定でそのプリセットを削除した: 設定で選んでいるプリセットで補正する
         logger.warning(
-            f"指定された用語集のプリセットが無いため、設定で選んでいるプリセットで補正する（{requested}）"
+            "指定された用語集のプリセットが無いため、設定で選んでいるプリセットで補正する（%s）",
+            requested,
         )
 
     return next(
@@ -238,7 +248,7 @@ def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
             replaced.append(f"{entry.wrong}→{entry.right or DELETED_MARK}")
 
     if replaced:
-        logger.info(f"用語集で置き換えた（{', '.join(replaced)}）")
+        logger.info("用語集で置き換えた（%s）", ", ".join(replaced))
     return result
 
 
@@ -315,5 +325,5 @@ def strip_edge_phrases(text: str, phrases: Sequence[EdgePhraseSettings]) -> str:
 
     # 3. 削除したものがあればログに残し、行をつないで返す
     if removed:
-        logger.info(f"文頭・文末の文言を削除した（{', '.join(removed)}）")
+        logger.info("文頭・文末の文言を削除した（%s）", ", ".join(removed))
     return "\n".join(lines)

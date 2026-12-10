@@ -16,10 +16,13 @@ import socket
 import struct
 import threading
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -232,7 +235,8 @@ def acquire_single_instance_linux(
         if not _try_lock(lock_fd):
             # 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
             if not _wait_for_release(lock_fd, name, timeout_sec):
-                raise StartupError(f"前の常駐サービスが {timeout_sec} 秒たっても終わらない")
+                msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+                raise StartupError(msg)
         # 取れた場合はそのまま進む（前のプロセスが片付けずに落ちていても、OS がロックを放している）
 
         # 3. 終了の依頼のソケットを bind して listen する
@@ -243,12 +247,13 @@ def acquire_single_instance_linux(
         except OSError as error:
             # 同じ名前のソケットが残っている
             server.close()
-            raise StartupError(f"終了の依頼のソケットを作れない（{error}）") from error
+            msg = f"終了の依頼のソケットを作れない（{error}）"
+            raise StartupError(msg) from error
     except BaseException:
         # ロックを放してから伝える
         os.close(lock_fd)
         raise
 
     # 4. 終了の依頼を待つスレッドを始める
-    logger.info(f"単一インスタンスを確保した（{name}）")
+    logger.info("単一インスタンスを確保した（%s）", name)
     return LinuxSingleInstanceLock(lock_fd, server)

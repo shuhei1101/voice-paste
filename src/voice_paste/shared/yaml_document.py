@@ -71,17 +71,18 @@ def read_yaml_document(path: Path) -> CommentedMap:
     try:
         loaded = make_yaml().load(path.read_text(encoding="utf-8"))
     except YAMLError as error:
-        raise SettingsError(
-            f"設定ファイルを読めない（{path}: {_describe_yaml_error(error)}）", paths=(path,)
-        ) from error
+        msg = f"設定ファイルを読めない（{path}: {_describe_yaml_error(error)}）"
+        raise SettingsError(msg, paths=(path,)) from error
     except UnicodeDecodeError as error:
-        raise SettingsError(f"設定ファイルを読めない（{path}: {error}）", paths=(path,)) from error
+        msg = f"設定ファイルを読めない（{path}: {error}）"
+        raise SettingsError(msg, paths=(path,)) from error
     # 空のファイルは空の文書
     if loaded is None:
         return CommentedMap()
     # 一番上が表でないファイルは断る
     if not isinstance(loaded, CommentedMap):
-        raise SettingsError(f"設定ファイルを読めない（{path}: 一番上が表でない）", paths=(path,))
+        msg = f"設定ファイルを読めない（{path}: 一番上が表でない）"
+        raise SettingsError(msg, paths=(path,))
     return loaded
 
 
@@ -354,7 +355,7 @@ def _merge_two(base: Mapping[str, Any], upper: Mapping[str, Any]) -> dict[str, A
 def changed_keys(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[tuple[str, ...]]:
     """2 つの dict で値が違うキーを、表はキーごとにたどって、一覧と値は丸ごと比べて返す。"""
     keys: list[tuple[str, ...]] = []
-    names = [*before.keys(), *(name for name in after.keys() if name not in before)]
+    names = [*before.keys(), *(name for name in after if name not in before)]
     for name in names:
         old = before.get(name)
         new = after.get(name)

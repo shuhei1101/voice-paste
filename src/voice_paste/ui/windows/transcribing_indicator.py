@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, QTimer, Signal
@@ -18,12 +17,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import Settings
 from voice_paste.ui.placement import move_to_configured_position
 from voice_paste.ui.style import load_tokens, theme_color
 from voice_paste.ui.windows.window_parts import GripIcon, HeadRow, HotkeyButton, clear_layout
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from voice_paste.shared.settings import Settings
     from voice_paste.ui.controller import UiDeps
 
 TICK_MSEC: int = 100

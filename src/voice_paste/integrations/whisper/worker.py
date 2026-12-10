@@ -5,13 +5,15 @@ from __future__ import annotations
 import faulthandler
 import logging
 import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TextIO, cast
+from typing import TYPE_CHECKING, Any, TextIO, cast
 
 from pydantic import JsonValue, ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -82,14 +84,15 @@ def _transcribe(model: Any, request: dict[str, JsonValue], stdout: TextIO) -> No
             texts.append(text)
         _send(stdout, "progress", end=segment.end, duration=info.duration)
     _send(stdout, "result", segments=[*texts])
-    logger.info(f"文字に起こした（区間 {len(texts)}・{sum(len(text) for text in texts)} 文字）")
+    logger.info("文字に起こした（区間 %s・%s 文字）", len(texts), sum(len(text) for text in texts))
 
 
 def _read_config(stdin: TextIO) -> dict[str, JsonValue]:
     """最初の 1 行を config として読む。config でなければ ValueError を送出する。"""
     message = WorkerMessage.from_line(stdin.readline())
     if message.type != "config":
-        raise ValueError(f"最初の行が config でない（{message.type}）")
+        msg = f"最初の行が config でない（{message.type}）"
+        raise ValueError(msg)
     return message.payload
 
 
@@ -106,10 +109,11 @@ def _serve(
         try:
             message = WorkerMessage.from_line(line)
             if message.type != "transcribe":
-                raise ValueError(f"知らない種類（{message.type}）")
+                msg = f"知らない種類（{message.type}）"
+                raise ValueError(msg)
             _transcribe(model, message.payload, stdout)
         except (ValidationError, ValueError) as error:
-            logger.warning(f"読めない行を断った（{error}）")
+            logger.warning("読めない行を断った（%s）", error)
             _send(stdout, "error", message=f"{type(error).__name__}: {error}")
         except Exception as error:  # 最上位で受け、常駐側へ error として返す
             logger.exception("文字起こしに失敗した")

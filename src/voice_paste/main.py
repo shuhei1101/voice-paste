@@ -10,7 +10,6 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -51,12 +50,6 @@ from voice_paste.features.outputs import (
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.recording import Recorder
 from voice_paste.features.recording.client import open_input
-from voice_paste.features.recording.types import (
-    InhibitDisplayFn,
-    LowerVolumeFn,
-    ReleaseDisplayFn,
-    RestoreVolumeFn,
-)
 from voice_paste.features.session import (
     IDLE_DETAIL,
     Session,
@@ -156,6 +149,14 @@ from voice_paste.ui.windows.recording_window import RecordingWindow
 from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+
+    from voice_paste.features.recording.types import (
+        InhibitDisplayFn,
+        LowerVolumeFn,
+        ReleaseDisplayFn,
+        RestoreVolumeFn,
+    )
     from voice_paste.runtime.hotkey_gnome import GnomeShortcutListener
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
 
@@ -479,7 +480,7 @@ def _correct(
     loaded = [(glossary.name, load_glossary(glossary.path)) for glossary in glossaries]
     entries = [entry for _name, rows in loaded for entry in rows]
     counts = "・".join(f"{name} {len(rows)} 行" for name, rows in loaded)
-    logger.info(f"用語集で補正する（{preset.name}・補正に使う {counts or '用語集なし'}）")
+    logger.info("用語集で補正する（%s・補正に使う %s）", preset.name, counts or "用語集なし")
     return apply_glossary(stripped, entries)
 
 
@@ -794,23 +795,26 @@ def _build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], Engin
     spec = find_engine(deps.settings.transcription.engine)
     try:
         if deps.os_kind in spec.unavailable_on:
-            raise EngineError(f"この OS では使用できない（{deps.os_kind}）")
+            msg = f"この OS では使用できない（{deps.os_kind}）"
+            raise EngineError(msg)
         engine, stop = spec.start(deps)
     except EngineError as error:
         # 切り戻す先が無い: 起動を止める
         if spec.fallback is None:
-            raise StartupError(f"文字起こしのエンジンを準備できませんでした: {error}") from error
+            msg = f"文字起こしのエンジンを準備できませんでした: {error}"
+            raise StartupError(msg) from error
         # 切り戻す先がある: 通知の文があれば通知して、切り戻す先を起動する
-        logger.warning(f"文字起こしのエンジンを切り戻す（{spec.name} → {spec.fallback}: {error}）")
+        logger.warning(
+            "文字起こしのエンジンを切り戻す（%s → %s: %s）", spec.name, spec.fallback, error
+        )
         if spec.fallback_message is not None:
             deps.notify("engine_fallback", spec.fallback_message)
         spec = find_engine(spec.fallback)
         try:
             engine, stop = spec.start(deps)
         except EngineError as fallback_error:
-            raise StartupError(
-                f"文字起こしのエンジンを準備できませんでした: {fallback_error}"
-            ) from fallback_error
+            msg = f"文字起こしのエンジンを準備できませんでした: {fallback_error}"
+            raise StartupError(msg) from fallback_error
 
     # 2. 起こす関数・止める関数と、動いているエンジンを返却する
     return engine, stop, spec
@@ -877,7 +881,8 @@ def _probe_audio_file(audio_path: Path) -> None:
         with audio_path.open("rb") as file:
             probe_audio(file)
     except OSError as error:
-        raise AudioUnreadableError(f"音声ファイルを開けない（{error}）") from error
+        msg = f"音声ファイルを開けない（{error}）"
+        raise AudioUnreadableError(msg) from error
 
 
 def _collect_hotkeys(settings: Settings) -> list[str]:
@@ -1000,8 +1005,10 @@ def apply_settings(
     # 4. SettingsStore を入れ替える（録音セッションが固定している間は、その回は前の値で動く。ホットキーは保存の後に UiController が張り直す）
     store.replace(settings)
     logger.info(
-        f"設定を保存した（{paths.settings_file}・再起動が要る: {restart_needed}・"
-        f"書いた用語集の CSV: {len(glossary_rows)} 件）"
+        "設定を保存した（%s・再起動が要る: %s・書いた用語集の CSV: %s 件）",
+        paths.settings_file,
+        restart_needed,
+        len(glossary_rows),
     )
     return restart_needed
 
@@ -1018,12 +1025,12 @@ def switch_glossary_preset(name: str, *, paths: AppPaths, store: SettingsStore) 
     try:
         save_settings(paths, current, switched)
     except OSError:
-        logger.exception(f"用語集のプリセットを切り替えられなかった（{name}）")
+        logger.exception("用語集のプリセットを切り替えられなかった（%s）", name)
         return False
 
     # 3. SettingsStore を入れ替える（録音セッションが固定している間は、その回は前のプリセットで補正する）
     store.replace(switched)
-    logger.info(f"用語集のプリセットを切り替えた（{name}）")
+    logger.info("用語集のプリセットを切り替えた（%s）", name)
     return True
 
 
@@ -1040,7 +1047,7 @@ def reset_applied_settings(
     # 3. 再起動が要るかを控えてから入れ替える
     restart_needed = has_restart_change(store.latest(), settings)
     store.replace(settings)
-    logger.info(f"設定を既定に戻した（{paths.settings_file}・再起動が要る: {restart_needed}）")
+    logger.info("設定を既定に戻した（%s・再起動が要る: %s）", paths.settings_file, restart_needed)
     return settings, restart_needed
 
 
@@ -1400,7 +1407,7 @@ def main(
         lock = adapters.acquire_single_instance(lock_name, SINGLE_INSTANCE_TIMEOUT_SEC)
     except StartupError as error:
         # トレイを出す前のため、ログにだけ残して終わる
-        logger.error(f"起動に失敗した（{error}）")
+        logger.exception("起動に失敗した（%s）", error)
         return EXIT_FAILED
 
     # 4〜11. 排他を持ったまま起動して回し、どう抜けても最後に排他を放す
@@ -1487,7 +1494,7 @@ def _start_services(
     try:
         settings = load_settings(paths, SETTINGS_MODEL)
     except SettingsError as error:
-        logger.error(f"起動に失敗した（{error}）")
+        logger.exception("起動に失敗した（%s）", error)
         tray.set_failed(settings_enabled=False)
         tray.show_failure("settings_invalid", str(error), paths=error.paths)
         return
@@ -1498,8 +1505,10 @@ def _start_services(
     purge_old_files(settings, paths=paths, active_session_ids=set)
     enabled_outputs = [output.id for output in settings.outputs if output.enabled]
     logger.info(
-        f"設定を読んだ（{paths.settings_file}、エンジン: {settings.transcription.engine}、"
-        f"オンの出力先: {', '.join(enabled_outputs)}）"
+        "設定を読んだ（%s、エンジン: %s、オンの出力先: %s）",
+        paths.settings_file,
+        settings.transcription.engine,
+        ", ".join(enabled_outputs),
     )
 
     # 7. 配線をメインスレッドの外のスレッドに流す（流している間もイベントループを回し、トレイを準備中のまま出す）。結果はメインスレッドで受ける
@@ -1559,7 +1568,7 @@ def _finish_startup(
     # エンジンを準備できなければトレイを失敗にして知らせ、設定画面だけを使えるようにする
     if isinstance(result, StartupError):
         error = result
-        logger.error(f"起動に失敗した（{error}）")
+        logger.error("起動に失敗した（%s）", error)
         tray.set_failed(settings_enabled=True)
         deps = _build_idle_ui_deps(
             settings,
@@ -1644,13 +1653,13 @@ def _finish_startup(
             )
         )
     except HotkeyError as error:
-        logger.error(f"ホットキーを受け付けられなかった（{error}）")
+        logger.exception("ホットキーを受け付けられなかった（%s）", error)
     # キーの送信の機器を開く（開けなければ貼り付けを使えないことを知らせて続ける。「コピーのみ」は使える）
     running.close_key_sender = adapters.close_key_sender
     try:
         adapters.open_key_sender()
     except DeliveryError as error:
-        logger.error(f"キーの送信の機器を開けなかった（{error}）")
+        logger.exception("キーの送信の機器を開けなかった（%s）", error)
         tray.show_failure("paste_unavailable", str(error))
     limit_timer = RepeatingTimer(
         handlers.session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC
@@ -1671,7 +1680,7 @@ def _finish_startup(
     running.timers.append(purge_timer)
     tray.set_start_hotkey(settings.hotkeys.start)
     tray.set_state(TrayState.IDLE, busy=False)
-    logger.info(f"常駐サービスを始めた（API のポート: {port}）")
+    logger.info("常駐サービスを始めた（API のポート: %s）", port)
 
 
 def _build_controller(bridge: UiBridge, tray: Tray, deps: UiDeps) -> UiController:

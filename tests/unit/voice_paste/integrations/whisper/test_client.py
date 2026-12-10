@@ -164,7 +164,8 @@ class FakePopen:
         """起動の引数を記録し、次の子プロセスを返す（用意した数を超えて起動したらテストを落とす）。"""
         self.calls.append((args, kwargs))
         if len(self.calls) > len(self._processes):
-            raise AssertionError("用意した数を超えて子プロセスを起動した")
+            msg = "用意した数を超えて子プロセスを起動した"
+            raise AssertionError(msg)
         return self._processes[len(self.calls) - 1]
 
 

@@ -8,15 +8,19 @@ main.py の配線（_wire_preset_kinds）で作った送信先へ届くことを
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-import pytest
-
-from tests.integration.helpers import CallbackReceiver, OutputStack
 from tests.support.fixtures import receiver  # noqa: F401 フィクスチャとして使う
 from tests.support.settings import make_settings
 from voice_paste.features.outputs.endpoint.settings import EndpointPreset
-from voice_paste.shared.settings import Settings
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import pytest
+
+    from tests.integration.helpers import CallbackReceiver, OutputStack
+    from voice_paste.shared.settings import Settings
 
 AUTHORIZATION = "Bearer test-token"
 """プリセットに持たせる Authorization の値。ログに書かれてはいけない。"""

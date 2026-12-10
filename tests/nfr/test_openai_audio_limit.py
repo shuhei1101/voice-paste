@@ -7,7 +7,7 @@ OpenAITranscriber の送信先は httpx.MockTransport に差し替え、上限�
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 import pytest
@@ -16,6 +16,9 @@ from pydantic import SecretStr
 from tests.support.settings import load_test_default_settings
 from voice_paste.shared.errors import EngineError
 from voice_paste.shared.settings import HINT_SEPARATOR
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 BASE_URL = "http://127.0.0.1:9000/v1"
 """テストが送信先に向ける、OpenAI API のベース URL の代わり。"""

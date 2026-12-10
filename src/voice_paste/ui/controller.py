@@ -3,28 +3,31 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from voice_paste.features.session.types import Session, SessionState
 from voice_paste.shared.errors import DeliveryError, HotkeyError
-from voice_paste.shared.settings import (
-    GlossaryPresetSettings,
-    GlossarySettings,
-    PresetBase,
-    Settings,
-)
 from voice_paste.shared.types import Entry, GlossaryEntry
 from voice_paste.ui.tray import RecordingWindowState, Tray, TrayState
 from voice_paste.ui.windows.busy_dialog import show_busy_dialog
-from voice_paste.ui.windows.recording_window import RecordingWindow
 from voice_paste.ui.windows.settings_window import DEFAULT_GROUP, SettingsWindow
-from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Mapping, Sequence
+
+    from voice_paste.shared.settings import (
+        GlossaryPresetSettings,
+        GlossarySettings,
+        PresetBase,
+        Settings,
+    )
+    from voice_paste.ui.windows.recording_window import RecordingWindow
+    from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 logger = logging.getLogger(__name__)
 
@@ -211,7 +214,7 @@ class UiController(QObject):
         elif event in FAILURE_EVENTS:
             self._tray.show_failure(event, detail)  # pyright: ignore[reportArgumentType] FAILURE_EVENTS で絞った失敗の種類
         else:
-            logger.warning(f"知らない知らせを受けた（{event}）")
+            logger.warning("知らない知らせを受けた（%s）", event)
 
     def on_audio_file_requested(self) -> None:
         """「音声ファイルを文字に起こす…」を受け、履歴のフォルダを最初に開いたダイアログで音声ファイルを 1 つ選ばせて、音声ファイルからの開始を呼ぶ。"""
@@ -239,7 +242,7 @@ class UiController(QObject):
         try:
             self._deps.copy(text)
         except DeliveryError as error:
-            logger.error(f"コピーし直せなかった（{error}）")
+            logger.exception("コピーし直せなかった（%s）", error)
             self._tray.show_failure("delivery_failed", str(error))
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 Qt の名前
@@ -258,7 +261,7 @@ class UiController(QObject):
             return
         self._pending_exit = kind
         self._tray.hide()
-        logger.info(f"処理中のため再起動・終了を待たせた（{kind}・{session.id}）")
+        logger.info("処理中のため再起動・終了を待たせた（%s・%s）", kind, session.id)
 
     def open_settings(self, *, group: str | None = None, add_shortcut_row: bool = False) -> None:
         """設定画面を開く。開いていれば最小化を戻して最前面に出す。group を指定すればそのまとまりへ切り替え、add_shortcut_row ならショートカットの行を 1 つ追加する。"""
@@ -290,7 +293,7 @@ class UiController(QObject):
             self._deps.reload_hotkeys()
         except HotkeyError as error:
             # 保存の前に受け付けられることを確認しているため、ここに来るのは手で書き込んだ設定のファイルだけ
-            logger.error(f"ホットキーを受け付けられなかった（{error}）")
+            logger.exception("ホットキーを受け付けられなかった（%s）", error)
         self._deps.apply_theme()
         self._tray.set_start_hotkey(self._deps.get_settings().hotkeys.start)
 

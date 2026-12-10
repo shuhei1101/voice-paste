@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
@@ -10,6 +10,9 @@ from fastapi.testclient import TestClient
 from haas_server.app import create_app
 
 from tests.integration.haas_server.helpers import FakeModel
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 PORT = 47824
 

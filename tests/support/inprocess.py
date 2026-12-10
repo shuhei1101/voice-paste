@@ -15,10 +15,9 @@ import socket
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import numpy as np
@@ -31,8 +30,6 @@ from tests.integration.helpers import CallbackReceiver, wait_until
 from tests.support.settings import default_output, load_test_default_settings, make_test_settings
 from tests.support.web_body import CONTENT_TYPE, chunks_of
 from voice_paste.features.recording.client import SAMPLE_RATE
-from voice_paste.features.session import SessionApiDeps, SessionManager
-from voice_paste.features.web_transcription import WebApiDeps
 from voice_paste.main import API_START_TIMEOUT_SEC, Handlers
 from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.server.app import build_fastapi
@@ -46,10 +43,16 @@ from voice_paste.shared.os_kind import (
     detect_display_session,
     unavailable_features,
 )
-from voice_paste.shared.settings import (
-    Settings,
-)
 from voice_paste.shared.types import EnterModifier, Entry
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Sequence
+
+    from voice_paste.features.session import SessionApiDeps, SessionManager
+    from voice_paste.features.web_transcription import WebApiDeps
+    from voice_paste.shared.settings import (
+        Settings,
+    )
 
 SPEECH_TEXT = "これはテストです"
 """録音として流す文（音声合成で WAV に書き出す）。"""

@@ -7,13 +7,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtCore import QUrl
 from PySide6.QtGui import QAction, QColor, QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QSystemTrayIcon
 
@@ -21,6 +19,10 @@ from tests.integration.ui.helpers import Ui, edge_and_face_colors
 from tests.support.settings import make_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PySide6.QtCore import QUrl
+
     from voice_paste.ui.tray import Tray
 
 MENU_ORDER = (

@@ -10,12 +10,16 @@ from __future__ import annotations
 import os
 import sys
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-from pydantic import SecretStr
 
 from voice_paste.shared.errors import StartupError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pydantic import SecretStr
 
 SPOKEN_TEXT = "今日はいい天気ですね。散歩に行きましょう。"
 """読み上げて送信する、約 3 秒の日本語の文。"""

@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -23,6 +22,9 @@ from PySide6.QtWidgets import (
 from voice_paste.shared.settings import HINT_MAX_BYTES, HintPresetSettings, join_hint_words
 from voice_paste.ui.windows.settings_fields import set_invalid
 from voice_paste.ui.windows.window_parts import IconButton
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class HintPresetValues(TypedDict):

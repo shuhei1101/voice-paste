@@ -7,10 +7,12 @@ scope・receive・send を直接渡して確かめる。
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 LIMIT = 1000
 """テストで差し替える本文の上限（バイト）。"""

@@ -90,8 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T17:51:35.260891+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: '#371 のテストの準備で、録音開始のキーを既定の設定から取るように修正した（09557e8）。実装を skipped にしたため、全 pass をランナー（Windows、997 passed）と検証環境の VM（Linux、1026 passed）で確認した'
+    updated_by: planner
+    updated_at: '2026-12-10T18:06:24.787535+00:00'
   - process: 実装
-    status: todo
+    status: skipped
+    reason: '#371 の単体テストは作業ブランチに既にある振る舞い（src/voice_paste/shared/settings.py の find_hotkey_overlaps が用語集のプリセットを切り替えるショートカットのキーを重なりの対象に加える箇所。98c033b（#291））で Windows・Linux とも pass した。#372 も原因はテストの前提の側にあり、実装の工程に計画した変更が無い'
+    updated_by: planner
+    updated_at: '2026-12-10T18:06:24.787535+00:00'
   - process: 結合テスト作成
     status: todo

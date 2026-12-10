@@ -1134,7 +1134,8 @@ def test_migrate_settings_toml_when_ai_chat_remains(paths: AppPaths) -> None:
 
     # 検証
     written = read_yaml_mapping(paths.settings_file)
-    assert "ai_chat" not in [output["id"] for output in rows(written, "outputs")]
+    outputs = rows(written, "outputs") if "outputs" in written else []
+    assert "ai_chat" not in [output["id"] for output in outputs]
     assert written["presets"] == [
         {
             "kind": "browser",

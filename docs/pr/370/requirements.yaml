@@ -52,13 +52,13 @@ use_cases:
 docs:
   - page: docs/library/LIB-40.yaml
     new: false
-    change: 既存の違反を per-file-ignores に記録する方法の記述を除外する
+    change: 既存の違反を per-file-ignores に記録する方法の記述を除外し、記録を空にした状態の検査の確認を verification に記録する
     status: done
     updated_by: planner
     updated_at: '2026-12-10T14:33:21.530016+00:00'
   - page: docs/library/LIB-41.yaml
     new: false
-    change: ベースラインで既存の違反を記録する方法（--writebaseline）の記述を除外する（lead とタグはライブラリの機能の説明のため残す）
+    change: ベースラインで既存の違反を記録する方法（--writebaseline）の記述を除外し（lead とタグはライブラリの機能の説明のため残す）、ベースラインを配置しない状態の検査の確認を verification に記録する
     status: done
     updated_by: planner
     updated_at: '2026-12-10T14:33:21.530016+00:00'
@@ -70,7 +70,7 @@ docs:
     updated_at: '2026-12-10T14:33:21.530016+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
-    change: '`.basedpyright/`・`haas_server/.basedpyright/` のエントリを除外する'
+    change: '`.basedpyright/`・`haas_server/.basedpyright/` のエントリを除外し、外部ライブラリの型の宣言の `typings/` と、`tests/nfr/conftest.py`・`tests/support/` の受け持ちの広がりを記載する'
     status: done
     updated_by: planner
     updated_at: '2026-12-10T14:33:21.530016+00:00'
@@ -98,6 +98,42 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-10T14:33:21.530016+00:00'
+  - page: docs/module/MOD-31.py.yaml
+    new: false
+    change: show_failure の paths の型を Sequence[PurePath] にする（パスは文字にして通知に出すだけのため）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
+  - page: docs/module/MOD-46.py.yaml
+    new: false
+    change: 項目の json_schema_extra と選択肢の名前を型を絞って返却する field_extra・choice_labels を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
+  - page: docs/module/MOD-82.py.yaml
+    new: false
+    change: EngineDeps.notify の通知の種類を Literal の engine_fallback・engine_settings_mismatch にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
+  - page: docs/module/MOD-88.py.yaml
+    new: false
+    change: send_hotkey も使用する終了の依頼のソケットの名前を作る quit_socket_name を公開の関数として追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
+  - page: docs/module/MOD-94.py.yaml
+    new: false
+    change: メッセージの種類の型エイリアス WorkerMessageType を enums に追加し、WorkerMessage.type の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
+  - page: docs/module/MOD-106.py.yaml
+    new: false
+    change: 引数を持つシグナルに引数を使用しない処理をつなぐ without_arguments を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:45:30.424182+00:00'
 scope_out:
   - item: '`"tests/**" = ["S101", "PLR2004"]` の per-file-ignores の行'
     reason: '導入の前からある違反の記録ではなく、テストの assert と期待値の数値を許可する規則として #368 で決めた設定のため'

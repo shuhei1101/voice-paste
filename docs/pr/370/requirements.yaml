@@ -1,0 +1,92 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 起動の処理・設定の読み込み・外部連携の型と import を書き換えるため、常駐アプリを起動して録音の開始を待つ状態になることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 設定のモデル・YAML の読み書き・設定画面の型を書き換えるため、設定を変えて保存する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: run_only
+    detail: 録音・音量・無音の区切りの外部連携の型を書き換えるため、録音を確定・取り消しする流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 文字起こしのエンジン・文字起こしワーカー・Haas の文字起こしのサーバーの型を書き換えるため、録音を文字に起こす流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 出力先の型と import を書き換えるため、起こした文字を届ける流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: API の待ち受けの型と import を書き換えるため、API で録音を操作する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: トレイの型と import を書き換えるため、トレイから操作する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 外の端末の文字起こしの受け付けの型と import を書き換えるため、ブラウザから音声を送信する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 外の端末の文字起こしの結果の型と import を書き換えるため、ブラウザで結果を受け取る流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 音声ファイルの確認の型を書き換えるため、音声ファイルを指定する流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-40.yaml
+    new: false
+    change: 既存の違反を per-file-ignores に記録する方法の記述を、記録を空にした後の扱いに合わせて修正する
+    status: todo
+  - page: docs/library/LIB-41.yaml
+    new: false
+    change: ベースラインで既存の違反を記録する方法（--writebaseline）の記述を、記録を空にした後の扱いに合わせて修正する
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint 層（TL-5）の既存の違反の記録の記述を、記録を空にした後の扱いに合わせて修正する
+    status: todo
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: ベースラインのファイルを削除する場合、`.basedpyright/`・`haas_server/.basedpyright/` のエントリを除外する
+    status: todo
+  - page: docs/module/MOD-2.py.yaml
+    new: false
+    change: Any を型へ置き換えた公開の関数の引数・戻り値の型と data_models を記載する
+    status: todo
+  - page: docs/module/MOD-50.py.yaml
+    new: false
+    change: Any を型へ置き換えた公開の関数の引数・戻り値の型と data_models を記載する
+    status: todo
+  - page: docs/module/MOD-95.py.yaml
+    new: false
+    change: Any を型へ置き換えた関数の引数・戻り値の型を記載する
+    status: todo
+  - page: docs/module/MOD-113.py.yaml
+    new: false
+    change: Any を型へ置き換えた設定のモデルの型を記載する
+    status: todo
+  - page: docs/module/MOD-115.py.yaml
+    new: false
+    change: Any を型へ置き換えた設定のモデルの型を記載する
+    status: todo
+scope_out:
+  - item: '`"tests/**" = ["S101", "PLR2004"]` の per-file-ignores の行'
+    reason: '導入の前からある違反の記録ではなく、テストの assert と期待値の数値を許可する規則として #368 で決めた設定のため'
+    plan: none

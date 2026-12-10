@@ -83,6 +83,11 @@ class WhisperWorkerClient:
 
     # === 起動 ===
 
+    @property
+    def process(self) -> subprocess.Popen[str] | None:
+        """動いているワーカーの子プロセス。始めていなければ None。"""
+        return self._process
+
     def start(self, *, ready_timeout_sec: float | None = None) -> None:
         """子プロセスを起動し、ready を待つ。None（起動時の 1 回目）は待つ上限をかけない。"""
         with self._lock:

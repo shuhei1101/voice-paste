@@ -37,7 +37,7 @@ WORKER_THREAD_NAME: str = "session-worker"
 """文字起こしから届けるまでを動かすワーカースレッドの名前。"""
 
 CANCEL_THREAD_NAME: str = "session-cancel"
-"""取り消しの判定（_cancel）を動かすスレッドの名前。"""
+"""取り消しの判定（cancel_now）を動かすスレッドの名前。"""
 
 type SegmentQueue = queue.Queue[tuple[int, Segment] | ContinuousEnd | None]
 """連続録音の区間（通し番号つき）を区切った順に、ワーカースレッドへ渡す待ち行列。ContinuousEnd は終わりのマーカー、None は終了で返さずにやめるマーカー。"""
@@ -189,7 +189,7 @@ class SessionManager:
             )
 
             # 5〜6. 文字起こしから届けるまでを確定後と同じ流れで始め、状態の変化を知らせる
-            self._start_worker(self._run_after_confirm, session, audio_path)
+            self._start_worker(self.run_after_confirm, session, audio_path)
             self._deps.notify("state_changed", str(session.state))
             return session
 
@@ -306,7 +306,7 @@ class SessionManager:
         self._deps.notify("state_changed", str(confirmed.state))
 
         # 文字起こしから届けるまではワーカースレッドで動かす
-        self._start_worker(self._run_after_confirm, confirmed, audio_path)
+        self._start_worker(self.run_after_confirm, confirmed, audio_path)
 
     def switch_output(self, output_id: str) -> None:
         """固定の出力先で確定したホットキー・トレイの録音の文字起こし中に、届ける出力先を差し替える。"""
@@ -331,9 +331,9 @@ class SessionManager:
 
     def cancel(self) -> None:
         """ホットキー・トレイの録音の取り消しを新しいスレッドで始めて戻る（画面のスレッド・pynput のスレッドは待たない）。"""
-        threading.Thread(target=self._cancel, name=CANCEL_THREAD_NAME, daemon=True).start()
+        threading.Thread(target=self.cancel_now, name=CANCEL_THREAD_NAME, daemon=True).start()
 
-    def _cancel(self) -> None:
+    def cancel_now(self) -> None:
         """猶予の間なら画面だけを待機中に見せて猶予の終わりを予約し、猶予の後ならその場で録音を捨てる。"""
         with self._lock:
             session = self._session
@@ -483,7 +483,7 @@ class SessionManager:
 
     # === ワーカースレッドの中 ===
 
-    def _run_after_confirm(self, session: Session, audio_path: Path) -> None:
+    def run_after_confirm(self, session: Session, audio_path: Path) -> None:
         """文字起こし → 補正 → 履歴への追記 → 届けるを行い、待機中に戻す。"""
         is_api = session.entry == Entry.API
         is_audio_file = session.entry == Entry.AUDIO_FILE

@@ -493,7 +493,7 @@ def _current_hint(store: SettingsStore) -> str | None:
     return join_hint_words(store.get().hint_presets) or None
 
 
-def _deliver_session(
+def deliver_session_outcome(
     session: Session,
     outcome: TranscriptionOutcome,
     *,
@@ -514,7 +514,7 @@ def _deliver_session(
     )
 
 
-def _make_paste(
+def make_paste(
     get_settings: Callable[[], Settings], send_paste: Callable[[str], None]
 ) -> Callable[[], None]:
     """呼ぶたびに設定の貼り付けのキーで、OS ごとの貼り付けのキーの送信を呼ぶ関数を作る。"""
@@ -526,7 +526,7 @@ def _make_paste(
     return paste
 
 
-def _wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[OutputSpec, ...]:
+def wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[OutputSpec, ...]:
     """各出力先の handler に、その出力先の inject が OutputDeps から選んだものを部分適用して返す（出力先の ID ごとの表は持たない）。"""
     wired: list[OutputSpec] = []
     for spec in outputs:
@@ -536,7 +536,7 @@ def _wire_outputs(deps: OutputDeps, outputs: Sequence[OutputSpec]) -> tuple[Outp
     return tuple(wired)
 
 
-def _wire_preset_kinds(
+def wire_preset_kinds(
     deps: OutputDeps, preset_kinds: Sequence[PresetKindSpec]
 ) -> tuple[PresetKindSpec, ...]:
     """プリセットの種類の一覧の各 handler に、その種類の inject が OutputDeps から選んだものを部分適用して返却する。"""
@@ -548,7 +548,7 @@ def _wire_preset_kinds(
     return tuple(wired)
 
 
-def _pin_settings_while_recording(
+def pin_settings_while_recording(
     event: str, detail: str | None, *, store: SettingsStore, notify: NotifyFn
 ) -> None:
     """録音セッションが録音を始めたら設定を固定し、待機中に戻るか取り消しの猶予にしたら固定を解いてから知らせる（録音を始めた時点の設定でその回を確定まで動かす）。"""
@@ -583,10 +583,10 @@ def build_handlers(
     """
     # 1. 設定を SettingsStore に入れる。以降の配線は設定を値でなく SettingsStore.get から読む
     store = SettingsStore(settings)
-    session_notify = partial(_pin_settings_while_recording, store=store, notify=notify)
+    session_notify = partial(pin_settings_while_recording, store=store, notify=notify)
 
     # 2. 設定のエンジンで、文字起こしの関数と、エンジンを止める関数と、動いているエンジンを作る
-    engine, stop_engine, active_spec = _build_engine(
+    engine, stop_engine, active_spec = build_engine(
         EngineDeps(
             settings=settings,
             get_settings=store.get,
@@ -632,7 +632,7 @@ def build_handlers(
     # 5. 出力先とプリセットの種類を配線し、届けるたびに SettingsStore からオンの出力先の ID を引いて、Session を分けて渡すアダプタを作る
     output_deps = OutputDeps(
         copy=copy_to_clipboard,
-        paste=_make_paste(store.get, adapters.send_paste),
+        paste=make_paste(store.get, adapters.send_paste),
         send_enter=adapters.send_enter,
         sleep=time.sleep,
         jitter=_jitter,
@@ -642,13 +642,13 @@ def build_handlers(
         open_window=adapters.open_app_window,
         get_enter_delay_sec=lambda: read_enter_delay_sec(store.get()),
     )
-    wired_outputs = _wire_outputs(output_deps, OUTPUTS)
-    wired_preset_kinds = _wire_preset_kinds(output_deps, PRESET_KINDS)
+    wired_outputs = wire_outputs(output_deps, OUTPUTS)
+    wired_preset_kinds = wire_preset_kinds(output_deps, PRESET_KINDS)
 
     def deliver_session(session: Session, outcome: TranscriptionOutcome) -> None:
         """今の設定でオンの出力先へ、Session を分けて届ける。"""
         enabled_ids = frozenset(output.id for output in store.get().outputs if output.enabled)
-        _deliver_session(
+        deliver_session_outcome(
             session,
             outcome,
             enabled_ids=enabled_ids,
@@ -797,7 +797,7 @@ def _wire_web_api(
     )
 
 
-def _build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], EngineSpec]:
+def build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], EngineSpec]:
     """設定のエンジンを ENGINES から検索して起動し、使用できない OS か EngineError なら fallback のエンジンへ切り戻す。切り戻せなければ StartupError。"""
     # 1. 設定のエンジンを起動する（使用できない OS では start を呼ばずに EngineError として扱う）
     spec = find_engine(deps.settings.transcription.engine)
@@ -1251,7 +1251,7 @@ def _build_idle_ui_deps(
     )
 
 
-class _StartupBuild(QObject):
+class StartupBuild(QObject):
     """配線をメインスレッドの外のスレッドで流し、結果を done でメインスレッドへ戻す。配線の間に抜けたときはエンジンを止める。"""
 
     done = Signal(object)
@@ -1352,7 +1352,7 @@ class _Running:
     """キーの送信の機器を閉じる関数（開こうとした後に入る）。"""
     controller: UiController | None = None
     """画面の振り分け。Qt の部品は参照が切れると消えるため、終わりまで持つ。"""
-    startup: _StartupBuild | None = None
+    startup: StartupBuild | None = None
     """配線のスレッド。参照が切れると消えるため、終わりまで持つ。"""
     building: bool = False
     """配線を流していて、まだ結果を受けていないか。"""
@@ -1559,7 +1559,7 @@ def _start_services(
     )
     # 配線の間の知らせ（Haas からの切り戻し）はトレイが受ける（画面の振り分けは配線の後に作る）
     bridge.notified.connect(tray.show_failure, Qt.ConnectionType.QueuedConnection)
-    startup = _StartupBuild()
+    startup = StartupBuild()
     running.startup = startup
     running.building = True
 

@@ -1347,7 +1347,7 @@ def _validate(
         raise SettingsError(msg, paths=paths) from error
 
 
-def _read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict[str, JsonValue]:
+def read_defaults(defaults_file: Path, *, os_kind: OsKind = CURRENT_OS) -> dict[str, JsonValue]:
     """既定値のファイルを読み、os_overrides のうち os_kind の分を重ねて、os_overrides を外した dict を返す。"""
     # 1. 既定値のファイルが無ければ断る
     if not defaults_file.exists():
@@ -1369,13 +1369,13 @@ def load_default_settings(
     defaults_file: Path, model: type[Settings], *, os_kind: OsKind = CURRENT_OS
 ) -> Settings:
     """既定値のファイルに、os_kind の上書きを重ねて検証した既定の設定を返す。"""
-    return _validate(model, _read_defaults(defaults_file, os_kind=os_kind), paths=(defaults_file,))
+    return _validate(model, read_defaults(defaults_file, os_kind=os_kind), paths=(defaults_file,))
 
 
 def load_settings(paths: AppPaths, model: type[Settings]) -> Settings:
     """既定値 → 環境の値 → checkout の上書きの順に重ねて model で検証する。環境の値が無く settings.toml があれば、先に移す。"""
     # 1. 既定値を読む
-    defaults = _read_defaults(paths.defaults_file)
+    defaults = read_defaults(paths.defaults_file)
 
     # 2. 環境の値が無く settings.toml があれば、先に移す
     if not paths.settings_file.exists() and paths.legacy_settings_file.exists():

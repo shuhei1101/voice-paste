@@ -1461,7 +1461,7 @@ class SettingsWindow(QWidget):
         data[EDGE_PHRASES_FIELD_NAME] = self._edges_panel.collect()
         return data
 
-    def _changed_count(self) -> int:
+    def changed_count(self) -> int:
         """保存していない変更の件数（開いたとき・保存したときの値から変えた欄の数）。"""
         current = self._flat_values()
         keys = set(current) | set(self._baseline)
@@ -1951,7 +1951,7 @@ class SettingsWindow(QWidget):
 
     def _confirm_close(self) -> bool:
         """欄を変えていなければそのまま、変えていれば確かめて、閉じてよいかを返す。"""
-        count = self._changed_count()
+        count = self.changed_count()
         return count == 0 or confirm_discard(self, count)
 
     def try_close(self) -> bool:

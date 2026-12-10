@@ -260,6 +260,16 @@ class Tray(QObject):
         self.set_state(TrayState.STARTING, busy=False)
         self.set_recording_window(RecordingWindowState.NOT_RECORDING)
 
+    @property
+    def icon(self) -> QSystemTrayIcon:
+        """トレイのアイコン（メニュー・通知・ツールチップを持つ）。"""
+        return self._icon
+
+    @property
+    def start_action(self) -> QAction:
+        """メニューの録音の開始・確定の項目。"""
+        return self._start_action
+
     def set_state(self, state: TrayState, *, busy: bool) -> None:
         """アイコン・ヒント・メニューの押せる項目と文言を状態に合わせる。"""
         # 1. 失敗の起動なら、状態を失敗のままにし、録音と音声ファイルを押せなくする。設定の 3 項目は settings_enabled のときだけ押せるままにする

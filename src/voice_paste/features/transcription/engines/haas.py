@@ -33,7 +33,7 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
     server = HaasServer(settings=settings)
     deps.on_engine_created(server.stop)
 
-    # 2. サーバーを確認する（接続できなければ EngineError のまま送出し、_build_engine が切り戻す）
+    # 2. サーバーを確認する（接続できなければ EngineError のまま送出し、build_engine が切り戻す）
     differs = server.ensure_started()
 
     # 3. 起動の前から動いていたサーバーが設定と違えば通知し、そのサーバーのまま起こす

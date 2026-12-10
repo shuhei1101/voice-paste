@@ -89,6 +89,11 @@ class Segmenter:
         self._last_short_silence = 0
         self._previous_cut = 0
 
+    @property
+    def buffered_samples(self) -> int:
+        """まだ区間にしていない、持っている音のサンプル数。"""
+        return int(self._audio.size)
+
     def feed(self, block: np.ndarray) -> None:
         """届いた音（int16）を貯め、1 窓ずつ話し声の確率を求めて区切りの状態を進める。"""
         # 1. 1 次元にして、最初の音なら、今からその長さを引いた時刻を録音の始めにする

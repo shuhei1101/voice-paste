@@ -39,6 +39,10 @@ class ApiServerRunner:
         self._server = uvicorn.Server(config)
         self._thread: threading.Thread | None = None
 
+    def is_alive(self) -> bool:
+        """待ち受けのスレッドが動いているかを返す。始めていなければ False。"""
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self, timeout_sec: float) -> bool:
         """スレッドで serve() を始め、started が True になるかスレッドが終わるまで待ち、待ち受けを始められたかを返す。"""
         # 1. スレッドで serve() を始める

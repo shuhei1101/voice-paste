@@ -86,7 +86,7 @@ class OutputSpec:
     """出力先の設定のモデル（id の既定値が id と同じ）。オン・オフを持たず設定の outputs[] に置かない出力先（API 専用）は None。"""
 
     inject: InjectFn = field(default=_inject_nothing)
-    """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_outputs が呼ぶ）。"""
+    """配線で handler に部分適用するものを OutputDeps から選ぶ（wire_outputs が呼ぶ）。"""
 
     hint: str = ""
     """文字起こし中の画面に、この出力先で確定したときに出す案内の文言。API 専用の出力先は空。"""
@@ -112,7 +112,7 @@ class PresetKindSpec:
     """この種類の全てのプリセットで使用するオプションのモデル（設定の preset_options.{kind}）。持たない種類は None。"""
 
     inject: InjectFn = field(default=_inject_nothing)
-    """配線で handler に部分適用するものを OutputDeps から選ぶ（_wire_preset_kinds が呼ぶ）。"""
+    """配線で handler に部分適用するものを OutputDeps から選ぶ（wire_preset_kinds が呼ぶ）。"""
 
 
 class ResultPayload(BaseModel):

@@ -110,7 +110,7 @@ class OpenAITranscriber:
         form = {
             "model": self._settings.model,
             "response_format": "json",
-            **self._build_form(hint),
+            **self.build_form(hint),
         }
         files = {"file": (audio_path.name, audio_path.read_bytes())}
         headers = {"Authorization": f"Bearer {self._api_key.get_secret_value()}"}
@@ -154,7 +154,7 @@ class OpenAITranscriber:
                 self._sleep(wait_sec)
                 attempt += 1
 
-    def _build_form(self, hint: str | None) -> dict[str, str | list[str]]:
+    def build_form(self, hint: str | None) -> dict[str, str | list[str]]:
         """設定のモデルに合わせて、言語と手がかりを載せる multipart の項目を返す。list の値は同じ項目名で繰り返す。"""
         # 設定のモデルが keywords[] と languages[] で受けるモデルか
         if self._settings.model.startswith(OPENAI_KEYWORDS_MODEL_PREFIX):

@@ -25,6 +25,10 @@ class RepeatingTimer:
         self._stopped = threading.Event()
         self._thread: threading.Thread | None = None
 
+    def is_alive(self) -> bool:
+        """呼ぶスレッドが動いているかを返す。始めていなければ False。"""
+        return self._thread is not None and self._thread.is_alive()
+
     def start(self) -> None:
         """デーモンスレッドを始め、終わりの合図が立つまで間隔ごとに関数を呼ぶ。"""
         self._thread = threading.Thread(target=self._loop, name=THREAD_NAME, daemon=True)

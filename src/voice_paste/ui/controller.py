@@ -201,6 +201,11 @@ class UiController(QObject):
         if app is not None:
             app.installEventFilter(self)
 
+    @property
+    def settings_window(self) -> SettingsWindow | None:
+        """開いている設定画面。開いていなければ None。"""
+        return self._settings_window
+
     def on_notified(self, event: str, detail: str | None) -> None:
         """UiBridge.notified のスロット。知らせの種類ごとに画面とトレイを変える。"""
         if event == "state_changed":

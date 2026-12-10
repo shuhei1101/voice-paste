@@ -86,6 +86,11 @@ class Recorder:
         # 入力のスレッドと呼び出し元のスレッドの間で、貯めた音と状態を守る
         self._lock = threading.Lock()
 
+    def queued_block_count(self) -> int:
+        """区切りのスレッドへ渡す待ち行列に残っている音の数を返す（待ち行列が無ければ 0）。"""
+        blocks = self._blocks
+        return 0 if blocks is None else blocks.qsize()
+
     def start(self) -> None:
         """音量を下げてマイクを開く。開けなければ音量を戻して MicrophoneUnavailableError を送出する。"""
         # 1. 録音中なら断る（呼び出し順の誤り。録音セッションが排他する）

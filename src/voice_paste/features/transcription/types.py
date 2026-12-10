@@ -54,7 +54,7 @@ class EngineDeps:
     """利用者への通知（engine_fallback・engine_settings_mismatch に使用する）。"""
 
     os_kind: OsKind
-    """動いている OS（_build_engine が EngineSpec.unavailable_on と比べる）。"""
+    """動いている OS（build_engine が EngineSpec.unavailable_on と比べる）。"""
 
 
 type EngineStartFn = Callable[[EngineDeps], tuple[EngineFn, Callable[[], None]]]

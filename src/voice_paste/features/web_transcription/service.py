@@ -26,6 +26,7 @@ from voice_paste.shared.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from voice_paste.shared.types import AudioProbe
@@ -74,6 +75,11 @@ class WebJobQueue:
         self._pending: queue.Queue[str | None] = queue.Queue()
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
+
+    @property
+    def jobs(self) -> Mapping[str, WebJob]:
+        """受け付けて残っているジョブ（ジョブの ID → ジョブ）。"""
+        return self._jobs
 
     def start(self, tmp_dir: Path) -> None:
         """一時のフォルダに取り残された音声を削除し、ワーカースレッドを立てる。"""
@@ -159,7 +165,7 @@ class WebJobQueue:
             job_id = self._pending.get()
             if job_id is None:
                 return
-            self._process(job_id)
+            self.process_job(job_id)
 
     def _update(self, job_id: str, **changes: object) -> WebJob:
         """ジョブの項目を差し替えて、差し替えた後のジョブを返す。"""
@@ -168,7 +174,7 @@ class WebJobQueue:
             self._jobs[job_id] = job
         return job
 
-    def _process(self, job_id: str) -> None:
+    def process_job(self, job_id: str) -> None:
         """1 件を running にして、履歴へ移し、起こして補正し、done か failed で終える。"""
         deps = self._deps
         self._update(job_id, state=JobState.RUNNING)

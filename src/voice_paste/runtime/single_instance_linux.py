@@ -59,7 +59,7 @@ def quit_socket_name(name: str) -> str:
     return f"\0{name}-quit"
 
 
-def _peer_uid(conn: socket.socket) -> int:
+def peer_uid(conn: socket.socket) -> int:
     """Unix ドメインソケットの接続の相手の uid を SO_PEERCRED で読む。"""
     credentials = conn.getsockopt(
         socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize(PEER_CREDENTIALS_FORMAT)
@@ -172,7 +172,7 @@ class LinuxSingleInstanceLock:
         """同じ uid の接続から送信されたバイト列を MAX_REQUEST_BYTES まで読む。ほかの uid・読めない接続は None。接続は閉じる。"""
         with connection:
             # ほかのユーザーの接続は読まない
-            if _peer_uid(connection) != os.getuid():
+            if peer_uid(connection) != os.getuid():
                 return None
             connection.settimeout(CONNECTION_READ_TIMEOUT_SEC)
             try:

@@ -84,7 +84,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T14:15:29.877774+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: LIB-40・LIB-41・TP-1・LAY-1・CMD-1 から既存の違反の記録の記述を除外した。LIB-40・LIB-41 の動作確認（verification）は、記録を空にした実装の後に確認し、関連ドキュメントの修正で更新する
+    updated_by: planner
+    updated_at: '2026-12-10T14:33:27.117808+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

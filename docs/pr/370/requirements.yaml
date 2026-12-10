@@ -255,3 +255,6 @@ scope_out:
   - item: Linux で `test_find_hotkey_overlaps_when_glossary_preset_hotkey` が失敗する（テストが録音開始のキーを Windows の既定に決め打ちしている）
     reason: 単体テストが OS によらず通る前提（テスト実行方法 TP-1 の TL-1）から外れているが、base（d1dc772）でも同じく失敗し、既存の違反の記録を空にする今回の要望に含まれないため
     plan: '#371'
+  - item: Linux で結合テスト `test_group_menu_width_when_vertical_scroll_bar` が失敗する（グループのメニューの幅が縦スクロールバーの幅だけ広がらない）
+    reason: 結合テストが OS によらず通る前提（テスト実行方法 TP-1 の TL-2）から外れているが、base（d1dc772）でも同じく失敗し、既存の違反の記録を空にする今回の要望に含まれないため
+    plan: '#372'

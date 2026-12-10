@@ -1,0 +1,105 @@
+$ .venv/bin/python -m pytest tests/integration -rs -p no:cacheprovider
+# 実行場所: 検証環境の VM（Ubuntu 24.04・Xorg のセッション）。c103679（9c0ddef の後の commit は docs/pr/370/ だけ）。テスト実行方法 TL-3 の notes『検証環境の VM で流す』の手順で実行した
+# 失敗の 1 件（test_group_menu_width_when_vertical_scroll_bar）は base（d1dc772）でも同じく失敗する既存の不具合（末尾に base の実行の出力を添える）
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/shuhe/vp-test
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.15.1, platformdirs-4.13.3
+collected 836 items
+
+tests/integration/haas_server/test_health.py ..                          [  0%]
+tests/integration/haas_server/test_shutdown.py ...                       [  0%]
+tests/integration/haas_server/test_transcribe.py ..............          [  2%]
+tests/integration/test_accept_web_audio.py ..............                [  3%]
+tests/integration/test_complete_session.py .........                     [  5%]
+tests/integration/test_deliver_to_caller.py ...........                  [  6%]
+tests/integration/test_deliver_to_endpoint.py ...                        [  6%]
+tests/integration/test_deliver_to_output.py ......                       [  7%]
+tests/integration/test_get_web_transcription.py ........                 [  8%]
+tests/integration/test_list_web_glossary_presets.py .....                [  8%]
+tests/integration/test_serve_web_page.py ........                        [  9%]
+tests/integration/test_settings_layers.py ..                             [ 10%]
+tests/integration/test_settings_migration.py ..                          [ 10%]
+tests/integration/test_start_session.py ...........                      [ 11%]
+tests/integration/test_stop_session.py ........                          [ 12%]
+tests/integration/test_transcribe_web_audio.py .....                     [ 13%]
+tests/integration/test_truncate_session.py ...                           [ 13%]
+tests/integration/ui/test_busy_dialog.py .................               [ 15%]
+tests/integration/ui/test_recording_window.py .......................... [ 18%]
+........................................................................ [ 27%]
+                                                                         [ 27%]
+tests/integration/ui/test_settings_window.py ..............F............ [ 30%]
+...........................s............................................ [ 39%]
+...........................................ss........................... [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 65%]
+........................................................................ [ 73%]
+............                                                             [ 75%]
+tests/integration/ui/test_transcribing_indicator.py .................... [ 77%]
+........................................................................ [ 86%]
+.....                                                                    [ 86%]
+tests/integration/ui/test_tray.py ...................................... [ 91%]
+..........................                                               [ 94%]
+tests/integration/ui/test_tray_notification.py ......................... [ 97%]
+......................                                                   [100%]
+
+=================================== FAILURES ===================================
+________________ test_group_menu_width_when_vertical_scroll_bar ________________
+
+qapp = <PySide6.QtWidgets.QApplication(0x106e10c0) at 0x7f231378f4c0>
+open_window = <function open_window.<locals>._open at 0x7f23157dee50>
+app_point_size = <function app_point_size.<locals>._set at 0x7f23157de560>
+
+    def test_group_menu_width_when_vertical_scroll_bar(
+        qapp: QApplication, open_window: Callable[..., Opened], app_point_size: Callable[[int], None]
+    ) -> None:
+        """縦のスクロールバーが出たら、その幅も加えて広げ、項目は横のスクロールバーなしで収まる。"""
+        # 準備
+        app_point_size(20)
+        opened = open_window()
+        width_before = find(opened.window, QListWidget, "group_menu").width()
+    
+        # 実行
+        menu = _shrink_until_vertical_scroll_bar(opened, qapp)
+    
+        # 検証
+        scroll_bar = menu.verticalScrollBar()
+        assert scroll_bar.isVisible()
+>       assert menu.width() == width_before + scroll_bar.sizeHint().width()
+E       assert 296 == (296 + 14)
+E        +  where 296 = <built-in method width of PySide6.QtWidgets.QListWidget object at 0x7f23132e8040>()
+E        +    where <built-in method width of PySide6.QtWidgets.QListWidget object at 0x7f23132e8040> = <PySide6.QtWidgets.QListWidget(0x112537a0, name="group_menu") at 0x7f23132e8040>.width
+E        +  and   14 = <built-in method width of PySide6.QtCore.QSize object at 0x7f2312e0a080>()
+E        +    where <built-in method width of PySide6.QtCore.QSize object at 0x7f2312e0a080> = PySide6.QtCore.QSize(14, 54).width
+E        +      where PySide6.QtCore.QSize(14, 54) = <built-in method sizeHint of PySide6.QtWidgets.QScrollBar object at 0x7f23132ea700>()
+E        +        where <built-in method sizeHint of PySide6.QtWidgets.QScrollBar object at 0x7f23132ea700> = <PySide6.QtWidgets.QScrollBar(0x10226520) at 0x7f23132ea700>.sizeHint
+
+tests/integration/ui/test_settings_window.py:425: AssertionError
+----------------------------- Captured stderr call -----------------------------
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/shuhe/vp-test/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/integration/ui/test_settings_window.py:1004: Windows の表示名を確かめるため Windows でだけ流す
+SKIPPED [2] tests/integration/ui/test_settings_window.py:2709: 外の端末に許す Origin の欄は Linux では出ないため Windows でだけ流す
+======= 1 failed, 832 passed, 3 skipped, 1 warning in 108.36s (0:01:48) ========
+exit=1
+
+$ .venv/bin/python -m pytest -v -p no:cacheprovider tests/integration/ui/test_settings_window.py::test_hotkey_field_initial_value_when_cmd_on_linux tests/integration/ui/test_settings_window.py::test_group_menu_width_when_vertical_scroll_bar
+# Linux 専用のテストが実行されて pass したことの確認（c103679）
+tests/integration/ui/test_settings_window.py::test_hotkey_field_initial_value_when_cmd_on_linux PASSED [ 50%]
+tests/integration/ui/test_settings_window.py::test_group_menu_width_when_vertical_scroll_bar FAILED [100%]
+FAILED tests/integration/ui/test_settings_window.py::test_group_menu_width_when_vertical_scroll_bar
+========================= 1 failed, 1 passed in 0.46s ==========================
+
+$ PYTHONPATH=/tmp/vp-base/src:/tmp/vp-base .venv/bin/python -m pytest -q -p no:cacheprovider tests/integration/ui/test_settings_window.py
+# base（d1dc772）を git worktree で取り出して実行した出力
+FAILED tests/integration/ui/test_settings_window.py::test_group_menu_width_when_vertical_scroll_bar
+1 failed, 395 passed, 3 skipped in 40.63s

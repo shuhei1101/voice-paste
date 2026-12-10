@@ -1004,11 +1004,7 @@ def _build_transcription_model(engines: Sequence[EngineChoice]) -> type[Transcri
         raise ValueError(msg)
 
     base_field = TranscriptionSettings.model_fields["engine"]
-    base_extra: JsonDict = (
-        cast("JsonDict", base_field.json_schema_extra)
-        if isinstance(base_field.json_schema_extra, dict)
-        else {}
-    )
+    base_extra = field_extra(base_field)
     engine_field: FieldInfo = Field(
         base_field.default,
         description=base_field.description,
@@ -1475,6 +1471,12 @@ def save_settings(paths: AppPaths, previous: Settings, settings: Settings) -> bo
     return has_restart_change(previous, settings)
 
 
+def field_extra(info: FieldInfo) -> JsonDict:
+    """項目の json_schema_extra（反映のマーカー・選択肢の名前・補助文）を返す。持たなければ空。"""
+    extra = info.json_schema_extra
+    return cast("JsonDict", extra) if isinstance(extra, dict) else {}
+
+
 def has_restart_change(previous: BaseModel, settings: BaseModel) -> bool:
     """再起動が要るマーカーの項目のうち、値が違うものがあるか。"""
     for name, field in type(settings).model_fields.items():
@@ -1485,10 +1487,8 @@ def has_restart_change(previous: BaseModel, settings: BaseModel) -> bool:
             if has_restart_change(before, after):
                 return True
             continue
-        extra = field.json_schema_extra
-        reload = cast("JsonDict", extra).get("reload") if isinstance(extra, dict) else None
         # 再起動が要るマーカーの項目の値が変わったか
-        if reload == RELOAD_RESTART and before != after:
+        if field_extra(field).get("reload") == RELOAD_RESTART and before != after:
             return True
     return False
 

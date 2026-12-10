@@ -22,14 +22,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings
+from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings, field_extra
 from voice_paste.ui.style import load_tokens
 from voice_paste.ui.windows.window_parts import without_arguments
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
-    from pydantic.config import JsonDict
     from pydantic.fields import FieldInfo
 
 KEY_TOKEN_PATTERN: re.Pattern[str] = re.compile(r"\[(\d+)\]|([^.\[\]]+)")
@@ -132,12 +131,6 @@ def reload_of(key: str, settings_model: type[Settings]) -> str:
             reload = str(extra["reload"])
         model = info.annotation
     return reload
-
-
-def field_extra(info: FieldInfo) -> JsonDict:
-    """項目の json_schema_extra（反映のマーカー・選択肢の名前・補助文）を返す。持たなければ空。"""
-    extra = info.json_schema_extra
-    return cast("JsonDict", extra) if isinstance(extra, dict) else {}
 
 
 def choice_labels(info: FieldInfo, key: str) -> dict[str, str] | None:

@@ -64,6 +64,7 @@ from voice_paste.shared.settings import (
     WEB_ORIGIN_FORM_ERROR_TYPE,
     OutputSettingsBase,
     Settings,
+    field_extra,
     format_error_location,
 )
 from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
@@ -73,7 +74,6 @@ from voice_paste.ui.windows.settings_fields import (
     checked_choices,
     choice_labels,
     connect_changed,
-    field_extra,
     key_tokens,
     make_check_box,
     make_check_box_group,

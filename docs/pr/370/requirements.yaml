@@ -84,6 +84,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-10T14:15:25.328407+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 環境構築の手順の「basedpyright のベースラインはこの環境で記録している」の記述を除外する
+    status: todo
 scope_out:
   - item: '`"tests/**" = ["S101", "PLR2004"]` の per-file-ignores の行'
     reason: '導入の前からある違反の記録ではなく、テストの assert と期待値の数値を許可する規則として #368 で決めた設定のため'

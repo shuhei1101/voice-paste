@@ -97,9 +97,9 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | WhisperModel | WhisperModel・model・transcribe・文字起こしのモデル | features/transcription/types.py の EngineFn（録音を文字にするエンジンの関数で、faster-whisper のモデルの戻り値の構造を持たない）・haas_server の TranscribeFn（別のサブシステム） | 別に新規作成する |
-    | WhisperSegment | segment・区間 | shared/types.py の Segment（録音の区切りの区間で、文字起こしの結果の区間と別の概念） | 別に新規作成する |
-    | WhisperInfo | info・duration・TranscriptionInfo | なし | 別に新規作成する |
+    | WhisperModel | WhisperModel・model・transcribe・文字起こしのモデル | features/transcription/types.py の EngineFn・haas_server の TranscribeFn（録音を文字にする役割は似るが、入力・出力が faster-whisper のモデルと違う） | 役割が似た既存があるが、意味が同じ知識ではなく、3 か所目でもないため、別に新規作成する |
+    | WhisperSegment | segment・区間 | shared/types.py の Segment（録音の区切りの区間。文字起こしの結果の区間と入力・出力も意味も違う） | 役割が似た既存があるが、意味が同じ知識ではなく、3 か所目でもないため、別に新規作成する |
+    | WhisperInfo | info・duration・TranscriptionInfo | なし | 同じ役割も似た役割の既存も無いため、別に新規作成する |
 data_models:
   - name: WhisperModel
     title: 文字起こしのモデル
@@ -107,7 +107,41 @@ data_models:
     usecase: 録音を文字に起こす
     role: Protocol
     summary: run_worker が読み込んだモデルに求める transcribe だけを持つ型。faster-whisper の WhisperModel と、テストのモデルが共に満たす
-    description: '`typing.Protocol`。faster-whisper は遅延 import し lint の環境に無いため、モデルの型を faster-whisper から取らずにこの型で受ける。メソッドは `transcribe(audio: str, **options: JsonValue) -> tuple[Iterable[WhisperSegment], WhisperInfo]` だけ。'
+    description: '`typing.Protocol`。faster-whisper は遅延 import し lint の環境に無いため、モデルの型を faster-whisper から取らずにこの型で受ける。
+
+      メソッドは `transcribe` だけで、引数はワーカーが引き渡すものを faster-whisper の `WhisperModel.transcribe` と同じ名前の名前付きの引数で並べる（`**kwargs` を持たない。faster-whisper も持たないため、持つと構造的部分型にならない）。型は faster-whisper と同じかそれより狭くする。
+
+
+      | 引数 | 型 |
+
+      | --- | --- |
+
+      | `audio` | `str` |
+
+      | `language` | `str \| None` |
+
+      | `beam_size` | `int` |
+
+      | `best_of` | `int` |
+
+      | `temperature` | `float` |
+
+      | `vad_filter` | `bool` |
+
+      | `vad_parameters` | `dict[str, float] \| None` |
+
+      | `condition_on_previous_text` | `bool` |
+
+      | `no_speech_threshold` | `float` |
+
+      | `hotwords` | `str \| None` |
+
+
+      戻り値は `tuple[Iterable[WhisperSegment], WhisperInfo]`。
+
+      _transcribe は transcribe の payload（`dict[str, JsonValue]`）の値を、引き渡す前に表の型へ絞る（型が合わなければ ValueError にし、読めない行と同じく error を書き込む）。
+
+      load_faster_whisper_model は faster-whisper の WhisperModel を `FasterWhisperModel` の別名で import し、この Protocol と名前を重ねない。'
     properties: []
     status: planned
   - name: WhisperSegment

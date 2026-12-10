@@ -52,40 +52,38 @@ use_cases:
 docs:
   - page: docs/library/LIB-40.yaml
     new: false
-    change: 既存の違反を per-file-ignores に記録する方法の記述を、記録を空にした後の扱いに合わせて修正する
+    change: 既存の違反を per-file-ignores に記録する方法の記述を除外する
     status: todo
   - page: docs/library/LIB-41.yaml
     new: false
-    change: ベースラインで既存の違反を記録する方法（--writebaseline）の記述を、記録を空にした後の扱いに合わせて修正する
+    change: ベースラインで既存の違反を記録する方法（--writebaseline）の記述を除外する
     status: todo
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: lint 層（TL-5）の既存の違反の記録の記述を、記録を空にした後の扱いに合わせて修正する
+    change: lint 層（TL-5）の既存の違反の記録の記述を除外する
     status: todo
   - page: docs/layout/LAY-1.yaml
     new: false
-    change: ベースラインのファイルを削除する場合、`.basedpyright/`・`haas_server/.basedpyright/` のエントリを除外する
+    change: '`.basedpyright/`・`haas_server/.basedpyright/` のエントリを除外する'
     status: todo
   - page: docs/module/MOD-2.py.yaml
     new: false
-    change: Any を型へ置き換えた公開の関数の引数・戻り値の型と data_models を記載する
-    status: todo
+    change: YAML の生の文書を扱う公開の関数の引数・戻り値の型を Any から JsonValue にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:15:25.328407+00:00'
   - page: docs/module/MOD-50.py.yaml
     new: false
-    change: Any を型へ置き換えた公開の関数の引数・戻り値の型と data_models を記載する
-    status: todo
+    change: 設定の移行・既定値の読み込みの関数の dict[str, Any] を dict[str, JsonValue] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:15:25.328407+00:00'
   - page: docs/module/MOD-95.py.yaml
     new: false
-    change: Any を型へ置き換えた関数の引数・戻り値の型を記載する
-    status: todo
-  - page: docs/module/MOD-113.py.yaml
-    new: false
-    change: Any を型へ置き換えた設定のモデルの型を記載する
-    status: todo
-  - page: docs/module/MOD-115.py.yaml
-    new: false
-    change: Any を型へ置き換えた設定のモデルの型を記載する
-    status: todo
+    change: faster-whisper のモデルを受ける Protocol（WhisperModel・WhisperSegment・WhisperInfo）を data_models に追加し、run_worker の load_model の型にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:15:25.328407+00:00'
 scope_out:
   - item: '`"tests/**" = ["S101", "PLR2004"]` の per-file-ignores の行'
     reason: '導入の前からある違反の記録ではなく、テストの assert と期待値の数値を許可する規則として #368 で決めた設定のため'

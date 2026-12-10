@@ -4,20 +4,29 @@ from __future__ import annotations
 
 import copy
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 import pytest
 
-from tests.unit.voice_paste.settings_helpers import DEFAULTS_FILE, make_test_document
+from tests.support.json_values import at, rows, table, to_json_mapping
+from tests.unit.voice_paste.settings_helpers import DEFAULTS_FILE, field_as, make_test_document
+from voice_paste.features.outputs.browser.settings import BrowserPresetOptions
+from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.os_kind import OsKind
 
 if TYPE_CHECKING:
-    from pydantic import BaseModel
+    from collections.abc import Callable, Mapping, Sequence
+
+    from pydantic import BaseModel, JsonValue
+
+    from tests.support.json_values import JsonInput
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.settings import (
+        EngineChoice,
         EngineSettingsBase,
         OutputSettingsBase,
         PresetBase,
@@ -102,12 +111,17 @@ def _updated(settings: Settings, table: str, **values: object) -> Settings:
     return settings.model_copy(update={table: group.model_copy(update=values)})
 
 
-def _without_none(value: object) -> object:
+def _mapping_without_none(mapping: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
+    """TOML に書けない None の項目を表から外し、中もたどったコピーを返す。"""
+    return {key: _without_none(item) for key, item in mapping.items() if item is not None}
+
+
+def _without_none(value: JsonValue) -> JsonValue:
     """TOML に書けない None の項目を、表と一覧の中から外したコピーを返す。"""
     # 表か
     if isinstance(value, dict):
         # そう: None の項目を外して中もたどる
-        return {key: _without_none(item) for key, item in value.items() if item is not None}
+        return _mapping_without_none(value)
     # 一覧か
     if isinstance(value, list):
         # そう: 要素をたどる
@@ -116,11 +130,11 @@ def _without_none(value: object) -> object:
     return value
 
 
-def _write_toml(path: Path, values: dict[str, object]) -> str:
+def _write_toml(path: Path, values: Mapping[str, JsonInput]) -> str:
     """設定と同じ構造の dict を TOML で書き、書いた文字列を返す。"""
     import tomlkit
 
-    text = tomlkit.dumps(_without_none(values))
+    text = tomlkit.dumps(_mapping_without_none(to_json_mapping(values)))
     _write(path, text)
     return text
 
@@ -477,7 +491,7 @@ def test_load_settings_when_ai_chat_remains(
             send_enter=True,
         ),
     ]
-    assert settings.preset_options.browser.open_delay_sec == 2.0
+    assert field_as(settings.preset_options, "browser", BrowserPresetOptions).open_delay_sec == 2.0
     assert paths.settings_file.read_text(encoding="utf-8") == AI_CHAT_SETTINGS_YAML
 
 
@@ -578,8 +592,9 @@ def test_load_default_settings_when_linux(settings_model: type[Settings]) -> Non
 
     # 検証
     assert settings.recording.lower_volume is False
-    assert settings.transcription.local_whisper.device == "cpu"
-    assert settings.transcription.local_whisper.compute_type == "int8"
+    local_whisper = field_as(settings.transcription, "local_whisper", LocalWhisperSettings)
+    assert local_whisper.device == "cpu"
+    assert local_whisper.compute_type == "int8"
     assert (settings.hotkeys.start, settings.hotkeys.pause, settings.hotkeys.cancel) == (
         "<cmd>+<alt>+d",
         "<cmd>+<alt>+z",
@@ -784,7 +799,9 @@ def test_save_settings_when_restart_item_changed(
     # 準備（large-v3 から small へ変える）
     _write(paths.settings_file, "transcription:\n  local_whisper:\n    model: large-v3\n")
     previous = load_settings(paths, settings_model)
-    local_whisper = previous.transcription.local_whisper.model_copy(update={"model": "small"})
+    local_whisper = field_as(
+        previous.transcription, "local_whisper", LocalWhisperSettings
+    ).model_copy(update={"model": "small"})
     settings = _updated(previous, "transcription", local_whisper=local_whisper)
 
     # 実行
@@ -880,15 +897,15 @@ def test_save_settings_when_ai_chat_remains(
 
     # 検証
     written = read_yaml_mapping(paths.settings_file)
-    assert "ai_chat" not in [output["id"] for output in written["outputs"]]
+    assert "ai_chat" not in [output["id"] for output in rows(written, "outputs")]
     assert [
         (preset["kind"], preset["title"], preset["url"], preset["hotkey"], preset["enabled"])
-        for preset in written["presets"]
+        for preset in rows(written, "presets")
     ] == [
         ("browser", "ChatGPT", "https://chatgpt.com", "<ctrl>+<alt>+1", True),
         ("browser", "Claude", "https://claude.ai/new", "<ctrl>+<alt>+3", False),
     ]
-    assert written["preset_options"]["browser"]["open_delay_sec"] == 2.0
+    assert at(written, "preset_options", "browser", "open_delay_sec") == 2.0
 
 
 def test_save_settings_when_glossaries(
@@ -922,8 +939,8 @@ def test_save_settings_when_glossaries(
 
     # 検証
     written = read_yaml_mapping(paths.settings_file)
-    assert written["glossaries"][0]["path"] == "glossaries/glossary_1.csv"
-    assert Path(written["glossaries"][1]["path"]) == other_path
+    assert at(written, "glossaries", 0, "path") == "glossaries/glossary_1.csv"
+    assert Path(str(at(written, "glossaries", 1, "path"))) == other_path
     loaded = load_settings(paths, settings_model)
     assert [glossary.name for glossary in loaded.glossaries] == ["yogo", "会議用"]
     assert loaded.active_glossary == "会議用"
@@ -1044,8 +1061,8 @@ def test_migrate_settings_toml(paths: AppPaths) -> None:
     # 準備（hotkeys.start と transcription.engine を既定と違う値にし、他のキーを既定値で全て書く）
     defaults = _read_defaults(DEFAULTS_FILE)
     values = copy.deepcopy(defaults)
-    values["hotkeys"]["start"] = HOTKEY_B
-    values["transcription"]["engine"] = "openai"
+    table(values, "hotkeys")["start"] = HOTKEY_B
+    table(values, "transcription")["engine"] = "openai"
     toml_text = _write_toml(paths.legacy_settings_file, values)
 
     # 実行
@@ -1065,7 +1082,7 @@ def test_migrate_settings_toml_when_lists(paths: AppPaths) -> None:
 
     # 準備（edge_phrases の 1 行だけを既定と違う値にする）
     defaults = _read_defaults(DEFAULTS_FILE)
-    phrases = copy.deepcopy(defaults["edge_phrases"])
+    phrases = copy.deepcopy(rows(defaults, "edge_phrases"))
     phrases[0]["text"] = "字幕*"
     _write_toml(paths.legacy_settings_file, {"edge_phrases": phrases})
 
@@ -1111,14 +1128,14 @@ def test_migrate_settings_toml_when_ai_chat_remains(paths: AppPaths) -> None:
             }
         ],
     }
-    _write_toml(paths.legacy_settings_file, {"outputs": [*defaults["outputs"], ai_chat]})
+    _write_toml(paths.legacy_settings_file, {"outputs": [*rows(defaults, "outputs"), ai_chat]})
 
     # 実行
     migrate_settings_toml(paths.legacy_settings_file, paths.settings_file, defaults)
 
     # 検証
     written = read_yaml_mapping(paths.settings_file)
-    assert "ai_chat" not in [output["id"] for output in written.get("outputs", [])]
+    assert "ai_chat" not in [output["id"] for output in rows(written, "outputs")]
     assert written["presets"] == [
         {
             "kind": "browser",
@@ -1182,7 +1199,7 @@ def test_inherit_transcribing_show_hotkeys_when_missing() -> None:
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
     # 準備
-    layer: dict[str, object] = {"ui": {"show_hotkeys": False}}
+    layer: dict[str, JsonValue] = {"ui": {"show_hotkeys": False}}
 
     # 実行
     inherited = inherit_transcribing_show_hotkeys(layer)
@@ -1196,7 +1213,7 @@ def test_inherit_transcribing_show_hotkeys_when_missing() -> None:
     "layer",
     [pytest.param({}, id="empty"), pytest.param({"ui": {"theme": "dark"}}, id="other_key")],
 )
-def test_inherit_transcribing_show_hotkeys_when_both_missing(layer: dict[str, object]) -> None:
+def test_inherit_transcribing_show_hotkeys_when_both_missing(layer: dict[str, JsonValue]) -> None:
     """どちらの項目も無ければそのまま返す（正常系）。"""
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
@@ -1215,13 +1232,13 @@ def test_inherit_transcribing_show_hotkeys_when_set() -> None:
     from voice_paste.shared.settings import inherit_transcribing_show_hotkeys
 
     # 準備
-    layer: dict[str, object] = {"ui": {"show_hotkeys": False, "transcribing_show_hotkeys": True}}
+    layer: dict[str, JsonValue] = {"ui": {"show_hotkeys": False, "transcribing_show_hotkeys": True}}
 
     # 実行
     inherited = inherit_transcribing_show_hotkeys(layer)
 
     # 検証
-    assert inherited["ui"]["transcribing_show_hotkeys"] is True
+    assert at(inherited, "ui", "transcribing_show_hotkeys") is True
 
 
 # === find_hotkey_overlaps ===
@@ -1384,7 +1401,7 @@ def test_find_hotkey_overlaps_when_empty_preset_hotkeys(default_settings: Settin
 
 # === migrate_ai_chat ===
 
-AI_CHAT_DOCUMENT = {
+AI_CHAT_DOCUMENT: dict[str, JsonValue] = {
     "outputs": [
         {"id": "paste_and_send"},
         {
@@ -1442,7 +1459,7 @@ def test_migrate_ai_chat() -> None:
             "send_enter": True,
         },
     ]
-    assert migrated["preset_options"]["browser"]["open_delay_sec"] == 2.0
+    assert at(migrated, "preset_options", "browser", "open_delay_sec") == 2.0
     assert document == AI_CHAT_DOCUMENT
 
 
@@ -1451,7 +1468,7 @@ def test_migrate_ai_chat_when_output_disabled() -> None:
     from voice_paste.shared.settings import migrate_ai_chat
 
     # 準備
-    document = {
+    document: dict[str, JsonValue] = {
         "outputs": [
             {
                 "id": "ai_chat",
@@ -1478,7 +1495,7 @@ def test_migrate_ai_chat_when_output_disabled() -> None:
     migrated = migrate_ai_chat(document)
 
     # 検証
-    assert [preset["enabled"] for preset in migrated["presets"]] == [False, False]
+    assert [preset["enabled"] for preset in rows(migrated, "presets")] == [False, False]
 
 
 def test_migrate_ai_chat_when_targets_missing() -> None:
@@ -1486,13 +1503,13 @@ def test_migrate_ai_chat_when_targets_missing() -> None:
     from voice_paste.shared.settings import migrate_ai_chat
 
     # 準備
-    document = {"outputs": [{"id": "ai_chat"}]}
+    document: dict[str, JsonValue] = {"outputs": [{"id": "ai_chat"}]}
 
     # 実行
     migrated = migrate_ai_chat(document)
 
     # 検証
-    assert [(preset["title"], preset["hotkey"]) for preset in migrated["presets"]] == [
+    assert [(preset["title"], preset["hotkey"]) for preset in rows(migrated, "presets")] == [
         ("ChatGPT", "<ctrl>+<alt>+1"),
         ("Google AI", "<ctrl>+<alt>+2"),
         ("Claude", "<ctrl>+<alt>+3"),
@@ -1506,7 +1523,7 @@ def test_migrate_ai_chat_when_targets_missing() -> None:
         pytest.param({}, id="without_outputs"),
     ],
 )
-def test_migrate_ai_chat_when_absent(document: dict[str, object]) -> None:
+def test_migrate_ai_chat_when_absent(document: dict[str, JsonValue]) -> None:
     """ai_chat が無ければ変えない（正常系）。"""
     from voice_paste.shared.settings import migrate_ai_chat
 
@@ -1569,7 +1586,10 @@ def test_api_settings_when_web_origin_not_form(settings_model: type[Settings]) -
     assert [(error["type"], error["loc"]) for error in errors] == [
         (WEB_ORIGIN_FORM_ERROR_TYPE, ("api", "allowed_web_origins"))
     ]
-    assert errors[0]["ctx"]["invalid"] == ("https://voice.example.com/", "voice.example.com")
+    assert errors[0].get("ctx", {})["invalid"] == (
+        "https://voice.example.com/",
+        "voice.example.com",
+    )
 
 
 # === find_glossary_name_overlaps ===
@@ -1819,7 +1839,7 @@ JAPANESE_CHAR_BYTES = 3
 """日本語 1 文字の UTF-8 のバイト数。"""
 
 
-def _hint_preset(name: str, words: list[str], *, enabled: bool = True) -> dict[str, object]:
+def _hint_preset(name: str, words: list[str], *, enabled: bool = True) -> dict[str, JsonInput]:
     """設定と同じ構造の表記のヒントのプリセット 1 件を返す。"""
     return {"name": name, "words": words, "enabled": enabled}
 
@@ -1849,12 +1869,12 @@ def test_join_hint_words() -> None:
         pytest.param([_hint_preset("A", ["voice-paste"], enabled=False)], id="all-disabled"),
     ],
 )
-def test_join_hint_words_when_none_enabled(presets: list[dict[str, object]]) -> None:
+def test_join_hint_words_when_none_enabled(presets: list[dict[str, JsonInput]]) -> None:
     """有効な語が無ければ空文字を返す（正常系）。"""
     from voice_paste.shared.settings import HintPresetSettings, join_hint_words
 
     # 準備
-    hint_presets = [HintPresetSettings(**preset) for preset in presets]
+    hint_presets = [HintPresetSettings.model_validate(preset) for preset in presets]
 
     # 実行
     hint = join_hint_words(hint_presets)
@@ -1863,14 +1883,20 @@ def test_join_hint_words_when_none_enabled(presets: list[dict[str, object]]) -> 
     assert hint == ""
 
 
+@dataclass
+class _HintWords:
+    """HintPresetSettings でない、有効かと単語の並びだけを持つ値。"""
+
+    enabled: bool
+    words: Sequence[str]
+
+
 def test_join_hint_words_when_unvalidated() -> None:
     """確かめを通らない値もそのままつなぐ（正常系）。"""
-    from types import SimpleNamespace
-
     from voice_paste.shared.settings import join_hint_words
 
     # 準備（HintPresetSettings でない、空の語と区切りを含む語を持つ値）
-    presets = [SimpleNamespace(enabled=True, words=["", "A、B"])]
+    presets = [_HintWords(enabled=True, words=["", "A、B"])]
 
     # 実行
     hint = join_hint_words(presets)
@@ -2035,13 +2061,16 @@ def _output_model(output_id: str, *, delay_sec: float | None = None) -> type[Out
 
     from voice_paste.shared.settings import OutputSettingsBase as OutputSettingsBaseModel
 
-    fields: dict[str, object] = {
+    fields: dict[str, tuple[object, object]] = {
         "id": (Literal[output_id], output_id),
         "hotkey": (str, f"<ctrl>+<alt>+{output_id}"),
     }
     if delay_sec is not None:
         fields["delay_sec"] = (float, delay_sec)
-    return create_model(f"Output_{output_id}", __base__=OutputSettingsBaseModel, **fields)
+    model = _create_model(create_model)(
+        f"Output_{output_id}", __base__=OutputSettingsBaseModel, **fields
+    )
+    return cast("type[OutputSettingsBase]", model)
 
 
 def _preset_model(kind: str) -> type[PresetBase]:
@@ -2050,12 +2079,13 @@ def _preset_model(kind: str) -> type[PresetBase]:
 
     from voice_paste.shared.settings import PresetBase as PresetBaseModel
 
-    return create_model(
+    model = _create_model(create_model)(
         f"Preset_{kind}",
         __base__=PresetBaseModel,
         kind=(Literal[kind], kind),
         count=(int, 1),
     )
+    return cast("type[PresetBase]", model)
 
 
 def _option_model(*, delay_sec: float | None = None) -> type[BaseModel]:
@@ -2063,20 +2093,36 @@ def _option_model(*, delay_sec: float | None = None) -> type[BaseModel]:
     from pydantic import BaseModel as PydanticBaseModel
     from pydantic import create_model
 
-    field: object = (float, ...) if delay_sec is None else (float, delay_sec)
-    return create_model("Options_trial", __base__=PydanticBaseModel, delay_sec=field)
+    field = (float, ...) if delay_sec is None else (float, delay_sec)
+    return _create_model(create_model)("Options_trial", __base__=PydanticBaseModel, delay_sec=field)
 
 
-def _engine_model(name: str, **fields: object) -> type[EngineSettingsBase]:
+def _engine_model(name: str, **fields: tuple[object, object]) -> type[EngineSettingsBase]:
     """EngineSettingsBase を継ぎ、fields（項目の名前 → (型, 既定値)）を持つ試しのエンジンの設定のモデルを作る。"""
     from pydantic import create_model
 
     from voice_paste.shared.settings import EngineSettingsBase as EngineSettingsBaseModel
 
-    return create_model(f"Engine_{name}", __base__=EngineSettingsBaseModel, **fields)
+    model = _create_model(create_model)(
+        f"Engine_{name}", __base__=EngineSettingsBaseModel, **fields
+    )
+    return cast("type[EngineSettingsBase]", model)
 
 
-def _registered_kwargs() -> dict[str, object]:
+def _create_model(create_model: object) -> Callable[..., type[BaseModel]]:
+    """pydantic の create_model を、項目名を引数名にして項目の定義を渡せる型で返す（試しのモデルの型は実行時に組み立てる）。"""
+    return cast("Callable[..., type[BaseModel]]", create_model)
+
+
+class _RegisteredKwargs(TypedDict):
+    """build_settings_model のプリセットの種類とエンジンの引数。"""
+
+    preset_models: Sequence[type[PresetBase]]
+    preset_option_models: Mapping[str, type[BaseModel]]
+    engines: Sequence[EngineChoice]
+
+
+def _registered_kwargs() -> _RegisteredKwargs:
     """PRESET_KINDS・ENGINES から作った、build_settings_model のプリセットの種類とエンジンの引数を返す。"""
     from voice_paste.features.outputs.registry import PRESET_KINDS
     from voice_paste.features.transcription.registry import ENGINES
@@ -2107,7 +2153,7 @@ def test_build_settings_model() -> None:
 
     # 検証
     assert type(validated.outputs[0]) is model_b
-    assert validated.outputs[0].delay_sec == 2.0
+    assert validated.outputs[0].model_dump()["delay_sec"] == 2.0
     assert validated.model_dump(mode="json")["outputs"][0]["delay_sec"] == 2.0
     assert model.output_models == {"a": model_a, "b": model_b}
 
@@ -2176,7 +2222,7 @@ def test_build_settings_model_when_presets() -> None:
 
     # 準備
     preset_x = _preset_model("x")
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "preset_models": [preset_x],
         "preset_option_models": {"x": _option_model()},
@@ -2192,8 +2238,8 @@ def test_build_settings_model_when_presets() -> None:
 
     # 検証
     assert type(validated.presets[0]) is preset_x
-    assert validated.presets[0].count == 1
-    assert validated.preset_options.x.delay_sec == 2.0
+    assert validated.presets[0].model_dump()["count"] == 1
+    assert validated.preset_options.model_dump()["x"]["delay_sec"] == 2.0
     assert validated.model_dump(mode="json")["presets"][0]["count"] == 1
     assert model.preset_models == {"x": preset_x}
 
@@ -2209,7 +2255,7 @@ def test_build_settings_model_when_unknown_preset_kind() -> None:
     )
 
     # 準備
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "preset_models": [_preset_model("x")],
         "preset_option_models": {"x": _option_model()},
@@ -2233,7 +2279,7 @@ def test_build_settings_model_when_option_kind_unknown() -> None:
     from voice_paste.shared.settings import build_settings_model
 
     # 準備
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "preset_models": [_preset_model("x")],
         "preset_option_models": {"y": _option_model()},
@@ -2249,7 +2295,7 @@ def test_build_settings_model_when_preset_options_omitted() -> None:
     from voice_paste.shared.settings import _read_defaults, build_settings_model  # pyright: ignore[reportPrivateUsage] テストで内部の状態と関数を確かめる
 
     # 準備
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "preset_models": [_preset_model("x")],
         "preset_option_models": {"x": _option_model(delay_sec=1.0)},
@@ -2264,7 +2310,7 @@ def test_build_settings_model_when_preset_options_omitted() -> None:
     validated = model.model_validate(document)
 
     # 検証
-    assert validated.preset_options.x.delay_sec == 1.0
+    assert validated.preset_options.model_dump()["x"]["delay_sec"] == 1.0
 
 
 def test_build_settings_model_when_engines() -> None:
@@ -2282,7 +2328,7 @@ def test_build_settings_model_when_engines() -> None:
     # 準備
     model_o = _engine_model("o", model=(str, "m"))
     model_w = _engine_model("w")
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "engines": [
             EngineChoice("openai", "OpenAI API", model_o),
@@ -2294,8 +2340,10 @@ def test_build_settings_model_when_engines() -> None:
     document["outputs"] = [{"id": "a"}]
     openai_document = {**document, "transcription": {"engine": "openai"}}
     haas_document = {**document, "transcription": {"engine": "haas"}}
-    transcription_model = model.model_fields["transcription"].annotation
-    engine_extra = transcription_model.model_fields["engine"].json_schema_extra
+    transcription_model = cast("type[BaseModel]", model.model_fields["transcription"].annotation)
+    engine_extra = cast(
+        "dict[str, JsonValue]", transcription_model.model_fields["engine"].json_schema_extra
+    )
 
     # 実行
     validated = model.model_validate(openai_document)
@@ -2303,12 +2351,12 @@ def test_build_settings_model_when_engines() -> None:
         model.model_validate(haas_document)
 
     # 検証
-    assert type(validated.transcription.openai) is model_o
-    assert validated.transcription.openai.model == "m"
+    assert type(field_as(validated.transcription, "openai", model_o)) is model_o
+    assert validated.transcription.model_dump()["openai"]["model"] == "m"
     assert [key for key, _reason in list_validation_failures(exc_info.value)] == [
         "transcription.engine"
     ]
-    assert list(engine_extra["choice_labels"].items()) == [
+    assert list(table(engine_extra, "choice_labels").items()) == [
         ("openai", "OpenAI API"),
         ("local_whisper", "ローカルの Whisper"),
     ]
@@ -2320,7 +2368,7 @@ def test_build_settings_model_when_engine_name_reserved() -> None:
     from voice_paste.shared.settings import EngineChoice, build_settings_model
 
     # 準備
-    kwargs = {
+    kwargs: _RegisteredKwargs = {
         **_registered_kwargs(),
         "engines": [
             EngineChoice("local_whisper", "ローカルの Whisper", _engine_model("w")),
@@ -2354,12 +2402,11 @@ def test_settings_when_engine_port_overlap() -> None:
         port: int = 47824
 
     engines = [*_registered_kwargs()["engines"], EngineChoice("x", "試し", EngineX)]
-    model = build_settings_model(
-        [_output_model("a")], **{**_registered_kwargs(), "engines": engines}
-    )
+    kwargs: _RegisteredKwargs = {**_registered_kwargs(), "engines": engines}
+    model = build_settings_model([_output_model("a")], **kwargs)
     document = _read_defaults(DEFAULTS_FILE)
     document["outputs"] = [{"id": "a"}]
-    document["api"] = {**document["api"], "port": 47900}
+    document["api"] = {**table(document, "api"), "port": 47900}
     document["transcription"] = {"engine": "x", "x": {"port": 47900}}
 
     # 実行・検証
@@ -2419,7 +2466,7 @@ def test_collect_hint_vocabulary_when_duplicate_word() -> None:
     assert words == [("突合", "とつごう")]
 
 
-def _hint_document(words: list[str], readings: list[str]) -> dict[str, object]:
+def _hint_document(words: list[str], readings: list[str]) -> dict[str, JsonValue]:
     """語と読みを持つプリセットが 1 つの設定の値を作る。"""
     return make_test_document(
         {"hint_presets": [{"name": "A", "words": words, "readings": readings}]}

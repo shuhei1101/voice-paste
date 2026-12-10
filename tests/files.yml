@@ -1360,6 +1360,12 @@ files:
       - topic:testing
       - topic:非機能要件
       - topic:録音セッション
+  - path: "support/json_values.py"
+    name: "素の値にした設定をキーと添字でたどる補助"
+    description: "設定の YAML・JSON を素の値にした入れ子の dict・list を、キーと添字でたどって型を確かめる補助を受け持ち、テストで書いた設定の値を確かめる書き方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:設定
   - path: "support/mocks.py"
     name: "Mock に差し替えた関数を Mock として読む補助"
     description: "Mock に差し替えた依存の関数・メソッドを Mock の型で読む補助を受け持ち、テストで呼ばれ方を確かめる書き方を変えるときに参照する。"

@@ -1,0 +1,18 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 設定画面のまとまりのメニューの幅の計算を Linux で決まりどおりに動くよう修正する場合があるため、設定画面を開いて設定を変えて保存する流れが変わらないことを確認する
+    depends_on: []
+scope_out:
+  - item: Linux で skip しているテスト（TP-1 の Win32 の単一インスタンス・pycaw の音量のアダプタ・GPU を前提にするテストなど）を Linux で実行できるようにすること
+    reason: 要望は Linux で失敗する 2 件のテストを合格させることで、OS の機能に依存して skip しているテストは要望に含まれない
+    plan: none
+  - item: Linux のテストを GitHub Actions のランナーで実行すること
+    reason: 要望に含まれない。要望の終了の条件は TP-1 の TL-1・TL-2 が OS によらず合格すること
+    plan: none
+docs:
+  - page: docs/module/MOD-36.py.yaml
+    new: false
+    change: '#372 の原因が group_menu_width の縦のスクロールバーの判定（verticalScrollBar().maximum() が 0 より大きい）にある場合、Linux でも縦のスクロールバーの幅を加える判定と手順に修正する。原因がテストの側だけなら修正しない'
+    status: todo

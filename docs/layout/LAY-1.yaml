@@ -1174,12 +1174,28 @@ entries:
   - type: folder
     name: typings
     contents: 型の情報を持たないか WSL の lint の環境に入らない外部ライブラリの、使用する API だけの型の宣言（basedpyright の stubPath の既定）
+    children:
+      - type: folder
+        name: '{package}'
+        contents: 1 つの外部ライブラリのパッケージの、使用する API だけの型の宣言
+        content_types:
+          - type_stub
+        naming:
+          - __init__.pyi
+          - '{module}.pyi'
+        children:
+          - type: folder
+            name: '{subpackage}'
+            contents: パッケージの中のサブパッケージの型の宣言
+            content_types:
+              - type_stub
+            naming:
+              - __init__.pyi
+              - '{module}.pyi'
     content_types:
       - type_stub
     naming:
       - '{module}.pyi'
-      - '{package}/__init__.pyi'
-      - '{package}/{module}.pyi'
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

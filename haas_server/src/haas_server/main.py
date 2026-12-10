@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import logging
 import sys
 import time
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 import uvicorn
 
@@ -45,6 +46,52 @@ LOG_BACKUP_COUNT: int = 3
 """残すログの世代の数。"""
 
 
+class _VocabularyFactory(Protocol):
+    """haas_asr.Vocabulary の呼び出し。"""
+
+    def __call__(self, words: dict[str, list[str]], *, alpha: float) -> object:
+        """表記 → 読みの一覧と手がかりの強さから Vocabulary を作る。"""
+        ...
+
+
+class _HaasAsr(Protocol):
+    """load_engine が呼ぶ haas_asr の関数。haas_asr は lint とテストの環境に無いため、この型で受ける。"""
+
+    Vocabulary: _VocabularyFactory
+
+    def load_model(self, name: str, *, device: str, dtype: object) -> object:
+        """モデルを読み込む。"""
+        ...
+
+    def transcribe(
+        self,
+        model: object,
+        samples: list[np.ndarray],
+        *,
+        batch_size: int,
+        vocabulary: object | None,
+        guard: bool,
+    ) -> list[str]:
+        """上限の長さ以下の音声を一度に起こす。"""
+        ...
+
+    def transcribe_longform(
+        self,
+        model: object,
+        samples: np.ndarray,
+        *,
+        batch_size: int,
+        separator: str,
+        vocabulary: object | None,
+        guard: bool,
+        chunk_seconds: float,
+        search_seconds: float,
+        window_seconds: float,
+    ) -> str:
+        """上限の長さを超える音声を静かな箇所で区切って起こす。"""
+        ...
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ServerArgs:
     """start.sh から受けたポート・モデル・計算の精度・装置。"""
@@ -73,8 +120,9 @@ def parse_args(argv: list[str]) -> ServerArgs:
 
 def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
-    import haas_asr  # Windows の環境とテストでは入っていないため、ここでだけ読む
-    import torch  # 同上
+    # haas_asr・torch は Windows の環境・テスト・lint の環境に無いため、ここでだけ読み、haas_asr は _HaasAsr の型で受ける
+    haas_asr = cast("_HaasAsr", importlib.import_module("haas_asr"))
+    torch = importlib.import_module("torch")
 
     started = time.perf_counter()
     # auto 以外は torch の dtype（torch.bfloat16 など）を名前で引く

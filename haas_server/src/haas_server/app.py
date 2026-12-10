@@ -9,7 +9,7 @@ import threading
 import time
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Annotated, Protocol, cast
 
 from fastapi import BackgroundTasks, FastAPI, Form, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
@@ -129,14 +129,15 @@ def parse_vocabulary(raw: str | None) -> dict[str, list[str]]:
         msg = "手がかりが配列ではない"
         raise VocabularyFormatError(msg)
     words: dict[str, list[str]] = {}
-    for item in items:
-        written = item.get("written") if isinstance(item, dict) else None
+    for item in cast("list[object]", items):
+        entry = cast("dict[str, object]", item) if isinstance(item, dict) else {}
+        written = entry.get("written")
         if not isinstance(written, str) or not written:
             msg = "手がかりの written が空か文字列ではない"
             raise VocabularyFormatError(msg)
-        reading = item.get("reading")
+        reading = entry.get("reading")
         readings = words.setdefault(written, [])
-        if reading and reading not in readings:
+        if isinstance(reading, str) and reading and reading not in readings:
             readings.append(reading)
     return words
 
@@ -153,43 +154,71 @@ def _parse_float(field: str, raw: str) -> float:
     return value
 
 
+def _read_float(fields: Mapping[str, str | None], field: str, default: float) -> float:
+    """小数の項目を読む。無ければ既定値。"""
+    raw = fields.get(field)
+    return default if raw is None else _parse_float(field, raw)
+
+
+def _read_batch_size(fields: Mapping[str, str | None], default: int) -> int:
+    """batch_size を読み、範囲の中かを確かめる。無ければ既定値。"""
+    field = "batch_size"
+    raw = fields.get(field)
+    if raw is None:
+        return default
+    try:
+        batch_size = int(raw)
+    except ValueError as error:
+        raise TuningValueError(field, "整数ではない") from error
+    low, high = BATCH_SIZE_RANGE
+    if not low <= batch_size <= high:
+        raise TuningValueError(field, f"{low} 以上 {high} 以下ではない")
+    return batch_size
+
+
+def _read_guard(fields: Mapping[str, str | None], default: bool) -> bool:
+    """guard を読む。無ければ既定値。"""
+    field = "guard"
+    raw = fields.get(field)
+    if raw is None:
+        return default
+    if raw not in GUARD_VALUES:
+        raise TuningValueError(field, "true でも false でもない")
+    return GUARD_VALUES[raw]
+
+
+def _read_separator(fields: Mapping[str, str | None], default: str) -> str:
+    """separator を読み、文字数の上限を確かめる。無ければ既定値。"""
+    field = "separator"
+    separator = fields.get(field)
+    if separator is None:
+        return default
+    if len(separator) > SEPARATOR_MAX_LENGTH:
+        raise TuningValueError(field, f"{SEPARATOR_MAX_LENGTH} 文字を超える")
+    return separator
+
+
 def parse_tuning(fields: Mapping[str, str | None]) -> TranscribeOptions:
     """multipart の項目の文字列から調整の値を読み、範囲を確かめて TranscribeOptions にする。無い項目は既定値。"""
-    # TranscribeOptions の項目ごとに型が違う値を、項目名をキーに集めて渡す
-    values: dict[str, Any] = {}
-    for field in TUNING_FLOAT_RANGES:
-        raw = fields.get(field)
-        if raw is not None:
-            values[field] = _parse_float(field, raw)
-
-    raw_batch = fields.get("batch_size")
-    if raw_batch is not None:
-        try:
-            batch_size = int(raw_batch)
-        except ValueError as error:
-            msg = "batch_size"
-            raise TuningValueError(msg, "整数ではない") from error
-        low, high = BATCH_SIZE_RANGE
-        if not low <= batch_size <= high:
-            msg = "batch_size"
-            raise TuningValueError(msg, f"{low} 以上 {high} 以下ではない")
-        values["batch_size"] = batch_size
-
-    raw_guard = fields.get("guard")
-    if raw_guard is not None:
-        if raw_guard not in GUARD_VALUES:
-            msg = "guard"
-            raise TuningValueError(msg, "true でも false でもない")
-        values["guard"] = GUARD_VALUES[raw_guard]
-
-    separator = fields.get("separator")
-    if separator is not None:
-        if len(separator) > SEPARATOR_MAX_LENGTH:
-            msg = "separator"
-            raise TuningValueError(msg, f"{SEPARATOR_MAX_LENGTH} 文字を超える")
-        values["separator"] = separator
-
-    return TranscribeOptions(**values)
+    defaults = TranscribeOptions()
+    # 小数の項目を先に、batch_size・guard・separator の順に確かめる
+    short_audio_limit_sec = _read_float(
+        fields, "short_audio_limit_sec", defaults.short_audio_limit_sec
+    )
+    alpha = _read_float(fields, "alpha", defaults.alpha)
+    chunk_sec = _read_float(fields, "chunk_sec", defaults.chunk_sec)
+    search_sec = _read_float(fields, "search_sec", defaults.search_sec)
+    window_sec = _read_float(fields, "window_sec", defaults.window_sec)
+    return TranscribeOptions(
+        short_audio_limit_sec=short_audio_limit_sec,
+        batch_size=_read_batch_size(fields, defaults.batch_size),
+        alpha=alpha,
+        guard=_read_guard(fields, defaults.guard),
+        chunk_sec=chunk_sec,
+        search_sec=search_sec,
+        window_sec=window_sec,
+        separator=_read_separator(fields, defaults.separator),
+    )
 
 
 def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], None]) -> FastAPI:
@@ -228,15 +257,15 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
     @app.post("/transcriptions", response_model=None)
     def transcriptions(
         audio: UploadFile,
-        vocabulary: str | None = Form(default=None),
-        short_audio_limit_sec: str | None = Form(default=None),
-        batch_size: str | None = Form(default=None),
-        alpha: str | None = Form(default=None),
-        guard: str | None = Form(default=None),
-        chunk_sec: str | None = Form(default=None),
-        search_sec: str | None = Form(default=None),
-        window_sec: str | None = Form(default=None),
-        separator: str | None = Form(default=None),
+        vocabulary: Annotated[str | None, Form()] = None,
+        short_audio_limit_sec: Annotated[str | None, Form()] = None,
+        batch_size: Annotated[str | None, Form()] = None,
+        alpha: Annotated[str | None, Form()] = None,
+        guard: Annotated[str | None, Form()] = None,
+        chunk_sec: Annotated[str | None, Form()] = None,
+        search_sec: Annotated[str | None, Form()] = None,
+        window_sec: Annotated[str | None, Form()] = None,
+        separator: Annotated[str | None, Form()] = None,
     ) -> Response | dict[str, str]:
         """受けた音声を起こして返す。1 件ずつ起こす。"""
         # 1. 手がかりを読む

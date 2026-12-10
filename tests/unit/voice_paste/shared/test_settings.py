@@ -1278,11 +1278,12 @@ def test_find_hotkey_overlaps_when_glossary_preset_hotkey(default_settings: Sett
     """ショートカットの行のキーと既存のホットキーの重なりを返却する（正常系）。"""
     from voice_paste.shared.settings import GlossaryPresetHotkeySettings, find_hotkey_overlaps
 
-    # 準備: 録音開始と同じキーのショートカットの行を入れる（確認を飛ばして作る）
+    # 準備: 録音開始と同じキーのショートカットの行を入れる（確認を飛ばして作る）。
+    # 録音開始のキーは動いている OS の既定（os_overrides）で変わるため、既定の設定から取る
     settings = default_settings.model_copy(
         update={
             "glossary_preset_hotkeys": [
-                GlossaryPresetHotkeySettings(hotkey="<ctrl>+<alt>+d", preset="既定")
+                GlossaryPresetHotkeySettings(hotkey=default_settings.hotkeys.start, preset="既定")
             ]
         }
     )

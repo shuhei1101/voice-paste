@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（MOD-36・MOD-50・SCR-9）は既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: テストと既存の幅の計算の修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローが変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目・操作を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と処理の流れが変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目・操作を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: API・コマンドの入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品の見た目・振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: SCR-9 のまとまりのメニューの幅の決まり（縦のスクロールバーが出ているときはその幅も加える）は変えず、Linux でその決まりどおりに動かす修正のため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-10T17:46:46.980319+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: '検証環境の VM（Xorg・Fusion・20pt）で #372 を再現して調べた結果、窓を縮める前から縦のスクロールバーが出ていて（maximum() が 2）、width_before の 296px が既にその幅 14px を含んでいた。group_menu_width と rangeChanged での幅の再計算は MOD-36・SCR-9 のとおりに動いており、原因はテストの前提（縮める前は縦のスクロールバーが出ていない）の側にあるため、設計書は変えない'
+    updated_by: planner
+    updated_at: '2026-12-10T17:50:58.050599+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 更新ドキュメントが無いため対象外。#371・#372 とも原因はテストの前提の側にあり、設計書・テスト実行方法は変えない
+    updated_by: planner
+    updated_at: '2026-12-10T17:51:35.260891+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: '#371 のテストの準備で、録音開始のキーを既定の設定から取るように修正した（09557e8）。実装を skipped にしたため、全 pass をランナー（Windows、997 passed）と検証環境の VM（Linux、1026 passed）で確認した'
+    updated_by: planner
+    updated_at: '2026-12-10T18:06:24.787535+00:00'
+  - process: 実装
+    status: skipped
+    reason: '#371 の単体テストは作業ブランチに既にある振る舞い（src/voice_paste/shared/settings.py の find_hotkey_overlaps が用語集のプリセットを切り替えるショートカットのキーを重なりの対象に加える箇所。98c033b（#291））で Windows・Linux とも pass した。#372 も原因はテストの前提の側にあり、実装の工程に計画した変更が無い'
+    updated_by: planner
+    updated_at: '2026-12-10T18:06:24.787535+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: '#372 の結合テストの準備を修正した（9e7459a）。reviewer が合格した実行範囲の表（tests/integration/ui/test_settings_window.py）をランナー（Windows、398 passed）と検証環境の VM（Linux、396 passed）で実行した'
+    updated_by: planner
+    updated_at: '2026-12-10T18:15:36.657050+00:00'

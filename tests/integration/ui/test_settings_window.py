@@ -366,6 +366,16 @@ def app_point_size(qapp: QApplication) -> Iterator[Callable[[int], None]]:
 GROUP_MENU_SHORT_WINDOW_HEIGHT_PX = 200
 """まとまりのメニューの全ての項目が収まらず、縦のスクロールバーが出る窓の高さ。"""
 
+GROUP_MENU_TALL_WINDOW_HEIGHT_PX = 1200
+"""文字の大きさが 20pt でも、まとまりのメニューの全ての項目が収まり、縦のスクロールバーが出ない窓の高さ。"""
+
+
+def _grow_until_no_vertical_scroll_bar(opened: Opened, qapp: QApplication) -> QListWidget:
+    """窓の高さを広げて、まとまりのメニューの縦のスクロールバーが出ない状態にする。"""
+    opened.window.resize(opened.window.width(), GROUP_MENU_TALL_WINDOW_HEIGHT_PX)
+    qapp.processEvents()
+    return find(opened.window, QListWidget, "group_menu")
+
 
 def _shrink_until_vertical_scroll_bar(opened: Opened, qapp: QApplication) -> QListWidget:
     """窓の高さを縮めて、まとまりのメニューに縦のスクロールバーを出す。"""
@@ -411,10 +421,13 @@ def test_group_menu_width_when_vertical_scroll_bar(
     qapp: QApplication, open_window: Callable[..., Opened], app_point_size: Callable[[int], None]
 ) -> None:
     """縦のスクロールバーが出たら、その幅も加えて広げ、項目は横のスクロールバーなしで収まる。"""
-    # 準備
+    # 準備: 開いたときの窓の高さでは、OS のフォントによって既に縦のスクロールバーが出ているため、
+    # 全ての項目が収まる高さへ広げて、縦のスクロールバーが出ていない幅を基準にする
     app_point_size(20)
     opened = open_window()
-    width_before = find(opened.window, QListWidget, "group_menu").width()
+    menu_before = _grow_until_no_vertical_scroll_bar(opened, qapp)
+    assert not menu_before.verticalScrollBar().isVisible()
+    width_before = menu_before.width()
 
     # 実行
     menu = _shrink_until_vertical_scroll_bar(opened, qapp)

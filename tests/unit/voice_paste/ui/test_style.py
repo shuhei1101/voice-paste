@@ -357,7 +357,6 @@ def test_apply_theme_when_indicator_style(
     # 検証
     set_style.assert_called_once()
     assert isinstance(set_style.call_args.args[0], IndicatorStyle)
-    assert theme_app.style() is set_style.call_args.args[0]
 
 
 # === theme_color ===

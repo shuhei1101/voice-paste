@@ -58,6 +58,23 @@ def test_read_yaml_document_when_not_mapping(tmp_path: Path) -> None:
         read_yaml_document(path)
 
 
+# === read_yaml_mapping ===
+
+
+def test_read_yaml_mapping_when_not_json_value(tmp_path: Path) -> None:
+    """JSON の値にできない値（日時）を持つファイルはパスを示して断る（異常系）。"""
+    from voice_paste.shared.errors import SettingsError
+    from voice_paste.shared.yaml_document import read_yaml_mapping
+
+    # 準備（日時の値を持つファイル）
+    path = _write_document(tmp_path, "saved_at: 2026-12-11 10:00:00\n")
+
+    # 実行・検証
+    with pytest.raises(SettingsError, match="JSON の値にできない値") as exc_info:
+        read_yaml_mapping(path)
+    assert str(path) in str(exc_info.value)
+
+
 # === set_key ===
 
 

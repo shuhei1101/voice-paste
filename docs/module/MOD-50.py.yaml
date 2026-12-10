@@ -894,7 +894,6 @@ functions:
       - to: LIB-25
         type: requires
         when: "『ruamel.yaml』の使い方と制約を確認するとき。"
-    status: planned
   - name: load_default_settings
     title: 既定の設定の読み込み
     kind: 関数
@@ -948,7 +947,6 @@ functions:
         mock: なし（一時フォルダ）
         expected: SettingsError。メッセージに hotkeys.cancel を含む
         exception: キーが欠けている
-    status: planned
   - name: read_defaults
     title: 既定値の読み込み
     kind: 関数
@@ -978,7 +976,6 @@ functions:
     exceptions:
       - name: SettingsError
         condition: 既定値が無い・読み込めない
-    status: planned
   - name: save_settings
     title: 設定の書き戻し
     kind: 関数
@@ -1247,7 +1244,6 @@ functions:
       - to: LIB-28
         type: requires
         when: "『tomlkit』の使い方と制約を確認するとき。"
-    status: planned
   - name: inherit_transcribing_show_hotkeys
     title: 文字起こし中の表示のホットキーの引き継ぎ
     kind: 関数
@@ -1286,7 +1282,6 @@ functions:
         condition: '{"ui": {"show_hotkeys": false, "transcribing_show_hotkeys": true}} を引き渡す'
         mock: なし
         expected: transcribing_show_hotkeys が true のまま
-    status: planned
   - name: find_hotkey_overlaps
     title: ホットキーの重なりの検出
     container: shared/settings.py

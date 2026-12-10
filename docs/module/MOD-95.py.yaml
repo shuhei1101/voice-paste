@@ -143,7 +143,6 @@ data_models:
 
       load_faster_whisper_model は faster-whisper の WhisperModel を `FasterWhisperModel` の別名で import し、この Protocol と名前を重ねない。'
     properties: []
-    status: planned
   - name: WhisperSegment
     title: 文字起こしの区間
     container: integrations/whisper/worker.py
@@ -158,7 +157,6 @@ data_models:
       - name: end
         type: float
         description: 区間の終了の秒
-    status: planned
   - name: WhisperInfo
     title: 文字起こしの情報
     container: integrations/whisper/worker.py
@@ -170,4 +168,3 @@ data_models:
       - name: duration
         type: float
         description: 録音の長さの秒
-    status: planned

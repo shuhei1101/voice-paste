@@ -84,7 +84,17 @@ functions:
     exceptions:
       - name: SettingsError
         condition: read_yaml_document と同じ
-    status: planned
+      - name: SettingsError
+        condition: 日時など JSON の値（文字・数・真偽・None・表・一覧）にできない値を YAML が持つ
+        message: '設定ファイルを読めない（{path}: JSON の値にできない値（{型の名前}）がある）'
+    unit_tests:
+      - name: test_read_yaml_mapping_when_not_json_value
+        case: 異常
+        summary: JSON の値にできない値を持つファイルはパスを示して断る
+        condition: saved_at に日時（2026-12-11 10:00:00）を持つファイル
+        mock: なし
+        expected: SettingsError（本文にパスと「JSON の値にできない値」）
+        exception: 日時など JSON の値（文字・数・真偽・None・表・一覧）にできない値を YAML が持つ
   - name: write_yaml_document
     title: YAML の文書の書き込み
     kind: 関数
@@ -111,7 +121,6 @@ functions:
       1. 親のフォルダを作る
       2. 同じフォルダの一時ファイルへ make_yaml の YAML で UTF-8 で書き込み、os.replace で path に置き換える
          - OSError の場合、一時ファイルを削除してから送出する
-    status: planned
   - name: set_key
     title: キーの書き込み
     kind: 関数
@@ -166,7 +175,6 @@ functions:
       - to: LIB-25
         type: requires
         when: "『ruamel.yaml』の使い方と制約を確認するとき。"
-    status: planned
   - name: delete_key
     title: キーの削除
     kind: 関数
@@ -242,7 +250,6 @@ functions:
         condition: 'layers が ({"a": {"x": 1, "y": 2}, "l": [1, 2]}, {"a": {"y": 3}, "l": [9]})'
         mock: なし
         expected: '{"a": {"x": 1, "y": 3}, "l": [9]}。引き渡した dict が変わっていない'
-    status: planned
   - name: changed_keys
     title: 変わったキーの洗い出し
     kind: 関数
@@ -272,7 +279,6 @@ functions:
         condition: 'before {"a": {"x": 1, "y": 2}, "l": [1, 2]}・after {"a": {"x": 1, "y": 3}, "l": [1]}'
         mock: なし
         expected: '[("a", "y"), ("l",)]'
-    status: planned
   - name: diff_from_defaults
     title: 既定値と違う値の抜き出し
     kind: 関数
@@ -302,7 +308,6 @@ functions:
         condition: 'values {"a": {"x": 1, "y": 3}, "l": [1, 2], "b": {"z": 0}}・defaults {"a": {"x": 1, "y": 2}, "l": [1], "b": {"z": 0}}'
         mock: なし
         expected: '{"a": {"y": 3}, "l": [1, 2]}。merge_layers(defaults, 戻り値) が values と等しい'
-    status: planned
 tags:
   - name: tool:ruamel.yaml
     main: true

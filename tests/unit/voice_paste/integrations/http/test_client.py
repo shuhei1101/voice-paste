@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import httpx
 import pytest
@@ -20,7 +20,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 URL = "http://127.0.0.1:9000/result"
-PAYLOAD = {"session_id": "session-1", "result": "transcribed", "text": "てすと", "error": None}
+PAYLOAD: dict[str, object] = {
+    "session_id": "session-1",
+    "result": "transcribed",
+    "text": "てすと",
+    "error": None,
+}
 TIMEOUT_SEC = 1.5
 
 
@@ -29,7 +34,7 @@ def _use_receiver(
 ) -> list[httpx.Request]:
     """httpx.Client の通信を handler（送信先のエンドポイント）へ向け、エンドポイントに届いた要求を覚えるリストを返す。"""
     received: list[httpx.Request] = []
-    real_client = httpx.Client
+    real_client = cast("Callable[..., httpx.Client]", httpx.Client)
 
     def _handle(request: httpx.Request) -> httpx.Response:
         received.append(request)

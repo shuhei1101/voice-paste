@@ -98,4 +98,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T15:59:07.342732+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: インターフェース定義・画面設計を変えていないため新規の結合テストは無い。結合テストの実行範囲の表（tests/integration の全て）のとおり全件をランナーで実行し、835 passed・1 skipped
+    updated_by: planner
+    updated_at: '2026-12-10T17:19:05.011647+00:00'

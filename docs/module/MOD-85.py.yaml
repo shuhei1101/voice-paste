@@ -88,3 +88,8 @@ tags:
   - name: topic:タイマー
     main: true
   - name: topic:スレッド
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | is_alive（スレッドが動いているか） | alive・running・thread・is_alive | 同じクラスの _thread（スレッド）・server/runner.py の ApiServerRunner.is_alive（同じ構造のメソッド） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |

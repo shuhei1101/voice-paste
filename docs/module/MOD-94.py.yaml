@@ -49,3 +49,8 @@ enums:
         title: エラー
         description: 理由
     status: implemented
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | WorkerMessageType（メッセージの種類の型エイリアス） | type・種類・Literal・config・ready・transcribe | WorkerMessage.type の Literal（同じ値の並び） | 同じ役割の既存（WorkerMessage.type の Literal）を広げる。クライアントの _send の引数も同じ種類を受けるため、型エイリアスとして名前を付けて 1 か所にした |

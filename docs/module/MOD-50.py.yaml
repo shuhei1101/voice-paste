@@ -1843,6 +1843,23 @@ functions:
         mock: なし
         expected: ValueError
         exception: エンジンの名前が TranscriptionSettings の項目と重なる
+  - name: field_extra
+    title: 項目の追加の情報
+    kind: 関数
+    container: shared/settings.py
+    usecase: 設定を変える
+    scope: public
+    summary: 設定のモデルの項目の `json_schema_extra`（反映のマーカーの reload・選択肢の名前の choice_labels・補助文の note）を返却する。持たない項目は空の dict。has_restart_change・build_settings_model と、設定画面の欄の組み立て（settings_fields.py・settings_window.py）が使用する
+    args:
+      - name: info
+        type: FieldInfo
+        required: true
+        passing: positional
+        description: 設定のモデルの項目
+    returns:
+      type: JsonDict
+      description: 項目の `json_schema_extra`
+    status: implemented
 lead: 既定値・環境の値・checkout の上書きを重ねた設定のモデルと、設定の読み込み・保存・移行を受け持ち、設定のキーや読み書きを変えるときに参照する。
 tags:
   - name: topic:設定
@@ -1852,3 +1869,8 @@ tags:
   - name: tool:pydantic
   - name: action:検証
   - name: action:移行
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | field_extra（項目の json_schema_extra を dict で返却する） | json_schema_extra・extra・reload・choice_labels | has_restart_change（reload を取り出す）・build_settings_model（transcription.engine の json_schema_extra を広げる）・設定画面の settings_fields.py（欄の組み立て） | 既存と意味が同じ知識（項目の json_schema_extra を dict で参照する）のため、既存を広げる。3 か所の処理をこの関数にまとめ、画面からも参照できる共通の配置先（shared/settings.py）に配置した |

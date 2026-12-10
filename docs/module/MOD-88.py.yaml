@@ -307,3 +307,9 @@ tags:
   - name: topic:linux
   - name: topic:ソケット
   - name: action:排他
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | quit_socket_name（終了の依頼のソケットの名前） | quit・socket・名前・-quit | 同じファイルの _quit_socket_name（同じ処理の非公開の関数）・runtime/single_instance.py の Windows の名前付きのイベントの名前（`Local\\{名前}-quit`） | 同じ役割の既存（_quit_socket_name）を使用する。send_hotkey.py も参照するため公開の名前にした。Windows のイベントの名前は OS ごとの名前の構造が違い、意味が同じ知識ではないため分ける |
+    | peer_uid（接続の相手の uid） | peer・uid・SO_PEERCRED | 同じファイルの _peer_uid（同じ処理の非公開の関数） | 同じ役割の既存を使用する。単体テストが差し替えて参照するため公開の名前にした |

@@ -19,7 +19,7 @@ from typing_extensions import TypedDict
 
 from voice_paste.shared.settings import PRESETS_FIELD_NAME, PresetBase
 from voice_paste.ui.windows.settings_fields import connect_changed, set_invalid
-from voice_paste.ui.windows.window_parts import IconButton
+from voice_paste.ui.windows.window_parts import IconButton, without_arguments
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -245,7 +245,7 @@ class PresetListPanel(QWidget):
         self._ids = ids
         while self._rows_layout.count():
             item = self._rows_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -287,9 +287,12 @@ class PresetListPanel(QWidget):
         head = QHBoxLayout()
         enabled = QCheckBox(ENABLED_TEXT if value["enabled"] else DISABLED_TEXT)
         enabled.setChecked(value["enabled"])
-        enabled.toggled.connect(
-            lambda checked, box=enabled: box.setText(ENABLED_TEXT if checked else DISABLED_TEXT)
-        )
+
+        def on_enabled_toggled(checked: bool) -> None:
+            """有効の切り替え: 今の状態の文字を替える。"""
+            enabled.setText(ENABLED_TEXT if checked else DISABLED_TEXT)
+
+        enabled.toggled.connect(on_enabled_toggled)
         heading = QLabel()
         heading.setObjectName(f"preset_heading_{position}")
         heading.setProperty("role", "heading")
@@ -346,8 +349,8 @@ class PresetListPanel(QWidget):
             """ホットキーの欄が空でないときだけ「空にする」を押せるようにする。"""
             clear_button.setEnabled(bool(hotkey_edit.hotkey))
 
-        title_edit.textChanged.connect(lambda _text: sync_names())
-        hotkey_edit.textChanged.connect(lambda _text: sync_clear_button())
+        title_edit.textChanged.connect(without_arguments(sync_names))
+        hotkey_edit.textChanged.connect(without_arguments(sync_clear_button))
         sync_names()
         sync_clear_button()
 

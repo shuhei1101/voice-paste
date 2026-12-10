@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from voice_paste.shared.settings import HINT_MAX_BYTES, HintPresetSettings, join_hint_words
 from voice_paste.ui.windows.settings_fields import set_invalid
-from voice_paste.ui.windows.window_parts import IconButton
+from voice_paste.ui.windows.window_parts import IconButton, without_arguments
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -167,7 +167,7 @@ def _dim(widget: QWidget, *, dimmed: bool) -> None:
         effect.setOpacity(DIMMED_OPACITY)
         widget.setGraphicsEffect(effect)
     else:
-        widget.setGraphicsEffect(None)
+        widget.setGraphicsEffect(None)  # pyright: ignore[reportArgumentType] Qt は None で効果を外す
 
 
 class HintPresetPanel(QWidget):
@@ -416,7 +416,7 @@ class HintPresetPanel(QWidget):
         self._ids = ids
         while self._rows_layout.count():
             item = self._rows_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -544,11 +544,11 @@ class HintPresetPanel(QWidget):
                     edit.setFont(font)
                     _dim(edit, dimmed=not enabled)
 
-        name_edit.textChanged.connect(lambda _text: (sync_names(), self._on_input()))
-        enabled_box.toggled.connect(lambda _checked: (sync_enabled(), self._on_input()))
+        name_edit.textChanged.connect(without_arguments(lambda: (sync_names(), self._on_input())))
+        enabled_box.toggled.connect(without_arguments(lambda: (sync_enabled(), self._on_input())))
         for cell in row.cells:
-            cell.edit.textChanged.connect(lambda _text: self._on_input())
-            cell.reading_edit.textChanged.connect(lambda _text: self._on_input())
+            cell.edit.textChanged.connect(without_arguments(self._on_input))
+            cell.reading_edit.textChanged.connect(without_arguments(self._on_input))
         sync_names()
         sync_enabled()
 

@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 TOKEN_BYTES: int = 32
 """secrets.token_urlsafe に渡す乱数のバイト数。256 bit で推測できない長さにする。"""
 
-TOKEN_FILE_ENCODING: str = "utf-8"
+TOKEN_FILE_ENCODING: str = "utf-8"  # noqa: S105 トークンのファイルの文字コードで、トークンそのものではない
 """トークンのファイルの文字コード。"""
 
 TEMPORARY_SUFFIX: str = ".tmp"

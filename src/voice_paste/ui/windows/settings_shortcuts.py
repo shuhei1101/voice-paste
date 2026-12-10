@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, Signal
@@ -18,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from voice_paste.shared.os_kind import OsKind
 from voice_paste.ui.windows.settings_fields import set_invalid
-from voice_paste.ui.windows.window_parts import IconButton
+from voice_paste.ui.windows.window_parts import IconButton, without_arguments
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -209,7 +210,7 @@ class ShortcutPanel(QWidget):
         """行の値で一覧の部品を全て作り直す。行が無ければ一覧の代わりに行が無いときの文を出す。"""
         while self._rows_layout.count():
             item = self._rows_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -242,7 +243,9 @@ class ShortcutPanel(QWidget):
         hotkey_edit.setObjectName(f"shortcut_hotkey_{index}")
         hotkey_edit.setAccessibleName(f"{number} 行目のキーの組み合わせ")
         hotkey_edit.capturing.connect(self.capturing)
-        hotkey_edit.textChanged.connect(lambda _text: self._on_hotkey(row, hotkey_edit.hotkey))
+        hotkey_edit.textChanged.connect(
+            without_arguments(lambda: self._on_hotkey(row, hotkey_edit.hotkey))
+        )
 
         combo = QComboBox()
         combo.setObjectName(f"shortcut_preset_{index}")
@@ -250,7 +253,7 @@ class ShortcutPanel(QWidget):
         for ident, name in self._presets:
             combo.addItem(name, ident)
         combo.setCurrentIndex(combo.findData(row.preset))
-        combo.currentIndexChanged.connect(lambda position: self._on_preset(row, combo, position))
+        combo.currentIndexChanged.connect(partial(self._on_preset, row, combo))
 
         remove_button = IconButton(f"shortcut_remove_{index}", "trash", f"{number} 行目を削除")
         remove_button.clicked.connect(lambda: self._remove(row))

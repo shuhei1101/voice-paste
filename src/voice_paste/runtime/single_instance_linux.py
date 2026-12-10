@@ -231,12 +231,10 @@ def acquire_single_instance_linux(
     lock_file.parent.mkdir(parents=True, exist_ok=True)
     lock_fd = os.open(lock_file, os.O_RDWR | os.O_CREAT, LOCK_FILE_MODE)
     try:
-        # 2. 取れたか
-        if not _try_lock(lock_fd):
-            # 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
-            if not _wait_for_release(lock_fd, name, timeout_sec):
-                msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
-                raise StartupError(msg)
+        # 2. 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
+        if not _try_lock(lock_fd) and not _wait_for_release(lock_fd, name, timeout_sec):
+            msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+            raise StartupError(msg)
         # 取れた場合はそのまま進む（前のプロセスが片付けずに落ちていても、OS がロックを放している）
 
         # 3. 終了の依頼のソケットを bind して listen する

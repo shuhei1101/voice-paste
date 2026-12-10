@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypedDict
 
@@ -253,7 +254,7 @@ def _clear_layout(layout: QLayout) -> None:
     """レイアウトの部品を全て外して捨てる。"""
     while layout.count():
         item = layout.takeAt(0)
-        widget = item.widget()
+        widget = item.widget() if item is not None else None
         if widget is not None:
             widget.setParent(None)
             widget.deleteLater()
@@ -272,7 +273,7 @@ def _dim(widget: QWidget, *, dimmed: bool) -> None:
         effect.setOpacity(DIMMED_OPACITY)
         widget.setGraphicsEffect(effect)
     else:
-        widget.setGraphicsEffect(None)
+        widget.setGraphicsEffect(None)  # pyright: ignore[reportArgumentType] Qt は None で効果を外す
 
 
 class GlossaryPanel(QWidget):
@@ -339,6 +340,7 @@ class GlossaryPanel(QWidget):
         outer.addWidget(add_preset_button, alignment=Qt.AlignmentFlag.AlignLeft)
         preset_detail_frame = QFrame()
         preset_detail_frame.setProperty("role", "surface")
+        self._preset_detail_frame = preset_detail_frame
         self._preset_detail_layout = QVBoxLayout(preset_detail_frame)
         outer.addWidget(preset_detail_frame)
 
@@ -362,6 +364,7 @@ class GlossaryPanel(QWidget):
         outer.addLayout(list_foot)
         detail_frame = QFrame()
         detail_frame.setProperty("role", "surface")
+        self._detail_frame = detail_frame
         self._detail_layout = QVBoxLayout(detail_frame)
         outer.addWidget(detail_frame)
 
@@ -614,9 +617,7 @@ class GlossaryPanel(QWidget):
             cell_line.addWidget(radio, alignment=Qt.AlignmentFlag.AlignCenter)
             radio.setObjectName(f"glossary_preset_active_{index}")
             radio.setChecked(index == self._active_preset)
-            radio.toggled.connect(
-                lambda checked, position=index: self._on_active_preset(position, checked)
-            )
+            radio.toggled.connect(partial(self._on_active_preset, index))
             self._active_group.addButton(radio)
             pick_button = QPushButton()
             pick_button.setObjectName(f"glossary_preset_pick_{index}")
@@ -730,9 +731,7 @@ class GlossaryPanel(QWidget):
         self._preset_detail_layout.addWidget(error_label)
         self._preset_name_edit = name_edit
         self._preset_error_label = error_label
-        name_edit.textChanged.connect(
-            lambda text: self._on_preset_name_changed(preset, heading, text)
-        )
+        name_edit.textChanged.connect(partial(self._on_preset_name_changed, preset, heading))
 
         if preset.paths:
             self._preset_detail_layout.addWidget(self._build_uses(preset))
@@ -757,7 +756,7 @@ class GlossaryPanel(QWidget):
         self._preset_detail_layout.addWidget(rule_note)
 
         # 画面を出している間に作り直した部品は、イベントループを待たずに出す（エラーの文は隠したまま）
-        for child in self._preset_detail_layout.parentWidget().findChildren(
+        for child in self._preset_detail_frame.findChildren(
             QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
         ):
             if child is not error_label:
@@ -839,10 +838,13 @@ class GlossaryPanel(QWidget):
         line.addWidget(count_label)
         line.addWidget(remove_button)
 
-        grip.released.connect(lambda global_y: self._drop_use(preset, frame, global_y))
-        remove_button.move_requested.connect(
-            lambda delta: self._move_use(preset, position, position + delta)
-        )
+        grip.released.connect(partial(self._drop_use, preset, frame))
+
+        def on_move_requested(delta: int) -> None:
+            """上へ・下へを押した: 使用する用語集を動かす。"""
+            self._move_use(preset, position, position + delta)
+
+        remove_button.move_requested.connect(on_move_requested)
         remove_button.clicked.connect(lambda: self._detach_use(preset, position))
         self._uses_rows.append(frame)
         return frame
@@ -886,7 +888,7 @@ class GlossaryPanel(QWidget):
             return
         preset.paths.insert(target, preset.paths.pop(position))
         self._after_uses_changed(preset)
-        moved_button = self._preset_detail_layout.parentWidget().findChild(
+        moved_button = self._preset_detail_frame.findChild(
             QPushButton, f"glossary_preset_glossary_remove_{target}"
         )
         if moved_button is not None:
@@ -1066,7 +1068,7 @@ class GlossaryPanel(QWidget):
         name_edit.setObjectName(f"glossary_name_{self._shown}")
         name_edit.setPlaceholderText(NAME_PLACEHOLDER)
         self._add_field("名前", name_edit, ("name", None), self._detail_layout)
-        name_edit.textChanged.connect(lambda text: self._on_name_changed(glossary, heading, text))
+        name_edit.textChanged.connect(partial(self._on_name_changed, glossary, heading))
 
         if glossary.unreadable is not None:
             # 読めない用語集は、行の表の代わりに理由を出す（行は編集できない）
@@ -1106,7 +1108,7 @@ class GlossaryPanel(QWidget):
 
         # 画面を出している間に作り直した部品は、イベントループを待たずに出す（エラーの文は隠したまま）
         error_labels = set(self._error_labels.values())
-        for child in self._detail_layout.parentWidget().findChildren(
+        for child in self._detail_frame.findChildren(
             QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
         ):
             if child not in error_labels:
@@ -1193,8 +1195,8 @@ class GlossaryPanel(QWidget):
 
         sync_off_style()
         on_box.toggled.connect(on_toggled)
-        wrong_edit.textChanged.connect(lambda text: on_text("wrong", text))
-        right_edit.textChanged.connect(lambda text: on_text("right", text))
+        wrong_edit.textChanged.connect(partial(on_text, "wrong"))
+        right_edit.textChanged.connect(partial(on_text, "right"))
         remove_button.clicked.connect(lambda: self._remove_entry(glossary, row))
         return container
 

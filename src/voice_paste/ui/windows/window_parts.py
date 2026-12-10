@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from PySide6.QtCore import QEvent, QLineF, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QEnterEvent, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QEnterEvent, QMouseEvent, QPainter, QPaintEvent, QPen, QWindow
 from PySide6.QtWidgets import QLabel, QLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from voice_paste.ui.style import theme_color
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 BUTTON_PADDING_PX: tuple[int, int] = (12, 4)
 """ホットキーを持つボタンの、左右と上下の余白。"""
@@ -55,7 +58,8 @@ class HeadRow(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 Qt の名前
         """左ボタンで押したら、OS に窓の移動を任せる（動かしている間も録音と経過時間は止めない）。"""
-        handle = self.window().windowHandle()
+        # 窓がまだ OS の窓を持たなければ None が返る
+        handle = cast("QWindow | None", self.window().windowHandle())
         if event.button() == Qt.MouseButton.LeftButton and handle is not None:
             self.drag_started.emit()
             handle.startSystemMove()
@@ -111,6 +115,7 @@ class HotkeyButton(QPushButton):
         # 同じ行・同じ列のボタンと高さを揃えるため、行の高さまで伸ばす
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(self)
+        self._content_layout = layout
         layout.setContentsMargins(*BUTTON_PADDING_PX, *BUTTON_PADDING_PX)
         layout.setSpacing(BUTTON_KEY_GAP_PX)
         center = Qt.AlignmentFlag.AlignHCenter
@@ -133,7 +138,7 @@ class HotkeyButton(QPushButton):
 
     def sizeHint(self) -> QSize:  # noqa: N802 Qt の名前
         """中の名前とキーが要る大きさ（枠の最小の高さを下回らない）を返す。"""
-        return super().sizeHint().expandedTo(self.layout().sizeHint())
+        return super().sizeHint().expandedTo(self._content_layout.sizeHint())
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 Qt の名前
         """切れないよう、要る大きさを最小の大きさにする。"""
@@ -197,11 +202,21 @@ class IconButton(QPushButton):
             painter.drawLine(QLineF(cx + half, cy - half, cx - half, cy + half))
 
 
+def without_arguments(slot: Callable[[], object]) -> Callable[..., None]:
+    """シグナルの引数を受けて捨て、引数の無い slot を呼ぶ関数を返す（引数を持つシグナルに、引数を使わない処理をつなぐ）。"""
+
+    def call(*_arguments: object) -> None:
+        """シグナルの引数を捨てて slot を呼ぶ。"""
+        slot()
+
+    return call
+
+
 def clear_layout(layout: QLayout) -> None:
     """レイアウトの中の部品を全て外して捨てる（外した分の大きさを数え直させる）。"""
     while layout.count():
         item = layout.takeAt(0)
-        widget = item.widget()
+        widget = item.widget() if item is not None else None
         if widget is not None:
             # 親から外して隠し（捨てるまで描かれ続けない）、次のイベントで捨てる
             widget.setParent(None)

@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from pydantic import BaseModel, JsonValue
 
     from tests.support.json_values import JsonInput
-
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.settings import (

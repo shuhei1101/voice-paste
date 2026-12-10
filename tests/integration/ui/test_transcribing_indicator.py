@@ -27,6 +27,7 @@ from tests.integration.ui.helpers import (
     edge_and_face_colors,
     face_range,
     find,
+    first_widget,
     fixed_hotkey_settings,
     grab_head_row,
     make_ui_deps,
@@ -427,7 +428,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
     # 検証
     row = find(ui.indicator, QWidget, "head_row")
-    assert isinstance(row.layout().itemAt(0).widget(), GripIcon)
+    assert isinstance(first_widget(row), GripIcon)
     assert row.isAncestorOf(find(ui.indicator, QLabel, "state_label"))
 
 

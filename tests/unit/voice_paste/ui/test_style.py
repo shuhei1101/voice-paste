@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -318,7 +318,7 @@ def test_apply_theme_when_color_scheme(
     theme_app: QApplication,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    theme: str,
+    theme: Literal["system", "light", "dark"],
     expected_calls: list[object],
 ) -> None:
     """light・dark は Qt の明暗を上書きし、system は上書きを外してから OS の明暗を読む（正常系）。"""

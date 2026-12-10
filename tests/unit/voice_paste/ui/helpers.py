@@ -14,6 +14,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from PySide6.QtCore import QObject
+
     from voice_paste.features.session.types import Session
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.ui.controller import UiDeps
@@ -37,6 +39,13 @@ OUTPUT_HINTS = {
 
 PRESET_KIND_TITLES = {"browser": "ブラウザ添付", "endpoint": "エンドポイントへ送信"}
 """カスタムプリセットの種類の名前（種類 → 名前。PRESET_KINDS の並び）。"""
+
+
+def find[WidgetT: QObject](root: QObject, cls: type[WidgetT], name: str) -> WidgetT:
+    """画面の項目 ID（objectName）の部品を引く。無ければ失敗させる。"""
+    found = root.findChild(cls, name)
+    assert found is not None, f"{name} の部品が無い"
+    return found
 
 
 class FakeClock:

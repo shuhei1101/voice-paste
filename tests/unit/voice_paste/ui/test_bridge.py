@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QCoreApplication, QObject, Qt, Slot
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import pytest
     from PySide6.QtWidgets import QApplication
 
@@ -47,7 +49,7 @@ class Receiver(QObject):
         self.threads.append(threading.current_thread())
 
 
-def _process_events_until(condition: object) -> bool:
+def _process_events_until(condition: Callable[[], object]) -> bool:
     """condition が True になるか WAIT_SEC が過ぎるまで、イベントループを回して待つ。"""
     deadline = time.monotonic() + WAIT_SEC
     while time.monotonic() < deadline:

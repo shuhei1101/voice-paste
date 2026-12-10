@@ -15,7 +15,7 @@ from voice_paste.ui.windows.settings_window import format_hotkey
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from pathlib import Path
+    from pathlib import Path, PurePath
 
 logger = logging.getLogger(__name__)
 
@@ -310,7 +310,7 @@ class Tray(QObject):
         self._show_window_action.setFont(font)
 
     def show_failure(
-        self, event: FailureEvent, detail: str | None, *, paths: Sequence[Path] = ()
+        self, event: FailureEvent, detail: str | None, *, paths: Sequence[PurePath] = ()
     ) -> None:
         """知らせの種類の見出しと本文で、警告のアイコンの Windows の通知を出す。通知を押すとログフォルダを開く。"""
         # 押されたときにログフォルダを開くよう、コピーの完了の起こした文字を手放す

@@ -45,7 +45,7 @@ def process_table() -> list[ProcessInfo]:
         "Get-CimInstance Win32_Process | "
         "Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress"
     )
-    result = subprocess.run(  # noqa: S603 固定のコマンドを PATH から起動する
+    result = subprocess.run(  # noqa: S603 固定のコマンド
         ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 OS のコマンドを PATH から起動する
         capture_output=True,
         text=True,

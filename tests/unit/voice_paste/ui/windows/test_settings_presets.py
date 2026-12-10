@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QRegularExpression
 from PySide6.QtWidgets import QAbstractButton, QLabel, QLineEdit
@@ -31,6 +32,13 @@ def _buttons(panel: PresetListPanel, prefix: str) -> list[QAbstractButton]:
     pattern = QRegularExpression(f"^{prefix}")
     found = panel.findChildren(QAbstractButton, pattern)
     return sorted(found, key=lambda button: button.objectName())
+
+
+def _title(values: dict[str, object], key: str) -> object:
+    """change_values の値から、キーのプリセットの名前を返す。"""
+    preset = values[key]
+    assert isinstance(preset, Mapping)
+    return cast("Mapping[str, object]", preset)["title"]
 
 
 def test_preset_list_panel_collect(qapp: QApplication) -> None:
@@ -326,9 +334,9 @@ def test_preset_list_panel_mark_saved(qapp: QApplication) -> None:
 
     # 検証（保存した並びで番号を振り直し、追加したプリセットも保存したものとして扱う）
     values = panel.change_values()
-    assert values["presets.browser[0]"]["title"] == "B"
-    assert values["presets.browser[1]"]["title"] == "A"
-    assert values["presets.browser[2]"]["title"] == ""
+    assert _title(values, "presets.browser[0]") == "B"
+    assert _title(values, "presets.browser[1]") == "A"
+    assert _title(values, "presets.browser[2]") == ""
     assert values["presets.browser.order"] is True
     # 検証（続けて追加すると、次の番号が増える）
     panel.add_preset()

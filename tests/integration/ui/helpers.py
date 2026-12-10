@@ -28,10 +28,10 @@ from PySide6.QtWidgets import (
 
 from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
-from tests.unit.voice_paste.ui.helpers import FakeClock, make_session, make_ui_deps
+from tests.unit.voice_paste.ui.helpers import FakeClock, find, make_session, make_ui_deps
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
     from voice_paste.shared.settings import PresetBase, Settings
@@ -81,11 +81,13 @@ def dispose_windows_since(before: set[QWidget]) -> None:
     flush_deletions()
 
 
-def find[WidgetT: QWidget](root: QWidget, cls: type[WidgetT], name: str) -> WidgetT:
-    """画面の項目 ID（objectName）の部品を引く。無ければ失敗させる。"""
-    found = root.findChild(cls, name)
-    assert found is not None, f"{name} の部品が無い"
-    return found
+def first_widget(row: QWidget) -> QWidget | None:
+    """行の並びの先頭に置いた部品を返す。"""
+    layout = row.layout()
+    assert layout is not None, "並びが無い"
+    item = layout.itemAt(0)
+    assert item is not None, "並びが空"
+    return item.widget()
 
 
 def button_texts(button: QPushButton) -> list[str]:
@@ -332,7 +334,7 @@ class ModalDriver:
 
 
 @contextmanager
-def no_modal() -> Iterator[None]:
+def no_modal() -> Generator[None]:
     """この中でモーダルのダイアログが出たら、押せないままブロックしないよう閉じて失敗させる。"""
     seen: list[QMessageBox] = []
 

@@ -19,6 +19,7 @@ from tests.integration.ui.helpers import (
     button_texts,
     edge_and_face_colors,
     find,
+    first_widget,
     fixed_hotkey_settings,
     grab_head_row,
     no_modal,
@@ -858,7 +859,9 @@ def test_hotkey_buttons_width_when_preset_columns(styled: None, make_ui: Callabl
     first_row = find(window, QPushButton, "preset_button_0")
     second_row = find(window, QPushButton, "preset_button_3")
     assert first_row.width() == second_row.width()
-    assert first_row.width() >= _name_and_key(second_row)[1].width()
+    second_key = _name_and_key(second_row)[1]
+    assert second_key is not None
+    assert first_row.width() >= second_key.width()
 
 
 def test_recording_window_width_when_narrow(styled: None, make_ui: Callable[..., Ui]) -> None:
@@ -940,7 +943,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
     # 検証
     row = find(ui.recording_window, QWidget, "head_row")
-    assert isinstance(row.layout().itemAt(0).widget(), GripIcon)
+    assert isinstance(first_widget(row), GripIcon)
     for name, cls in (
         ("state_label", QLabel),
         ("elapsed_label", QLabel),

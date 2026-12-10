@@ -13,6 +13,8 @@ import pytest
 from PySide6.QtCore import QRegularExpression
 from PySide6.QtWidgets import QAbstractButton, QLabel, QLineEdit, QProgressBar, QWidget
 
+from tests.unit.voice_paste.ui.helpers import find
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
@@ -62,7 +64,7 @@ def _visible_buttons(panel: HintPresetPanel, prefix: str) -> list[QAbstractButto
 
 def _length_text(panel: HintPresetPanel) -> str:
     """有効なヒントの長さの行（hint_length）に出ている文字を、続けて返す。"""
-    row = panel.findChild(QWidget, "hint_length")
+    row = find(panel, QWidget, "hint_length")
     assert row is not None, "hint_length の行が無い"
     parts: list[str] = []
     if isinstance(row, QLabel):
@@ -76,7 +78,7 @@ def _length_text(panel: HintPresetPanel) -> str:
 
 def _is_empty_guide_visible(panel: HintPresetPanel) -> bool:
     """プリセットが無いときの案内（hint_preset_empty）が画面に出ているか。"""
-    guide = panel.findChild(QLabel, "hint_preset_empty")
+    guide = find(panel, QLabel, "hint_preset_empty")
     assert guide is not None, "hint_preset_empty の案内が無い"
     return guide.isVisible()
 
@@ -370,9 +372,9 @@ def test_hint_preset_panel_set_presets_when_readings(
     panel = open_panel(_reading_presets())
 
     # 検証
-    assert panel.findChild(QLineEdit, "hint_reading_0_0").text() == "とつごう"
-    assert panel.findChild(QLineEdit, "hint_reading_0_1").text() == ""
-    assert panel.findChild(QWidget, "hint_words_head_0").isVisible()
+    assert find(panel, QLineEdit, "hint_reading_0_0").text() == "とつごう"
+    assert find(panel, QLineEdit, "hint_reading_0_1").text() == ""
+    assert find(panel, QWidget, "hint_words_head_0").isVisible()
 
 
 def test_hint_preset_panel_set_presets_when_no_words(
@@ -385,8 +387,8 @@ def test_hint_preset_panel_set_presets_when_no_words(
     panel = open_panel([HintPresetSettings(name="開発")])
 
     # 検証
-    assert not panel.findChild(QWidget, "hint_words_head_0").isVisible()
-    assert panel.findChild(QLabel, "hint_words_empty_0").isVisible()
+    assert not find(panel, QWidget, "hint_words_head_0").isVisible()
+    assert find(panel, QLabel, "hint_words_empty_0").isVisible()
 
 
 def test_hint_preset_panel_collect_when_readings(
@@ -429,7 +431,7 @@ def test_hint_preset_panel_collect_when_word_removed(
     panel = open_panel([HintPresetSettings(name="開発", words=["A", "B"], readings=["あ", "い"])])
 
     # 実行
-    panel.findChild(QAbstractButton, "hint_word_remove_0_0").click()
+    find(panel, QAbstractButton, "hint_word_remove_0_0").click()
     collected = panel.collect()
 
     # 検証

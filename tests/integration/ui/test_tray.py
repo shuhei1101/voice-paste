@@ -96,7 +96,7 @@ def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
     """状態の変化の知らせで、待機中・録音中・文字起こし中のアイコンとヒントに替わる。"""
     # 準備
     ui = make_ui()
-    tooltips = []
+    tooltips: list[str] = []
 
     # 実行
     for entry, state in (

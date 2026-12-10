@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import httpx
@@ -46,6 +46,7 @@ from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_call
 from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_COUNT,
     CALLBACK_TIMEOUT_SEC,
+    deliver_to_caller,
 )
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
@@ -83,11 +84,13 @@ from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     import pytest
+    from av.audio.stream import AudioStream
 
+    from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
@@ -411,7 +414,7 @@ class Stack:
         tail = f"\r\n--{boundary}--\r\n".encode()
         chunk = 4096
 
-        def body() -> object:  # noqa: ANN401 httpx に渡すバイト列の生成器
+        def body() -> Iterator[bytes]:
             yield head
             for start in range(0, len(data), chunk):
                 yield data[start : start + chunk]
@@ -501,7 +504,7 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
     if kind == "video_only_mp4":
         # 音声のストリームを持たない、映像だけの mp4
         with av.open(str(path), "w", format="mp4") as out:
-            stream = out.add_stream("mpeg4", rate=10)
+            stream = out.add_stream("mpeg4", rate=10)  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
             stream.width = 64
             stream.height = 64
             stream.pix_fmt = "yuv420p"
@@ -509,8 +512,8 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
                 frame = av.VideoFrame.from_ndarray(
                     np.zeros((64, 64, 3), dtype=np.uint8), format="rgb24"
                 )
-                out.mux(stream.encode(frame))
-            out.mux(stream.encode(None))
+                out.mux(stream.encode(frame))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+            out.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
         return path.read_bytes()
 
     container, codec, rate, options = {
@@ -526,15 +529,16 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
         av.open(str(wav)) as src,
         av.open(str(path), "w", format=container, options=options) as dst,
     ):
-        stream = dst.add_stream(codec, rate=rate)
+        # 音声の形式の名前で作るため、音声のストリーム
+        stream = cast("AudioStream", dst.add_stream(codec, rate=rate))  # pyright: ignore[reportUnknownMemberType] PyAV の add_stream の型の一部が Unknown
         stream.layout = "mono"
         resampler = av.AudioResampler(format=stream.format, layout="mono", rate=stream.rate)
         for frame in src.decode(audio=0):
             for resampled in resampler.resample(frame):
-                dst.mux(stream.encode(resampled))
+                dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
         for resampled in resampler.resample(None):
-            dst.mux(stream.encode(resampled))
-        dst.mux(stream.encode(None))
+            dst.mux(stream.encode(resampled))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
+        dst.mux(stream.encode(None))  # pyright: ignore[reportUnknownMemberType] PyAV の mux の型の一部が Unknown
     return path.read_bytes()
 
 
@@ -588,7 +592,7 @@ def build_stack(
         restore_volume=volume.restore_volume,
         inhibit_display=display.inhibit,
         release_display=display.release,
-        open_input=microphone.open_input,
+        open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=vad.create,
     )
@@ -596,7 +600,7 @@ def build_stack(
     # 呼び出し元へ返す出力先は、本物のタイムアウトと再送の回数で、再送の間隔だけ短くする
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
-        callback_spec.handler,
+        deliver_to_caller,
         post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,
@@ -796,7 +800,7 @@ def build_output_stack(
         restore_volume=volume.restore_volume,
         inhibit_display=lambda: None,
         release_display=lambda: None,
-        open_input=microphone.open_input,
+        open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=VadScript().create,
     )

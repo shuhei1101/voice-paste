@@ -2548,3 +2548,9 @@ files:
   tags:
   - topic:pr
   - pr:376
+- path: 382/README.md
+  name: 'PR #382 目次と概要'
+  description: 'PR #382「外の端末の文字起こしの画面で話者分離と改行を選べるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:382

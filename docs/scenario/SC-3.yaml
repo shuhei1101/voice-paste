@@ -680,7 +680,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 音声送信の区画に話者分離と改行の選択欄が出ていない
-      - 録音とファイルの送信ができる
+      - ファイルを選んで送信できる
       - 送信の multipart に `diarize` と `line_breaks` が入らず、`202` で返っている
     test: test_error_when_engine_info_unavailable
   - name: 異常シナリオ（画面を開いた後にエンジンが対応しなくなる）

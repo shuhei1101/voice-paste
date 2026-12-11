@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from voice_paste.shared.constants import SPEAKER_LABEL_FORMAT
 from voice_paste.shared.errors import EngineError, TranscriptionError
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ def _join_lines(texts: list[tuple[AudioPiece, str]], *, diarize: bool) -> list[s
             # 話者分離で、話者が前の行と変わった: 出た順の記号のラベルを付ける
             if diarize and piece.speaker is not None and piece.speaker != last_speaker:
                 label = labels.setdefault(piece.speaker, string.ascii_uppercase[len(labels)])
-                prefix = f"話者{label}: "
+                prefix = SPEAKER_LABEL_FORMAT.format(letter=label)
                 last_speaker = piece.speaker
             lines.append(prefix + text)
         # 同じ行の続き: 間を空けずにつなぐ

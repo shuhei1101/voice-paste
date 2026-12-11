@@ -103,6 +103,22 @@ constants:
     summary: settings.yaml が無いときに移す元のファイル
     value: '"settings.toml"'
     status: planned
+  - name: SPEAKER_LABEL_FORMAT
+    title: 話者のラベルの書式
+    container: shared/constants.py
+    usecase: 録音を文字に起こす
+    role: 書式
+    summary: 話者分離で、話者が変わった行の頭に付けるラベルの書式（letter は出現した順の A・B・…）。文字起こしがラベルを付けるのに使用する
+    value: '"話者{letter}: "'
+    status: implemented
+  - name: SPEAKER_LABEL_PATTERN
+    title: 話者のラベルの正規表現
+    container: shared/constants.py
+    usecase: 録音を文字に起こす
+    role: 書式
+    summary: 行の頭の話者のラベルに一致する正規表現。補正が用語集・文頭と文末の文言の対象からラベルを除くのに使用する
+    value: 're.compile(r"話者[A-Z]: ")'
+    status: implemented
 functions:
   - name: resolve_app_paths
     title: 置き場所の解決

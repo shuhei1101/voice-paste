@@ -199,6 +199,21 @@ def test_apply_glossary_when_right_empty() -> None:
     assert text == "今日はここまで。"
 
 
+def test_apply_glossary_when_speaker_label() -> None:
+    """行の頭の話者のラベルは置き換えない（正常系）。"""
+    from voice_paste.features.correction.service import apply_glossary
+    from voice_paste.shared.types import GlossaryEntry
+
+    # 準備
+    entries = [GlossaryEntry(wrong="話者", right="発言者")]
+
+    # 実行
+    text = apply_glossary("話者A: 話者の発言\n話者B: 返事", entries)
+
+    # 検証
+    assert text == "話者A: 発言者の発言\n話者B: 返事"
+
+
 # === read_glossary_rows ===
 
 
@@ -823,6 +838,39 @@ def test_strip_edge_phrases_when_line_emptied() -> None:
 
     # 検証
     assert result == "本題です。"
+
+
+def test_strip_edge_phrases_when_speaker_label() -> None:
+    """文頭は話者のラベルの後ろから数え、ラベルを残す（正常系）。"""
+    from voice_paste.features.correction.service import strip_edge_phrases
+    from voice_paste.shared.settings import EdgePhraseSettings
+
+    # 準備（「えーと」が文頭、「ありがとうございました」が文末）
+    phrases = [
+        EdgePhraseSettings(text="えーと", position="start"),
+        EdgePhraseSettings(text="ありがとうございました", position="end"),
+    ]
+
+    # 実行
+    result = strip_edge_phrases("話者A: えーと、本題です。\n話者B: ありがとうございました", phrases)
+
+    # 検証
+    assert result == "話者A: 本題です。"
+
+
+def test_strip_edge_phrases_when_labeled_line_emptied() -> None:
+    """話者のラベルを持つ 1 行目が空になったら、ラベルを持たない次の行がラベルを引き継ぐ（正常系）。"""
+    from voice_paste.features.correction.service import strip_edge_phrases
+    from voice_paste.shared.settings import EdgePhraseSettings
+
+    # 準備（「えーと」が文頭）
+    phrases = [EdgePhraseSettings(text="えーと", position="start")]
+
+    # 実行
+    result = strip_edge_phrases("話者A: えーと\n本題です。\n話者B: 返事", phrases)
+
+    # 検証
+    assert result == "話者A: 本題です。\n話者B: 返事"
 
 
 def test_strip_edge_phrases_when_all_removed() -> None:

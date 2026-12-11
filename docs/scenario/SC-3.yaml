@@ -508,7 +508,7 @@ scenarios:
     test: test_normal_when_diarize_and_line_breaks
     notes:
       省略した指定: 省略したオプションは指定しない（false）として扱い、今と同じ文字を返却する。
-      画面: 今の画面は話者分離と改行の指定を送信しない。指定するのは `/web/` の下の API を呼ぶ呼び出し元である。
+      画面: 画面は、エンジンの情報で対応している選択欄だけを出し、オンにした指定を送信する（正常シナリオ（画面で話者分離と改行を選ぶ））。
   - name: 異常シナリオ（エンジンが対応していないオプション）
     setup:
       - name: Mock
@@ -539,6 +539,193 @@ scenarios:
     test: test_error_when_option_not_supported
     notes:
       ステータスコード: ステータスコードはインターフェース定義で決める。
+  - name: 正常シナリオ（画面で話者分離と改行を選ぶ）
+    setup:
+      - name: Mock
+        description: Windows の Edge を偽のマイクで起動し、画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        notes: 偽のマイクには SAPI で書き出した WAV を供給する
+      - name: 許す Origin
+        description: 画面を開いたオリジンを許す Origin の一覧に入れる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（画面で話者分離と改行を選ぶ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant DB as 端末（IndexedDB）
+        participant API as API のサーバー
+        participant SVC as 常駐サービス
+
+        U->>PG: 画面を開く
+        PG->>API: エンジンの情報を取得する（GET /web/engine）
+        API-->>PG: 200（話者分離に対応する・改行に対応する）
+        PG->>PG: 話者分離と改行の選択欄を出す
+        U->>PG: 話者分離と改行をオンにする
+        U->>PG: 録音を始める
+        PG->>PG: 選択欄を操作できなくする
+        U->>PG: 録音を停止する
+        PG->>DB: 録った音声を残す
+        PG->>API: 音声を送信する（multipart の audio・diarize と line_breaks に true）
+        API->>API: 今のエンジンが指定したオプションに対応しているかを確認する
+        API->>SVC: 一時のファイルに書き込み、話者分離と改行の指定を持たせてジョブを追加する
+        API-->>PG: 202（job_id）
+        PG->>PG: 結果の一覧に待ちの件を出し、選択欄を操作できる状態に戻す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面を開いたときに `GET /web/engine` を 1 回呼び、音声送信の区画に話者分離と改行の選択欄が出ている
+      - 録音中は、話者分離と改行の選択欄を操作できない
+      - 送信の multipart に `diarize` と `line_breaks` が `true` で入り、`202` で返っている
+      - 送信している間、端末内の音声の情報の末尾に話者分離と改行の選択が出ている
+      - 起こし終えた後、文字起こしのエンジンの差し替えの記録に話者分離と改行の指定が残っている
+      - 録った音声で 録音を文字に起こす へ進む（正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす））
+    test: test_normal_when_select_diarize_and_line_breaks_in_page
+    notes:
+      選択の使われ方: |-
+        ファイルを選んで送信するときと、端末内の音声の再送信も、送信した時点の選択を送信する。
+        選択欄の部品・既定値と、選択を端末に残すかは画面設計で決める。
+  - name: 正常シナリオ（エンジンが対応していない選択欄を出さない）
+    setup:
+      - name: Mock
+        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+      - name: 音声ファイル
+        description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（エンジンが対応していない選択欄を出さない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant API as API のサーバー
+        participant SVC as 常駐サービス
+
+        U->>PG: 画面を開く
+        PG->>API: エンジンの情報を取得する（GET /web/engine）
+        API-->>PG: 200（話者分離に対応しない・改行に対応する）
+        PG->>PG: 改行の選択欄だけを出す
+        U->>PG: 改行をオンにする
+        U->>PG: 音声ファイルを選んで送信する
+        PG->>API: 音声を送信する（multipart の audio・line_breaks に true）
+        API->>SVC: 一時のファイルに書き込み、改行の指定を持たせてジョブを追加する
+        API-->>PG: 202（job_id）
+        PG->>PG: 結果の一覧に待ちの件を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 音声送信の区画に改行の選択欄だけが出て、話者分離の選択欄が出ていない
+      - 送信の multipart に `line_breaks` が `true` で入り、`diarize` が入っていない
+      - 送信が `202` で返り、応答に `job_id` がある
+      - 選んだ音声で 録音を文字に起こす へ進む（正常シナリオ（改行だけを指定した音声を起こす））
+    test: test_normal_when_hide_unsupported_option
+  - name: 正常シナリオ（話者分離と改行を選ばずに送信する）
+    setup:
+      - name: Mock
+        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+      - name: 音声ファイル
+        description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離と改行を選ばずに送信する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant API as API のサーバー
+        participant SVC as 常駐サービス
+
+        U->>PG: 画面を開く
+        PG->>API: エンジンの情報を取得する（GET /web/engine）
+        API-->>PG: 200（話者分離に対応する・改行に対応する）
+        PG->>PG: 話者分離と改行の選択欄を出す
+        U->>PG: 選択欄をどちらもオフにしたまま、音声ファイルを選んで送信する
+        PG->>API: 音声を送信する（multipart の audio）
+        API->>SVC: 一時のファイルに書き込み、ジョブを追加する
+        API-->>PG: 202（job_id）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信の multipart に `diarize` と `line_breaks` が入っていない
+      - 送信が `202` で返り、応答に `job_id` がある
+      - 選んだ音声で、指定を持たずに 録音を文字に起こす へ進む
+    test: test_normal_when_send_without_options
+  - name: 異常シナリオ（エンジンの情報を取得できない）
+    setup:
+      - name: Mock
+        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。画面からの `GET /web/engine` を、取得に失敗させるものに差し替える
+        notes: '`500` を返却するときと、要求を中断して届かないときの 2 通り。parametrize で並べる'
+      - name: 音声ファイル
+        description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（エンジンの情報を取得できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant API as API のサーバー
+
+        U->>PG: 画面を開く
+        PG-xAPI: エンジンの情報を取得する（失敗する）
+        PG->>PG: 話者分離と改行の選択欄を出さない
+        U->>PG: 音声ファイルを選んで送信する
+        PG->>API: 音声を送信する（multipart の audio）
+        API-->>PG: 202（job_id）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 音声送信の区画に話者分離と改行の選択欄が出ていない
+      - 録音とファイルの送信ができる
+      - 送信の multipart に `diarize` と `line_breaks` が入らず、`202` で返っている
+    test: test_error_when_engine_info_unavailable
+  - name: 異常シナリオ（画面を開いた後にエンジンが対応しなくなる）
+    setup:
+      - name: Mock
+        description: Windows の Edge を偽のマイクで起動し、画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        notes: 録音を停止する前に、エンジンの登録を話者分離に対応しないテスト用のエンジンへ切り替える
+      - name: 許す Origin
+        description: 画面を開いたオリジンを許す Origin の一覧に入れる
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（画面を開いた後にエンジンが対応しなくなる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant DB as 端末（IndexedDB）
+        participant API as API のサーバー
+
+        U->>PG: 画面を開く
+        PG->>API: エンジンの情報を取得する
+        API-->>PG: 200（話者分離に対応する・改行に対応する）
+        U->>PG: 話者分離をオンにして録音を始め、停止する
+        PG->>DB: 録った音声を残す
+        PG->>API: 音声を送信する（multipart の audio・diarize に true）
+        API->>API: 今のエンジンが指定したオプションに対応しているかを確認する（話者分離に対応しない）
+        API-->>PG: 422（problem+json。detail に対応しないオプションの名前）
+        PG->>PG: 送信しなかったことと対応していないオプションを出し、端末内の音声を未送信にする
+        PG->>API: エンジンの情報を取得し直す
+        API-->>PG: 200（話者分離に対応しない・改行に対応する）
+        PG->>PG: 話者分離の選択欄を出さない
+        U->>PG: 再送信する
+        PG->>DB: 残した音声を読み込む
+        PG->>API: 音声を送信する（multipart の audio）
+        API-->>PG: 202（job_id）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初の送信が `422` の problem+json で返り、`detail` に話者分離のオプションの名前が入っている
+      - 音声送信のエラーに、送信しなかったことと対応していないオプション（話者分離）が出て、結果の一覧に件が増えていない
+      - 端末（IndexedDB）に録った音声が未送信で残り、再送信ボタンを押せる
+      - エンジンの情報を取得し直した後、話者分離の選択欄が消えている
+      - 再送信の multipart に `diarize` が入らず、`202` で返っている
+    test: test_error_when_option_unsupported_after_open
 lead: 外の端末のブラウザの画面で録るか音声ファイルを選び、端末に残してから常駐アプリへ送信して、受け付けた `job_id` を受け取る。
 primary_actor: ユーザー（外の端末のブラウザ）
 trigger: ユーザーが画面で録音を停止するか、音声ファイルを選んで送信する
@@ -560,3 +747,5 @@ tags:
   - name: topic:ジョブ
   - name: action:録音
   - name: action:送信
+  - name: topic:話者分離
+  - name: topic:改行

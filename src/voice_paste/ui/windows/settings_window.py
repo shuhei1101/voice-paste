@@ -188,6 +188,8 @@ FIELD_LAYOUT: dict[str, tuple[str, ...]] = {
         "api.allowed_web_origins",
         "api.continuous.min_silence_sec",
         "api.continuous.session_limit_sec",
+        "diarization.idle_stop_minutes",
+        "line_breaks.min_silence_sec",
     ),
 }
 """まとまりごとの欄の並び。型から決まる部品はそのまま使い、型から決まらない部品は下の集合で決める。"""

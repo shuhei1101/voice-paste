@@ -42,9 +42,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T14:11:39.084493+00:00'
   - process: データ設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-11T14:12:22.024063+00:00'
+    updated_at: '2026-12-11T14:14:59.700785+00:00'
   - process: インターフェース定義設計
     status: skipped
     reason: '画面が使用する API（IF-11・IF-16）は PR #376 で定義済みで変えないため'

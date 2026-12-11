@@ -496,7 +496,6 @@ elements:
       - to: IF-16
         type: references
         when: 『エンジンの情報を返す』の応答の項目を確認するとき。
-    status: planned
   - name: 改行のチェック
     id: line_breaks_check
     kind: checkbox
@@ -528,7 +527,6 @@ elements:
       - to: IF-16
         type: references
         when: 『エンジンの情報を返す』の応答の項目を確認するとき。
-    status: planned
   - name: エンジンの情報の取得失敗のメッセージ
     id: engine_fetch_notice
     kind: label
@@ -538,7 +536,6 @@ elements:
     visible_when: 直前のエンジンの情報の取得（画面を開いたとき・422 を受けたとき）が失敗したとき（届かない・403・5xx）
     source: エンジンの情報を返す の応答のステータス
     action_ref: IF-16#
-    status: planned
 screen: src/voice_paste/server/web/index.html
 mock: docs/mock/pages/web-transcription/382/a-checks-below-preset/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。

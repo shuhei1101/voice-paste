@@ -130,7 +130,6 @@ functions:
       - to: IF-16
         type: requires
         when: 『エンジンの情報を返す』の入出力とフローと突き合わせるとき。
-    status: planned
 lead: ブラウザの音声の受け付け・結果の取得・用語集のプリセットの一覧の API のルートを受け持ち、`/web/` の下の API を変えるときに参照する。
 tags:
   - name: topic:api

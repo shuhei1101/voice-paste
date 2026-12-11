@@ -62,7 +62,6 @@ functions:
         condition: transcribe の行と diarize の行を入れる
         mock: load_model
         expected: 出力が ready・error・result の順
-    status: planned
   - name: load_nemotron_model
     title: 話者分離のモデルの読み込み
     kind: 関数
@@ -87,7 +86,6 @@ functions:
       - to: LIB-43
         type: requires
         when: 『transformers』と話者分離のモデルの使い方と制約を確認するとき。
-    status: planned
 function_types:
   - name: DiarizeWavFn
     title: WAV の話者分離
@@ -103,7 +101,6 @@ function_types:
       description: 話者ごとの時間の範囲（重なることがある）
     implementations:
       - target: load_nemotron_model が返却する関数
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

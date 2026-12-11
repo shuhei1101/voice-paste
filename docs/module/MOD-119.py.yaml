@@ -67,7 +67,6 @@ classes:
         access: 内部 (_)
         default: 'False'
         description: close で止めたか。真なら起動しない
-    status: planned
     methods:
       - name: diarize
         title: 話者分離
@@ -174,7 +173,6 @@ classes:
             mock: subprocess.Popen
             expected: EngineError が送出され、子プロセスが止められる
             exception: モデルを読み込めず ready が届かない
-        status: planned
       - name: stop_if_idle
         title: 使用されないワーカーの停止
         kind: メソッド
@@ -225,7 +223,6 @@ classes:
             condition: _stop_timeout_sec=0.1、子プロセスの wait が 1 回目・2 回目ともタイムアウトする
             mock: subprocess.Popen
             expected: terminate の後に kill が呼ばれ、True が返る
-        status: planned
       - name: close
         title: 終了
         kind: メソッド
@@ -251,7 +248,6 @@ classes:
             condition: 子プロセスが応答を返却する前に、別のスレッドから close を呼ぶ
             mock: subprocess.Popen
             expected: diarize が EngineError を送出し、Popen が 1 回だけ呼ばれる
-        status: planned
 test_files:
   - tests/unit/voice_paste/integrations/diarization/test_client.py
 constants:
@@ -265,7 +261,6 @@ constants:
       - to: LIB-43
         type: requires
         when: 『transformers』と話者分離のモデルの使い方と制約を確認するとき。
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

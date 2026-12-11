@@ -80,7 +80,6 @@ data_models:
       - to: IF-16
         type: requires
         when: 『エンジンの情報を返す』の応答の項目と突き合わせるとき。
-    status: planned
 lead: ブラウザの文字起こしの API の応答の本文の型を受け持ち、`/web/` の下の API の応答を変えるときに参照する。
 tags:
   - name: topic:dto

@@ -11,7 +11,6 @@ constants:
     usecase: 録音を文字に起こす
     value: '0.3'
     summary: これより短い区切りを前の区切り（先頭なら次）へまとめる秒。非機能要件の区切る音声の最短の長さの決定値
-    status: planned
 data_models:
   - name: PiecePlan
     title: 区切りの計画
@@ -33,7 +32,6 @@ data_models:
       - name: starts_line
         type: bool
         description: この区切りから行を改めるか（無音・話者の変わり目の後なら真。先頭は偽）
-    status: planned
 tags:
   - name: topic:文字起こし
   - name: topic:話者分離
@@ -123,7 +121,6 @@ functions:
         condition: options が diarize だけ真。diarize が EngineError を送出する
         mock: load_audio・create_speech_detector・diarize
         expected: EngineError が送出され、piece_ の WAV が書き込まれない
-    status: planned
   - name: plan_pieces
     title: 区切りの計画
     kind: 関数
@@ -195,7 +192,6 @@ functions:
         condition: duration=3.0、turns が None、silences が空
         mock: なし
         expected: (0.0–3.0, None, 偽)
-    status: planned
   - name: find_silences
     title: 無音の検出
     kind: 関数
@@ -245,7 +241,6 @@ functions:
         condition: 話し声の間の 1.5 秒が 0.4（SPEECH_THRESHOLD 未満・NEG_THRESHOLD 以上）。min_silence_sec=1.0
         mock: なし
         expected: '[]'
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

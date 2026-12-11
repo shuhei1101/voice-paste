@@ -387,7 +387,6 @@ request:
     description: '話者分離をするか。真なら、起こした文字で話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける。連続録音では区間ごとに `話者A: ` から付け直す'
     constraints: 今のエンジンが話者分離に対応していること
     example: 'true'
-    status: planned
   - name: line_breaks
     type: bool
     required: false
@@ -396,7 +395,6 @@ request:
     description: 無音の位置で改行するか。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する。連続録音では区間の中の無音で改行する
     constraints: 今のエンジンが改行に対応していること
     example: 'true'
-    status: planned
 request_example: |-
   ```json
   {

@@ -886,7 +886,6 @@ settings:
       - to: IF-17
         type: requires
         when: 『使用されない話者分離ワーカーを止める』の入出力とフローと突き合わせるとき。
-    status: planned
   - key: line_breaks.min_silence_sec
     title: 改行する無音の長さ
     file: settings.yaml
@@ -900,7 +899,6 @@ settings:
       - to: IF-1
         type: requires
         when: 『ブラウザの音声を文字に起こす』の区切りの決まりと突き合わせるとき。
-    status: planned
 notes:
   反映の列の読み方: '`immediate` は設定画面で保存すると動いている常駐アプリに有効になる項目。`settings.yaml`・`settings.local.yaml` を直接書き換えたときは、どの項目も再起動まで有効にならない（起動時に 1 度だけ読む）。'
 overrides:

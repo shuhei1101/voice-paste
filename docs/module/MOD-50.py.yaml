@@ -663,7 +663,6 @@ data_models:
         item: settings[diarization.idle_stop_minutes]
         type: references
         when: '『設定: 常駐アプリ』の設定「diarization.idle_stop_minutes」の既定値と意味を確認するとき。'
-    status: planned
   - name: LineBreaksSettings
     title: 改行の設定
     container: shared/settings.py
@@ -681,7 +680,6 @@ data_models:
         item: settings[line_breaks.min_silence_sec]
         type: references
         when: '『設定: 常駐アプリ』の設定「line_breaks.min_silence_sec」の既定値と意味を確認するとき。'
-    status: planned
 constants:
   - name: HINT_MAX_BYTES
     title: 表記のヒントの長さの上限

@@ -180,7 +180,6 @@ functions:
         condition: 設定の transcription.engine を haas にする
         mock: なし
         expected: engine が haas、model が設定の transcription.haas.model
-    status: planned
   - name: check_options
     title: オプションの対応の確認
     kind: 関数
@@ -230,7 +229,6 @@ functions:
         condition: test_check_options_when_unsupported と同じ ENGINES、options がどちらも偽
         mock: ENGINES
         expected: 例外が出ない
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

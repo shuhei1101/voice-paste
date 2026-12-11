@@ -433,7 +433,6 @@ request:
     constraints: '`true` / `false`。今のエンジンが話者分離に対応していること'
     example: 'true'
     notes: '`POST /sessions` の `diarize` と同じ意味'
-    status: planned
   - name: line_breaks
     type: bool
     required: false
@@ -443,7 +442,6 @@ request:
     constraints: '`true` / `false`。今のエンジンが改行に対応していること'
     example: 'true'
     notes: '`POST /sessions` の `line_breaks` と同じ意味'
-    status: planned
 request_example: |-
   ```http
   POST /web/transcriptions HTTP/1.1

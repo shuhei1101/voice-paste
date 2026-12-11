@@ -101,21 +101,18 @@ constants:
     usecase: 共通
     summary: 話し声の判定に 1 回で引き渡すサンプル数（16 kHz で 32 ms。Silero VAD が受ける窓の大きさ）。録音の segmenter.py から移し、録音と文字起こしの区切りが import する
     value: '512'
-    status: planned
   - name: SPEECH_THRESHOLD
     title: 話し声の閾値
     container: integrations/vad/adapter.py
     usecase: 共通
     summary: 話し声と判定する確率（faster-whisper の VadOptions の既定と同じ）。録音の segmenter.py から移す
     value: '0.5'
-    status: planned
   - name: NEG_THRESHOLD
     title: 無音の閾値
     container: integrations/vad/adapter.py
     usecase: 共通
     summary: 話し声の終わり（無音の候補）と判定する確率（SPEECH_THRESHOLD − 0.15。faster-whisper の既定の決め方と同じ）。録音の segmenter.py から移す
     value: '0.35'
-    status: planned
 functions:
   - name: load_vad_session
     title: VAD のセッションの読み込み

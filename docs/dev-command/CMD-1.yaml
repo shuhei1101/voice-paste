@@ -14,8 +14,8 @@ categories:
     effects: '`.venv/` を `uv.lock` のバージョンに再作成する。依存のダウンロードが要り、`.venv/` が無いときは時間がかかる'
     verification:
       state: 済
-      date: '2026-10-28'
-      detail: '`.venv/` を新しく作るフォルダで `uv sync --frozen --extra local-whisper` を実行し、`uv.lock` どおりに faster-whisper・ctranslate2・nvidia-* を含む依存が入ることを確認した。すでにある `.venv/` で実行するとプロジェクトだけ再インストールすることも確認した。`--extra diarization` を含めたコマンドは、`pyproject.toml` に extra を追加する実装の工程で確認する'
+      date: '2026-12-11'
+      detail: '`.venv/` を新しく作るフォルダで `uv sync --frozen --extra local-whisper` を実行し、`uv.lock` どおりに faster-whisper・ctranslate2・nvidia-* を含む依存が入ることを確認した。すでにある `.venv/` で実行するとプロジェクトだけ再インストールすることも確認した。`.venv/` が無いフォルダで Windows の uv から `uv.exe sync --frozen --extra local-whisper --extra diarization` を実行し、torch 2.11.0+cu128・transformers 5.27.0 が入り、`torch.cuda.is_available()` が真になることを確認した'
   - name: 依存の追加・更新・削除
     commands: |-
       1. 依存を追加する

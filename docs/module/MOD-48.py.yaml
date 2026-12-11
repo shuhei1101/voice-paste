@@ -135,7 +135,6 @@ data_models:
         type: bool
         default: 'False'
         description: 設定の改行する無音の長さ以上の無音の位置で改行するか
-    status: planned
   - name: EngineInfo
     title: エンジンの情報
     container: shared/types.py
@@ -158,7 +157,6 @@ data_models:
       - name: supports_line_breaks
         type: bool
         description: EngineSpec.supports_line_breaks
-    status: planned
   - name: SpeakerTurn
     title: 話者の時間の範囲
     container: shared/types.py
@@ -176,7 +174,6 @@ data_models:
       - name: speaker
         type: int
         description: 話者の番号（0 から。モデルが返却する番号で、出た順とは限らない）
-    status: planned
 enums:
   - name: Entry
     title: 入口

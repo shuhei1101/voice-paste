@@ -283,7 +283,6 @@ constants:
     usecase: 常駐アプリを起動する
     summary: acquire_single_instance に引き渡す、前のプロセスが排他を放すのを待つ上限。非機能要件の前の常駐サービスの終わりを待つ時間の決定値
     value: '61.0'
-    status: planned
   - name: PURGE_INTERVAL_SEC
     title: 常駐中に古いログと履歴を削除する間隔
     container: main.py
@@ -311,21 +310,18 @@ constants:
     usecase: 使用されない話者分離ワーカーを止める
     summary: RepeatingTimer が DiarizationWorkerClient.stop_if_idle を呼ぶ間隔。止める遅れはこの間隔までで、分単位の設定（既定 30 分）に対して無視できる 60 秒にする
     value: '60.0'
-    status: planned
   - name: DIARIZATION_READY_TIMEOUT_SEC
     title: 話者分離ワーカーの準備を待つ上限
     container: main.py
     usecase: 録音を文字に起こす
     summary: DiarizationWorkerClient へ引き渡す、話者分離ワーカーの起動（最初の起動のモデルの取得を含む）から ready を待つ上限。非機能要件の話者分離ワーカーの準備を待つ時間の決定値
     value: '140.0'
-    status: planned
   - name: DIARIZATION_STOP_TIMEOUT_SEC
     title: 話者分離ワーカーの終了を待つ上限
     container: main.py
     usecase: 使用されない話者分離ワーカーを止める
     summary: DiarizationWorkerClient へ引き渡す、終了の指示の後にプロセスの終了を待つ上限（超えたら terminate・kill する）。非機能要件の話者分離ワーカーの終わりを待つ時間の決定値
     value: '2.0'
-    status: planned
 functions:
   - name: build_handlers
     title: 配線

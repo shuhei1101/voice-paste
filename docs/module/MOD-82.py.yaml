@@ -68,7 +68,6 @@ function_types:
     implementations:
       - target: split_audio
         notes: main.py が音声の読み込み・話し声の判定・話者分離を partial で引き渡す
-    status: planned
   - name: DiarizeFn
     title: 話者分離
     container: features/transcription/types.py
@@ -83,7 +82,6 @@ function_types:
       description: 話者ごとの時間の範囲（重なることがある）
     implementations:
       - target: 外部連携の DiarizationWorkerClient.diarize
-    status: planned
 lead: 文字起こしのエンジンの定義・起動に指定するもの・エンジン 1 つの関数型を受け持ち、エンジンを追加するときに参照する。
 tags:
   - name: topic:エンジン
@@ -187,4 +185,3 @@ data_models:
       - name: starts_line
         type: bool
         description: この音声の文字を行を改めて始めるか（前の音声との間の無音が改行する長さ以上か、話者が変わった）。最初の音声は偽
-    status: planned

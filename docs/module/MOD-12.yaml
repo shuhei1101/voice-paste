@@ -63,7 +63,7 @@ notes:
     | システム音量 | integrations/volume/adapter.py（pycaw） | integrations/volume/noop.py（下げない） |
     | 画面の消灯の抑止 | integrations/display/adapter.py（電源要求の API） | integrations/display/adapter_linux.py（gnome-session-inhibit。Xorg と Wayland で同じ） |
     | ブラウザ添付のアプリのウィンドウ | integrations/browser/opener.py（Microsoft Edge の `--app`） | integrations/browser/opener_linux.py（Chromium 系の `--app`。無ければ既定のブラウザ） |
-    | 文字起こしワーカーの起動 | CREATE_NO_WINDOW | 0 |
+    | 文字起こしワーカー・話者分離ワーカーの起動 | CREATE_NO_WINDOW | 0 |
     | 再起動 | DETACHED_PROCESS・CREATE_NEW_PROCESS_GROUP | start_new_session |
     | ホットキーの受付 | runtime/hotkey.py（pynput） | Xorg: Windows と同じ。Wayland: runtime/hotkey_gnome.py（GNOME のカスタムショートカット） |
     | 貼り付けのキー | integrations/keyboard/sender.py（pynput） | Xorg: integrations/keyboard/sender_linux.py（XTEST）。Wayland: integrations/keyboard/sender_wayland.py（uinput） |
@@ -75,10 +75,10 @@ notes:
   ディレクトリ構成: |-
     リポジトリの直下は `pyproject.toml`・`uv.lock`・`.python-version`・起動のバッチファイル（`voice-paste.bat`）・Linux の起動のスクリプト（`voice-paste.sh`）・自動起動の雛形（`voice-paste.desktop`）・`config/`・`README.md`・`CLAUDE.md`・`src/`・`resources/`・`content/`・`tests/`・`dev/`・`docs/` に絞る。
 
-    動かす環境は、リポジトリの直下で Windows の uv（WSL からは `uv.exe`）で `uv sync --frozen` を実行して `.venv/` に作り、ローカルの Whisper（faster-whisper・nvidia-*）を使用する環境は `--extra local-whisper` を付けて流す（`uv.lock` のバージョンで入り、Python のバージョンは `.python-version` の 3.14）。
+    動かす環境は、リポジトリの直下で Windows の uv（WSL からは `uv.exe`）で `uv sync --frozen` を実行して `.venv/` に作り、ローカルの Whisper（faster-whisper・nvidia-*）を使用する環境は `--extra local-whisper`、話者分離（transformers・torch。話者分離ワーカーが同じ `.venv` で動く）を使用する環境は `--extra diarization` を付けて流す（`uv.lock` のバージョンで入り、Python のバージョンは `.python-version` の 3.14）。
     Windows のクローンで WSL の uv で実行すると `.venv/` を Linux の構成に作り直すため、Windows のクローンの環境を作るコマンドと環境で実行するコマンドは Windows の uv で実行する（`uv lock` はどちらでもよい）。
-    Ubuntu のクローンでは、Linux の起動のスクリプトが Linux の uv で `uv sync --frozen --extra local-whisper` を実行して `.venv/` を作り、`.venv/bin/python -m voice_paste` で起動する（`pycaw`・`comtypes`・`pywin32` は `sys_platform == "win32"` の条件で入らない）。
-    起動のバッチファイル（`voice-paste.bat`）は、起動のたびにリポジトリの直下で `uv sync --frozen --extra local-whisper` を実行し、`.venv/` を `uv.lock` に合わせる（合っていれば何も書き換えずに終わる）。uv は PATH から探し、無ければ `%USERPROFILE%\.local\bin\uv.exe` を使用する。
+    Ubuntu のクローンでは、Linux の起動のスクリプトが Linux の uv で `uv sync --frozen --extra local-whisper --extra diarization` を実行して `.venv/` を作り、`.venv/bin/python -m voice_paste` で起動する（`pycaw`・`comtypes`・`pywin32` は `sys_platform == "win32"` の条件で入らない）。
+    起動のバッチファイル（`voice-paste.bat`）は、起動のたびにリポジトリの直下で `uv sync --frozen --extra local-whisper --extra diarization` を実行し、`.venv/` を `uv.lock` に合わせる（合っていれば何も書き換えずに終わる）。uv は PATH から探し、無ければ `%USERPROFILE%\.local\bin\uv.exe` を使用する。
     `uv sync --frozen` を実行する前に、コンソールに `Syncing .venv with uv sync --frozen. See log: {launcher.log のパス}` を表示する。
     続けて `.venv\Scripts\python.exe -c "import voice_paste"` で `.venv` から voice_paste を import できるかを確認する（`.venv` のフォルダや `python.exe` があるかでは判定しない）。
     uv が見つからないときは `uv sync --frozen` を飛ばして `launcher.log` にその旨を書き込み、import できれば起動する。
@@ -98,7 +98,7 @@ notes:
     | 手順 | Linux での動き |
     | --- | --- |
     | uv を探す | PATH（`command -v uv`）から探し、無ければ `~/.local/bin/uv` を使用する |
-    | 環境を統一する | 標準出力に `Syncing .venv with uv sync --frozen. See log: {launcher.log のパス}` を出し、`uv sync --frozen --extra local-whisper` を実行する |
+    | 環境を統一する | 標準出力に `Syncing .venv with uv sync --frozen. See log: {launcher.log のパス}` を出し、`uv sync --frozen --extra local-whisper --extra diarization` を実行する |
     | import を確認する | `.venv/bin/python -c "import voice_paste"` |
     | 起動する | `setsid -f .venv/bin/python -m voice_paste "$@"` で端末から切り離し（標準入出力は `/dev/null`）、0 で終わる。`setsid -f` が 0 以外で終わったときは、理由の行 `[ERROR] failed to launch voice_paste with code {終了コード}.` で「起動しない」と同じ終わり方をする。CUDA のライブラリのパスは追加しない（Linux の既定は cpu） |
     | 起動しない | 上の表の理由の行（`voice-paste.bat` は `voice-paste.sh` に読み替える）と `See log: {launcher.log のパス}` を標準エラーに出し、同じ終了コードで終わる。`pause` に当たる止めは持たず、標準エラーが端末でなく `notify-send` があるときは同じ 2 行を通知する |

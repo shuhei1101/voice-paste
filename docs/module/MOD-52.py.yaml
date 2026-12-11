@@ -21,6 +21,7 @@ classes:
       | `SessionBusyError` | ほかの録音セッションが処理中 | 409 |
       | `SessionConflictError` | 録音セッションの種類がその操作を受けない（連続録音への停止） | 409 |
       | `MicrophoneUnavailableError` | マイクを開けない | 503 |
+      | `UnsupportedOptionError` | API の開始かブラウザの音声の受け付けで指定した話者分離・改行に、今のエンジンが対応していない（メッセージに対応していないオプションの名前を含める） | 422 |
       | `WebJobNotFoundError` | ブラウザの音声のジョブが無い（受け付けていない・件数を超えて捨てた・起動し直した） | 404 |
       | `RequestBodyTooLargeError` | ブラウザの本文が上限以上 | 413 |
       | `AudioUnreadableError` | 受けた音声を PyAV で開けないか、音声のストリームが無い | 415 |

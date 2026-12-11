@@ -1,0 +1,272 @@
+id: MOD-119
+visibility: internal
+title: 常駐アプリ / 外部連携 / diarization/client.py
+aliases:
+  - DiarizationWorkerClient
+lead: 話者分離ワーカーの子プロセスを最初の依頼で起動し、標準入出力の JSON Lines で音声を引き渡して話者の時間の範囲を受け取り、使用されない時間が続いたら止める処理を受け持ち、話者分離の呼び出しと停止を変えるときに参照する。
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:ワーカー
+  - name: topic:子プロセス
+  - name: topic:標準入出力
+  - name: action:停止
+classes:
+  - name: DiarizationWorkerClient
+    title: 話者分離ワーカーの窓口
+    container: integrations/diarization/client.py
+    usecase: 録音を文字に起こす
+    role: アダプタ
+    kind: クラス
+    summary: 話者分離ワーカーの子プロセスを持ち、最初の依頼で起動して音声を引き渡す。落ちたら 1 回だけ再起動して同じ音声を再送し、最後の処理から上限の時間がたったら止める
+    description: 子プロセスの起動・環境・標準エラーの読み込み・終了の待ち方は、文字起こしワーカーの窓口（WhisperWorkerClient）と同じにする。起動するモジュールは `voice_paste.integrations.diarization.worker`。処理と停止は 1 つのロック（_lock）で並べる。
+    properties:
+      - name: _process
+        type: subprocess.Popen[str] | None
+        access: 内部 (_)
+        description: 子プロセス。起動していない・止めた後は None
+      - name: _model_id
+        type: str
+        access: 内部 (_)
+        description: 話者分離のモデルの ID（DIARIZATION_MODEL_ID）
+      - name: _log_dir
+        type: Path
+        access: 内部 (_)
+        description: ワーカーが落ちたときのスタックを書き込むログの配置先（AppPaths.log_dir）
+      - name: _ready_timeout_sec
+        type: float
+        access: 内部 (_)
+        description: 再起動で ready を待つ上限（非機能要件。main.py が引き渡す）。最初の起動にはかけない（モデルの取得がある）
+      - name: _stop_timeout_sec
+        type: float
+        access: 内部 (_)
+        description: 標準入力を閉じてから終了を待つ上限（非機能要件。main.py が引き渡す）
+      - name: _idle_stop_sec
+        type: float
+        access: 内部 (_)
+        description: 最後の処理から止めるまでの秒（設定の diarization.idle_stop_minutes × 60）
+      - name: _creationflags
+        type: int
+        access: 内部 (_)
+        description: 子プロセスの起動のフラグ（PlatformAdapters.worker_creationflags）
+      - name: _now
+        type: Callable[[], float]
+        access: 内部 (_)
+        description: 今の単調時計の秒（time.monotonic。テストで差し替える）
+      - name: _lock
+        type: threading.Lock
+        access: 内部 (_)
+        description: 処理と停止を並べるロック
+      - name: _last_finished
+        type: float | None
+        access: 内部 (_)
+        default: None
+        description: 最後の処理を終えた単調時計の秒。まだ処理していなければ None
+      - name: _started_once
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: 一度でも ready を受けたか。真なら、次の起動には _ready_timeout_sec をかける
+      - name: _closed
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: close で止めたか。真なら起動しない
+    status: planned
+    methods:
+      - name: diarize
+        title: 話者分離
+        kind: メソッド
+        scope: public
+        inherits: DiarizeFn
+        thread_safe: true
+        summary: 音声を子プロセスへ送信し、話者の時間の範囲を受け取る。子プロセスが無ければ起動する
+        args:
+          - name: audio_path
+            type: Path
+            required: true
+            passing: positional
+            description: 16 kHz・モノラルの WAV
+        returns:
+          type: list[SpeakerTurn]
+          description: 話者ごとの時間の範囲（重なることがある）
+        process: |-
+          1. _lock を取る（停止の最中なら、止め終えるまで待つ）
+          2. _closed が真なら EngineError を送出する
+          3. torch・transformers が環境にあるかを importlib.util.find_spec で確認し、無ければ EngineError を送出する
+          4. 子プロセスが無ければ起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを待つ。_started_once が真なら _ready_timeout_sec だけ待つ
+             - error が届いた・子プロセスが終了した・上限を過ぎた場合、子プロセスを止めて EngineError を送出する
+             - `[INFO]` 話者分離ワーカーが立ち上がった（pid・かかった秒）
+          5. diarize を送信し、result の turns を SpeakerTurn の並びにする
+             - 子プロセスが応答の途中で終了し、_closed が真の場合、再起動せずに EngineError を送出する（常駐の終了で止めた）
+             - それ以外で子プロセスが応答の途中で終了した場合、再起動して同じ音声をもう一度送信する（再送は 1 回だけ）
+               - `[WARNING]` 話者分離ワーカーが落ちたので再起動する（終了コード）
+             - 再送も異常終了した場合、_process を None にして EngineError を送出する（次の依頼で起動する）
+             - ワーカーが error を返却した場合、再起動せずに EngineError を送出する
+          6. 成否にかかわらず _last_finished を _now() にして _lock を放す
+        exceptions:
+          - name: EngineError
+            condition: close の後に呼ばれた
+            message: 話者分離ワーカーは止められています
+          - name: EngineError
+            condition: torch・transformers が環境に無い
+            message: 話者分離の依存が入っていません（uv sync --extra diarization）
+          - name: EngineError
+            condition: モデルを読み込めず ready が届かない
+            message: '話者分離のモデルを読み込めません: {理由}'
+          - name: EngineError
+            condition: 再送したワーカーも異常終了した
+          - name: EngineError
+            condition: ワーカーが error を返却した
+        unit_tests:
+          - name: test_diarize
+            case: 正常
+            summary: 最初の依頼で起動し、範囲を返却する
+            condition: 子プロセスが ready・result（turns 2 件）を返却する
+            mock: subprocess.Popen
+            expected: SpeakerTurn 2 件が返り、最初に送信した行が config、Popen が 1 回呼ばれる
+          - name: test_diarize_when_started
+            case: 正常
+            summary: 起動済みなら起動しない
+            condition: diarize を 2 回呼ぶ
+            mock: subprocess.Popen
+            expected: Popen が 1 回だけ呼ばれる
+          - name: test_diarize_when_not_installed
+            case: 異常
+            summary: 依存が無ければ起動せずに EngineError
+            condition: find_spec が None を返却する
+            mock: importlib.util.find_spec・subprocess.Popen
+            expected: EngineError が送出され、Popen が呼ばれない
+            exception: torch・transformers が環境に無い
+          - name: test_diarize_when_model_load_failed
+            case: 異常
+            summary: ready の代わりに error が届いたら EngineError
+            condition: 子プロセスが error を返却して終了する
+            mock: subprocess.Popen
+            expected: EngineError が送出され、理由に error の中身が残る
+            exception: モデルを読み込めず ready が届かない
+          - name: test_diarize_when_worker_crashed_once
+            case: 正常
+            summary: 1 回落ちても再起動で結果を得る
+            condition: 1 つ目の子プロセスは応答の途中で終了し、2 つ目は結果を返却する
+            mock: subprocess.Popen
+            expected: 結果が返り、Popen が 2 回呼ばれる
+          - name: test_diarize_when_retry_crashed
+            case: 異常
+            summary: 再送も異常終了したら EngineError
+            condition: 2 つの子プロセスがどちらも応答の途中で終了する
+            mock: subprocess.Popen
+            expected: EngineError が送出され、Popen が 2 回呼ばれる
+            exception: 再送したワーカーも異常終了した
+          - name: test_diarize_when_worker_error
+            case: 異常
+            summary: ワーカーが error を返却したら再起動せずに EngineError
+            condition: 子プロセスが error を返却し、動き続ける
+            mock: subprocess.Popen
+            expected: EngineError が送出され、Popen が 1 回だけ呼ばれる
+            exception: ワーカーが error を返却した
+          - name: test_diarize_when_closed
+            case: 異常
+            summary: close の後は起動しない
+            condition: close を呼んでから diarize を呼ぶ
+            mock: subprocess.Popen
+            expected: EngineError が送出され、Popen が呼ばれない
+            exception: close の後に呼ばれた
+        status: planned
+      - name: stop_if_idle
+        title: 使用されないワーカーの停止
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 最後の処理から _idle_stop_sec がたった子プロセスを止める。処理中は止めない。main.py のタイマーが一定の間隔で呼ぶ
+        returns:
+          type: bool
+          description: 子プロセスを止めたか
+        process: |-
+          1. _lock を待たずに取る（acquire(blocking=False)）
+             - 取れなければ（処理中）False を返却する
+          2. 子プロセスが無い・_last_finished が None・_now() − _last_finished が _idle_stop_sec 未満の場合、_lock を放して False を返却する
+          3. _lock を持ったまま子プロセスを止める（停止の最中に来た依頼は、止め終えてから起動した子プロセスで処理される）
+             - 標準入力を閉じ、終了を _stop_timeout_sec 待つ。終了しなければ terminate して同じ時間待ち、それでも終了しなければ kill する
+               - `[WARNING]` 話者分離ワーカーが終了しないので止めた（terminate / kill）
+             - _process を None にする
+             - `[INFO]` 使用されない話者分離ワーカーを止めた（pid・最後の処理からの秒）
+          4. _lock を放して True を返却する
+        unit_tests:
+          - name: test_stop_if_idle
+            case: 正常
+            summary: 上限の時間がたった子プロセスを止める
+            condition: _idle_stop_sec=60。diarize を 1 回呼び、_now を 60 秒進める
+            mock: subprocess.Popen
+            expected: True が返り、標準入力が閉じられ、次の diarize で Popen が 2 回目に呼ばれる
+          - name: test_stop_if_idle_when_not_elapsed
+            case: 正常
+            summary: 上限の時間の前は止めない
+            condition: _idle_stop_sec=60。diarize を 1 回呼び、_now を 59 秒進める
+            mock: subprocess.Popen
+            expected: False が返り、標準入力が閉じられない
+          - name: test_stop_if_idle_when_processing
+            case: 正常
+            summary: 処理中は止めない
+            condition: 子プロセスが result を返却する前に、別のスレッドで _now を上限を超えて進め stop_if_idle を呼ぶ
+            mock: subprocess.Popen
+            expected: False が返り、diarize が結果を返却する
+          - name: test_stop_if_idle_when_not_started
+            case: 正常
+            summary: 起動していなければ何もしない
+            condition: diarize を呼ばずに stop_if_idle を呼ぶ
+            mock: subprocess.Popen
+            expected: False が返り、Popen が呼ばれない
+          - name: test_stop_if_idle_when_worker_hangs
+            case: 正常
+            summary: 標準入力を閉じても終了しなければ terminate・kill する
+            condition: _stop_timeout_sec=0.1、子プロセスの wait が 1 回目・2 回目ともタイムアウトする
+            mock: subprocess.Popen
+            expected: terminate の後に kill が呼ばれ、True が返る
+        status: planned
+      - name: close
+        title: 終了
+        kind: メソッド
+        scope: public
+        summary: 常駐の終了時に main.py が呼ぶ。子プロセスがあれば stop_if_idle と同じ手順で止め、以降は起動しない
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. _closed を真にする（_lock を取らずに真にし、処理中でも待たない）
+          2. 子プロセスがあれば、標準入力を閉じて stop_if_idle と同じ待ち方で止める
+             - 処理中の diarize は応答の途中の終了を受けるが、_closed が真なので再起動せずに EngineError を送出する
+        unit_tests:
+          - name: test_close
+            case: 正常
+            summary: 子プロセスを止める
+            condition: diarize を 1 回呼んでから close を呼ぶ
+            mock: subprocess.Popen
+            expected: 標準入力が閉じられる
+          - name: test_close_when_diarizing
+            case: 正常
+            summary: 処理中に止めても再起動しない
+            condition: 子プロセスが応答を返却する前に、別のスレッドから close を呼ぶ
+            mock: subprocess.Popen
+            expected: diarize が EngineError を送出し、Popen が 1 回だけ呼ばれる
+        status: planned
+test_files:
+  - tests/unit/voice_paste/integrations/diarization/test_client.py
+constants:
+  - name: DIARIZATION_MODEL_ID
+    title: 話者分離のモデルの ID
+    container: integrations/diarization/client.py
+    usecase: 録音を文字に起こす
+    value: '"nvidia/Nemotron-3-Diarization"'
+    summary: 話者分離ワーカーに読み込ませる Hugging Face Hub のモデルの ID。ライブラリ選定で決めたモデルで、設定では変えない
+    refs:
+      - to: LIB-43
+        type: requires
+        when: 『transformers』と話者分離のモデルの使い方と制約を確認するとき。
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | DiarizationWorkerClient | client・worker・子プロセス・Popen・stop | WhisperWorkerClient（文字起こしワーカーの窓口。常駐の起動時に起動し、常駐の終了まで止めない） | 別に新規作成する。最初の依頼での起動と使用されない時間での停止を持ち、起動と停止の時期が違う。子プロセスの環境・標準エラーの読み込み・終了の待ち方は 2 か所目で、実装で同じ処理になれば内部の関数にまとめる |
+    | DIARIZATION_MODEL_ID | model・model_id・Nemotron | 設定の local_whisper.model（利用者が選ぶ） | 別に新規作成する。話者分離のモデルは利用者が選ばない |

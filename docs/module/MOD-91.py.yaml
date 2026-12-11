@@ -282,27 +282,6 @@ classes:
         when: "『numpy』の使い方と制約を確認するとき。"
     status: planned
 constants:
-  - name: VAD_WINDOW
-    title: 判定の窓のサンプル数
-    container: features/recording/segmenter.py
-    usecase: 録音する
-    summary: 話し声の判定に 1 回で引き渡すサンプル数（16 kHz で 32 ms。Silero VAD が受ける窓の大きさ）
-    value: '512'
-    status: planned
-  - name: SPEECH_THRESHOLD
-    title: 話し声の閾値
-    container: features/recording/segmenter.py
-    usecase: 録音する
-    summary: 話し声と判定する確率（faster-whisper の VadOptions の既定と同じ）
-    value: '0.5'
-    status: planned
-  - name: NEG_THRESHOLD
-    title: 無音の閾値
-    container: features/recording/segmenter.py
-    usecase: 録音する
-    summary: 話し声の終わり（無音の候補）と判定する確率（SPEECH_THRESHOLD − 0.15。faster-whisper の既定の決め方と同じ）
-    value: '0.35'
-    status: planned
   - name: SHORT_SILENCE_SEC
     title: 短い無音の長さ
     container: features/recording/segmenter.py
@@ -353,3 +332,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | buffered_samples（持っている音のサンプル数の読み取り） | audio・samples・buffer・size | 同じクラスの _audio（持っている音。数ではなく配列） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
+  判定の窓と閾値: VAD_WINDOW・SPEECH_THRESHOLD・NEG_THRESHOLD は、文字起こしの区切り（splitter.py）と同じ値を使用するため、外部連携の adapter.py へ移して import する（feature の独立の契約で feature の間の import をしない）。

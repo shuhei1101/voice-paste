@@ -35,6 +35,9 @@ data_models:
       - name: active_engine
         type: str
         description: 実際に動いているエンジンの名前（ENGINES の名前）。設定のエンジンから切り戻した起動では切り戻した先（設定が haas なら local_whisper）
+      - name: diarization_client
+        type: DiarizationWorkerClient
+        description: 話者分離ワーカーの窓口。使用されない時間の確認のタイマーと終了で main が呼ぶ（ワーカーは最初に話者分離を指定した依頼で起動する）
     status: implemented
   - name: CliArgs
     title: 起動の引数
@@ -302,6 +305,27 @@ constants:
     summary: 設定画面で追加した用語集の CSV を配置する、settings.yaml と同じフォルダの下のフォルダの名前。next_glossary_path の directory に引き渡す
     value: '"glossaries"'
     status: implemented
+  - name: IDLE_CHECK_INTERVAL_SEC
+    title: 使用されない話者分離ワーカーを確認する間隔
+    container: main.py
+    usecase: 使用されない話者分離ワーカーを止める
+    summary: RepeatingTimer が DiarizationWorkerClient.stop_if_idle を呼ぶ間隔。止める遅れはこの間隔までで、分単位の設定（既定 30 分）に対して無視できる 60 秒にする
+    value: '60.0'
+    status: planned
+  - name: DIARIZATION_READY_TIMEOUT_SEC
+    title: 話者分離ワーカーの準備を待つ上限
+    container: main.py
+    usecase: 録音を文字に起こす
+    summary: DiarizationWorkerClient へ引き渡す、モデルの読み込みの ready を待つ上限。仮の値で、非機能要件で実測から決めて修正する
+    value: '120.0'
+    status: planned
+  - name: DIARIZATION_STOP_TIMEOUT_SEC
+    title: 話者分離ワーカーの終了を待つ上限
+    container: main.py
+    usecase: 使用されない話者分離ワーカーを止める
+    summary: DiarizationWorkerClient へ引き渡す、終了の指示の後にプロセスの終了を待つ上限（超えたら kill する）。仮に文字起こしワーカーと同じ値にし、非機能要件で決めて修正する
+    value: '2.0'
+    status: planned
 functions:
   - name: build_handlers
     title: 配線
@@ -366,15 +390,17 @@ functions:
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
       2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
+         - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
+         - 文字起こしの transcribe に、load_mono_16k・この VAD のセッションを部分適用した StreamingVad を作る関数・DiarizationWorkerClient.diarize・SettingsStore.get の line_breaks.min_silence_sec を返却する関数を部分適用した split_audio を引き渡す
       4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
       5. 出力先の deliver に、配線した OUTPUTS（wire_outputs）・配線した PRESET_KINDS（wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
          - 出力先とプリセットの種類には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied・adapters.open_app_window・SettingsStore.get の設定で read_enter_delay_sec を呼ぶ関数）を引き渡し、各出力先・各種類の inject が選ぶ
       6. 文字起こしのたびに、SettingsStore の設定の edge_phrases で文頭・文末の文言を削除してから（strip_edge_phrases）用語集を読み込み直して置き換える correct（起こした文字と用語集のプリセットの名前か None を受ける）を作る。そのたびに、SettingsStore の設定と settings.yaml のフォルダから pick_glossary_preset（requested に受けた名前）でプリセットを引き、list_preset_glossaries（用語集の一覧は resolve_glossaries）の順に load_glossary した行を 1 本の並びにつないで apply_glossary を適用する（読み込めない CSV は load_glossary が空を返却するので飛ばされる。使用する用語集が無ければ置き換えない）
          - `[INFO]` 用語集で補正する（用語集のプリセットの名前・用語集ごとの名前と補正に使用する行数）
       7. SessionDeps を組み（report_progress、起動時の設定の api.continuous.min_silence_sec を部分適用した Recorder.start_continuous、Recorder.stop_continuous、Recorder.restore_volume・lower_volume・clear、SettingsStore.get の recording.cancel_grace_sec を秒数にする get_cancel_grace、threading.Timer を daemon で始めて cancel を返す start_cancel_timer、ファイルを開いて probe_audio を呼ぶ probe_audio_file を含む）、API の録音セッションの上限時間と、起動時の設定の api.continuous.session_limit_sec の連続録音の上限時間と共に SessionManager を作る（api.continuous.* は再起動で有効になる）
-      8. SessionManager と、設定の許可ホストを部分適用した is_callback_allowed と、SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した一覧にその名前があるかを返却する glossary_preset_exists を SessionApiDeps にまとめる
+      8. SessionManager と、設定の許可ホストを部分適用した is_callback_allowed と、SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した一覧にその名前があるかを返却する glossary_preset_exists と、そのたびに SettingsStore.get の設定で文字起こしの check_options を呼ぶ check_options を SessionApiDeps にまとめる
       9. start_local_session に SessionManager と notify を部分適用する
-      10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、7 と同じ transcribe、6 の correct（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンの EngineSpec.reports_progress（reports_progress。build_ui_deps の reports_progress と同じ判定）を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
+      10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、7 と同じ transcribe、6 の correct（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンの EngineSpec.reports_progress（reports_progress。build_ui_deps の reports_progress と同じ判定）・8 と同じ check_options・そのたびに SettingsStore.get の設定で文字起こしの describe_engine を呼ぶ get_engine_info を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
     exceptions:
       - name: StartupError
         condition: 文字起こしのエンジンを準備できない（build_engine が StartupError を送出する）・VAD を読み込めない
@@ -398,6 +424,12 @@ functions:
         condition: transcription.engine=haas、ENGINES を、haas の start が EngineError を送出し fallback が local_whisper、local_whisper の start が通る試しの一覧に差し替える
         mock: ENGINES の start・notify
         expected: active_engine が local_whisper、web_api の reports_progress が True
+      - name: test_build_handlers_when_diarization_not_started
+        case: 正常
+        summary: 配線では話者分離ワーカーを起動しない
+        condition: 既定の設定で build_handlers を呼ぶ
+        mock: ENGINES の start・subprocess.Popen・notify
+        expected: subprocess.Popen が話者分離ワーカーの引数で呼ばれず、Handlers.diarization_client がある
   - name: main
     title: 起動
     kind: 関数
@@ -427,7 +459,7 @@ functions:
       9. Handlers.web_api が None でなければブラウザの音声のキューを始め（WebJobQueue.start(`{tmp_dir}/web`)）、トークンを作り、API サーバーを起動する（create_token・build_fastapi（Handlers.web_api と設定の api.allowed_web_origins を引き渡す。web_api が None なら `/web/` の下のルートを持たない）・ApiServerRunner.start(API_START_TIMEOUT_SEC)）
          - True の場合だけ、トークンのファイルを書き込む（write_token_file）
          - False の場合、トークンのファイルを書き込まずに api_unavailable を通知して続ける（ホットキーとトレイからの録音は使用できる）。理由は「ポート {ポート} で待ち受けを始められません」の 1 文にする
-      10. ホットキーの受付を始め（8 で作った受付の start(build_hotkey_bindings(設定))。Wayland のセッションでは GNOME のカスタムショートカットへ登録する）、上限の打ち切りを RepeatingTimer で SESSION_LIMIT_CHECK_INTERVAL_SEC ごとに呼ぶ（SessionManager.truncate_if_expired）。古いログと履歴の削除を RepeatingTimer で PURGE_INTERVAL_SEC ごとに呼ぶ（purge_old_files。設定は呼ぶたびに SettingsStore.get から引き、設定画面で変えた保持期間・履歴を残すかを次の回から有効にする。処理中の録音セッションの ID は SessionManager.current から取得する）。トレイを待機中にする
+      10. ホットキーの受付を始め（8 で作った受付の start(build_hotkey_bindings(設定))。Wayland のセッションでは GNOME のカスタムショートカットへ登録する）、上限の打ち切りを RepeatingTimer で SESSION_LIMIT_CHECK_INTERVAL_SEC ごとに呼ぶ（SessionManager.truncate_if_expired）。使用されない話者分離ワーカーの停止を RepeatingTimer で IDLE_CHECK_INTERVAL_SEC ごとに呼ぶ（DiarizationWorkerClient.stop_if_idle）。古いログと履歴の削除を RepeatingTimer で PURGE_INTERVAL_SEC ごとに呼ぶ（purge_old_files。設定は呼ぶたびに SettingsStore.get から引き、設定画面で変えた保持期間・履歴を残すかを次の回から有効にする。処理中の録音セッションの ID は SessionManager.current から取得する）。トレイを待機中にする
          - HotkeyError の場合、ホットキーを受け付けずに続ける（トレイから録音でき、設定画面で修正できる）
            - `[ERROR]` ホットキーを受け付けられなかった（理由）
          - キーの送信の機器を開く（PlatformAdapters.open_key_sender）
@@ -435,7 +467,7 @@ functions:
              - `[ERROR]` キーの送信の機器を開けなかった（理由）
          - `[INFO]` 常駐サービスを始めた（API のポート）
       11. イベントループを回す（exec_loop）
-      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・2 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、StartupBuild.cancel(STARTUP_CANCEL_TIMEOUT_SEC) でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
+      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・3 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、話者分離ワーカーを止め（DiarizationWorkerClient.close。起動していなければ何もしない）、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、StartupBuild.cancel(STARTUP_CANCEL_TIMEOUT_SEC) でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
           - `[INFO]` 常駐サービスを終えた
       13. 再起動を頼まれていれば、同じ引数で起動し直す（PlatformAdapters.relaunch。排他を放した後に呼ぶため、次のプロセスは待たずに排他を取れる）
       14. 0 を返却する
@@ -459,7 +491,7 @@ functions:
         summary: 設定を読み込んで API・ホットキー・トレイを起動し、イベントループが抜けたら片付けて 0 を返却する
         condition: --data-dir に空の一時フォルダ。QT_QPA_PLATFORM=offscreen、exec_loop は StartupBuild.done を受けて 10 が終わるまでイベントを処理してから 0 を返却する
         mock: build_handlers・ApiServerRunner（start が True）・RepeatingTimer・HotkeyListener・Tray
-        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が引数なしで作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC と PURGE_INTERVAL_SEC の 2 つ作られ、HotkeyListener.stop・2 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・stop_engine・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
+        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が引数なしで作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC・IDLE_CHECK_INTERVAL_SEC・PURGE_INTERVAL_SEC の 3 つ作られ、HotkeyListener.stop・3 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・stop_engine・DiarizationWorkerClient.close・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
       - name: test_main_when_building_off_main_thread
         case: 正常
         summary: 配線をメインスレッドの外で実行し、その間もイベントループを回す

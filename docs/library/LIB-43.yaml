@@ -17,7 +17,7 @@ version:
   latest: 5.27.0
   checked_on: '2026-12-11'
   source: 話者分離ワーカーの環境の依存の定義
-  pinning: 未確定（モジュール構成設計で、話者分離ワーカーの環境の依存の定義と一緒に決める）
+  pinning: '`pyproject.toml` の optional-dependencies `diarization` に `transformers~=5.27`（5.27 の修正版だけを入れる）と `torch==2.11.0` を記載し、`uv.lock` で固定する。torch は `[tool.uv.sources]` で `[[tool.uv.index]]` の PyTorch の cu128 の index（`explicit = true`）を指す。話者分離ワーカーは常駐アプリと同じ `.venv` で動き、起動のバッチファイルとスクリプトが `--extra diarization` で入れる'
 install: |-
   torch は PyPI の CPU 向けのビルドを入れないよう、CUDA 向けのビルドを PyTorch の index から固定して入れる。
 

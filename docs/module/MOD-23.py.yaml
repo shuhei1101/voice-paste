@@ -21,6 +21,14 @@ data_models:
         type: str | None
         default: None
         description: 補正に使用する用語集のプリセットの名前（省略時は設定で選んでいるプリセット）。一覧にあるかは route が glossary_preset_exists で確認する
+      - name: diarize
+        type: bool
+        default: 'False'
+        description: 話者分離をするか。今のエンジンが対応しているかは route が check_options で確認する
+      - name: line_breaks
+        type: bool
+        default: 'False'
+        description: 無音の位置で改行するか。今のエンジンが対応しているかは route が check_options で確認する
     refs:
       - to: LIB-18
         type: requires

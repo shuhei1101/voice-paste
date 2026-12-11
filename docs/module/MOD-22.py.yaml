@@ -50,6 +50,10 @@ data_models:
         type: Path | None
         default: None
         description: 入口が audio_file のときに指定した音声ファイルのパス（元の場所のまま。履歴へコピーしない）。それ以外は None
+      - name: options
+        type: TranscriptionOptions | None
+        default: None
+        description: API の開始で指定した話者分離・改行。None はどちらも指定しない（ホットキー・トレイ・音声ファイルの録音は常に None）
     status: implemented
   - name: SessionDeps
     title: 録音セッションの依存
@@ -141,6 +145,9 @@ data_models:
       - name: glossary_preset_exists
         type: Callable[[str], bool]
         description: 今の設定の用語集のプリセットの一覧に、その名前があるか（補正の resolve_glossary_presets で取得した一覧で判定する）
+      - name: check_options
+        type: Callable[[TranscriptionOptions], None]
+        description: 今のエンジンが話者分離・改行の指定に対応しているかの確認。対応していなければ UnsupportedOptionError（文字起こしの check_options に今の設定を部分適用したもの）
     status: implemented
   - name: ContinuousEnd
     title: 連続録音の終わりのマーカー
@@ -239,6 +246,9 @@ function_types:
       - name: on_progress
         type: Callable[[float, float], None] | None
         description: 経過秒と録音の長さを受け取る
+      - name: options
+        type: TranscriptionOptions | None
+        description: 話者分離・改行の指定（3 番目の引数）。None ならどちらも指定しない
     returns:
       type: str
       description: 区間ごとの文字を改行でつないだもの（空もある）

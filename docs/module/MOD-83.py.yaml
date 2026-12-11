@@ -12,7 +12,7 @@ functions:
     role: サービス
     scope: public
     inherits: TranscribeFn
-    summary: 設定のエンジンで録音を起こし、区間を改行でつなぐ
+    summary: 設定のエンジンで録音を起こし、区間を改行でつなぐ。話者分離・改行を指定されたら、音声を区切ってから起こし、話者のラベルと無音の位置の改行でつなぐ
     args:
       - name: audio_path
         type: Path
@@ -35,16 +35,32 @@ functions:
         required: true
         passing: injected
         description: 今の設定の手がかりを返却する（main.py で partial で引き渡す。SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None）。録音を起こすたびに呼ぶので、保存した設定が再起動せずに次の確定から有効になる
+      - name: options
+        type: TranscriptionOptions | None
+        required: false
+        default: None
+        passing: positional
+        description: 話者分離・改行の指定（3 番目の引数）。None か、どちらも偽なら今までの出力にする（ホットキー・トレイの口述は指定しない）
+      - name: split_audio
+        type: SplitAudioFn
+        required: true
+        passing: injected
+        description: 音声を話者の変わり目と無音の位置で区切る（main.py が話者分離ワーカー・話し声の判定を指定した split_audio を partial で引き渡す）
     returns:
       type: str
       description: 区間ごとの文字を改行でつないだもの。無音なら空文字
     process: |-
       1. get_hint で今の設定の手がかりを取得する
          - 手がかりがある場合、`[INFO]` 手がかりを引き渡す（UTF-8 のバイト数）
-      2. エンジンに録音と手がかりを引き渡して起こす（エンジン）
+      2. options が None か、diarize・line_breaks がどちらも偽の場合、エンジンに録音と手がかりを引き渡して起こし（エンジン）、区間ごとに前後の空白を除き、空になった区間を除いて改行でつなぐ
          - EngineError の場合、理由を持たせた TranscriptionError を送出する
-      3. 区間ごとに前後の空白を除き、空になった区間を除いて改行でつなぐ
-         - `[INFO]` 文字に起こした（区間の数・文字数・かかった秒）
+      3. それ以外の場合、一時のフォルダを作って split_audio で音声を区切る
+         - EngineError（話者分離に失敗した）の場合、理由を持たせた TranscriptionError を送出する
+         - 区切った音声ごとにエンジンで起こし、区間の文字の前後の空白を除いて間を空けずにつなぐ。区切った音声を 1 つ起こし終えるたびに on_progress を（起こし終えた数, 区切った音声の数）で呼ぶ
+           - EngineError の場合、理由を持たせた TranscriptionError を送出する
+         - 文字が空の区切った音声を除き、starts_line が真の音声から行を改める。diarize が真なら、話者の番号が前の行と変わった行（最初の行を含む）の頭に、番号が出た順に A・B・C … を振った `話者{記号}: ` を付ける
+         - 行を改行でつなぎ、一時のフォルダを削除する
+      4. `[INFO]` 文字に起こした（区間の数・文字数・かかった秒）
     exceptions:
       - name: TranscriptionError
         condition: エンジンが失敗した（ワーカーのやり直しも異常終了した・ワーカーがエラーを返却した）
@@ -86,6 +102,37 @@ functions:
         condition: get_hint が None を返却する
         mock: engine・get_hint
         expected: engine が hint=None で呼ばれる
+      - name: test_transcribe_when_diarize_and_line_breaks
+        case: 正常
+        summary: 話者のラベルと無音の位置の改行でつなぐ
+        condition: options が diarize・line_breaks とも真。split_audio が (speaker=1, starts_line=False)・(speaker=1, starts_line=True)・(speaker=0, starts_line=True) の 3 つを返却し、engine が順に ["今日は", "晴れ"]・["帰ろう"]・["はい"] を返却する
+        mock: engine・split_audio
+        expected: '"話者A: 今日は晴れ\n帰ろう\n話者B: はい" が返り、engine が区切った音声の path で 3 回呼ばれる'
+      - name: test_transcribe_when_line_breaks_only
+        case: 正常
+        summary: 改行だけならラベルを付けない
+        condition: options が line_breaks だけ真。split_audio が (speaker=None, starts_line=False)・(speaker=None, starts_line=True) を返却し、engine が順に ["今日は"]・["晴れ"] を返却する
+        mock: engine・split_audio
+        expected: '"今日は\n晴れ" が返る'
+      - name: test_transcribe_when_no_option
+        case: 正常
+        summary: 指定が無ければ区切らない
+        condition: options が diarize・line_breaks とも偽。engine が ["今日は", "晴れ"] を返却する
+        mock: engine・split_audio
+        expected: '"今日は\n晴れ" が返り、split_audio が呼ばれず、engine が録音の path で 1 回呼ばれる'
+      - name: test_transcribe_when_split_failed
+        case: 異常
+        summary: 話者分離の失敗を TranscriptionError にする
+        condition: options が diarize だけ真。split_audio が EngineError（モデルを読み込めない）を送出する
+        mock: engine・split_audio
+        expected: TranscriptionError が送出され、理由が残り、engine が呼ばれない
+        exception: 話者分離に失敗した
+      - name: test_transcribe_when_empty_piece
+        case: 正常
+        summary: 文字が空の区切った音声を飛ばし、進みを通知する
+        condition: options が diarize だけ真。split_audio が (speaker=0)・(speaker=1, starts_line=True)・(speaker=0, starts_line=True) を返却し、engine が順に ["はい"]・[" "]・["そうです"] を返却する
+        mock: engine・split_audio・on_progress
+        expected: '"話者A: はい\nそうです" が返り（空の音声の話者 B は出さず、話者が A のまま行を改める）、on_progress が (1, 3)・(2, 3)・(3, 3) で呼ばれる'
     status: implemented
 lead: 設定のエンジンで録音を起こし、区間を改行でつなぐ処理を受け持ち、文字起こしの呼び出し方を変えるときに参照する。
 tags:

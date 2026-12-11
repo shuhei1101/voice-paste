@@ -119,6 +119,64 @@ data_models:
         type: int
         description: 音声の大きさ
     status: planned
+  - name: TranscriptionOptions
+    title: 文字起こしのオプション
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 依頼で指定した話者分離・改行。API の開始・ブラウザの音声の受け付けが作り、録音セッション・ジョブが持って文字起こしへ引き渡す
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。録音セッション・ブラウザの文字起こし・文字起こしの 3 つの feature が受け渡すため shared に配置する。どちらも偽なら今までの出力にする。'
+    properties:
+      - name: diarize
+        type: bool
+        default: 'False'
+        description: '話者が変わるたびに行を改めて `話者A: ` からのラベルを付けるか'
+      - name: line_breaks
+        type: bool
+        default: 'False'
+        description: 設定の改行する無音の長さ以上の無音の位置で改行するか
+    status: planned
+  - name: EngineInfo
+    title: エンジンの情報
+    container: shared/types.py
+    usecase: エンジンの情報を取得する
+    role: DTO
+    summary: 今の文字起こしのエンジンの名前・モデルの名前と、話者分離・改行に対応しているか。文字起こしの describe_engine が作り、ブラウザの文字起こしの GET /web/engine が返却する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。文字起こしとブラウザの文字起こしの feature が受け渡すため shared に配置する。'
+    properties:
+      - name: engine
+        type: str
+        description: 設定のエンジンの名前（EngineSpec.name）
+        example: local_whisper
+      - name: model
+        type: str
+        description: そのエンジンの設定のモデルの名前
+        example: large-v3
+      - name: supports_diarize
+        type: bool
+        description: EngineSpec.supports_diarize
+      - name: supports_line_breaks
+        type: bool
+        description: EngineSpec.supports_line_breaks
+    status: planned
+  - name: SpeakerTurn
+    title: 話者の時間の範囲
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 話者分離の結果の 1 つの話者の時間の範囲。話者分離ワーカーの窓口が作り、文字起こしの区切りが使用する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: start
+        type: float
+        description: 話し始め（音声の先頭からの秒）
+      - name: end
+        type: float
+        description: 話し終わり（秒）
+      - name: speaker
+        type: int
+        description: 話者の番号（0 から。モデルが返却する番号で、出た順とは限らない）
+    status: planned
 enums:
   - name: Entry
     title: 入口

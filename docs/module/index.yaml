@@ -60,6 +60,8 @@ items:
     summary: 常駐アプリ / 文字起こし / service.py
   - page: MOD-82.py.yaml
     summary: 常駐アプリ / 文字起こし / types.py
+  - page: MOD-121.py.yaml
+    summary: 常駐アプリ / 文字起こし / splitter.py
   - page: MOD-29.py.yaml
     summary: 常駐アプリ / ブラウザの文字起こし / route.py
   - page: MOD-27.py.yaml
@@ -120,6 +122,14 @@ items:
     summary: 常駐アプリ / 外部連携 / display/adapter_linux.py
   - page: MOD-67.py.yaml
     summary: 常駐アプリ / 外部連携 / client.py
+  - page: MOD-119.py.yaml
+    summary: 常駐アプリ / 外部連携 / diarization/client.py
+  - page: MOD-120.py.yaml
+    summary: 常駐アプリ / 外部連携 / audio/decode.py
+  - page: MOD-117.py.yaml
+    summary: 話者分離ワーカー / ワーカー / protocol.py
+  - page: MOD-118.py.yaml
+    summary: 話者分離ワーカー / ワーカー / worker.py
   - page: MOD-94.py.yaml
     summary: 文字起こしワーカー / ワーカー / protocol.py
   - page: MOD-95.py.yaml
@@ -219,7 +229,7 @@ items:
   - page: MOD-7.yaml
     summary: 起こした文字の届け方を出力先ごと・カスタムプリセットの種類ごとのサブフォルダに分け、一覧への登録で追加できる構造にする。出力先どうしは import しない。
   - page: MOD-8.yaml
-    summary: 文字起こしワーカーの子プロセス・OpenAI API の文字起こし・システム音量・キーボードとクリップボード・ブラウザ添付の画面を開くブラウザ・HTTP の POST・話し声の判定（Silero VAD）を包むアダプタ。feature の関数型を満たし、外の例外をアプリの例外に変える。
+    summary: 文字起こしワーカーと話者分離ワーカーの子プロセス・音声の復号・OpenAI API の文字起こし・システム音量・画面の消灯の抑止・キーボードとクリップボード・ブラウザ添付の画面を開くブラウザ・HTTP の POST・話し声の判定（Silero VAD）を包むアダプタ。feature の関数型を満たし、外の例外をアプリの例外に変える。
   - page: MOD-10.yaml
     summary: 設定で選んだエンジンで録音を文字に起こす。エンジンは関数型で受け取り、エンジンごとの設定を引き渡す。
   - page: MOD-12.yaml
@@ -228,5 +238,7 @@ items:
     summary: マイクで録音し、録音中はシステム音量を下げて戻す。入口を問わず同じ録音を使用し、画面には触れない。連続録音では録音を止めずに無音で区切り、区間を区切った順に引き渡す。
   - page: MOD-14.yaml
     summary: 常駐サービスの子プロセスとして faster-whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を文字に起こす。CUDA のクラッシュから常駐サービスを守るためにプロセスを分ける。
+  - page: MOD-116.yaml
+    summary: 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。
   - page: MOD-98.yaml
     summary: WSL の中で Haas-ja-v1.0 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。

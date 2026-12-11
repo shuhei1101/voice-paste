@@ -1,0 +1,54 @@
+id: MOD-117
+visibility: internal
+title: 話者分離ワーカー / ワーカー / protocol.py
+lead: 話者分離ワーカーと標準入出力でやり取りする 1 行の JSON の型を受け持ち、ワーカーとのやり取りを変えるときに参照する。
+enums:
+  - name: DiarizationMessageType
+    title: 話者分離ワーカーのメッセージの種類
+    container: integrations/diarization/protocol.py
+    usecase: 録音を文字に起こす
+    summary: 標準入出力でやり取りするメッセージの種類（`Literal` の型エイリアス）
+    values:
+      - value: config
+        title: 設定
+        description: 常駐 → ワーカー。モデルの ID・ログの配置先
+      - value: ready
+        title: 準備完了
+        description: ワーカー → 常駐。モデルを読み込んだ
+      - value: diarize
+        title: 分離の依頼
+        description: 常駐 → ワーカー。16 kHz・モノラルの WAV のパス
+      - value: result
+        title: 結果
+        description: ワーカー → 常駐。話者ごとの時間の範囲
+      - value: error
+        title: エラー
+        description: ワーカー → 常駐。理由
+    status: planned
+data_models:
+  - name: DiarizationMessage
+    title: 話者分離ワーカーのメッセージ
+    container: integrations/diarization/protocol.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 標準入出力でやり取りする 1 行の JSON。type で種類を分ける
+    properties:
+      - name: type
+        type: DiarizationMessageType
+        description: メッセージの種類
+      - name: payload
+        type: dict[str, JsonValue]
+        default: '{}'
+        description: '種類ごとの中身。config: model・log_dir / diarize: audio_path / result: turns（start・end（秒）・speaker（0 からの番号）の並び） / error: message'
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | DiarizationMessage・DiarizationMessageType | message・protocol・worker・JSON Lines・標準入出力 | WorkerMessage・WorkerMessageType（文字起こしワーカーの protocol.py） | 別に新規作成する。種類の値が違い（transcribe・progress が無く diarize がある）、共通にするともう一方のワーカーの種類を型で断れない |
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:標準入出力
+  - name: topic:型
+  - name: tool:json

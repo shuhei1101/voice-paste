@@ -1,0 +1,120 @@
+id: MOD-118
+visibility: internal
+title: 話者分離ワーカー / ワーカー / worker.py
+lead: 話者分離のモデルを読み込み、標準入力で受けた音声を 1 件ずつ話者ごとの時間の範囲に分ける話者分離ワーカーの本体を受け持ち、話者分離の処理を変えるときに参照する。
+functions:
+  - name: run_worker
+    title: ワーカーの本体
+    kind: 関数
+    container: integrations/diarization/worker.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: config を受けてモデルを読み込み、ready を返却してから diarize を 1 件ずつ処理する。標準入力が閉じたら終わる
+    args:
+      - name: stdin
+        type: TextIO
+        required: true
+        passing: positional
+        description: 常駐サービスからの入力
+      - name: stdout
+        type: TextIO
+        required: true
+        passing: positional
+        description: 常駐サービスへの出力
+      - name: load_model
+        type: Callable[[str], DiarizeWavFn]
+        required: true
+        passing: injected
+        description: モデルの ID を受けて話者分離のモデルを読み込み、WAV を分ける関数を返却する（テストで差し替える）
+    returns:
+      type: int
+      description: 終了コード
+    process: |-
+      1. config を読み込み、log_dir の `diarization_worker_crash.log` へ faulthandler を向けてからモデルを読み込む
+         - 最初の行が config でない・モデルを読み込めない場合、error を書き込んで 1 を返却する
+      2. ready を書き込む
+      3. diarize を読み込むたびに、audio_path の WAV を分けて、turns（start・end・speaker）を持つ result を書き込む
+         - 例外・JSON として読み込めない行・知らない種類の場合、error を書き込んで次の行を待つ
+         - ログは標準エラーへ書き込み、標準出力にはメッセージだけを書き込む
+      4. 標準入力が閉じたら 0 を返却する
+    unit_tests:
+      - name: test_run_worker
+        case: 正常
+        summary: ready の後に話者の時間の範囲を返却する
+        condition: config・diarize を 1 行ずつ入れて標準入力を閉じる。モデルは 2 つの範囲を返却する
+        mock: load_model
+        expected: 出力が ready・result の順で、result の turns が 2 件、終了コードが 0
+      - name: test_run_worker_when_model_load_failed
+        case: 正常
+        summary: モデルを読み込めなければ error で終わる
+        condition: load_model が例外を送出する
+        mock: load_model
+        expected: 出力が error だけで、終了コードが 1
+      - name: test_run_worker_when_diarize_failed
+        case: 正常
+        summary: 1 件の失敗では終わらず次の行を処理する
+        condition: diarize を 2 行入れ、モデルは 1 件目で例外、2 件目で 1 つの範囲を返却する
+        mock: load_model
+        expected: 出力が ready・error・result の順で、終了コードが 0
+      - name: test_run_worker_when_unknown_message
+        case: 正常
+        summary: 知らない種類の行には error を返却して次の行を待つ
+        condition: transcribe の行と diarize の行を入れる
+        mock: load_model
+        expected: 出力が ready・error・result の順
+    status: planned
+  - name: load_nemotron_model
+    title: 話者分離のモデルの読み込み
+    kind: 関数
+    container: integrations/diarization/worker.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: transformers で話者分離のモデルを読み込み、WAV を話者ごとの時間の範囲に分ける関数を返却する。単体テストは持たず（torch・transformers とモデルの取得を要する）、結合テストで確認する
+    args:
+      - name: model_id
+        type: str
+        required: true
+        passing: positional
+        description: Hugging Face Hub のモデルの ID（`nvidia/Nemotron-3-Diarization`）
+    returns:
+      type: DiarizeWavFn
+      description: WAV のパスを受けて話者の時間の範囲の並びを返却する関数
+    process: |-
+      1. torch・transformers を関数の中で import する
+      2. AutoProcessor と AutoModelForAudioFrameClassification でモデルを読み込み、CUDA を使用できれば GPU、できなければ CPU へ移して推論の状態にする
+      3. 返却する関数は、WAV を 16 kHz・モノラルの float32 で読み込み（16 kHz・モノラルの音声の読み込み）、processor で入力にして勾配を計算せずにモデルを実行し、extract_speaker_dict の Start・End・Speaker を SpeakerTurn の並びにする
+    refs:
+      - to: LIB-43
+        type: requires
+        when: 『transformers』と話者分離のモデルの使い方と制約を確認するとき。
+    status: planned
+function_types:
+  - name: DiarizeWavFn
+    title: WAV の話者分離
+    container: integrations/diarization/worker.py
+    usecase: 録音を文字に起こす
+    summary: 16 kHz・モノラルの WAV を話者の時間の範囲の並びにする
+    args:
+      - name: audio_path
+        type: Path
+        description: 16 kHz・モノラルの WAV
+    returns:
+      type: list[SpeakerTurn]
+      description: 話者ごとの時間の範囲（重なることがある）
+    implementations:
+      - target: load_nemotron_model が返却する関数
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | run_worker | worker・run_worker・標準入出力・JSON Lines | 文字起こしワーカーの run_worker（モデル・メッセージの種類・結果の構造が faster-whisper に結びつく） | 別に新規作成する。入出力の流れはそろえるが、共通にするとメッセージの種類とモデルの型を一般化する層が要り、2 か所目では元が取れない |
+    | DiarizeWavFn | diarize・話者分離・speaker | features/transcription/types.py の DiarizeFn（同じシグネチャ） | 別に新規作成する。ワーカーは常駐アプリの feature を import しない（層の逆向き） |
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:ワーカー
+  - name: topic:標準入出力
+  - name: tool:transformers
+test_files:
+  - tests/unit/voice_paste/integrations/diarization/test_worker.py

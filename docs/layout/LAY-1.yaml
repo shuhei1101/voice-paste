@@ -468,6 +468,9 @@ entries:
                   - type: file
                     name: probe.py
                     contents: probe_audio（受けた音声を PyAV で開いて容れ物・秒数を読み込む）
+                  - type: file
+                    name: decode.py
+                    contents: load_mono_16k（音声を PyAV で 16 kHz のモノラルに復号する）
               - type: folder
                 name: volume
                 contents: 未記載
@@ -527,6 +530,21 @@ entries:
                   - type: file
                     name: client.py
                     contents: post_json（httpx）
+              - type: folder
+                name: diarization
+                contents: 話者分離ワーカーの子プロセスとその窓口
+                content_types:
+                  - source
+                children:
+                  - type: file
+                    name: worker.py
+                    contents: 子プロセスの起点（python -m voice_paste.integrations.diarization.worker） / 子プロセスの本体（話者分離ワーカーのサブシステム）
+                  - type: file
+                    name: protocol.py
+                    contents: 常駐サービスとやり取りする 1 行の JSON の型（client.py と共有）
+                  - type: file
+                    name: client.py
+                    contents: DiarizationWorkerClient（子プロセスの起動・監視・再起動・使用されないときの停止）
           - type: folder
             name: features
             contents: 未記載
@@ -560,6 +578,9 @@ entries:
                       - type: file
                         name: haas.py
                         contents: start_haas（Haas のサーバーの起動と、設定との違いの通知）
+                  - type: file
+                    name: splitter.py
+                    contents: split_audio・plan_pieces・find_silences（音声を話者の変わり目と無音の位置で区切る）
               - type: folder
                 name: correction
                 contents: 未記載

@@ -913,6 +913,14 @@ files:
     related:
       - to: IF-12
         type: see_also
+  - path: "integration/fake_diarization_worker.py"
+    name: "偽の話者分離ワーカー"
+    description: "結合テストで本物の話者分離ワーカーの窓口が子プロセスとして起動し、モデルを読まずに決めた話者の範囲・異常終了・読み込みの失敗・終了の遅れを返す偽物を受け持ち、話者分離ワーカーの結合テストの動き方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:話者分離
+      - topic:子プロセス
   - path: "integration/helpers.py"
     name: "結合テストの偽物と組み立て"
     description: "本物の app を空きポートに立て、マイク・音量・文字起こしのエンジンを偽物にする結合テストの組み立てを受け持ち、結合テストの部品を変えるときに参照する。"
@@ -973,6 +981,18 @@ files:
       - topic:結合テスト
       - topic:出力先
       - topic:ホットキー
+  - path: "integration/test_get_web_engine.py"
+    name: "エンジンの情報を返すの結合テスト"
+    description: "外の端末へ設定のエンジンと話者分離・改行への対応を返す（GET /web/engine）を検証する結合テストを受け持ち、ブラウザへのエンジンの情報の返し方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:ブラウザ
+      - topic:api
+      - topic:エンジン
+    related:
+      - to: IF-16
+        type: see_also
   - path: "integration/test_get_web_transcription.py"
     name: "文字起こしの結果を返すの結合テスト"
     description: "外の端末へ文字起こしの結果を返す（GET /web/transcriptions/{job_id}）を検証する結合テストを受け持ち、ブラウザへの結果の返し方を変えるときに参照する。"
@@ -1034,6 +1054,18 @@ files:
       - topic:録音セッション
     related:
       - to: IF-10
+        type: see_also
+  - path: "integration/test_stop_idle_diarization_worker.py"
+    name: "使用されない話者分離ワーカーを止めるの結合テスト"
+    description: "使用されない時間の上限がたった話者分離ワーカーを止める処理を、偽の話者分離ワーカーの子プロセスで検証する結合テストを受け持ち、話者分離ワーカーの停止を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:話者分離
+      - topic:ワーカー
+      - action:停止
+    related:
+      - to: IF-17
         type: see_also
   - path: "integration/test_stop_session.py"
     name: "録音を停止するの結合テスト"

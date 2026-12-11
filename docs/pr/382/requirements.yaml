@@ -1,0 +1,48 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: changed
+    detail: 外の端末で音声を送信する前に、話者分離と改行を選べるようにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 画面を開いたときにエンジンが対応しているかを取得して選択欄を出し分け、選んだ話者分離・改行を付けて送信する。対応していないオプションで断られたときに再送信できるようにする
+    depends_on:
+      - docs/scenario/SC-13.yaml
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: following
+    detail: 外の端末の文字起こしの画面がエンジンの情報の呼び出し元に加わる
+    depends_on:
+      - docs/scenario/SC-3.yaml
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 結果の受け取り方は変わらない（話者分離・改行した文字も今の表示で改行を保って出る）
+    depends_on: []
+docs:
+  - page: docs/guide/外の端末から文字に起こす.md
+    new: false
+    change: 話者分離と改行の選び方、エンジンによって選択欄が出ないこと、対応していないオプションのエラーを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:35:27.297581+00:00'
+  - page: docs/mock/pages/web-transcription/index.md
+    new: false
+    change: この作業 PR のモックの案の行を追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:35:27.297581+00:00'
+  - page: docs/guide/起動と設定.md
+    change: 話者分離と改行の節の入口に外の端末の文字起こしの画面のチェックを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:38:34.367518+00:00'
+scope_out:
+  - item: 常駐アプリのトレイ・録音の画面・ホットキーから始める口述の入力での話者分離・改行の選択
+    reason: '要望は外の端末の文字起こしの画面だけで、口述の入力の出力は PR #376 で変えないと決めている'
+    plan: none
+  - item: lint の `ruff check` が出す、`tests/unit/voice_paste/features/transcription/test_splitter.py` と `tests/unit/voice_paste/integrations/audio/test_decode.py` の import の並び順の違反（I001 が 9 件）
+    reason: この PR が変えていないファイルで、develop（03c012b）でも同じ 9 件が出る既存の違反のため
+    plan: none

@@ -38,6 +38,7 @@ layers:
       - 画面のテスト（`tests/integration/ui/`）は offscreen（`QT_QPA_PLATFORM=offscreen`。`tests/conftest.py` が設定する）の QApplication で開き、操作は QtTest で行う。実機の画面・トレイ・ホットキーは使用せず、UiDeps の関数は Mock で受ける
       - コールバック先は 127.0.0.1 で待ち受けるテスト用のエンドポイントで、テストが作成する
       - Haas の文字起こしのサーバーの結合テスト（`tests/integration/haas_server/`）は、モデルを決まった文字を返却する関数に差し替える。haas_asr・GPU は要らない
+      - 外部の端末の画面のテスト（`tests/integration/test_serve_web_page.py`）は、配信した画面を headless の Chromium で開き、エンジンの情報と音声の送信の応答を差し替え、マイクは Chromium の偽物の音で録音する。手元では Chromium を外部ライブラリ『playwright』のインストール手順（`uv run --frozen playwright install chromium`）で入れておく（ランナーは workflow が入れる）
     run_one:
       label: ファイル
       command: |-

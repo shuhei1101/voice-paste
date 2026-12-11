@@ -1,0 +1,98 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの機能の追加のため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '画面が使用する API は PR #376 で検証・実装済みで、未検証の技術機構に依存しないため'
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 複合ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T13:43:49.671730+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.md）があり、見た目の方向を変えないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T13:53:46.558221+00:00'
+  - process: モック作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:11:39.084493+00:00'
+  - process: データ設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:14:59.700785+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: '画面が使用する API（IF-11・IF-16）は PR #376 で定義済みで変えないため'
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを変えないため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さないため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力を評価しないため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 共通の部品を追加しないため（選択欄は画面設計の elements で定める）
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:29:19.721515+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: Python のモジュールを変えず、画面の TS（app.ts）の変更は画面設計で定めるため
+    updated_by: planner
+    updated_at: '2026-12-11T13:40:39.531730+00:00'
+  - process: ドキュメント修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:35:40.515458+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: 元になるモジュール構成の unit_tests が無いため（モジュール構成設計を skipped にし、画面のスクリプト app.ts のモジュール構成の設計書が無く、Python のモジュール構成は変わらない。画面の振る舞いは画面設計を元にした結合テストで確認する）
+    updated_by: planner
+    updated_at: '2026-12-11T14:40:56.117653+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:50:33.921231+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:01:59.190183+00:00'

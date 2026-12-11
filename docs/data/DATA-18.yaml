@@ -1,0 +1,22 @@
+id: DATA-18
+visibility: internal
+title: 'データ: 改行の選択'
+lead: 「改行」のチェックの値。画面を再度開いたときにチェックを戻す。
+datastore: localStorage
+fields:
+  - key: value
+    title: 改行
+    type: string
+    description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
+    required: true
+    example: '0'
+refs:
+  - to: ER-1
+    item: tables[localStorage voice-paste.line_breaks]
+    type: references
+    when: '『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.line_breaks」の列と制約を確認するとき。'
+tags:
+  - name: topic:改行
+  - name: topic:画面
+  - name: topic:ブラウザ
+  - name: tool:localstorage

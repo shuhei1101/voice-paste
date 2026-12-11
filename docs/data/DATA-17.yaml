@@ -1,0 +1,22 @@
+id: DATA-17
+visibility: internal
+title: 'データ: 話者分離の選択'
+lead: 「話者分離」のチェックの値。画面を再度開いたときにチェックを戻す。
+datastore: localStorage
+fields:
+  - key: value
+    title: 話者分離
+    type: string
+    description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
+    required: true
+    example: '0'
+refs:
+  - to: ER-1
+    item: tables[localStorage voice-paste.diarize]
+    type: references
+    when: '『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.diarize」の列と制約を確認するとき。'
+tags:
+  - name: topic:話者分離
+  - name: topic:画面
+  - name: topic:ブラウザ
+  - name: tool:localstorage

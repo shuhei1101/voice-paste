@@ -36,6 +36,8 @@ files:
   - topic:端末
   - action:録音
   - action:送信
+  - topic:話者分離
+  - topic:改行
 - path: API.md
   visibility: public
   category: リファレンス

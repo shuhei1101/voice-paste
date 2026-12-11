@@ -345,6 +345,13 @@ progress {
   color: var(--text-2);
 }
 
+/* 話者分離と改行のチェック: 画面を暗くしないかのチェックの見た目のまま横に並べ、入らない幅では折り返す */
+.option-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
 /* 画面を暗くしないかのチェックのまとまり: チェックと補足を縦に積む */
 .keep-field {
   display: flex;

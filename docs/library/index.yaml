@@ -86,3 +86,5 @@ items:
     summary: lint で Python のコードの型と明示の Any を検査する
   - page: LIB-43.yaml
     summary: 話者分離のモデル Nemotron-3-Diarization を読み込み、話者ごとの区間を取り出す
+  - page: LIB-44.yaml
+    summary: 外部の端末の画面の結合テストで、配信した画面を Chromium で開いて操作する

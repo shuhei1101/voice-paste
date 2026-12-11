@@ -21,6 +21,8 @@ import time
 import wave
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from email.parser import BytesParser
+from email.policy import HTTP
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -98,6 +100,7 @@ if TYPE_CHECKING:
 
     import pytest
     from av.audio.stream import AudioStream
+    from playwright.sync_api import Browser, Page, Route
 
     from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.features.transcription.types import DiarizeFn
@@ -144,6 +147,15 @@ LOOPBACK = "127.0.0.1"
 
 WEB_ORIGIN = "https://voice.example.com"
 """設定の許す Origin（api.allowed_web_origins）に入れる、ゲートウェイの公開のオリジン。"""
+
+WEB_PAGE_URL = f"{WEB_ORIGIN}/web/"
+"""ブラウザで開く画面の URL。ゲートウェイの公開のオリジンを横取りして、立てた app へ転送する。"""
+
+BROWSER_ARGS = ("--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream")
+"""Chromium の起動の引数。マイクの許可を自動で与え、実機のマイクの代わりに偽物の音を流す。"""
+
+BROWSER_WAIT_MS = 5000
+"""ブラウザの画面の状態を待つ上限（ミリ秒）。"""
 
 FAKE_DIARIZATION_WORKER = "tests.integration.fake_diarization_worker"
 """話者分離ワーカーの代わりに子プロセスで動かすモジュール（fake_diarization_worker.py）。"""
@@ -952,6 +964,118 @@ def stop_stack(stack: Stack) -> None:
     stack.manager.close()
     stack.web_queue.close()
     stack.receiver.stop()
+
+
+@dataclass
+class EngineReply:
+    """画面が取りに行くエンジンの情報（GET /web/engine）に返す応答。"""
+
+    status: int = 200
+    supports_diarize: bool = True
+    supports_line_breaks: bool = True
+
+
+@dataclass
+class UploadReply:
+    """画面の音声の送信（POST /web/transcriptions）に返す応答。"""
+
+    status: int = 202
+    body: dict[str, str] = field(default_factory=lambda: {"job_id": "job-1"})
+
+
+@dataclass
+class WebPage:
+    """ブラウザで開いた画面と、差し替えた応答・受けた要求。"""
+
+    page: Page
+    engine_replies: list[EngineReply]
+    """エンジンの情報の要求に、先頭から順に返す応答（最後の応答は以降も返す）。"""
+    upload_reply: UploadReply
+    engine_requests: int = 0
+    """エンジンの情報を取りに来た回数。"""
+    uploads: list[dict[str, str]] = field(default_factory=list)
+    """送信された音声の要求ごとの、音声の外の multipart の項目。"""
+
+    def load(self, *, reload: bool = False) -> None:
+        """画面を開く（reload なら開き直す）。エンジンの情報などの取得を反映し、通信が止むまで待つ。"""
+        if reload:
+            self.page.reload(wait_until="networkidle")
+        else:
+            self.page.goto(WEB_PAGE_URL, wait_until="networkidle")
+
+    def handle(self, route: Route, stack: Stack) -> None:
+        """エンジンの情報と音声の送信は差し替えた応答を返し、それ以外は立てた app へ転送する。"""
+        request = route.request
+        path = request.url.removeprefix(WEB_ORIGIN)
+        # エンジンの情報: 差し替えた応答を順に返す
+        if path == "/web/engine":
+            reply = self.engine_replies[min(self.engine_requests, len(self.engine_replies) - 1)]
+            self.engine_requests += 1
+            route.fulfill(
+                status=reply.status,
+                json={
+                    "engine": "local_whisper",
+                    "model": "large-v3",
+                    "supports_diarize": reply.supports_diarize,
+                    "supports_line_breaks": reply.supports_line_breaks,
+                },
+            )
+        # 音声の送信: 音声の外の項目を覚えて、差し替えた応答を返す
+        elif path == "/web/transcriptions" and request.method == "POST":
+            self.uploads.append(
+                _form_fields(request.headers["content-type"], request.post_data_buffer or b"")
+            )
+            route.fulfill(status=self.upload_reply.status, json=self.upload_reply.body)
+        # 結果の取得: 受け付けた件を待ちのまま返す
+        elif path.startswith("/web/transcriptions/"):
+            route.fulfill(
+                status=200,
+                json={"state": "queued", "progress": 0, "reports_progress": False},
+            )
+        # それ以外（画面・素材・用語集のプリセット）: 立てた app へ転送する
+        else:
+            route.fulfill(response=route.fetch(url=f"http://{LOOPBACK}:{stack.port}{path}"))
+
+
+def _form_fields(content_type: str, body: bytes) -> dict[str, str]:
+    """multipart/form-data の本文から、ファイルでない項目の名前と値を引く。"""
+    message = BytesParser(policy=HTTP).parsebytes(
+        f"Content-Type: {content_type}\r\n\r\n".encode() + body
+    )
+    return {
+        str(part.get_param("name", header="content-disposition")): part.get_content()
+        for part in message.iter_parts()
+        if part.get_filename() is None
+    }
+
+
+def open_web_page(
+    browser: Browser,
+    stack: Stack,
+    *,
+    engine: list[EngineReply] | None = None,
+    upload: UploadReply | None = None,
+    stored: dict[str, str] | None = None,
+) -> WebPage:
+    """新しいコンテキストで画面を開く。stored は開く前に端末（localStorage）へ入れる値。"""
+    context = browser.new_context()
+    page = context.new_page()
+    page.set_default_timeout(BROWSER_WAIT_MS)
+    web_page = WebPage(
+        page=page,
+        engine_replies=engine or [EngineReply()],
+        upload_reply=upload or UploadReply(),
+    )
+    context.route(f"{WEB_ORIGIN}/**", lambda route: web_page.handle(route, stack))
+    # 端末に覚えた値は、画面のスクリプトより先に入れる
+    if stored:
+        context.add_init_script(
+            f"if (!sessionStorage.getItem('seeded')) {{"
+            f" for (const [k, v] of Object.entries({json.dumps(stored)})) localStorage.setItem(k, v);"
+            f" sessionStorage.setItem('seeded', '1'); }}"
+        )
+    web_page.load()
+    return web_page
 
 
 @dataclass

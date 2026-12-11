@@ -5,13 +5,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from playwright.sync_api import Browser, sync_playwright
 
 import voice_paste.server.app as app_module
 from tests.integration.helpers import (
+    BROWSER_ARGS,
+    EngineReply,
     OutputStack,
     Stack,
+    UploadReply,
+    WebPage,
     build_output_stack,
     build_stack,
+    open_web_page,
     stop_stack,
 )
 from tests.support.fixtures import receiver as receiver
@@ -116,3 +122,33 @@ def web_stack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
     yield _build
     for stack in built:
         stop_stack(stack)
+
+
+@pytest.fixture(scope="session")
+def browser() -> Iterator[Browser]:
+    """偽物のマイクで録音できる headless の Chromium を、テストの実行を通して 1 つ立てる。"""
+    with sync_playwright() as playwright:
+        launched = playwright.chromium.launch(args=list(BROWSER_ARGS))
+        yield launched
+        launched.close()
+
+
+@pytest.fixture
+def web_page(browser: Browser, stack: Stack) -> Iterator[Callable[..., WebPage]]:
+    """エンジンの情報・音声の送信の応答と端末に覚えた値を受けて、立てた app の画面をブラウザで開く関数を返す。テストの後に開いたコンテキストを閉じる。"""
+    opened: list[WebPage] = []
+
+    def _open(
+        *,
+        engine: list[EngineReply] | None = None,
+        upload: UploadReply | None = None,
+        stored: dict[str, str] | None = None,
+    ) -> WebPage:
+        """画面を開き、後片付けの対象に覚える。"""
+        page = open_web_page(browser, stack, engine=engine, upload=upload, stored=stored)
+        opened.append(page)
+        return page
+
+    yield _open
+    for page in opened:
+        page.page.context.close()

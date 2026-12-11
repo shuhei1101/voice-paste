@@ -1,0 +1,93 @@
+id: LIB-44
+visibility: internal
+title: playwright
+lead: Chromium などのブラウザを Python から操作するブラウザの自動操作のライブラリ。ブラウザの本体は `playwright install` で別に入れる。
+kind: ライブラリ
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - tests/integration/conftest.py
+  - tests/integration/helpers.py
+  - tests/integration/test_serve_web_page.py
+  - .github/workflows/test.yml
+upstream: microsoft/playwright-python
+license: Apache-2.0（商用利用可）
+official_url: https://playwright.dev/python/
+docs_url: https://playwright.dev/python/docs/api/class-playwright
+purl: pkg:pypi/playwright
+verification:
+  state: 済
+  date: '2026-12-12'
+  detail: 作業ブランチで `uv sync --frozen` が playwright 1.66.0 を入れ、`uv run --frozen playwright install chromium` の後に、外部の端末の画面の結合テスト（`tests/integration/test_serve_web_page.py`）が headless の Chromium で画面を開き、エンジンの情報と音声の送信の応答を差し替え、偽物のマイクで録音して pass することを、GitHub Actions のランナー（windows-latest）で確認した
+version:
+  current: 1.66.0
+  latest: 1.66.0
+  checked_on: '2026-12-12'
+  source: uv.lock
+  pinning: 互換範囲（`~=1.66`）で指定する
+selection:
+  decision: 外部の端末の画面の結合テストで、配信した画面を実際のブラウザで開き、エンジンの情報と音声の送信の応答を差し替えて、チェックの表示・押せるか・送信する項目・422 の扱いを確認するため
+  consequences: ブラウザの本体はライブラリと別に入れるため、結合テストを回す前に Chromium の導入が要る
+install: |-
+  ```bash
+  uv.exe add --dev "playwright~=1.66"
+  uv run --frozen playwright install chromium
+  ```
+limitations:
+  - item: ブラウザの本体
+    content: ライブラリのバージョンに合う Chromium を `playwright install chromium` で別に入れる。ライブラリのバージョンを上げたら入れ直す
+  - item: 同期の API とイベントループ
+    content: '`playwright.sync_api` は、同じスレッドで asyncio のイベントループが動いていると使用できない'
+catalogs:
+  - name: API
+    version: 1.66.0
+    entries:
+      - name: sync_playwright
+        kind: 関数
+        purpose: 同期の API で Playwright を起動・終了する
+        description: '`with sync_playwright() as playwright:` の中でブラウザを起動する'
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+      - name: chromium.launch
+        kind: 関数
+        purpose: headless の Chromium を起動する
+        description: '`args` に `--use-fake-ui-for-media-stream`・`--use-fake-device-for-media-stream` を指定し、マイクの許可を自動で与えて偽物の音で録音させる'
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+      - name: BrowserContext.route
+        kind: メソッド
+        purpose: 画面の要求を横取りし、差し替えた応答か起動した app の応答を返却する
+        description: ハンドラで `route.request` の URL・メソッド・本文（`post_data_buffer`）を参照し、`Route.fulfill` で応答を返却する。起動した app への転送は `Route.fetch(url=...)` の応答を `fulfill(response=...)` に指定する
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+      - name: BrowserContext.add_init_script
+        kind: メソッド
+        purpose: 画面のスクリプトより先に端末（localStorage）へ値を入れる
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+      - name: Page の操作
+        kind: メソッド
+        purpose: 画面を開いて要素を操作する
+        description: '`goto`・`reload`（`wait_until="networkidle"`）・`locator`・`evaluate` と、`Locator` の `click`・`check`・`uncheck`・`set_input_files`'
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+      - name: expect
+        kind: 関数
+        purpose: 要素の状態を、満たすまで待って確認する
+        description: '`playwright.sync_api` から import し、`to_be_visible`・`to_be_hidden`・`to_be_enabled`・`to_be_disabled`・`to_be_checked`・`to_have_text`・`to_have_attribute`・`to_have_count` で確認する'
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+  - name: コマンド
+    version: 1.66.0
+    entries:
+      - name: playwright install chromium
+        kind: コマンド
+        purpose: ライブラリのバージョンに合う Chromium を入れる
+        description: '`uv run --frozen playwright install chromium` で実行する'
+        verification_state: verified
+        verified_at: '2026-12-12T09:00:00+09:00'
+tags:
+  - name: tool:playwright
+  - name: topic:ブラウザ
+  - name: topic:結合テスト
+  - name: topic:testing

@@ -1,0 +1,271 @@
+(
+  rc=0
+  export UV_PROJECT_ENVIRONMENT=.venv-wsl
+  set -x
+  uv lock --check || rc=1
+  uv run --frozen lint-imports || rc=1
+  npm run typecheck || rc=1
+  npm run lint || rc=1
+  { npm run build && git diff --exit-code -- src/voice_paste/server/web/assets/app.js; } || rc=1
+  actionlint || rc=1
+  uv run --frozen ruff format --check . || rc=1
+  uv run --frozen ruff check . || rc=1
+  uv run --frozen basedpyright || rc=1
+  uv run --frozen basedpyright -p haas_server || rc=1
+  exit $rc
+)
+
+--- 作業ブランチ（377a9dd）の出力 ---
++ uv lock --check
+Resolved 110 packages in 1ms
++ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 139 files, 333 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (1 ignored import)
+
+Contracts: 4 kept, 0 broken.
++ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json --noEmit
+
++ npm run lint
+
+> lint
+> eslint src/voice_paste/server/web
+
++ npm run build
+
+> build
+> tsc -p tsconfig.build.json
+
++ git diff --exit-code -- src/voice_paste/server/web/assets/app.js
++ actionlint
++ uv run --frozen ruff format --check .
+493 files already formatted
++ uv run --frozen ruff check .
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/unit/voice_paste/features/transcription/test_splitter.py:65:5
+   |
+63 |   def test_split_audio_when_diarize(tmp_path: Path) -> None:
+64 |       """話者の変わり目で区切る（正常系）。"""
+65 | /     from voice_paste.features.transcription.splitter import split_audio
+66 | |
+67 | |     from voice_paste.shared.types import SpeakerTurn, TranscriptionOptions
+   | |__________________________________________________________________________^
+68 |
+69 |       # 準備
+   |
+help: Organize imports
+   |
+65 |     from voice_paste.features.transcription.splitter import split_audio
+   -
+66 |     from voice_paste.shared.types import SpeakerTurn, TranscriptionOptions
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:100:5
+    |
+ 98 |   def test_split_audio_when_line_breaks(tmp_path: Path) -> None:
+ 99 |       """無音の位置で区切る（正常系）。"""
+100 | /     from voice_paste.features.transcription.splitter import split_audio
+101 | |
+102 | |     from voice_paste.shared.types import TranscriptionOptions
+    | |_____________________________________________________________^
+103 |
+104 |       # 準備
+    |
+help: Organize imports
+    |
+100 |     from voice_paste.features.transcription.splitter import split_audio
+    -
+101 |     from voice_paste.shared.types import TranscriptionOptions
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:128:5
+    |
+126 |   def test_split_audio_when_short_silence(tmp_path: Path) -> None:
+127 |       """改行する長さに満たない無音では区切らない（正常系）。"""
+128 | /     from voice_paste.features.transcription.splitter import split_audio
+129 | |
+130 | |     from voice_paste.shared.types import TranscriptionOptions
+    | |_____________________________________________________________^
+131 |
+132 |       # 準備
+    |
+help: Organize imports
+    |
+128 |     from voice_paste.features.transcription.splitter import split_audio
+    -
+129 |     from voice_paste.shared.types import TranscriptionOptions
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:153:5
+    |
+151 |   def test_split_audio_when_diarize_failed(tmp_path: Path) -> None:
+152 |       """話者分離の失敗をそのまま送出する（異常系）。"""
+153 | /     from voice_paste.features.transcription.splitter import split_audio
+154 | |
+155 | |     from voice_paste.shared.errors import EngineError
+156 | |     from voice_paste.shared.types import TranscriptionOptions
+    | |_____________________________________________________________^
+157 |
+158 |       # 準備
+    |
+help: Organize imports
+    |
+153 |     from voice_paste.features.transcription.splitter import split_audio
+    -
+154 |     from voice_paste.shared.errors import EngineError
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:182:5
+    |
+180 |   def test_plan_pieces_when_overlap() -> None:
+181 |       """重なった時間は後に始まった話者にする（正常系）。"""
+182 | /     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+183 | |
+184 | |     from voice_paste.shared.types import SpeakerTurn
+    | |____________________________________________________^
+185 |
+186 |       # 準備
+    |
+help: Organize imports
+    |
+182 |     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+    -
+183 |     from voice_paste.shared.types import SpeakerTurn
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:201:5
+    |
+199 |   def test_plan_pieces_when_gap() -> None:
+200 |       """話者のいない時間は前の話者にする（正常系）。"""
+201 | /     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+202 | |
+203 | |     from voice_paste.shared.types import SpeakerTurn
+    | |____________________________________________________^
+204 |
+205 |       # 準備
+    |
+help: Organize imports
+    |
+201 |     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+    -
+202 |     from voice_paste.shared.types import SpeakerTurn
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:220:5
+    |
+218 |   def test_plan_pieces_when_short_turn() -> None:
+219 |       """MIN_PIECE_SEC より短い区切りを前へまとめ、MIN_PIECE_SEC 以上の相づちは残す（正常系）。"""
+220 | /     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+221 | |
+222 | |     from voice_paste.shared.types import SpeakerTurn
+    | |____________________________________________________^
+223 |
+224 |       # 準備
+    |
+help: Organize imports
+    |
+220 |     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+    -
+221 |     from voice_paste.shared.types import SpeakerTurn
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> tests/unit/voice_paste/features/transcription/test_splitter.py:246:5
+    |
+244 |   def test_plan_pieces_when_silence() -> None:
+245 |       """無音の中点で切り、同じ話者のまま行を改める（正常系）。"""
+246 | /     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+247 | |
+248 | |     from voice_paste.shared.types import SpeakerTurn
+    | |____________________________________________________^
+249 |
+250 |       # 準備
+    |
+help: Organize imports
+    |
+246 |     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
+    -
+247 |     from voice_paste.shared.types import SpeakerTurn
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/unit/voice_paste/integrations/audio/test_decode.py:38:5
+   |
+36 |   def test_load_mono_16k_when_unreadable(tmp_path: Path) -> None:
+37 |       """音声でないファイルは AudioUnreadableError（異常系）。"""
+38 | /     from voice_paste.integrations.audio.decode import load_mono_16k
+39 | |
+40 | |     from voice_paste.shared.errors import AudioUnreadableError
+   | |______________________________________________________________^
+41 |
+42 |       # 準備
+   |
+help: Organize imports
+   |
+38 |     from voice_paste.integrations.audio.decode import load_mono_16k
+   -
+39 |     from voice_paste.shared.errors import AudioUnreadableError
+   |
+
+Found 9 errors.
+[*] 9 fixable with `--fix`.
++ rc=1
++ uv run --frozen basedpyright
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/diarization/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/diarization/worker.py:53:12 - warning: Import "torch" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/diarization/worker.py:54:10 - warning: Import "transformers" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/volume/adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/volume/adapter.py:9:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/volume/adapter.py:14:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/volume/adapter.py:65:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/whisper/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/src/voice_paste/integrations/whisper/worker.py:115:10 - warning: Import "faster_whisper" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/external/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/external/voice_paste/integrations/volume/test_adapter.py:20:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/external/voice_paste/integrations/volume/test_adapter.py:21:6 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/external/voice_paste/integrations/volume/test_adapter.py:44:14 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/support/inprocess.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/support/inprocess.py:194:12 - warning: Import "win32com.client" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/unit/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/unit/voice_paste/integrations/volume/test_adapter.py:127:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/tests/unit/voice_paste/integrations/volume/test_adapter.py:211:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+0 errors, 12 warnings, 0 notes
++ uv run --frozen basedpyright -p haas_server
+0 errors, 0 warnings, 0 notes
++ exit 1
+
+--- base ブランチ（develop 03c012b）の出力 ---
++ (develop 03c012b) UV_PROJECT_ENVIRONMENT=/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-transcription-diarize-line-breaks-select/.venv-wsl uv run --frozen ruff check .
+39 |     from voice_paste.shared.errors import AudioUnreadableError
+   |
+
+Found 9 errors.
+[*] 9 fixable with `--fix`.

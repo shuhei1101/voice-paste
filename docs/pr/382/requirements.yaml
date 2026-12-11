@@ -46,3 +46,6 @@ scope_out:
   - item: lint の `ruff check` が出す、`tests/unit/voice_paste/features/transcription/test_splitter.py` と `tests/unit/voice_paste/integrations/audio/test_decode.py` の import の並び順の違反（I001 が 9 件）
     reason: この PR が変えていないファイルで、develop（03c012b）でも同じ 9 件が出る既存の違反のため
     plan: none
+  - item: 外の端末の文字起こしの画面（SCR-6）の `visible_when`・`enabled_when`・`retained_state`・422 の扱いを、ブラウザで画面を開いて確認する結合テストの基盤（ブラウザの自動操作のライブラリとランナーでのブラウザの用意）
+    reason: 規約『V字モデル』は画面設計の確認項目ごとの結合テストを求めるが、プロジェクトにブラウザを操作する結合テストの基盤が無く、今回の要望（画面で話者分離と改行を選べるようにする）に基盤の導入は含まれないため
+    plan: none

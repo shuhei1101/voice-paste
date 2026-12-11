@@ -1,0 +1,28 @@
+$ gh workflow run test.yml --ref design/web-transcription/diarize-line-breaks-select -f layer=integration -f paths="tests/integration/test_serve_web_page.py"（TP-1 TL-2 の run_runner）
+https://github.com/shuhei1101/voice-paste/actions/runs/48808603110
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 13 items
+
+tests/integration/test_serve_web_page.py::test_normal PASSED             [  7%]
+tests/integration/test_serve_web_page.py::test_normal_when_allowed_origin PASSED [ 15%]
+tests/integration/test_serve_web_page.py::test_error_when_origin_not_allowed PASSED [ 23%]
+tests/integration/test_serve_web_page.py::test_error_when_host_not_loopback PASSED [ 30%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[diarize_check] PASSED [ 38%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[line_breaks_check] PASSED [ 46%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[diarize_check] PASSED [ 53%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[line_breaks_check] PASSED [ 61%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_label PASSED [ 69%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[missing_file] PASSED [ 76%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[outside_directory] PASSED [ 84%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[without_origin] PASSED [ 92%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [100%]
+
+============================= 13 passed in 6.85s ==============================
+exit=0

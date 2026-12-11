@@ -70,19 +70,32 @@ docs:
   - page: docs/guide/API.md
     new: false
     change: 音声を送信するの話者分離・改行の欄と対応していないオプションのエラー、エンジンの情報を取得する API を追加する（受け付ける依頼の範囲が案 A のときは録音を開始するにも欄を追加する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T11:34:10.004553+00:00'
   - page: docs/guide/起動と設定.md
     new: false
-    change: 話者分離のモデルの取得に要るトークンと、話者分離・改行の設定のキーを追加する
-    status: todo
+    change: 話者分離の extra と、話者分離ワーカーの起動・モデルの取得（トークンは要らない）と、話者分離・改行の設定のキーを追加し、前の常駐サービスの終了を待つ秒を 61 にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T11:34:10.004553+00:00'
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 話者分離の用語を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T11:34:10.004553+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 話者分離のライブラリの依存の追加と、モデルの取得の手順を追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T11:34:10.004553+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    change: 話者分離ワーカーの準備・終了を待つ時間、使用されない話者分離ワーカーを止めるまでの時間、改行する無音の長さ、区切る音声の最短の長さを追加し、前の常駐サービスの終了を待つ時間に話者分離ワーカーの終了を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T11:34:10.004553+00:00'
 scope_out:
   - item: 外の端末の文字起こしの画面に話者分離・改行の選択欄を配置すること
     reason: 要望は呼び出す側の依頼のオプションで、画面の変更を含まない。今回の API を前提にする後続のため to_file

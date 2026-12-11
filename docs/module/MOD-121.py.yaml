@@ -10,7 +10,7 @@ constants:
     container: features/transcription/splitter.py
     usecase: 録音を文字に起こす
     value: '0.3'
-    summary: これより短い区切りを前の区切り（先頭なら次）へまとめる秒。値はドキュメント修正の工程で非機能要件に記録して決める（それまでの仮の値）
+    summary: これより短い区切りを前の区切り（先頭なら次）へまとめる秒。非機能要件の区切る音声の最短の長さの決定値
     status: planned
 data_models:
   - name: PiecePlan

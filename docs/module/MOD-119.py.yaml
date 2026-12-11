@@ -36,7 +36,7 @@ classes:
       - name: _ready_timeout_sec
         type: float
         access: 内部 (_)
-        description: 再起動で ready を待つ上限（非機能要件。main.py が引き渡す）。最初の起動にはかけない（モデルの取得がある）
+        description: ready を待つ上限（非機能要件。main.py が引き渡す）。最初の起動（モデルの取得を含む）にも再起動にもかける
       - name: _stop_timeout_sec
         type: float
         access: 内部 (_)
@@ -62,11 +62,6 @@ classes:
         access: 内部 (_)
         default: None
         description: 最後の処理を終えた単調時計の秒。まだ処理していなければ None
-      - name: _started_once
-        type: bool
-        access: 内部 (_)
-        default: 'False'
-        description: 一度でも ready を受けたか。真なら、次の起動には _ready_timeout_sec をかける
       - name: _closed
         type: bool
         access: 内部 (_)
@@ -94,7 +89,7 @@ classes:
           1. _lock を取る（停止の最中なら、止め終えるまで待つ）
           2. _closed が真なら EngineError を送出する
           3. torch・transformers が環境にあるかを importlib.util.find_spec で確認し、無ければ EngineError を送出する
-          4. 子プロセスが無ければ起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを待つ。_started_once が真なら _ready_timeout_sec だけ待つ
+          4. 子プロセスが無ければ起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを _ready_timeout_sec まで待つ
              - error が届いた・子プロセスが終了した・上限を過ぎた場合、子プロセスを止めて EngineError を送出する
              - `[INFO]` 話者分離ワーカーが立ち上がった（pid・かかった秒）
           5. diarize を送信し、result の turns を SpeakerTurn の並びにする
@@ -172,6 +167,13 @@ classes:
             mock: subprocess.Popen
             expected: EngineError が送出され、Popen が呼ばれない
             exception: close の後に呼ばれた
+          - name: test_diarize_when_ready_timeout
+            case: 異常
+            summary: ready が上限までに届かなければ子プロセスを止めて EngineError
+            condition: _ready_timeout_sec=0.1。子プロセスが何も返却しない
+            mock: subprocess.Popen
+            expected: EngineError が送出され、子プロセスが止められる
+            exception: モデルを読み込めず ready が届かない
         status: planned
       - name: stop_if_idle
         title: 使用されないワーカーの停止

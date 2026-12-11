@@ -2524,3 +2524,9 @@ files:
   tags:
   - topic:pr
   - pr:376
+- path: 377/README.md
+  name: 'PR #377 目次と概要'
+  description: 'PR #377「PoC: 話者分離ワーカーで区切ってから変換する方式の検証」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:377

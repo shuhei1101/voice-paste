@@ -7,12 +7,12 @@ use_cases:
   - kind: composite
     scenario: docs/scenario/SC-11.yaml
     impact: changed
-    detail: ほかのシステムが録音を始めるときに話者分離・改行を選べるようにする（受け付ける依頼の範囲が案 A のとき）
+    detail: ほかのシステムが録音を始めるときに話者分離・改行を選べるようにする
     depends_on: []
   - kind: composite
     scenario: docs/scenario/SC-10.yaml
     impact: changed
-    detail: 連続録音で話者分離・改行を選んだときの区間ごとの結果を決める（受け付ける依頼の範囲が案 A のとき）
+    detail: '連続録音で話者分離・改行を選んだとき、区間ごとに話者のラベルを `話者A: ` から付けて返却する'
     depends_on: []
   - kind: composite
     scenario: docs/scenario/SC-12.yaml
@@ -40,13 +40,13 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-1.yaml
     impact: changed
-    detail: 録音の開始で話者分離・改行を選ぶ（受け付ける依頼の範囲が案 A のとき）
+    detail: 録音の開始で話者分離・改行を選ぶ
     depends_on:
       - docs/scenario/SC-11.yaml
   - kind: single
     scenario: docs/scenario/SC-5.yaml
     impact: following
-    detail: 話者分離のモデルは起動では読み込まず、初めて話者分離を選んだ依頼で読み込む
+    detail: 話者分離のモデルは起動では読み込まず、話者分離を選んだ依頼で読み込む
     depends_on:
       - docs/scenario/SC-9.yaml
   - kind: single
@@ -54,6 +54,18 @@ use_cases:
     impact: run_only
     detail: 届ける文字の中身が変わっても届け方は変わらない
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/エンジンの情報を取得する.yaml
+    impact: new
+    detail: 今のエンジンの名前・モデルの名前と、話者分離・改行に対応しているかを返却する
+    depends_on:
+      - docs/scenario/SC-13.yaml
+  - kind: single
+    scenario: docs/scenario/使用されない話者分離ワーカーを止める.yaml
+    impact: new
+    detail: 最後の分離の処理が終了してから設定の時間がたったら、話者分離ワーカーのプロセスを止める
+    depends_on:
+      - docs/scenario/SC-13.yaml
 docs:
   - page: docs/guide/API.md
     new: false

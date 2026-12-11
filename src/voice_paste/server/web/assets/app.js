@@ -31,6 +31,23 @@ const API_PATH = 'transcriptions';
 const PRESETS_PATH = 'glossary-presets';
 /** 選んだ用語集のプリセットの名前を残す localStorage のキー。 */
 const PRESET_STORAGE_KEY = 'voice-paste.glossary_preset';
+/** 文字起こしのエンジンの情報を取りに行く API の相対パス（画面は /web/ で開く）。 */
+const ENGINE_PATH = 'engine';
+/** 「話者分離」の選択を残す localStorage のキー（ER図『ブラウザの端末のデータ』）。値はオンが `1`、オフが `0`。 */
+const DIARIZE_STORAGE_KEY = 'voice-paste.diarize';
+/** 「改行」の選択を残す localStorage のキー（ER図『ブラウザの端末のデータ』）。値はオンが `1`、オフが `0`。 */
+const LINE_BREAKS_STORAGE_KEY = 'voice-paste.line_breaks';
+/** 話者分離・改行のオンを残す値（キーが無い・ほかの値はオフとして扱う）。 */
+const OPTION_ON = '1';
+/** 話者分離・改行のオフを残す値。 */
+const OPTION_OFF = '0';
+/** 話者分離・改行を送信するときの multipart の値。 */
+const OPTION_FORM_TRUE = 'true';
+/** エンジンが対応していない話者分離・改行の、画面に出す名前（422 の detail の名前から引く）。 */
+const OPTION_LABELS = {
+    diarize: '話者分離',
+    line_breaks: '改行',
+};
 /** 「録音中は画面を暗くしない」の選択を残す localStorage のキー（ER図『ブラウザの端末のデータ』）。値はオンが `1`、オフが `0`。 */
 const KEEP_SCREEN_STORAGE_KEY = 'voice-paste.keep_screen_on';
 /** 「録音中は画面を暗くしない」のオフを残す値（キーが無い・ほかの値はオンとして扱う）。 */
@@ -53,6 +70,7 @@ const TIME_ZONE = 'Asia/Tokyo';
 const KEPT_ERROR_LABELS = {
     send_failed: '送信失敗',
     preset_not_found: '未送信',
+    option_unsupported: '未送信',
     not_transcribed: '文字起こし前',
 };
 // ===== 状態 =====
@@ -65,6 +83,11 @@ const state = {
     presetFetchFailed: false,
     selectedPreset: FOLLOW_SETTINGS,
     presetNotFound: null,
+    engine: null,
+    engineFetchFailed: false,
+    diarize: false,
+    lineBreaks: false,
+    keptOptions: { diarize: false, lineBreaks: false },
     fileSending: null,
     sendError: null,
     limitNotice: false,
@@ -271,10 +294,96 @@ function presetNotFoundBody(notFound) {
     }
     return `${deleted}${notFound.fileName} は未送信です。${reset}ファイルをもう一度選択してください。`;
 }
+// ===== 話者分離と改行 =====
+/** 端末に覚えた話者分離・改行の選択を読む。キーが無い・ほかの値はオフにする。 */
+function loadStoredOption(key) {
+    return localStorage.getItem(key) === OPTION_ON;
+}
+/** 話者分離・改行の選択を端末に覚える。 */
+function saveStoredOption(key, on) {
+    localStorage.setItem(key, on ? OPTION_ON : OPTION_OFF);
+}
+/** 文字起こしのエンジンの情報を取りに行く。取得できなければ null を返す。 */
+async function fetchEngine() {
+    try {
+        const response = await fetch(ENGINE_PATH);
+        if (!response.ok)
+            return null;
+        return (await response.json());
+    }
+    catch {
+        return null;
+    }
+}
+/** 取りに行ったエンジンの情報を取り込む。覚えた選択は変えない。 */
+function applyEngine(engine) {
+    state.engine = engine;
+    state.engineFetchFailed = engine === null;
+}
+/** 「話者分離」のチェックを出すか（取得したエンジンが対応しているときだけ）。 */
+function isDiarizeShown() {
+    return state.engine?.supports_diarize === true;
+}
+/** 「改行」のチェックを出すか（取得したエンジンが対応しているときだけ）。 */
+function isLineBreaksShown() {
+    return state.engine?.supports_line_breaks === true;
+}
+/** 今の選択を、送信に付ける値にして返す。出していないチェックはオフにする。 */
+function currentOptions() {
+    return {
+        diarize: isDiarizeShown() && state.diarize,
+        lineBreaks: isLineBreaksShown() && state.lineBreaks,
+    };
+}
+/** 送信中の音声の情報の末尾に添える、オンにして送信した話者分離・改行。 */
+function optionsSuffix(options) {
+    return `${options.diarize ? '・話者分離' : ''}${options.lineBreaks ? '・改行' : ''}`;
+}
+/**
+ * 422 の本文の detail から、エンジンが対応していない話者分離・改行を引く。
+ * detail から引けなければ、送信したオプションを対応していないものとして扱う。
+ */
+function unsupportedOptions(text, sent) {
+    let detail = '';
+    try {
+        const parsed = JSON.parse(text);
+        if (typeof parsed === 'object' && parsed !== null && 'detail' in parsed) {
+            detail = String(parsed.detail);
+        }
+    }
+    catch {
+        detail = '';
+    }
+    const named = Object.keys(OPTION_LABELS).filter((name) => detail.includes(name));
+    if (named.length > 0)
+        return named;
+    return [
+        ...(sent.diarize ? ['diarize'] : []),
+        ...(sent.lineBreaks ? ['line_breaks'] : []),
+    ];
+}
+/** エンジンが対応していない話者分離・改行で断られたときのエラーを作る。 */
+function optionUnsupportedError(options, fileName) {
+    const names = options.map((name) => OPTION_LABELS[name]).join('と');
+    const head = `今のエンジンは${names}に対応していないため、`;
+    const body = fileName === null
+        ? `${head}録った音声は未送信です。指定を確認して、再送信してください。`
+        : `${head}${fileName} は未送信です。指定を確認して、ファイルをもう一度選択してください。`;
+    return { title: '非対応のオプション', body };
+}
+/** エンジンが対応していない話者分離・改行で断られたとき、エンジンの情報を取り直してエラーを出す。 */
+async function handleOptionUnsupported(params) {
+    const { text, sent, fileName } = params;
+    applyEngine(await fetchEngine());
+    state.sendError = optionUnsupportedError(unsupportedOptions(text, sent), fileName);
+}
 // ===== 送信 =====
-/** 音声を multipart の audio と glossary_preset で送信し、ステータスと本文を返す。届かなければ status を 0 にする。 */
+/**
+ * 音声を multipart の audio と glossary_preset と、オンにした diarize・line_breaks で送信し、
+ * ステータスと本文を返す。届かなければ status を 0 にする。
+ */
 function upload(params) {
-    const { blob, filename, glossaryPreset, onProgress } = params;
+    const { blob, filename, glossaryPreset, options, onProgress } = params;
     return new Promise((resolve) => {
         const request = new XMLHttpRequest();
         request.open('POST', API_PATH);
@@ -283,13 +392,22 @@ function upload(params) {
                 onProgress(Math.round((event.loaded / event.total) * 100));
         };
         request.onload = () => {
-            resolve({ status: request.status, body: parseCreatedJob(request.responseText) });
+            resolve({
+                status: request.status,
+                body: parseCreatedJob(request.responseText),
+                text: request.responseText,
+            });
         };
-        request.onerror = () => resolve({ status: 0, body: null });
-        request.onabort = () => resolve({ status: 0, body: null });
+        request.onerror = () => resolve({ status: 0, body: null, text: '' });
+        request.onabort = () => resolve({ status: 0, body: null, text: '' });
         const form = new FormData();
         form.append('audio', blob, filename);
         form.append('glossary_preset', glossaryPreset);
+        // オフのオプションは項目を付けない（常駐アプリでは指定なしとして扱う）
+        if (options.diarize)
+            form.append('diarize', OPTION_FORM_TRUE);
+        if (options.lineBreaks)
+            form.append('line_breaks', OPTION_FORM_TRUE);
         request.send(form);
     });
 }
@@ -341,20 +459,24 @@ function addResult(added) {
     ensurePolling();
 }
 /**
- * 端末内の音声を、送信した時点の用語集のプリセットの選択で送信する。
- * 成功で結果の一覧に待ちの件を追加し、一覧に無いプリセットで断られたら未送信、そのほかの失敗は送信失敗にする。
+ * 端末内の音声を、送信した時点の用語集のプリセットと話者分離・改行の選択で送信する。
+ * 成功で結果の一覧に待ちの件を追加し、一覧に無いプリセット・エンジンが対応していないオプションで断られたら未送信、
+ * そのほかの失敗は送信失敗にする。
  */
 async function sendKept() {
     const kept = present(state.kept, 'kept');
     const preset = currentPreset();
+    const options = currentOptions();
     state.keptPercent = 0;
     state.keptPresetLabel = preset.label;
+    state.keptOptions = options;
     state.presetNotFound = null;
     render();
-    const { status, body } = await upload({
+    const { status, body, text } = await upload({
         blob: kept.blob,
         filename: `recording.${formatName(kept.mime_type)}`,
         glossaryPreset: preset.value,
+        options,
         onProgress: (percent) => {
             state.keptPercent = percent;
             renderKept();
@@ -372,6 +494,10 @@ async function sendKept() {
         state.sendError = null;
         await handlePresetNotFound({ name: preset.value, fileName: null });
     }
+    else if (status === 422) {
+        kept.state = 'option_unsupported';
+        await handleOptionUnsupported({ text, sent: options, fileName: null });
+    }
     else {
         kept.state = 'send_failed';
         state.sendError = errorForStatus(status, RECORDED_SOURCE, kept.size_bytes, false);
@@ -379,7 +505,7 @@ async function sendKept() {
     await saveKept(kept);
     render();
 }
-/** 選んだファイルを確かめずに、送信した時点の用語集のプリセットの選択ですぐ送信する。端末内の音声は置き換えない。 */
+/** 選んだファイルを確かめずに、送信した時点の用語集のプリセットと話者分離・改行の選択ですぐ送信する。端末内の音声は置き換えない。 */
 async function sendFile(file) {
     state.sendError = null;
     state.presetNotFound = null;
@@ -390,12 +516,14 @@ async function sendFile(file) {
         return;
     }
     const preset = currentPreset();
+    const options = currentOptions();
     state.fileSending = { name: file.name, size: file.size, percent: 0, presetLabel: preset.label };
     render();
-    const { status, body } = await upload({
+    const { status, body, text } = await upload({
         blob: file,
         filename: file.name,
         glossaryPreset: preset.value,
+        options,
         onProgress: (percent) => {
             if (state.fileSending)
                 state.fileSending.percent = percent;
@@ -408,6 +536,9 @@ async function sendFile(file) {
     }
     else if (isPresetNotFound(status, preset)) {
         await handlePresetNotFound({ name: preset.value, fileName: file.name });
+    }
+    else if (status === 422) {
+        await handleOptionUnsupported({ text, sent: options, fileName: file.name });
     }
     else {
         state.sendError = errorForStatus(status, file.name, file.size, true);
@@ -671,6 +802,7 @@ async function markNotTranscribed(jobId) {
 function render() {
     renderSend();
     renderPreset();
+    renderOptions();
     renderKeepScreen();
     renderRecording();
     renderFileSending();
@@ -681,7 +813,7 @@ function render() {
 /** 端末内の音声が、送信できていない・文字にできていない状態か。 */
 function keptNeedsResend() {
     return (state.kept !== null &&
-        ['send_failed', 'preset_not_found', 'not_transcribed'].includes(state.kept.state));
+        ['send_failed', 'preset_not_found', 'option_unsupported', 'not_transcribed'].includes(state.kept.state));
 }
 /** 送信中（選んだファイル・端末内の音声）か。 */
 function isSending() {
@@ -763,6 +895,31 @@ function renderPreset() {
         select.setAttribute('aria-describedby', describedBy.join(' '));
     }
 }
+/** 話者分離・改行のチェックの出し分け・値・押せるかと、エンジンの情報の取得失敗の知らせを描く。 */
+function renderOptions() {
+    const recording = state.recording !== null;
+    const diarizeShown = isDiarizeShown();
+    const lineBreaksShown = isLineBreaksShown();
+    byId('option-row').hidden = !diarizeShown && !lineBreaksShown;
+    byId('diarize-label').hidden = !diarizeShown;
+    byId('line-breaks-label').hidden = !lineBreaksShown;
+    $('engine_fetch_notice').hidden = !state.engineFetchFailed;
+    const checks = [
+        [$('diarize_check'), state.diarize],
+        [$('line_breaks_check'), state.lineBreaks],
+    ];
+    for (const [check, on] of checks) {
+        check.checked = on;
+        check.disabled = recording;
+        // 押せない理由を、用語集のプリセットの選択欄と同じ補足で読み上げにも伝える
+        if (recording) {
+            check.setAttribute('aria-describedby', 'preset-help');
+        }
+        else {
+            check.removeAttribute('aria-describedby');
+        }
+    }
+}
 /** 録音中の経過時間・上限までのバー・残り時間を描く。 */
 function renderRecording() {
     const recording = state.recording;
@@ -796,8 +953,10 @@ function renderKept() {
     byId('kept').hidden = kept === null;
     if (!kept)
         return;
-    // 送信中は、送信した時点の用語集のプリセットを添えて、次に送信する音声の選択と分ける
-    const sendingPreset = kept.state === 'sending' ? `・プリセット「${state.keptPresetLabel}」` : '';
+    // 送信中は、送信した時点の用語集のプリセットと話者分離・改行を添えて、次に送信する音声の選択と分ける
+    const sendingPreset = kept.state === 'sending'
+        ? `・プリセット「${state.keptPresetLabel}」${optionsSuffix(state.keptOptions)}`
+        : '';
     $('kept_meta').textContent =
         `${formatDateTime(kept.recorded_at)} 録音・${formatDuration(kept.duration_sec)}・` +
             `${formatName(kept.mime_type)}・${formatBytes(kept.size_bytes)}${sendingPreset}`;
@@ -1086,6 +1245,16 @@ async function init() {
         state.selectedPreset = event.currentTarget.value;
         saveStoredPreset(state.selectedPreset);
     });
+    state.diarize = loadStoredOption(DIARIZE_STORAGE_KEY);
+    state.lineBreaks = loadStoredOption(LINE_BREAKS_STORAGE_KEY);
+    $('diarize_check').addEventListener('change', (event) => {
+        state.diarize = event.currentTarget.checked;
+        saveStoredOption(DIARIZE_STORAGE_KEY, state.diarize);
+    });
+    $('line_breaks_check').addEventListener('change', (event) => {
+        state.lineBreaks = event.currentTarget.checked;
+        saveStoredOption(LINE_BREAKS_STORAGE_KEY, state.lineBreaks);
+    });
     state.keepScreenOn = loadStoredKeepScreen();
     $('keep_screen_check').addEventListener('change', (event) => {
         state.keepScreenOn = event.currentTarget.checked;
@@ -1133,9 +1302,12 @@ async function init() {
     saveResults();
     render();
     ensurePolling();
-    // 用語集のプリセットの一覧を取りに行き、端末に覚えた選択を戻す（一覧を待つ間も録音とファイル送信は始められる）
+    // 用語集のプリセットの一覧とエンジンの情報を取りに行き、端末に覚えた選択を戻す（待つ間も録音とファイル送信は始められる）
     state.selectedPreset = loadStoredPreset();
-    applyPresets(await fetchPresets());
+    const [presets, engine] = await Promise.all([fetchPresets(), fetchEngine()]);
+    applyPresets(presets);
     renderPresetOptions();
+    applyEngine(engine);
+    renderOptions();
 }
 void init();

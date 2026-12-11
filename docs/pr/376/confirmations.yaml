@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: c2a1ea5
     thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884619360
+  - topic: 話者分離のモデルの選択
+    decision: '案 A: Nemotron-3-Diarization を transformers 経由で採用する（音声 2 で話者の入れ替わり 11/11・相づち 2/2。community-1 は 6/11・0/2、Streaming Sortformer v2.1 は 0/11）'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e119ba0
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886179375

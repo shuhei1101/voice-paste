@@ -1,0 +1,119 @@
+id: LIB-43
+visibility: internal
+title: transformers
+kind: ライブラリ
+lead: Hugging Face Hub のモデルを読み込み、PyTorch などで推論する Python のライブラリ。
+purl: pkg:pypi/transformers
+dependency_scope: 任意
+adoption: 採用
+upstream: huggingface/transformers
+license: Apache-2.0（商用利用可）。話者分離のモデル nvidia/Nemotron-3-Diarization の重みは OpenMDW-1.1（商用利用可）
+official_url: https://github.com/huggingface/transformers
+docs_url: https://huggingface.co/nvidia/Nemotron-3-Diarization
+aliases:
+  - Nemotron-3-Diarization
+version:
+  current: 5.27.0
+  latest: 5.27.0
+  checked_on: '2026-12-11'
+  source: 話者分離ワーカーの環境の依存の定義
+  pinning: 未確定（モジュール構成設計で、話者分離ワーカーの環境の依存の定義と一緒に決める）
+install: |-
+  torch は PyPI の CPU 向けのビルドを入れないよう、CUDA 向けのビルドを PyTorch の index から固定して入れる。
+
+  ```bash
+  uv pip install "torch==2.11.0+cu128" "transformers>=5.27" numpy --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
+  ```
+catalogs:
+  - name: API
+    version: 5.27.0
+    entries:
+      - name: AutoProcessor.from_pretrained
+        kind: メソッド
+        purpose: nvidia/Nemotron-3-Diarization の前処理（特徴量の抽出と区間への変換）を読み込む
+        verification_state: verified
+        verified_at: '2026-12-11T19:00:00+09:00'
+      - name: AutoModelForAudioFrameClassification.from_pretrained
+        kind: メソッド
+        purpose: nvidia/Nemotron-3-Diarization のモデルを読み込む。`.to("cuda").eval()` で GPU へ移す
+        verification_state: verified
+        verified_at: '2026-12-11T19:00:00+09:00'
+      - name: processor.__call__
+        kind: メソッド
+        purpose: 16 kHz・モノラルの float32 の配列をモデルの入力にする
+        params:
+          - name: audio
+            type: numpy.ndarray
+            required: true
+            description: 16 kHz・モノラルの float32 の音声
+            verification_state: verified
+            verified_at: '2026-12-11T19:00:00+09:00'
+          - name: sampling_rate
+            type: int
+            required: true
+            description: 音声のサンプリングレート。16000 を指定する
+            verification_state: verified
+            verified_at: '2026-12-11T19:00:00+09:00'
+        verification_state: verified
+        verified_at: '2026-12-11T19:00:00+09:00'
+      - name: processor.extract_speaker_dict
+        kind: メソッド
+        purpose: モデルの出力（10 ミリ秒ごとの話者ごとの確率）から、話者ごとの時間の範囲を取り出す
+        params:
+          - name: logits
+            type: torch.Tensor
+            required: true
+            description: モデルの出力の logits（(1, フレーム数, 8)）
+            verification_state: verified
+            verified_at: '2026-12-11T19:00:00+09:00'
+          - name: attention_mask
+            type: torch.Tensor
+            required: true
+            description: processor が返却した入力の attention_mask
+            verification_state: verified
+            verified_at: '2026-12-11T19:00:00+09:00'
+          - name: threshold
+            type: float
+            required: false
+            default: '0.5'
+            description: 話者が話しているとみなす確率の閾値
+            verification_state: verified
+            verified_at: '2026-12-11T19:00:00+09:00'
+        returns:
+          - name: '-'
+            type: list[list[dict]]
+            description: 音声ごとの区間の並び。区間は `Start`・`End`（秒）・`Speaker`（0 から始まる番号）を持つ
+        notes:
+          短い区間: 最短の長さで区間を捨てる処理を持たない。0.6 秒以下の相づちも区間として返却する。話者が重なると、重なった区間を返却する
+        verification_state: verified
+        verified_at: '2026-12-11T19:00:00+09:00'
+limitations:
+  - item: 話者数
+    content: 1 つの音声で区別できる話者は最大 8 人
+  - item: 対応 OS
+    content: モデルカードの対応 OS は Linux だけ。Windows 11 の CUDA（RTX 5070・torch 2.11.0+cu128）での読み込みと推論は PoC で確認した
+  - item: 日本語
+    content: 学習データに日本語の明記が無く、日本語の公開の評価も無い。日本語の掛け合いの音声 2 つで確認した
+issues:
+  - title: nemo-toolkit 3.0.0 では Nemotron-3-Diarization を読み込めない
+    summary: nemo-toolkit 3.0.0 の Transformer のエンコーダーが rope に対応していないため、モデルの読み込みに失敗する
+    occurred_on: '2026-12-11'
+    state: 回避策あり
+    description: nemo-toolkit 3.0.0 の `transformer_encoder.py` は `self_attention_model='rope'` に対応しておらず、rope を使用する nvidia/Nemotron-3-Diarization の読み込みに失敗する（main では対応済み）。
+    workarounds:
+      - method: nemo-toolkit を使用せず、transformers 5.27 以上から読み込む
+        result: PyPI のリリースで読み込め、依存も nemo-toolkit より少ない
+        recommended: true
+selection:
+  candidates: pyannote speaker-diarization-community-1（pyannote-audio 4.2.0）・nvidia/Nemotron-3-Diarization（transformers）・Streaming Sortformer v2.1（nemo-toolkit 3.0.0）を、ユーザーが用意した 60 秒の掛け合いの音声で比べた（[#378](https://github.com/shuhei1101/voice-paste/pull/378)・[#379](https://github.com/shuhei1101/voice-paste/pull/379)・[#380](https://github.com/shuhei1101/voice-paste/pull/380)）。DiariZen（torch 2.1.1 と numpy 1.26 に固定・重みが非商用）と 3D-Speaker（0.75 秒以下の区間を出力しない）は比べる前に除外した
+  decision: 合格の線（話者の入れ替わり 90% 以上・1 秒未満の相づちの半数以上を検出）を満たしたのは Nemotron-3-Diarization だけだった（入れ替わり 11/11・相づち 2/2。community-1 は 6/11・0/2、Sortformer v2.1 は全体を 1 人と判定）。ユーザーが案 A で承認した（[確認事項](https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886179375)）
+  consequences: 日本語での確認は 2 つの音声だけ。transformers と CUDA 向けの torch を話者分離ワーカーの環境に入れる
+verification:
+  state: 済
+  date: '2026-12-11'
+  detail: PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）で、Windows 11 の RTX 5070・torch 2.11.0+cu128・transformers 5.27.0 で読み込み（13.9 秒、初回の取得を含む）と 60 秒の音声の推論（0.07 秒、VRAM 最大 0.4 GB）を確認し、相づち 2 つを区間として返却することを確認した
+tags:
+  - name: tool:transformers
+    main: true
+  - name: topic:話者分離
+  - name: topic:モデル

@@ -236,6 +236,9 @@ class EngineSettingsBase(_SettingsModel):
     port_field: ClassVar[str | None] = None
     """待ち受けのポートを持つ項目の名前。Settings の確認が `api.port` との重なりを断る。ポートを持たないエンジンは None。"""
 
+    model_field: ClassVar[str] = "model"
+    """モデルの名前を持つ項目の名前。文字起こしの describe_engine がこの項目の値をエンジンの情報の model にする。"""
+
 
 class TranscriptionSettings(_SettingsModel):
     """使用するエンジン。エンジンごとの設定は build_settings_model がエンジンの名前の項目として追加する。"""
@@ -423,6 +426,34 @@ class ContinuousSettings(_SettingsModel):
             reload=RELOAD_RESTART,
             ge=60,
             le=86400,
+        ),
+    ]
+
+
+class DiarizationSettings(_SettingsModel):
+    """話者分離ワーカーを止める使用されない時間。"""
+
+    idle_stop_minutes: Annotated[
+        int,
+        _field(
+            "最後の話者分離を終えてからこの分数がたったら、話者分離ワーカーを止める（1〜1440 分）",
+            reload=RELOAD_RESTART,
+            ge=1,
+            le=1440,
+        ),
+    ]
+
+
+class LineBreaksSettings(_SettingsModel):
+    """改行を指定した依頼で改行する無音の長さ。"""
+
+    min_silence_sec: Annotated[
+        float,
+        _field(
+            "改行を指定した依頼で、この秒数以上の無音の位置で改行する（0.3〜10 秒）",
+            reload=RELOAD_RESTART,
+            ge=0.3,
+            le=10,
         ),
     ]
 
@@ -708,6 +739,8 @@ class Settings(_SettingsModel):
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
     )
     api: Annotated[ApiSettings, _group("待ち受けのポート・返送を許すホスト")]
+    diarization: Annotated[DiarizationSettings, _group("話者分離ワーカーを止める使用されない時間")]
+    line_breaks: Annotated[LineBreaksSettings, _group("改行する無音の長さ")]
     presets: list[SerializeAsAny[PresetBase]] = Field(
         description="カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},

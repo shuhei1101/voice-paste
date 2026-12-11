@@ -166,9 +166,7 @@ def _both_options() -> object:
             _both_options,
             id="specified",
         ),
-        pytest.param(
-            {"callback_url": "http://127.0.0.1:9000/r"}, lambda: [], lambda: None, id="omitted"
-        ),
+        pytest.param({"callback_url": "http://127.0.0.1:9000/r"}, list, lambda: None, id="omitted"),
     ],
 )
 def test_start_session_route_when_options(

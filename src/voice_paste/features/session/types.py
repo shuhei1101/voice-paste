@@ -14,6 +14,7 @@ from voice_paste.shared.types import (
     OnSegmentFn,
     ProgressFn,
     Recording,
+    TranscriptionOptions,
     TranscriptionOutcome,
 )
 
@@ -86,6 +87,9 @@ class Session:
     audio_path: Path | None = None
     """入口が audio_file のときに指定した音声ファイルのパス（元の場所のまま。履歴へコピーしない）。それ以外は None。"""
 
+    options: TranscriptionOptions | None = None
+    """API の開始で指定した話者分離・改行。None はどちらも指定しない（ホットキー・トレイ・音声ファイルの録音は常に None）。"""
+
 
 type StartRecordingFn = Callable[[], None]
 """音量を下げてマイクを開く。開けなければ音量を戻して MicrophoneUnavailableError を送出する。"""
@@ -102,8 +106,8 @@ type StartContinuousRecordingFn = Callable[[OnSegmentFn, OnContinuousFailedFn], 
 type StartCancelTimerFn = Callable[[float, Callable[[], None]], Callable[[], None]]
 """delay_sec 秒後に新しいスレッドで callback を 1 回呼ぶタイマーを始め、予約を取りやめる関数を返す（配線では threading.Timer）。"""
 
-type TranscribeFn = Callable[[Path, ProgressFn | None], str]
-"""録音のファイルと進みを知らせる関数を受け、起こした文字を返す。失敗は TranscriptionError。"""
+type TranscribeFn = Callable[[Path, ProgressFn | None, TranscriptionOptions | None], str]
+"""録音のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返す。失敗は TranscriptionError。"""
 
 type AppendTextFn = Callable[[Path, str], None]
 """保存した録音のパスと起こした文字を受け、録音と同じ履歴に追記する。"""
@@ -217,6 +221,9 @@ class SessionApiDeps:
 
     glossary_preset_exists: Callable[[str], bool]
     """今の設定の用語集のプリセットの一覧に、その名前があるか（補正の resolve_glossary_presets で引いた一覧で判定する）。"""
+
+    check_options: Callable[[TranscriptionOptions], None]
+    """今のエンジンが話者分離・改行の指定に対応しているかの確かめ。対応していなければ UnsupportedOptionError。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

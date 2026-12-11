@@ -11,6 +11,9 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from voice_paste.features.transcription.types import AudioPiece
+    from voice_paste.shared.types import TranscriptionOptions
+
 AUDIO_PATH = Path("recording.wav")
 
 
@@ -34,7 +37,7 @@ def _no_hint() -> str | None:
     return None
 
 
-def _no_split(audio_path: Path, options: object, out_dir: Path) -> list[object]:
+def _no_split(audio_path: Path, options: TranscriptionOptions, out_dir: Path) -> list[AudioPiece]:
     """呼ばれたらテストを落とす split_audio（オプションを指定しないテストで使用する）。"""
     msg = "オプションを指定していないのに音声を区切った"
     raise AssertionError(msg)

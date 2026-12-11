@@ -58,6 +58,7 @@ from voice_paste.features.session import (
     SessionDeps,
     SessionManager,
 )
+from voice_paste.features.transcription.registry import check_options, describe_engine
 from voice_paste.features.transcription.service import transcribe
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
@@ -91,8 +92,13 @@ if TYPE_CHECKING:
     from av.audio.stream import AudioStream
 
     from voice_paste.features.recording.types import OpenInputFn
+    from voice_paste.features.transcription.types import AudioPiece
     from voice_paste.shared.settings import PresetBase, Settings
-    from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
+    from voice_paste.shared.types import (
+        GlossaryEntry,
+        TranscriptionOptions,
+        TranscriptionOutcome,
+    )
 
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.1
@@ -490,6 +496,14 @@ class Stack:
         return wait_until(lambda: len(self.receiver.received) >= count)
 
 
+def _split_audio_unused(
+    audio_path: Path, options: TranscriptionOptions, out_dir: Path
+) -> list[AudioPiece]:
+    """話者分離・改行を指定しない結合テストの配線で、音声の区切りの代わりに渡す（呼ばれたらテストを落とす）。"""
+    msg = f"話者分離・改行を指定していないのに音声を区切った（{audio_path}・{options}・{out_dir}）"
+    raise AssertionError(msg)
+
+
 def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Callable[[], None]:
     """猶予の終わりを daemon の threading.Timer で予約し、予約を取りやめる関数を返す（取り消しの猶予を 0 にしているため使われない）。"""
     timer = threading.Timer(delay_sec, callback)
@@ -632,7 +646,9 @@ def build_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+        transcribe=partial(
+            transcribe, engine=engine, get_hint=lambda: None, split_audio=_split_audio_unused
+        ),
         correct=lambda text, glossary_preset: apply_glossary(text, []),
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
@@ -663,6 +679,7 @@ def build_stack(
             preset.name == name
             for preset in resolve_glossary_presets(settings, paths.settings_file.parent)
         ),
+        check_options=partial(check_options, settings),
     )
     web = WebSettings(settings=settings)
     settings_dir = paths.settings_file.parent
@@ -691,7 +708,9 @@ def build_stack(
             store_audio=lambda job_id, source: store_web_audio(
                 job_id, source, history_enabled=web.history_enabled, paths=paths, now=clock
             ),
-            transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+            transcribe=partial(
+                transcribe, engine=engine, get_hint=lambda: None, split_audio=_split_audio_unused
+            ),
             correct=web_correct,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
@@ -711,6 +730,8 @@ def build_stack(
         glossary_preset_exists=web_glossary_preset_exists,
         list_glossary_presets=web_list_glossary_presets,
         reports_progress=web_reports_progress,
+        check_options=partial(check_options, settings),
+        get_engine_info=partial(describe_engine, settings),
     )
     app = build_fastapi(
         session_api,
@@ -833,7 +854,9 @@ def build_output_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+        transcribe=partial(
+            transcribe, engine=engine, get_hint=lambda: None, split_audio=_split_audio_unused
+        ),
         correct=lambda text, glossary_preset: apply_glossary(text, []),
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,

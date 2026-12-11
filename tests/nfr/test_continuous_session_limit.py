@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from voice_paste.shared.types import ProgressFn
+    from voice_paste.shared.types import ProgressFn, TranscriptionOptions
 
 pytestmark = pytest.mark.real_machine
 
@@ -51,7 +51,9 @@ SPEECH_STUB_TEXT = "テスト"
 """文字起こしの代わりが返す文字。"""
 
 
-def _stub_transcribe(_audio_path: Path, _on_progress: ProgressFn | None) -> str:
+def _stub_transcribe(
+    _audio_path: Path, _on_progress: ProgressFn | None, _options: TranscriptionOptions | None
+) -> str:
     """GPU を使わないため、区間の録音を起こさずに決まった文字を返す。"""
     return SPEECH_STUB_TEXT
 
@@ -77,6 +79,7 @@ def session(
             session_manager=manager,
             is_callback_allowed=partial(is_callback_allowed, allowed_hosts=frozenset()),
             glossary_preset_exists=lambda name: True,
+            check_options=lambda options: None,
         ),
         MagicMock(),
     )

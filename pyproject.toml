@@ -38,6 +38,10 @@ local-whisper = [
     "nvidia-cublas-cu12",
     "nvidia-cudnn-cu12>=9,<10",
 ]
+diarization = [
+    "transformers~=5.27.0",
+    "torch==2.11.0",
+]
 
 [dependency-groups]
 dev = [
@@ -169,3 +173,11 @@ forbidden_modules = ["voice_paste.features", "voice_paste.integrations"]
 ignore_imports = [
     "voice_paste.ui.** -> voice_paste.features.session.types",
 ]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

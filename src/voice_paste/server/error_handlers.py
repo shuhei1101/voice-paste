@@ -20,6 +20,7 @@ from voice_paste.shared.errors import (
     SessionBusyError,
     SessionConflictError,
     SessionNotFoundError,
+    UnsupportedOptionError,
     WebJobNotFoundError,
     WebQueueFullError,
 )
@@ -96,6 +97,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         RequestBodyTooLargeError, _handler_for(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
     )
     app.add_exception_handler(AudioUnreadableError, _handler_for(HTTPStatus.UNSUPPORTED_MEDIA_TYPE))
+    app.add_exception_handler(
+        UnsupportedOptionError, _handler_for(HTTPStatus.UNPROCESSABLE_CONTENT)
+    )
     app.add_exception_handler(SessionBusyError, _handler_for(HTTPStatus.CONFLICT))
     app.add_exception_handler(SessionConflictError, _handler_for(HTTPStatus.CONFLICT))
     app.add_exception_handler(

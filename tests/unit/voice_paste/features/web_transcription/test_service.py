@@ -519,9 +519,7 @@ def _both_options() -> TranscriptionOptions | None:
             _both_options,
             id="specified",
         ),
-        pytest.param(
-            {"diarize": False, "line_breaks": False}, lambda: [], lambda: None, id="omitted"
-        ),
+        pytest.param({"diarize": False, "line_breaks": False}, list, lambda: None, id="omitted"),
     ],
 )
 def test_accept_audio_when_options(
@@ -540,7 +538,12 @@ def test_accept_audio_when_options(
     deps = _make_api_deps(tmp_dir, queue, check_options=check_options)
 
     # 実行
-    accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, **flags)
+    accept_audio(
+        io.BytesIO(b"webm-bytes"),
+        deps=deps,
+        diarize=flags["diarize"],
+        line_breaks=flags["line_breaks"],
+    )
 
     # 検証（どちらも偽のときは check_options を呼ばない）
     assert check_options.call_args_list == make_expected_checks()

@@ -10,8 +10,12 @@ from fastapi import APIRouter, Depends, Request
 
 from voice_paste.features.session.schemas import StartSessionRequest, StartSessionResponse
 from voice_paste.features.session.types import SessionApiDeps
-from voice_paste.shared.errors import CallbackNotAllowedError, GlossaryPresetNotFoundError
-from voice_paste.shared.types import Entry
+from voice_paste.shared.errors import (
+    CallbackNotAllowedError,
+    GlossaryPresetNotFoundError,
+    UnsupportedOptionError,
+)
+from voice_paste.shared.types import Entry, TranscriptionOptions
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +32,7 @@ def start_session_route(
     body: StartSessionRequest,
     deps: Annotated[SessionApiDeps, Depends(get_session_api_deps)],
 ) -> StartSessionResponse:
-    """コールバック先と用語集のプリセットを確かめて、API の録音を始め、録音セッションの ID を返す。"""
+    """コールバック先・用語集のプリセット・話者分離と改行の指定を確かめて、API の録音を始め、録音セッションの ID を返す。"""
     # 1. コールバック先のホストが許されなければ開始しない
     callback_url = str(body.callback_url)
     if not deps.is_callback_allowed(callback_url):
@@ -41,12 +45,27 @@ def start_session_route(
         msg = f"用語集のプリセットが無い（{body.glossary_preset}）"
         raise GlossaryPresetNotFoundError(msg)
 
-    # 3. 録音（continuous なら連続録音）を始めて録音セッションの ID を返す（処理中・マイクの失敗は例外ハンドラが HTTP に変える）
+    # 3. 話者分離・改行を指定された: 今のエンジンが対応していなければ、マイクを開かずに断る
+    options: TranscriptionOptions | None = None
+    if body.diarize or body.line_breaks:
+        options = TranscriptionOptions(diarize=body.diarize, line_breaks=body.line_breaks)
+        try:
+            deps.check_options(options)
+        except UnsupportedOptionError:
+            logger.warning(
+                "エンジンが対応していないため開始を断った（diarize: %s・line_breaks: %s）",
+                body.diarize,
+                body.line_breaks,
+            )
+            raise
+
+    # 4. 録音（continuous なら連続録音）を始めて録音セッションの ID を返す（処理中・マイクの失敗は例外ハンドラが HTTP に変える）
     session = deps.session_manager.start(
         entry=Entry.API,
         callback_url=callback_url,
         continuous=body.continuous,
         glossary_preset=body.glossary_preset,
+        options=options,
     )
     return StartSessionResponse(session_id=session.id)
 

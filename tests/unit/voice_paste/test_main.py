@@ -2568,6 +2568,8 @@ def _trial_engine(
         settings_model=LocalWhisperSettings,
         start=start,
         reports_progress=False,
+        supports_diarize=True,
+        supports_line_breaks=True,
         fallback=fallback,
         fallback_message=fallback_message,
         unavailable_on=unavailable_on,
@@ -2726,6 +2728,8 @@ def test_build_handlers_when_engine_falls_back(
             settings_model=LocalWhisperSettings,
             start=MagicMock(return_value=(MagicMock(), MagicMock())),
             reports_progress=True,
+            supports_diarize=True,
+            supports_line_breaks=True,
         ),
         EngineSpecModel(
             name="haas",
@@ -2733,6 +2737,8 @@ def test_build_handlers_when_engine_falls_back(
             settings_model=HaasSettings,
             start=MagicMock(side_effect=EngineError("接続できない")),
             reports_progress=False,
+            supports_diarize=True,
+            supports_line_breaks=True,
             fallback="local_whisper",
             fallback_message="切り戻す",
         ),
@@ -2765,10 +2771,9 @@ def test_build_handlers_when_diarization_not_started(
     """配線では話者分離ワーカーを起動しない（正常系）。"""
     import subprocess
 
-    from voice_paste.integrations.diarization.client import DiarizationWorkerClient
-
     import voice_paste.main as main_module
     from voice_paste.features.transcription.types import EngineSpec as EngineSpecModel
+    from voice_paste.integrations.diarization.client import DiarizationWorkerClient
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
     from voice_paste.shared.constants import resolve_app_paths
 
@@ -2781,6 +2786,8 @@ def test_build_handlers_when_diarization_not_started(
             settings_model=LocalWhisperSettings,
             start=MagicMock(return_value=(MagicMock(), MagicMock())),
             reports_progress=True,
+            supports_diarize=True,
+            supports_line_breaks=True,
         ),
     )
     monkeypatch.setattr(main_module, "load_vad_session", MagicMock())

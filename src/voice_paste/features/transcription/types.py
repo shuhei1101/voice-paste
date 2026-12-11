@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.os_kind import OsKind
     from voice_paste.shared.settings import EngineSettingsBase, HintVocabularyWord, Settings
-    from voice_paste.shared.types import ProgressFn
+    from voice_paste.shared.types import ProgressFn, SpeakerTurn, TranscriptionOptions
 
 
 class EngineFn(Protocol):
@@ -80,6 +80,12 @@ class EngineSpec:
     reports_progress: bool
     """起こしている途中の進み（on_progress）を通知するか。"""
 
+    supports_diarize: bool
+    """話者分離（TranscriptionOptions.diarize）を指定できるか。偽のエンジンへの指定は check_options が断る。"""
+
+    supports_line_breaks: bool
+    """改行（TranscriptionOptions.line_breaks）を指定できるか。偽のエンジンへの指定は check_options が断る。"""
+
     fallback: str | None = None
     """start が EngineError を送出したときに代わりに起動するエンジンの名前。None なら起動を止める。"""
 
@@ -88,3 +94,24 @@ class EngineSpec:
 
     unavailable_on: frozenset[OsKind] = frozenset()
     """エンジンを使用できない OS。その OS では start を呼ばずに fallback へ切り戻し、設定画面にそのエンジンの欄を出さない。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AudioPiece:
+    """話者の変わり目と無音の位置で区切った音声 1 つの WAV と、話者・行を改めるか。"""
+
+    path: Path
+    """区切った音声の WAV（16 kHz・モノラル・16 bit）。"""
+
+    speaker: int | None
+    """話者分離の話者の番号（0 から）。話者分離を指定していなければ None。"""
+
+    starts_line: bool
+    """この音声の文字を行を改めて始めるか（前の音声との間の無音が改行する長さ以上か、話者が変わった）。最初の音声は偽。"""
+
+
+type SplitAudioFn = Callable[[Path, TranscriptionOptions, Path], list[AudioPiece]]
+"""音声を話者の変わり目と無音の位置で区切り、区切った音声を一時のフォルダ（3 番目の引数）へ書き込んで時刻の順に返す。"""
+
+type DiarizeFn = Callable[[Path], list[SpeakerTurn]]
+"""16 kHz・モノラルの WAV を話者ごとの時間の範囲に分ける。失敗は EngineError。"""

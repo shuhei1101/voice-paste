@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from pydantic import JsonValue
+
     from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 
 READY_TIMEOUT_SEC = 2.0
@@ -119,6 +120,10 @@ def gated_worker(gate: threading.Event, *, gated_from: int = 1) -> Callable[...,
 
 
 # === 共通の準備 ===
+
+
+def _find_nothing(name: str, package: str | None = None) -> None:
+    """どのパッケージも環境に無いことにする find_spec。"""
 
 
 @pytest.fixture(autouse=True)
@@ -227,7 +232,7 @@ def test_diarize_when_not_installed(
     from voice_paste.shared.errors import EngineError
 
     # 準備
-    monkeypatch.setattr(importlib.util, "find_spec", lambda name, package=None: None)
+    monkeypatch.setattr(importlib.util, "find_spec", _find_nothing)
     fake_popen = install_popen(FakeProcess(ready_worker))
     client = make_client()
 

@@ -17,6 +17,12 @@ class StartSessionRequest(BaseModel):
     glossary_preset: str | None = None
     """補正に使う用語集のプリセットの名前（省略時は設定で選んでいるプリセット）。一覧にあるかは route が glossary_preset_exists で確かめる。"""
 
+    diarize: bool = False
+    """話者分離をするか。今のエンジンが対応しているかは route が check_options で確かめる。"""
+
+    line_breaks: bool = False
+    """無音の位置で改行するか。今のエンジンが対応しているかは route が check_options で確かめる。"""
+
 
 class StartSessionResponse(BaseModel):
     """POST /sessions の 202 の body。"""

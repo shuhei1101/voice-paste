@@ -92,6 +92,8 @@ def test_engine_extensibility(
         settings_model=TrialEngineSettings,
         start=_start_trial,
         reports_progress=True,
+        supports_diarize=True,
+        supports_line_breaks=True,
         unavailable_on=frozenset({OsKind.LINUX}),
     )
     engines = (*ENGINES, trial)

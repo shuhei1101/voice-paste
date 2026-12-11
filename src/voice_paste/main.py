@@ -61,17 +61,25 @@ from voice_paste.features.session.types import NotifyFn, SessionState
 from voice_paste.features.transcription import EngineDeps, EngineFn, EngineSpec
 from voice_paste.features.transcription.registry import (
     ENGINES,
+    check_options,
+    describe_engine,
     find_engine,
     hidden_engine_setting_keys,
 )
 from voice_paste.features.transcription.service import transcribe
+from voice_paste.features.transcription.splitter import split_audio
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
     WebApiDeps,
     WebJobQueue,
     WebTranscriptionDeps,
 )
+from voice_paste.integrations.audio.decode import load_mono_16k
 from voice_paste.integrations.audio.probe import probe_audio
+from voice_paste.integrations.diarization.client import (
+    DIARIZATION_MODEL_ID,
+    DiarizationWorkerClient,
+)
 from voice_paste.integrations.http.client import post_json
 from voice_paste.integrations.keyboard.sender import (
     copy_to_clipboard,
@@ -128,6 +136,7 @@ from voice_paste.shared.types import (
     GlossaryEntry,
     ProgressFn,
     SendEnterFn,
+    TranscriptionOptions,
     TranscriptionOutcome,
 )
 from voice_paste.ui.bridge import (
@@ -193,7 +202,7 @@ GLOSSARIES_DIR_NAME: str = "glossaries"
 WAKE_INTERVAL_MS: int = 200
 """Qt のイベントループの中で Python のシグナルのハンドラが動くようにする、空の QTimer の間隔。PoC で 200 ms なら Ctrl+Break から 0.3 秒で終わった。"""
 
-SINGLE_INSTANCE_TIMEOUT_SEC: float = 55.0
+SINGLE_INSTANCE_TIMEOUT_SEC: float = 61.0
 """acquire_single_instance に渡す、前のプロセスが排他を放すのを待つ上限。非機能要件の前の常駐サービスの終わりを待つ時間の決定値。"""
 
 SETTINGS_MODEL: type[Settings] = build_settings_model(
@@ -217,6 +226,18 @@ STARTUP_THREAD_NAME: str = "startup-build"
 
 PURGE_INTERVAL_SEC: float = 86400.0
 """RepeatingTimer が purge_old_files を呼ぶ間隔。非機能要件の常駐中に古い履歴とログを削除する間隔（24 時間）を秒にした値。"""
+
+IDLE_CHECK_INTERVAL_SEC: float = 60.0
+"""RepeatingTimer が DiarizationWorkerClient.stop_if_idle を呼ぶ間隔。止める遅れはこの間隔までで、分単位の設定に対して無視できる。"""
+
+DIARIZATION_READY_TIMEOUT_SEC: float = 140.0
+"""話者分離ワーカーの起動（最初の起動のモデルの取得を含む）から ready を待つ上限。非機能要件の話者分離ワーカーの準備を待つ時間の決定値。"""
+
+DIARIZATION_STOP_TIMEOUT_SEC: float = 2.0
+"""話者分離ワーカーへ終了を指示した後に、プロセスの終了を待つ上限（超えたら terminate・kill する）。非機能要件の話者分離ワーカーの終わりを待つ時間の決定値。"""
+
+SECONDS_PER_MINUTE: int = 60
+"""設定の分を秒にする係数。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -308,6 +329,9 @@ class Handlers:
 
     active_engine: str
     """実際に動いているエンジンの名前（ENGINES の名前）。設定のエンジンから切り戻した起動では切り戻した先。"""
+
+    diarization_client: DiarizationWorkerClient
+    """話者分離ワーカーの窓口。使用されない時間の確かめのタイマーと終了で main が呼ぶ（ワーカーは最初に話者分離を指定した依頼で起動する）。"""
 
 
 def _do_nothing() -> None:
@@ -608,6 +632,28 @@ def build_handlers(
         stop_engine()
         raise
 
+    # 3a. 話者分離ワーカーの窓口を作る（ワーカーは最初に話者分離を指定した依頼で起動する。diarization.* は再起動で効く）
+    diarization_client = DiarizationWorkerClient(
+        model_id=DIARIZATION_MODEL_ID,
+        log_dir=paths.log_dir,
+        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
+        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        idle_stop_sec=settings.diarization.idle_stop_minutes * SECONDS_PER_MINUTE,
+        creationflags=adapters.worker_creationflags,
+    )
+    transcribe_with_options = partial(
+        transcribe,
+        engine=engine,
+        get_hint=partial(_current_hint, store),
+        split_audio=partial(
+            split_audio,
+            load_audio=load_mono_16k,
+            create_speech_detector=partial(StreamingVad, vad_session),
+            diarize=diarization_client.diarize,
+            get_min_silence_sec=lambda: store.get().line_breaks.min_silence_sec,
+        ),
+    )
+
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
     # 音量を下げる機能を使えない OS か
     if (
@@ -684,7 +730,7 @@ def build_handlers(
             paths=paths,
             now=_local_now,
         ),
-        transcribe=partial(transcribe, engine=engine, get_hint=partial(_current_hint, store)),
+        transcribe=transcribe_with_options,
         correct=correct,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
@@ -710,13 +756,18 @@ def build_handlers(
         timedelta(seconds=settings.api.continuous.session_limit_sec),
     )
 
-    # 8. SessionManager と、設定の許可ホストを部分適用したコールバック先の確かめと、用語集のプリセットの確かめを SessionApiDeps に束ねる
+    def check_options_now(options: TranscriptionOptions) -> None:
+        """今の設定のエンジンが話者分離・改行の指定に対応しているかを確かめる。"""
+        check_options(store.get(), options)
+
+    # 8. SessionManager と、設定の許可ホストを部分適用したコールバック先の確かめと、用語集のプリセットの確かめと、話者分離・改行の確かめを SessionApiDeps に束ねる
     session_api = SessionApiDeps(
         session_manager=session_manager,
         is_callback_allowed=partial(
             is_callback_allowed, allowed_hosts=frozenset(settings.api.allowed_callback_hosts)
         ),
         glossary_preset_exists=glossary_preset_exists,
+        check_options=check_options_now,
     )
 
     # 9. 外の端末のブラウザの機能を使えない OS では配線せず、使える OS ではブラウザの文字起こしを配線する
@@ -726,9 +777,10 @@ def build_handlers(
         else _wire_web_api(
             store,
             paths,
-            engine=engine,
+            transcribe_fn=transcribe_with_options,
             correct=correct,
             glossary_preset_exists=glossary_preset_exists,
+            check_options_fn=check_options_now,
             active_engine=active_engine,
         )
     )
@@ -745,6 +797,7 @@ def build_handlers(
         recorder_level=recorder.level,
         stop_engine=stop_engine,
         active_engine=active_engine,
+        diarization_client=diarization_client,
     )
 
 
@@ -752,9 +805,10 @@ def _wire_web_api(
     store: SettingsStore,
     paths: AppPaths,
     *,
-    engine: EngineFn,
+    transcribe_fn: Callable[[Path, ProgressFn, TranscriptionOptions | None], str],
     correct: Callable[[str, str | None], str],
     glossary_preset_exists: Callable[[str], bool],
+    check_options_fn: Callable[[TranscriptionOptions], None],
     active_engine: str,
 ) -> WebApiDeps:
     """ブラウザの文字起こしを配線する（履歴を残すかと用語集のプリセットの一覧はそのたびに SettingsStore から引く。ワーカースレッドはまだ立てない）。"""
@@ -781,7 +835,7 @@ def _wire_web_api(
     web_queue = WebJobQueue(
         WebTranscriptionDeps(
             store_audio=store_web_audio_now,
-            transcribe=partial(transcribe, engine=engine, get_hint=partial(_current_hint, store)),
+            transcribe=transcribe_fn,
             correct=correct,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
@@ -794,6 +848,8 @@ def _wire_web_api(
         glossary_preset_exists=glossary_preset_exists,
         list_glossary_presets=list_glossary_preset_choices,
         reports_progress=find_engine(active_engine).reports_progress,
+        check_options=check_options_fn,
+        get_engine_info=lambda: describe_engine(store.get()),
     )
 
 
@@ -1376,6 +1432,8 @@ def _stop_all(running: _Running, tray: Tray) -> None:
         if running.handlers.web_api is not None:
             running.handlers.web_api.queue.close()
         running.handlers.stop_engine()
+        # 話者分離ワーカーを止める（起動していなければ何もしない）
+        running.handlers.diarization_client.close()
     if running.close_key_sender is not None:
         running.close_key_sender()
     tray.hide()
@@ -1703,6 +1761,10 @@ def _finish_startup(
     )
     limit_timer.start()
     running.timers.append(limit_timer)
+    # 使用されない話者分離ワーカーの停止
+    idle_timer = RepeatingTimer(handlers.diarization_client.stop_if_idle, IDLE_CHECK_INTERVAL_SEC)
+    idle_timer.start()
+    running.timers.append(idle_timer)
     # 常駐中の古いログと履歴の削除（設定は呼ぶたびに引き、設定画面で変えた保持期間を次の回から効かせる）
     purge_timer = RepeatingTimer(
         partial(

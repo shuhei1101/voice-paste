@@ -44,3 +44,19 @@ class WebTranscriptionStatus(BaseModel):
 
     error: str | None
     """failed のときの失敗の理由。"""
+
+
+class WebEngineResponse(BaseModel):
+    """GET /web/engine の 200 の body。"""
+
+    engine: str
+    """設定の文字起こしのエンジンの名前。"""
+
+    model: str
+    """設定のモデルの名前。"""
+
+    supports_diarize: bool
+    """今のエンジンが話者分離に対応しているか。"""
+
+    supports_line_breaks: bool
+    """今のエンジンが無音の位置での改行に対応しているか。"""

@@ -34,6 +34,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-11T14:35:27.297581+00:00'
+  - page: docs/guide/起動と設定.md
+    change: 話者分離と改行の節の入口に外の端末の文字起こしの画面のチェックを追加
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:38:34.367518+00:00'
 scope_out:
   - item: 常駐アプリのトレイ・録音の画面・ホットキーから始める口述の入力での話者分離・改行の選択
     reason: '要望は外の端末の文字起こしの画面だけで、口述の入力の出力は PR #376 で変えないと決めている'

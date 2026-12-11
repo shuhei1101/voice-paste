@@ -188,6 +188,8 @@ def install_wiring(
 
     session_manager = MagicMock()
     session_manager.close.side_effect = _record("session_manager.close")
+    diarization_client = MagicMock()
+    diarization_client.close.side_effect = _record("diarization_client.close")
 
     def _build(
         settings: Settings,
@@ -214,6 +216,7 @@ def install_wiring(
             recorder_level=lambda: 0.0,
             stop_engine=_record("stop_engine"),
             active_engine="local_whisper",
+            diarization_client=diarization_client,
         )
 
     web_api = MagicMock()
@@ -483,6 +486,7 @@ def test_main(
 ) -> None:
     """設定を読んで API・ホットキー・トレイを立て、イベントループが抜けたら片付けて 0 を返す（正常系）。"""
     from voice_paste.main import (
+        IDLE_CHECK_INTERVAL_SEC,
         PURGE_INTERVAL_SEC,
         SESSION_LIMIT_CHECK_INTERVAL_SEC,
         main,
@@ -508,15 +512,18 @@ def test_main(
     assert set(wiring.hotkey.start.call_args.args[0]) == DEFAULT_HOTKEYS
     assert [timer_interval(c) for c in wiring.timer_class.call_args_list] == [
         SESSION_LIMIT_CHECK_INTERVAL_SEC,
+        IDLE_CHECK_INTERVAL_SEC,
         PURGE_INTERVAL_SEC,
     ]
     assert wiring.calls == [
         "hotkey.stop",
         "timer.stop",
         "timer.stop",
+        "timer.stop",
         "runner.stop",
         "session_manager.close",
         "stop_engine",
+        "diarization_client.close",
         "tray.hide",
         "lock.release",
     ]
@@ -825,9 +832,11 @@ def test_main_when_quit_requested(
         "hotkey.stop",
         "timer.stop",
         "timer.stop",
+        "timer.stop",
         "runner.stop",
         "session_manager.close",
         "stop_engine",
+        "diarization_client.close",
         "tray.hide",
         "lock.release",
     ]
@@ -2748,3 +2757,48 @@ def test_build_handlers_when_engine_falls_back(
     assert handlers.web_api is not None
     assert handlers.web_api.reports_progress is True
     notify.assert_called_once_with("engine_fallback", "切り戻す")
+
+
+def test_build_handlers_when_diarization_not_started(
+    monkeypatch: pytest.MonkeyPatch, default_settings: Settings, tmp_path: Path
+) -> None:
+    """配線では話者分離ワーカーを起動しない（正常系）。"""
+    import subprocess
+
+    from voice_paste.integrations.diarization.client import DiarizationWorkerClient
+
+    import voice_paste.main as main_module
+    from voice_paste.features.transcription.types import EngineSpec as EngineSpecModel
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+    from voice_paste.shared.constants import resolve_app_paths
+
+    # 準備: 文字起こしのエンジンの起動は Mock にし、子プロセスの起動を記録する
+    _install_engines(
+        monkeypatch,
+        EngineSpecModel(
+            name="local_whisper",
+            title="ローカルの Whisper",
+            settings_model=LocalWhisperSettings,
+            start=MagicMock(return_value=(MagicMock(), MagicMock())),
+            reports_progress=True,
+        ),
+    )
+    monkeypatch.setattr(main_module, "load_vad_session", MagicMock())
+    popen = MagicMock()
+    monkeypatch.setattr(subprocess, "Popen", popen)
+
+    # 実行
+    handlers = main_module.build_handlers(
+        default_settings,
+        resolve_app_paths(tmp_path),
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+        adapters=MagicMock(),
+        environ={},
+        unavailable=frozenset(),
+    )
+
+    # 検証
+    assert isinstance(handlers.diarization_client, DiarizationWorkerClient)
+    popen.assert_not_called()

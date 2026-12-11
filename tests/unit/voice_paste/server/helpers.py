@@ -35,6 +35,7 @@ def _build_client(
         session_manager=session_manager,
         is_callback_allowed=MagicMock(return_value=is_callback_allowed),
         glossary_preset_exists=MagicMock(return_value=True),
+        check_options=MagicMock(),
     )
     app = build_fastapi(
         session_api,
@@ -56,10 +57,13 @@ def make_client_without_web() -> tuple[TestClient, MagicMock]:
     return _build_client(is_callback_allowed=True, web_api=None)
 
 
-def make_web_client(tmp_dir: Path) -> tuple[TestClient, MagicMock, MagicMock]:
+def make_web_client(
+    tmp_dir: Path, *, check_options: MagicMock | None = None
+) -> tuple[TestClient, MagicMock, MagicMock]:
     """ブラウザの音声のキューと形式の読み取りを Mock にした app の TestClient と、その 2 つの Mock を返す。
 
     形式の読み取り（probe_audio）は webm を返し、受けた音声は tmp_dir に書く。
+    オプションの対応の確認（check_options）は、渡さなければ何もしない Mock にする。
     """
     from voice_paste.features.web_transcription.types import WebApiDeps
     from voice_paste.shared.types import AudioProbe
@@ -75,6 +79,8 @@ def make_web_client(tmp_dir: Path) -> tuple[TestClient, MagicMock, MagicMock]:
         glossary_preset_exists=MagicMock(return_value=True),
         list_glossary_presets=MagicMock(),
         reports_progress=True,
+        check_options=check_options or MagicMock(),
+        get_engine_info=MagicMock(),
     )
     client, _session_manager = _build_client(is_callback_allowed=True, web_api=web_api)
     return client, queue, probe_audio

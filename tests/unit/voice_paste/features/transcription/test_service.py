@@ -34,6 +34,12 @@ def _no_hint() -> str | None:
     return None
 
 
+def _no_split(audio_path: Path, options: object, out_dir: Path) -> list[object]:
+    """呼ばれたらテストを落とす split_audio（オプションを指定しないテストで使用する）。"""
+    msg = "オプションを指定していないのに音声を区切った"
+    raise AssertionError(msg)
+
+
 # === transcribe ===
 
 
@@ -45,7 +51,7 @@ def test_transcribe() -> None:
     engine = _engine_returning(["今日は", "晴れ"])
 
     # 実行
-    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint)
+    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
 
     # 検証
     assert text == "今日は\n晴れ"
@@ -59,7 +65,7 @@ def test_transcribe_when_empty() -> None:
     engine = _engine_returning([])
 
     # 実行
-    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint)
+    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
 
     # 検証
     assert text == ""
@@ -84,7 +90,7 @@ def test_transcribe_when_engine_failed() -> None:
 
     # 実行・検証
     with pytest.raises(TranscriptionError, match="文字起こしワーカーが落ちた") as exc_info:
-        transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint)
+        transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
     assert exc_info.value.__cause__ is failure
 
 
@@ -96,7 +102,7 @@ def test_transcribe_when_blank_segment() -> None:
     engine = _engine_returning([" 今日は ", "  ", "晴れ"])
 
     # 実行
-    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint)
+    text = transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
 
     # 検証
     assert text == "今日は\n晴れ"
@@ -110,7 +116,9 @@ def test_transcribe_when_hint() -> None:
     engine = MagicMock(return_value=["今日は"])
 
     # 実行
-    transcribe(AUDIO_PATH, engine=engine, get_hint=lambda: "voice-paste、Whisper")
+    transcribe(
+        AUDIO_PATH, engine=engine, get_hint=lambda: "voice-paste、Whisper", split_audio=_no_split
+    )
 
     # 検証
     engine.assert_called_once()
@@ -125,8 +133,147 @@ def test_transcribe_when_no_hint() -> None:
     engine = MagicMock(return_value=["今日は"])
 
     # 実行
-    transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint)
+    transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
 
     # 検証
     engine.assert_called_once()
     assert engine.call_args.kwargs["hint"] is None
+
+
+# === transcribe（話者分離・改行） ===
+
+
+def _piece(name: str, speaker: int | None, *, starts_line: bool) -> object:
+    """区切った音声を作る（パスは名前だけ。エンジンを差し替えるため実物を作らない）。"""
+    from voice_paste.features.transcription.types import AudioPiece
+
+    return AudioPiece(path=Path(name), speaker=speaker, starts_line=starts_line)
+
+
+def _split_returning(pieces: list[object]) -> MagicMock:
+    """決まった区切った音声を返す split_audio を作る。"""
+    return MagicMock(return_value=pieces)
+
+
+def test_transcribe_when_diarize_and_line_breaks() -> None:
+    """話者のラベルと無音の位置の改行でつなぐ（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = _split_returning(
+        [
+            _piece("piece_000.wav", 1, starts_line=False),
+            _piece("piece_001.wav", 1, starts_line=True),
+            _piece("piece_002.wav", 0, starts_line=True),
+        ]
+    )
+    engine = MagicMock(side_effect=[["今日は", "晴れ"], ["帰ろう"], ["はい"]])
+    options = TranscriptionOptions(diarize=True, line_breaks=True)
+
+    # 実行
+    text = transcribe(
+        AUDIO_PATH, None, options, engine=engine, get_hint=_no_hint, split_audio=split_audio
+    )
+
+    # 検証
+    assert text == "話者A: 今日は晴れ\n帰ろう\n話者B: はい"
+    assert [call.args[0] for call in engine.call_args_list] == [
+        Path("piece_000.wav"),
+        Path("piece_001.wav"),
+        Path("piece_002.wav"),
+    ]
+
+
+def test_transcribe_when_line_breaks_only() -> None:
+    """改行だけならラベルを付けない（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = _split_returning(
+        [
+            _piece("piece_000.wav", None, starts_line=False),
+            _piece("piece_001.wav", None, starts_line=True),
+        ]
+    )
+    engine = MagicMock(side_effect=[["今日は"], ["晴れ"]])
+    options = TranscriptionOptions(diarize=False, line_breaks=True)
+
+    # 実行
+    text = transcribe(
+        AUDIO_PATH, None, options, engine=engine, get_hint=_no_hint, split_audio=split_audio
+    )
+
+    # 検証
+    assert text == "今日は\n晴れ"
+
+
+def test_transcribe_when_no_option() -> None:
+    """指定が無ければ区切らない（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = MagicMock()
+    engine = MagicMock(return_value=["今日は", "晴れ"])
+    options = TranscriptionOptions(diarize=False, line_breaks=False)
+
+    # 実行
+    text = transcribe(
+        AUDIO_PATH, None, options, engine=engine, get_hint=_no_hint, split_audio=split_audio
+    )
+
+    # 検証
+    assert text == "今日は\n晴れ"
+    split_audio.assert_not_called()
+    engine.assert_called_once()
+    assert engine.call_args.args[0] == AUDIO_PATH
+
+
+def test_transcribe_when_split_failed() -> None:
+    """話者分離の失敗を TranscriptionError にする（異常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.errors import EngineError, TranscriptionError
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = MagicMock(
+        side_effect=EngineError("話者分離のモデルを読み込めません: 取得できない")
+    )
+    engine = MagicMock()
+    options = TranscriptionOptions(diarize=True, line_breaks=False)
+
+    # 実行・検証
+    with pytest.raises(TranscriptionError, match="話者分離のモデルを読み込めません"):
+        transcribe(
+            AUDIO_PATH, None, options, engine=engine, get_hint=_no_hint, split_audio=split_audio
+        )
+    engine.assert_not_called()
+
+
+def test_transcribe_when_empty_piece() -> None:
+    """文字が空の区切った音声を飛ばし、進みを通知する（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = _split_returning(
+        [
+            _piece("piece_000.wav", 0, starts_line=False),
+            _piece("piece_001.wav", 1, starts_line=True),
+            _piece("piece_002.wav", 0, starts_line=True),
+        ]
+    )
+    engine = MagicMock(side_effect=[["はい"], [" "], ["そうです"]])
+    on_progress = MagicMock()
+    options = TranscriptionOptions(diarize=True, line_breaks=False)
+
+    # 実行
+    text = transcribe(
+        AUDIO_PATH, on_progress, options, engine=engine, get_hint=_no_hint, split_audio=split_audio
+    )
+
+    # 検証
+    assert text == "話者A: はい\nそうです"
+    assert [call.args for call in on_progress.call_args_list] == [(1, 3), (2, 3), (3, 3)]

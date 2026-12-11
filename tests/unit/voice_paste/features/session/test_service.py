@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from voice_paste.features.session.types import Session
-    from voice_paste.shared.types import TranscriptionOutcome
+    from voice_paste.shared.types import TranscriptionOptions, TranscriptionOutcome
 
 WAIT_SEC = 2.0
 CLOSE_LIMIT_SEC = 5.0
@@ -1306,6 +1306,74 @@ def test_start_when_glossary_preset(
     # 検証
     assert session.glossary_preset == expected_preset
     h.correct.assert_called_once_with("てすと", expected_preset)
+
+
+# === start（話者分離・改行） ===
+
+
+def _drive_single_with_options(
+    h: Harness, monkeypatch: pytest.MonkeyPatch, options: TranscriptionOptions | None
+) -> Session:
+    """1 回の録音を API で始めて確定し、文字起こしから届けるまでを動かして、始めた録音セッションを返す（options を省けば渡さない）。"""
+    defer_workers(monkeypatch)
+    if options is None:
+        session = h.manager.start("api", callback_url=CALLBACK_URL)
+    else:
+        session = h.manager.start("api", callback_url=CALLBACK_URL, options=options)
+    h.manager.complete(session.id)
+    h.manager.run_after_confirm(h.current(), h.audio_path)
+    return session
+
+
+def _drive_continuous_with_options(
+    h: Harness, monkeypatch: pytest.MonkeyPatch, options: TranscriptionOptions | None
+) -> Session:
+    """連続録音を API で始めて区間を 1 つ渡し、確定して待機中に戻るまで待って、始めた録音セッションを返す。"""
+    session = h.manager.start("api", callback_url=CALLBACK_URL, continuous=True, options=options)
+    h.on_segment()(make_segment())
+    h.manager.complete(session.id)
+    h.wait_until_idle()
+    return session
+
+
+def _both_options() -> TranscriptionOptions | None:
+    """話者分離・改行を両方指定したオプションを返す。"""
+    from voice_paste.shared.types import TranscriptionOptions
+
+    return TranscriptionOptions(diarize=True, line_breaks=True)
+
+
+def _no_options() -> TranscriptionOptions | None:
+    """オプションを指定しない（None を返す）。"""
+    return None
+
+
+@pytest.mark.parametrize(
+    ("drive", "make_options"),
+    [
+        pytest.param(_drive_single_with_options, _both_options, id="single"),
+        pytest.param(_drive_continuous_with_options, _both_options, id="continuous"),
+        pytest.param(_drive_single_with_options, _no_options, id="omitted"),
+    ],
+)
+def test_start_when_options(
+    continuous_harness: Harness,
+    monkeypatch: pytest.MonkeyPatch,
+    drive: Callable[[Harness, pytest.MonkeyPatch, TranscriptionOptions | None], Session],
+    make_options: Callable[[], TranscriptionOptions | None],
+) -> None:
+    """指定した話者分離・改行を録音セッションに持たせ、文字起こしへ引き渡す（正常系）。"""
+    # 準備
+    h = continuous_harness
+    h.transcribe.return_value = "てすと"
+    options = make_options()
+
+    # 実行
+    session = drive(h, monkeypatch, options)
+
+    # 検証
+    assert session.options == options
+    assert h.transcribe.call_args.args[2] == options
 
 
 # === start（連続録音） ===

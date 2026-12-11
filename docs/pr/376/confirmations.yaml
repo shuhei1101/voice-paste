@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884003697
+  - topic: PoC 検証の音声 2（実際の 2 人の対談）の用意
+    decision: ユーザーが用意した公開の動画（https://www.youtube.com/watch?v=kLz_6HKjS18）の先頭 60 秒の WAV（C:\Users\shuhe\Documents\voice-paste-poc\kLz_6HKjS18_0000-0100.wav、16 kHz・モノラル）を使用する。長さは数分ではなく 1 分。OpenAI API への送信も可
+    decided_by: 返信
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884004259

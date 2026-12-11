@@ -35,3 +35,9 @@ confirmations:
     approver: shuhei1101
     commit: e3bba69
     thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886952580
+  - topic: 開発ドキュメントのサイドバーへのシナリオ 2 件の追加
+    decision: '案 A: 使用されない話者分離ワーカーを止める（SC-17）を「シナリオ > 常駐アプリで使用する」の「録音を文字に起こす」の次、エンジンの情報を取得する（SC-16）を「シナリオ > ほかのシステムから使用する」の末尾に置く今の画面で進める'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e456b94
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4887156367

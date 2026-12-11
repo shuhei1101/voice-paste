@@ -1,0 +1,139 @@
+id: IF-17
+visibility: internal
+title: 使用されない話者分離ワーカーを止める
+lead: 最後の分離の処理を終えてから設定の時間がたった話者分離ワーカーのプロセスを止め、GPU のメモリを空ける。
+entry:
+  kind: trigger
+  value: 話者分離ワーカーが動いている間、最後の分離の処理を終えてから設定の使用されない時間（`diarization.idle_stop_minutes`）がたったときに、常駐サービスのタイマーが発火する
+identifier: stop_idle_diarization_worker
+idempotent: true
+side_effects: 話者分離ワーカーに終了を指示し、終了を待つ上限の時間まで待っても終わらなければプロセスを強制終了する。止めたことと止め方をログに 1 行書き込む。次に話者分離を指定したジョブ・録音セッションで話者分離ワーカーを起動し直す。
+exclusivity: 分離の処理と排他する。処理中は使用されない時間を数えず、止めている間に来た分離の依頼は、止め終えてから起動し直したワーカーへ引き渡す
+flows:
+  - name: 正常系
+    summary: 使用されない時間の上限がたった話者分離ワーカーを止める
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの起動を、決めた話者の区間を返却するテスト用のワーカーに差し替える。タイマーの時計をテストが進める時計に差し替える
+      - name: 起点
+        description: 話者分離を指定した依頼を 1 回処理し終えている
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant T as タイマー
+        participant IF as 使用されない話者分離ワーカーを止める
+        participant DW as 話者分離ワーカー
+        participant LOG as ログ
+
+        T->>IF: 最後の分離の処理から使用されない時間の上限がたった
+        IF->>DW: 終了を指示する
+        DW-->>IF: モデルを解放して終了する
+        IF->>LOG: 使用されない時間の上限で話者分離ワーカーを止めたことを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 話者分離ワーカーのプロセスが終了している
+      - ログに使用されない時間の上限で止めたことが書き込まれている
+      - 続けて分離を依頼すると、話者分離ワーカーが起動し直して区間を返却する
+    test: test_normal
+  - name: 正常系（上限の前に次の分離の依頼が来る）
+    summary: 上限の前に分離を依頼されたら、数え直して止めない
+    setup:
+      - name: Mock
+        description: 正常系 と同じ
+      - name: 起点
+        description: 1 回目の分離を処理し終え、上限の前に時計を進めて 2 回目の分離を依頼する
+    flow: |-
+      <!-- map: {"title": "正常系（上限の前に次の分離の依頼が来る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant T as タイマー
+        participant IF as 使用されない話者分離ワーカーを止める
+        participant DW as 話者分離ワーカー
+
+        Note over T,DW: 2 回目の分離の処理を終えた時刻から数え直す
+        T->>IF: 2 回目の処理から上限がたった
+        IF->>DW: 終了を指示する
+        DW-->>IF: 終了する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の処理の終わりから上限がたった時点で、話者分離ワーカーが動いている
+      - 2 回目の依頼を処理したワーカーのプロセス ID が 1 回目と同じ
+      - 2 回目の処理の終わりから上限がたつと、話者分離ワーカーが終了している
+    test: test_normal_when_next_request_before_limit
+  - name: 正常系（分離の処理中に上限の時間がたつ）
+    summary: 処理中は数えず、処理を終えた時刻から数え始める
+    setup:
+      - name: Mock
+        description: 正常系 と同じ。テスト用のワーカーは、テストが合図するまで分離の結果を返却しない
+    flow: |-
+      <!-- map: {"title": "正常系（分離の処理中に上限の時間がたつ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant T as タイマー
+        participant IF as 使用されない話者分離ワーカーを止める
+        participant DW as 話者分離ワーカー
+
+        Note over T,DW: 分離の処理中に上限を超えて時計を進める（処理中は数えない）
+        DW-->>IF: 合図の後、分離の処理を終える
+        T->>IF: 処理を終えた時刻から上限がたった
+        IF->>DW: 終了を指示する
+        DW-->>IF: 終了する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 分離を始めてから上限がたった時点で、話者分離ワーカーが動いている
+      - 合図の後、分離の区間が返却される
+      - 処理を終えてから上限がたつと、話者分離ワーカーが終了している
+    test: test_normal_when_idle_limit_during_diarization
+  - name: 異常系（終了の指示に応じない）
+    summary: 終了を待つ上限の時間まで終わらないワーカーを強制終了する
+    setup:
+      - name: Mock
+        description: 正常系 と同じ。テスト用のワーカーは、終了の指示を受けても終了しない
+    flow: |-
+      <!-- map: {"title": "異常系（終了の指示に応じない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant IF as 使用されない話者分離ワーカーを止める
+        participant DW as 話者分離ワーカー
+        participant LOG as ログ
+
+        IF->>DW: 終了を指示する
+        IF->>IF: 終了を待つ上限の時間まで待つ
+        IF->>DW: プロセスを強制終了する
+        IF->>LOG: 終了の指示に応じなかったため強制終了したことを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 話者分離ワーカーのプロセスが終了している
+      - ログに強制終了したことが書き込まれている
+      - 例外がタイマーの外へ出ていない
+    test: test_error_when_worker_ignores_stop
+exceptions:
+  - name: なし（正常終了）
+    condition: 話者分離ワーカーが終了の指示で終了したか、強制終了した
+constraints:
+  - item: 使用されない時間
+    constraint: 最後の分離の処理を終えた時刻から数え、設定の `diarization.idle_stop_minutes`（分）がたったら止める。分離の処理中は数えない
+  - item: 終了を待つ上限
+    constraint: 終了を指示してから強制終了するまでの待ち時間は非機能要件で決める
+  - item: ほかのプロセス
+    constraint: 文字起こしワーカー・録音・API の待ち受けは止めない
+test_file: tests/integration/test_stop_idle_diarization_worker.py
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:ワーカー
+  - name: topic:gpu
+  - name: action:停止

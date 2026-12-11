@@ -261,6 +261,70 @@ flows:
       - 400 が返り、detail に指定したプリセットの名前が含まれている
       - 録音が始まっていない
     test: test_error_when_glossary_preset_not_found
+  - name: 正常系（話者分離と改行を指定）
+    summary: diarize・line_breaks の指定を持たせて画面を出さない録音を始め、録音セッションの ID を返却する
+    setup:
+      - name: Mock
+        description: マイク・システム音量・画面の消灯の抑止・トレイを差し替える（マイクは開ける）
+      - name: 待機中
+        description: ほかの録音・文字起こしを処理していない
+      - name: エンジン
+        description: 設定のエンジンをローカルの Whisper（話者分離・改行に対応する）にする
+      - name: 要求
+        description: diarize と line_breaks を true にする
+        notes: '`{"callback_url": "http://127.0.0.1:9000/voice-paste/result", "diarize": true, "line_breaks": true}`'
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離と改行を指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as POST /sessions
+        participant REG as エンジンの登録（ENGINES）
+        participant MIC as マイク
+
+        C->>IF: トークン・callback_url・diarize=true・line_breaks=true
+        IF->>IF: Host・Origin・トークン・コールバック先を確認する
+        IF->>REG: 今のエンジンが指定したオプションに対応しているかを確認する
+        IF->>MIC: 録音を始める（録音セッションに話者分離・改行の指定を持たせる）
+        IF-->>C: 202・session_id
+      ```
+
+      <!-- /map -->
+    expected:
+      - 202 と session_id が返る
+      - 録音セッションが録音中で、話者分離と改行の指定を両方とも真で持っている
+      - diarize・line_breaks を付けない開始の録音セッションは、両方とも偽で持っている
+    test: test_normal_when_diarize_and_line_breaks
+  - name: 異常系（エンジンが対応していないオプション・422）
+    summary: 今のエンジンが対応していないオプションを指定した開始を、録音を始めずに断る
+    setup:
+      - name: Mock
+        description: マイク・システム音量・画面の消灯の抑止・トレイを差し替える。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+      - name: 要求
+        description: diarize と line_breaks を true にした開始と、それに continuous も true にした開始の 2 つ
+    flow: |-
+      <!-- map: {"title": "異常系（エンジンが対応していないオプション・422）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant IF as POST /sessions
+        participant REG as エンジンの登録（ENGINES）
+
+        C->>IF: トークン・callback_url・diarize=true・line_breaks=true
+        IF->>IF: Host・Origin・トークン・コールバック先を確認する
+        IF->>REG: 今のエンジンが指定したオプションに対応しているかを確認する（diarize に対応しない）
+        IF-->>C: 422（detail に対応しないオプションの名前 diarize）
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの開始にも 422 の problem+json が返り、detail に `diarize` が含まれ、`line_breaks` が含まれていない
+      - 録音が始まっておらず、マイクを開いていない
+      - 画面の消灯の抑止と解除が呼ばれていない
+      - line_breaks だけを true にして開始し直すと 202 が返る
+    test: test_error_when_option_not_supported
 lead: コールバック先のエンドポイントを受け取り、画面を出さない録音を始めて録音セッションの ID を返却する。continuous を指定すると、完了が来るまで録音を停止せず、無音で区切った区間ごとに返却する連続録音を始める。
 identifier: start_session
 permissions: 今回の起動のトークン（トークンのファイルを読み込める、同じ端末・同じユーザーのプロセス）
@@ -315,6 +379,24 @@ request:
     constraints: 設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）
     example: 会議
     status: planned
+  - name: diarize
+    type: bool
+    required: false
+    default: 'false'
+    location: body
+    description: '話者分離をするか。真なら、起こした文字で話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける。連続録音では区間ごとに `話者A: ` から付け直す'
+    constraints: 今のエンジンが話者分離に対応していること
+    example: 'true'
+    status: planned
+  - name: line_breaks
+    type: bool
+    required: false
+    default: 'false'
+    location: body
+    description: 無音の位置で改行するか。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する。連続録音では区間の中の無音で改行する
+    constraints: 今のエンジンが改行に対応していること
+    example: 'true'
+    status: planned
 request_example: |-
   ```json
   {
@@ -348,6 +430,8 @@ status_codes:
     condition: ほかの録音・文字起こしが処理中
   - code: '503'
     condition: マイクを開けず、録音を始められない
+  - code: '422'
+    condition: 今のエンジンが、指定した diarize・line_breaks に対応していない（detail に対応しないオプションの名前を含める。連続録音の開始も同じ）
 error_format: |-
   RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返す。
   `detail` には断った理由を書き、トークンなど秘密の値は含めない。
@@ -368,6 +452,8 @@ constraints:
     constraint: continuous が true のときだけ。話し声の後で、設定の区切る無音の長さ（api.continuous.min_silence_sec）以上無音が続いたところで区切る。無音が来ないまま区間が区間の最大の長さに達したら、直近の短い無音の中（無ければその位置）で区切る。話し声を含まない間は区間にしない
     decided_by: NFR-1#requirements[区間の最大の長さ]
     notes: 話し声か無音かは常駐アプリに同梱の Silero VAD（faster-whisper 1.2.1 と同じモデル） で判定する。背景にノイズがあると区切りの無音をわずかに超える間では区切れず、区間が長くなることがある
+  - item: 話者分離・改行
+    constraint: 開始の時点の指定を録音セッションに持たせ、確定した録音（連続録音は区切った区間ごと）を ブラウザの音声を文字に起こす と同じ区切りで起こす。指定の確認はマイクを開く前に行う
 test_file: tests/integration/test_start_session.py
 aliases:
   - POST /sessions

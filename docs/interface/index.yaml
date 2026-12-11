@@ -30,3 +30,7 @@ items:
     summary: POST /shutdown。常駐アプリが起動したサーバーを止める
   - page: IF-15.yaml
     summary: workflow_dispatch。指定された層のテストの全件をランナーで実行する
+  - page: IF-16.py.yaml
+    summary: GET /web/engine。今の文字起こしのエンジンと、話者分離・改行に対応しているかを返却する
+  - page: IF-17.py.yaml
+    summary: 使用されない話者分離ワーカーを、設定の時間がたったら止める

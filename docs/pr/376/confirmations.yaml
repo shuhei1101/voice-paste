@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884004259
+  - topic: PoC 検証の不成立（実際の掛け合いの話者の正しさ 6/11）を受けた要件の見直し
+    decision: '案 A: 区切ってから変換する方式は進め、話者分離のモデルはライブラリ選定で pyannote の community-1 と他の候補を音声 2 で比べて決める。要件に「1 秒未満の相づちは前後の話者の行に含まれることがある」と明記する'
+    decided_by: 返信
+    approver: shuhei1101
+    commit: c2a1ea5
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884458547

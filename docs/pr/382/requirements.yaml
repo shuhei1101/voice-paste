@@ -25,11 +25,15 @@ docs:
   - page: docs/guide/外の端末から文字に起こす.md
     new: false
     change: 話者分離と改行の選び方、エンジンによって選択欄が出ないこと、対応していないオプションのエラーを追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:35:27.297581+00:00'
   - page: docs/mock/pages/web-transcription/index.md
     new: false
     change: この作業 PR のモックの案の行を追加
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:35:27.297581+00:00'
 scope_out:
   - item: 常駐アプリのトレイ・録音の画面・ホットキーから始める口述の入力での話者分離・改行の選択
     reason: '要望は外の端末の文字起こしの画面だけで、口述の入力の出力は PR #376 で変えないと決めている'

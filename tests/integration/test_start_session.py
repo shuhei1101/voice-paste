@@ -213,7 +213,11 @@ def test_normal_when_diarize_and_line_breaks(stack: Stack) -> None:
     stack.microphone.feed(FED_SEC)
     assert stack.post(f"/sessions/{omitted.json()['session_id']}/complete").status_code == 202
     assert stack.wait_for_received(1)
-    body = {"callback_url": stack.receiver.url, "diarize": True, "line_breaks": True}
+    body: dict[str, object] = {
+        "callback_url": stack.receiver.url,
+        "diarize": True,
+        "line_breaks": True,
+    }
 
     # 実行
     response = stack.post("/sessions", json_body=body)
@@ -233,7 +237,11 @@ def test_error_when_option_not_supported(stack: Stack, monkeypatch: pytest.Monke
     """今のエンジンが対応していないオプションを指定した開始を、録音を始めずに断る（異常系）。"""
     # 準備: 設定のエンジンを、話者分離に対応せず改行に対応するものにする
     use_engine_without_diarize(monkeypatch)
-    body = {"callback_url": stack.receiver.url, "diarize": True, "line_breaks": True}
+    body: dict[str, object] = {
+        "callback_url": stack.receiver.url,
+        "diarize": True,
+        "line_breaks": True,
+    }
 
     # 実行: 通常の開始と、連続録音の開始
     normal = stack.post("/sessions", json_body=body)

@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: e119ba0
     thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886179375
+  - topic: 話者分離の依存を起動のたびに入れるか
+    decision: '案 A: 起動のバッチファイルとスクリプトが `uv sync --frozen --extra local-whisper --extra diarization` で話者分離の依存（transformers・CUDA 向けの torch。約 4.7 GB）も毎回同期する'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e3bba69
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886952580

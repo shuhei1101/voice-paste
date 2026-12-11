@@ -53,7 +53,7 @@ tables:
         type: string
         not_null: true
         description: 送信と文字起こしの状態
-        enum_values: "'sending' 送信中 / 'sent' 送信済み / 'send_failed' 送信失敗 / 'preset_not_found' 未送信（一覧に無いプリセットで 400） / 'not_transcribed' 文字起こし前（ジョブが failed か 404）"
+        enum_values: "'sending' 送信中 / 'sent' 送信済み / 'send_failed' 送信失敗 / 'preset_not_found' 未送信（一覧に無いプリセットで 400） / 'option_unsupported' 未送信（エンジンが対応していない話者分離か改行で 422） / 'not_transcribed' 文字起こし前（ジョブが failed か 404）"
       - name: job_id
         title: ジョブの ID
         source: DATA-1#fields[job_id]
@@ -157,6 +157,52 @@ tables:
         item: "elements[画面を暗くしないかのチェック]"
         type: references
         when: "『外の端末の文字起こしの画面』の要素「画面を暗くしないかのチェック」の表示と振る舞いを確認するとき。"
+    status: planned
+  - name: localStorage voice-paste.diarize
+    title: 話者分離の選択
+    source: DATA-17#
+    datastore: localStorage
+    summary: 「話者分離」のチェックの値。画面を再度開いたときにチェックを戻す
+    scale: 1 件
+    growth: 増えない（変えるたびに置き換える）
+    retention: 期限なし
+    deletion: 上書き
+    access: キーで取得する（画面を開いたときに読み込み、変えるたびに書き込む）
+    columns:
+      - name: value
+        title: 話者分離
+        source: DATA-17#fields[value]
+        type: string
+        not_null: true
+        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う
+        example: '0'
+    refs:
+      - to: SCR-6
+        type: references
+        when: 『外の端末の文字起こしの画面』の表示と振る舞いを確認するとき。
+    status: planned
+  - name: localStorage voice-paste.line_breaks
+    title: 改行の選択
+    source: DATA-18#
+    datastore: localStorage
+    summary: 「改行」のチェックの値。画面を再度開いたときにチェックを戻す
+    scale: 1 件
+    growth: 増えない（変えるたびに置き換える）
+    retention: 期限なし
+    deletion: 上書き
+    access: キーで取得する（画面を開いたときに読み込み、変えるたびに書き込む）
+    columns:
+      - name: value
+        title: 改行
+        source: DATA-18#fields[value]
+        type: string
+        not_null: true
+        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う
+        example: '0'
+    refs:
+      - to: SCR-6
+        type: references
+        when: 『外の端末の文字起こしの画面』の表示と振る舞いを確認するとき。
     status: planned
 refs:
   - to: SCR-6

@@ -1,0 +1,147 @@
+id: SC-17
+visibility: internal
+title: 使用されない話者分離ワーカーを止める
+lead: 話者分離ワーカーが最後の分離の処理を終えてから設定の時間がたったら、話者分離ワーカーのプロセスを止めて GPU のメモリを空ける単一ユースケース。
+primary_actor: 常駐サービス
+trigger: 最後の分離の処理を終えてから、設定の使用されない時間の上限がたつ
+preconditions:
+  - 話者分離を指定した依頼を処理し、話者分離ワーカーが動いている
+stakeholders:
+  - name: ユーザー
+    interest: 話者分離を使用しない間、話者分離のモデルが GPU のメモリを占めないこと
+  - name: 話者分離を指定する呼び出し元
+    interest: 止めた後の依頼でも話者ごとの文字を受け取れ、処理中の依頼が止められないこと
+success_guarantee: 話者分離ワーカーのプロセスが終了し、GPU のメモリとメモリが空く。次に話者分離を指定した依頼で再び起動する。
+minimal_guarantee: 分離の処理中の話者分離ワーカーは止めない。止めても文字起こしワーカー・録音・API の待ち受けは動き続ける。
+test_file: tests/e2e/単一ユースケース/test_stop_idle_diarization_worker.py
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。テストの HTTP クライアントから `POST /web/transcriptions` で送信する
+        notes: 話者分離ワーカーは実際のモデルで起動する
+      - name: 使用されない時間の上限の短縮
+        description: 話者分離ワーカーを止める使用されない時間の上限を、テストで待てる短い値に差し替える
+      - name: 起点
+        description: 話者分離を指定した依頼を 1 回送信し、結果を受け取る
+    flow: |-
+      <!-- map: {"title": "正常シナリオ"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+        participant LOG as ログ
+
+        SVC->>SVC: 最後の分離の処理を終えた時刻から、使用されない時間を数え始める
+        SVC->>SVC: 分離の依頼が無いまま設定の上限の時間がたつ
+        SVC->>DW: 終了を指示する
+        DW-->>SVC: モデルを解放して終了する
+        SVC->>LOG: 使用されない時間の上限で話者分離ワーカーを止めたことを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 上限の時間がたった後、話者分離ワーカーのプロセスが終了している
+      - 文字起こしワーカーと常駐サービスのプロセスが動き続けている
+      - ログに、使用されない時間の上限で話者分離ワーカーを止めたことが書き込まれている
+      - 続けて話者分離を指定した依頼を送信すると、話者分離ワーカーが再び起動し、話者ごとの行を持つ文字が返却される
+    test: test_normal
+  - name: 正常シナリオ（上限の前に次の分離の依頼が来る）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 使用されない時間の上限の短縮
+        description: 正常シナリオ と同じ
+      - name: 起点
+        description: 話者分離を指定した依頼の結果を受け取り、上限の時間がたつ前に、話者分離を指定した次の依頼を送信する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（上限の前に次の分離の依頼が来る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+
+        SVC->>SVC: 1 回目の分離の処理を終えた時刻から数え始める
+        SVC->>DW: 上限の時間がたつ前に、次の依頼の音声を送信する
+        DW-->>SVC: 話者ごとの区間
+        SVC->>SVC: 2 回目の分離の処理を終えた時刻から数え始める
+        SVC->>SVC: 上限の時間がたつ
+        SVC->>DW: 終了を指示する
+        DW-->>SVC: 終了する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の処理の終わりから上限の時間がたった時点で、話者分離ワーカーのプロセスが動いている
+      - 2 回目の依頼を処理した話者分離ワーカーのプロセス ID が 1 回目と同じである
+      - 2 回目の処理の終わりから上限の時間がたつと、話者分離ワーカーのプロセスが終了している
+    test: test_normal_when_next_request_before_limit
+  - name: 正常シナリオ（分離の処理中に上限の時間がたつ）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ。話者分離ワーカーの起動を、テストが合図するまで分離の結果を返却しないテスト用のワーカーに差し替える
+        notes: テスト用のワーカーは、合図を受けたら決めた 2 人の話者の区間を返却する
+      - name: 使用されない時間の上限の短縮
+        description: 正常シナリオ と同じ
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（分離の処理中に上限の時間がたつ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+
+        SVC->>DW: 音声のパスを送信する
+        Note over SVC,DW: 合図を待つ間に、分離を始めてから上限の時間がたつ（処理中は数えない）
+        DW-->>SVC: 合図の後、話者ごとの区間
+        SVC->>SVC: 分離の処理を終えた時刻から数え始める
+        SVC->>SVC: 上限の時間がたつ
+        SVC->>DW: 終了を指示する
+        DW-->>SVC: 終了する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 分離を始めてから上限の時間がたった時点で、話者分離ワーカーのプロセスが動いている
+      - 合図の後、依頼の結果が話者ごとの行を持って返却される
+      - 分離の処理を終えてから上限の時間がたつと、話者分離ワーカーのプロセスが終了している
+    test: test_normal_when_idle_limit_during_diarization
+  - name: 異常シナリオ（終了の指示に応じない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ。話者分離ワーカーの起動を、終了の指示を受けても終了しないテスト用のワーカーに差し替える
+      - name: 使用されない時間の上限の短縮
+        description: 正常シナリオ と同じ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（終了の指示に応じない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+        participant LOG as ログ
+
+        SVC->>DW: 終了を指示する
+        SVC->>SVC: 終了を待つ上限の時間まで待つ
+        SVC->>DW: プロセスを強制終了する
+        SVC->>LOG: 終了の指示に応じなかったため強制終了したことを書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 話者分離ワーカーのプロセスが終了している
+      - ログに、終了の指示に応じなかったため強制終了したことが書き込まれている
+      - 常駐サービスのプロセスが動き続けている
+    test: test_error_when_worker_ignores_stop
+    notes:
+      終了を待つ上限: 終了を待つ上限の時間は非機能要件で決める。
+notes:
+  使用されない時間の上限: 上限は設定ファイルのキーで分単位で変えられ、既定は 30 分。キーの名前は設定の設計書で決める。
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:ワーカー
+  - name: topic:gpu
+  - name: action:停止

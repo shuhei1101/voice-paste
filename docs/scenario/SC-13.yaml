@@ -215,8 +215,9 @@ scenarios:
         UC2 -->|話者ごとの行と改行を持つ文字| UC3([ブラウザで結果を受け取る:正常シナリオ])
         UC3 --> DONE([呼び出し元が話者ごとに<br>改行した文字を受け取る])
 
-        click UC1 "id:SC-3"
-        click UC2 "id:SC-9"
+        click UC0 "id:SC-16#scenarios[正常シナリオ]"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（話者分離と改行を指定する）]"
+        click UC2 "id:SC-9#scenarios[正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）]"
         click UC3 "id:SC-4#scenarios[正常シナリオ]"
       ```
 
@@ -243,8 +244,8 @@ scenarios:
         UC2 -->|用語集で補正した文字| UC3([ブラウザで結果を受け取る:正常シナリオ])
         UC3 --> DONE([今と同じ文字を受け取る])
 
-        click UC1 "id:SC-3"
-        click UC2 "id:SC-9"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（ファイルを選ぶ）]"
+        click UC2 "id:SC-9#scenarios[正常シナリオ（ブラウザから受けた音声）]"
         click UC3 "id:SC-4#scenarios[正常シナリオ]"
       ```
 
@@ -274,10 +275,11 @@ scenarios:
         UC5 -->|話者ごとの行と改行を持つ文字| UC6([ブラウザで結果を受け取る:正常シナリオ])
         UC6 --> DONE([止めた後の依頼でも<br>話者ごとの文字を受け取る])
 
-        click UC1 "id:SC-3"
-        click UC2 "id:SC-9"
-        click UC4 "id:SC-3"
-        click UC5 "id:SC-9"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（話者分離と改行を指定する）]"
+        click UC2 "id:SC-9#scenarios[正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）]"
+        click UC3 "id:SC-17#scenarios[正常シナリオ]"
+        click UC4 "id:SC-3#scenarios[正常シナリオ（話者分離と改行を指定する）]"
+        click UC5 "id:SC-9#scenarios[正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）]"
         click UC6 "id:SC-4#scenarios[正常シナリオ]"
       ```
 
@@ -298,11 +300,12 @@ scenarios:
 
       ```mermaid
       flowchart TD
-        P0([呼び出し元]) -->|エンジンの情報を取得する| UC0([エンジンの情報を取得する:正常シナリオ])
+        P0([呼び出し元]) -->|エンジンの情報を取得する| UC0([エンジンの情報を取得する:正常シナリオ（話者分離に対応しないエンジン）])
         UC0 -->|話者分離に対応していない| UC1([ブラウザから音声を送信する:異常シナリオ（エンジンが対応していないオプション）])
         UC1 --> DONE([送信がエラーで返却され<br>ジョブが追加されない])
 
-        click UC1 "id:SC-3"
+        click UC0 "id:SC-16#scenarios[正常シナリオ（話者分離に対応しないエンジン）]"
+        click UC1 "id:SC-3#scenarios[異常シナリオ（エンジンが対応していないオプション）]"
       ```
 
       <!-- /map -->
@@ -328,8 +331,8 @@ scenarios:
         UC2 -->|文字起こしの失敗| UC3([ブラウザで結果を受け取る:異常シナリオ（文字起こしに失敗）])
         UC3 --> DONE([失敗を受け取り<br>常駐サービスは次の送信を待つ])
 
-        click UC1 "id:SC-3"
-        click UC2 "id:SC-9"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（話者分離と改行を指定する）]"
+        click UC2 "id:SC-9#scenarios[異常シナリオ（話者分離のモデルの読み込みに失敗）]"
         click UC3 "id:SC-4#scenarios[異常シナリオ（文字起こしに失敗）]"
       ```
 
@@ -355,12 +358,13 @@ scenarios:
         P0([呼び出し元]) -->|話者分離を指定して送信する| UC1([ブラウザから音声を送信する:正常シナリオ（話者分離と改行を指定する）])
         UC1 -->|受け付けた job_id| UC2([録音を文字に起こす:正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）])
         UC2 -->|分離の処理中に上限の時間がたち<br>テストが合図する| UC3([ブラウザで結果を受け取る:正常シナリオ])
-        UC3 -->|結果を返却してから上限の時間がたつ| UC4([使用されない話者分離ワーカーを止める:正常シナリオ])
+        UC3 -->|結果を返却してから上限の時間がたつ| UC4([使用されない話者分離ワーカーを止める:正常シナリオ（分離の処理中に上限の時間がたつ）])
         UC4 --> DONE([処理中は止まらず<br>処理の終了から数えて止まる])
 
-        click UC1 "id:SC-3"
-        click UC2 "id:SC-9"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（話者分離と改行を指定する）]"
+        click UC2 "id:SC-9#scenarios[正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）]"
         click UC3 "id:SC-4#scenarios[正常シナリオ]"
+        click UC4 "id:SC-17#scenarios[正常シナリオ（分離の処理中に上限の時間がたつ）]"
       ```
 
       <!-- /map -->

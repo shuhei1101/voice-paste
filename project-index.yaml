@@ -486,6 +486,7 @@ nav:
                 - page: scenario/SC-5
                 - page: scenario/SC-8
                 - page: scenario/SC-9
+                - page: scenario/SC-17
                 - page: scenario/SC-7
                 - page: scenario/SC-15
                 - page: scenario/SC-2
@@ -495,6 +496,7 @@ nav:
                 - page: scenario/SC-11
                 - page: scenario/SC-10
                 - page: scenario/SC-1
+                - page: scenario/SC-16
             - group: 外の端末のブラウザから使用する
               items:
                 - page: scenario/SC-13

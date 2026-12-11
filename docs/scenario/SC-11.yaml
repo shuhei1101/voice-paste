@@ -179,10 +179,10 @@ scenarios:
         UC3 -->|話者ごとの行と改行を持つ文字| UC4([起こした文字を届ける:正常シナリオ（呼び出し元へ返す）])
         UC4 --> DONE([コールバック先に話者ごとに<br>改行した文字が届く])
 
-        click UC1 "id:SC-1"
-        click UC2 "id:SC-8"
-        click UC3 "id:SC-9"
-        click UC4 "id:SC-7"
+        click UC1 "id:SC-1#scenarios[正常シナリオ（話者分離と改行を指定して始める）]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ（録音の画面を出さない）]"
+        click UC3 "id:SC-9#scenarios[正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）]"
+        click UC4 "id:SC-7#scenarios[正常シナリオ（呼び出し元へ返す）]"
       ```
 
       <!-- /map -->
@@ -206,7 +206,7 @@ scenarios:
         P0([ほかのプロセス]) -->|話者分離・改行を指定して<br>開始を呼ぶ| UC1([APIで録音を操作する:異常シナリオ（エンジンが対応していないオプション）])
         UC1 --> DONE([開始がエラーで返却され<br>録音が始まらない])
 
-        click UC1 "id:SC-1"
+        click UC1 "id:SC-1#scenarios[異常シナリオ（エンジンが対応していないオプション）]"
       ```
 
       <!-- /map -->

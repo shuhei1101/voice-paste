@@ -250,11 +250,11 @@ scenarios:
         UC4 -->|完了で最後の区間を届けた| UC5([起こした文字を届ける:正常シナリオ（連続録音の終わりを返す）])
         UC5 --> DONE([コールバック先に区間ごとの<br>話者ごとの文字と終わりが届く])
 
-        click UC1 "id:SC-1"
-        click UC2 "id:SC-8"
-        click UC3 "id:SC-9"
-        click UC4 "id:SC-7"
-        click UC5 "id:SC-7"
+        click UC1 "id:SC-1#scenarios[正常シナリオ（話者分離と改行を指定して始める）]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ（録音を停止せずに無音で区切る）]"
+        click UC3 "id:SC-9#scenarios[正常シナリオ（区間を話者分離と改行を指定して起こす）]"
+        click UC4 "id:SC-7#scenarios[正常シナリオ（区間ごとに呼び出し元へ返す）]"
+        click UC5 "id:SC-7#scenarios[正常シナリオ（連続録音の終わりを返す）]"
       ```
 
       <!-- /map -->

@@ -1,0 +1,71 @@
+id: SC-16
+visibility: internal
+title: エンジンの情報を取得する
+lead: 呼び出し元が常駐アプリの今の文字起こしのエンジンの名前・モデルの名前と、話者分離・改行に対応しているかを取得する単一ユースケース。
+primary_actor: '`/web/` の下の API を呼ぶ呼び出し元'
+trigger: 呼び出し元が、話者分離・改行を指定する前にエンジンの情報の API を呼ぶ
+preconditions:
+  - Windows の端末で常駐サービスが起動し、API の待ち受けを始めている
+success_guarantee: 呼び出し元が、依頼を送信する前に、今のエンジンの名前・モデルの名前と、話者分離・改行を指定できるかを知る。
+minimal_guarantee: 情報の取得は外部の API を呼ばず、録音・文字起こしの処理を止めない。
+test_file: tests/e2e/単一ユースケース/test_get_engine_info.py
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。テストの HTTP クライアントから呼ぶ。OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
+      - name: 文字起こしのエンジン
+        description: 設定のエンジンを、ローカルの Whisper・OpenAI API・Haas のそれぞれにする
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant P as 呼び出し元
+        participant API as API のサーバー
+        participant ST as 設定
+        participant REG as エンジンの登録（ENGINES）
+
+        P->>API: エンジンの情報を取得する
+        API->>ST: 今のエンジンの名前とモデルの名前を参照する
+        API->>REG: そのエンジンの話者分離・改行の対応の可否を参照する
+        API-->>P: 200（エンジンの名前・モデルの名前・話者分離の対応の可否・改行の対応の可否）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`200` で返却され、設定のエンジンの名前とモデルの名前が入っている'
+      - 話者分離・改行の対応の可否が、エンジンの登録の値と一致している
+      - 3 つのエンジンで、応答の項目が同じ構造になっている
+      - OpenAI API・Haas のサーバーへ要求が送信されていない
+    test: test_normal
+  - name: 正常シナリオ（話者分離に対応しないエンジン）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ。エンジンの登録を、話者分離に対応しないテスト用のエンジンに差し替える
+        notes: 改行には対応する登録にする
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離に対応しないエンジン）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant P as 呼び出し元
+        participant API as API のサーバー
+        participant REG as エンジンの登録（ENGINES）
+
+        P->>API: エンジンの情報を取得する
+        API->>REG: そのエンジンの話者分離・改行の対応の可否を参照する
+        API-->>P: 200（話者分離に対応しない・改行に対応する）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`200` で返却され、話者分離に対応しないこと・改行に対応することが入っている'
+    test: test_normal_when_diarization_not_supported
+tags:
+  - name: topic:エンジン
+    main: true
+  - name: topic:文字起こし
+  - name: topic:api
+  - name: action:取得

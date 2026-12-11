@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 話者分離と改行の選択の部品・既定・保持
+    decision: プリセットの選択欄の下のチェック。既定はオフで、変えた選択をこの端末（localStorage）に残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/382#discussion_r4888802329
+  - topic: チェックのラベルの単語
+    decision: 「話者分離」「改行」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/382#discussion_r4888804244
+  - topic: 送信時に話者分離が非対応（422）のときのエラーの文言
+    decision: 見出し「非対応のオプション」、本文「今のエンジンは話者分離に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。」（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/382#discussion_r4888806997

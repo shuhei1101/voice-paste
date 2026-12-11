@@ -71,7 +71,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T13:40:39.531730+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T14:29:19.721515+00:00'
   - process: モジュール構成設計
     status: skipped
     reason: Python のモジュールを変えず、画面の TS（app.ts）の変更は画面設計で定めるため

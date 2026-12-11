@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 話者分離のモデルの Hugging Face の利用規約への同意とトークンの発行
+    decision: pyannote/speaker-diarization-community-1 の利用規約に同意し、読み取りのトークンを開発の端末（Windows）の %APPDATA%\voice-paste\secrets\hf_token に配置した（推奨案 A）
+    decided_by: 返信
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884003697

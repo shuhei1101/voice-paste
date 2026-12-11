@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T06:10:03.551466+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: 話者分離の話者の区間と Silero VAD の無音の区間で先に音声を区切り、区切った音声ごとに 3 つのエンジンで変換して、話者・改行・文字の精度・所要時間が成り立つか。話者分離のモデルを話者分離用の子プロセスで Windows で読み込めるか
+    updated_by: planner
+    updated_at: '2026-12-11T07:13:29.864752+00:00'
   - process: 複合ユースケース設計
     status: todo
   - process: デザインスタイル選定

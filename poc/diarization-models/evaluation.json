@@ -1,0 +1,700 @@
+{
+ "control": {
+  "truth_as_output": {
+   "boundary_hits": 11,
+   "speakers": 2,
+   "turn_hits": 11,
+   "turns": 11,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 2,
+    "hits": 2,
+    "rate": 1.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 1.0,
+      "hit": true
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 1.0,
+      "hit": true
+     }
+    ],
+    "false_short": 0,
+    "false_short_segments": []
+   }
+  },
+  "truth_without_backchannels": {
+   "boundary_hits": 7,
+   "speakers": 2,
+   "turn_hits": 7,
+   "turns": 11,
+   "turn_recall": 0.636,
+   "backchannel": {
+    "targets": 2,
+    "hits": 0,
+    "rate": 0.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.0,
+      "hit": false
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 0,
+    "false_short_segments": []
+   }
+  }
+ },
+ "community-1/exclusive": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 28,
+   "turns": 28,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 10,
+    "false_short_segments": [
+     [
+      14.611,
+      15.033,
+      "SPEAKER_00"
+     ],
+     [
+      39.181,
+      40.025,
+      "SPEAKER_00"
+     ],
+     [
+      69.1,
+      69.995,
+      "SPEAKER_00"
+     ],
+     [
+      125.007,
+      125.902,
+      "SPEAKER_00"
+     ],
+     [
+      136.212,
+      136.988,
+      "SPEAKER_01"
+     ],
+     [
+      147.113,
+      148.092,
+      "SPEAKER_01"
+     ],
+     [
+      174.35,
+      175.328,
+      "SPEAKER_00"
+     ],
+     [
+      197.452,
+      198.43,
+      "SPEAKER_01"
+     ],
+     [
+      203.341,
+      203.678,
+      "SPEAKER_00"
+     ],
+     [
+      214.748,
+      215.609,
+      "SPEAKER_00"
+     ]
+    ]
+   },
+   "elapsed_sec": 3.48,
+   "vram_peak_mb": 2724.0
+  },
+  "audio2": {
+   "boundary_hits": 6,
+   "speakers": 2,
+   "turn_hits": 6,
+   "turns": 11,
+   "turn_recall": 0.545,
+   "backchannel": {
+    "targets": 2,
+    "hits": 0,
+    "rate": 0.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.0,
+      "hit": false
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 2,
+    "false_short_segments": [
+     [
+      43.079,
+      43.737,
+      "SPEAKER_00"
+     ],
+     [
+      43.737,
+      43.754,
+      "SPEAKER_01"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.88,
+   "vram_peak_mb": 2724.0
+  },
+  "load_sec": 5.33
+ },
+ "community-1/non_exclusive": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 28,
+   "turns": 28,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 10,
+    "false_short_segments": [
+     [
+      14.611,
+      15.033,
+      "SPEAKER_00"
+     ],
+     [
+      39.181,
+      40.025,
+      "SPEAKER_00"
+     ],
+     [
+      69.1,
+      69.995,
+      "SPEAKER_00"
+     ],
+     [
+      125.007,
+      125.902,
+      "SPEAKER_00"
+     ],
+     [
+      136.212,
+      136.988,
+      "SPEAKER_01"
+     ],
+     [
+      147.113,
+      148.092,
+      "SPEAKER_01"
+     ],
+     [
+      174.35,
+      175.328,
+      "SPEAKER_00"
+     ],
+     [
+      197.452,
+      198.43,
+      "SPEAKER_01"
+     ],
+     [
+      203.341,
+      203.678,
+      "SPEAKER_00"
+     ],
+     [
+      214.748,
+      215.609,
+      "SPEAKER_00"
+     ]
+    ]
+   },
+   "elapsed_sec": 3.48,
+   "vram_peak_mb": 2724.0
+  },
+  "audio2": {
+   "boundary_hits": 6,
+   "speakers": 2,
+   "turn_hits": 6,
+   "turns": 11,
+   "turn_recall": 0.545,
+   "backchannel": {
+    "targets": 2,
+    "hits": 0,
+    "rate": 0.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.0,
+      "hit": false
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 2,
+    "false_short_segments": [
+     [
+      43.079,
+      43.737,
+      "SPEAKER_00"
+     ],
+     [
+      43.737,
+      43.754,
+      "SPEAKER_01"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.86,
+   "vram_peak_mb": 2724.0
+  },
+  "load_sec": 5.33
+ },
+ "community-1/exclusive_num2": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 28,
+   "turns": 28,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 10,
+    "false_short_segments": [
+     [
+      14.611,
+      15.033,
+      "SPEAKER_00"
+     ],
+     [
+      39.181,
+      40.025,
+      "SPEAKER_00"
+     ],
+     [
+      69.1,
+      69.995,
+      "SPEAKER_00"
+     ],
+     [
+      125.007,
+      125.902,
+      "SPEAKER_00"
+     ],
+     [
+      136.212,
+      136.988,
+      "SPEAKER_01"
+     ],
+     [
+      147.113,
+      148.092,
+      "SPEAKER_01"
+     ],
+     [
+      174.35,
+      175.328,
+      "SPEAKER_00"
+     ],
+     [
+      197.452,
+      198.43,
+      "SPEAKER_01"
+     ],
+     [
+      203.341,
+      203.678,
+      "SPEAKER_00"
+     ],
+     [
+      214.748,
+      215.609,
+      "SPEAKER_00"
+     ]
+    ]
+   },
+   "elapsed_sec": 3.46,
+   "vram_peak_mb": 2724.0
+  },
+  "audio2": {
+   "boundary_hits": 6,
+   "speakers": 2,
+   "turn_hits": 6,
+   "turns": 11,
+   "turn_recall": 0.545,
+   "backchannel": {
+    "targets": 2,
+    "hits": 0,
+    "rate": 0.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.0,
+      "hit": false
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 2,
+    "false_short_segments": [
+     [
+      43.079,
+      43.737,
+      "SPEAKER_00"
+     ],
+     [
+      43.737,
+      43.754,
+      "SPEAKER_01"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.87,
+   "vram_peak_mb": 2724.0
+  },
+  "load_sec": 5.33
+ },
+ "community-1/non_exclusive_num2": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 28,
+   "turns": 28,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 10,
+    "false_short_segments": [
+     [
+      14.611,
+      15.033,
+      "SPEAKER_00"
+     ],
+     [
+      39.181,
+      40.025,
+      "SPEAKER_00"
+     ],
+     [
+      69.1,
+      69.995,
+      "SPEAKER_00"
+     ],
+     [
+      125.007,
+      125.902,
+      "SPEAKER_00"
+     ],
+     [
+      136.212,
+      136.988,
+      "SPEAKER_01"
+     ],
+     [
+      147.113,
+      148.092,
+      "SPEAKER_01"
+     ],
+     [
+      174.35,
+      175.328,
+      "SPEAKER_00"
+     ],
+     [
+      197.452,
+      198.43,
+      "SPEAKER_01"
+     ],
+     [
+      203.341,
+      203.678,
+      "SPEAKER_00"
+     ],
+     [
+      214.748,
+      215.609,
+      "SPEAKER_00"
+     ]
+    ]
+   },
+   "elapsed_sec": 3.48,
+   "vram_peak_mb": 2724.0
+  },
+  "audio2": {
+   "boundary_hits": 6,
+   "speakers": 2,
+   "turn_hits": 6,
+   "turns": 11,
+   "turn_recall": 0.545,
+   "backchannel": {
+    "targets": 2,
+    "hits": 0,
+    "rate": 0.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.0,
+      "hit": false
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 2,
+    "false_short_segments": [
+     [
+      43.079,
+      43.737,
+      "SPEAKER_00"
+     ],
+     [
+      43.737,
+      43.754,
+      "SPEAKER_01"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.87,
+   "vram_peak_mb": 2724.0
+  },
+  "load_sec": 5.33
+ },
+ "nemotron/threshold_0.5": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 28,
+   "turns": 28,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 9,
+    "false_short_segments": [
+     [
+      14.64,
+      14.98,
+      "0"
+     ],
+     [
+      39.19,
+      40.13,
+      "0"
+     ],
+     [
+      69.13,
+      69.96,
+      "0"
+     ],
+     [
+      125.03,
+      125.91,
+      "0"
+     ],
+     [
+      136.21,
+      136.92,
+      "1"
+     ],
+     [
+      147.12,
+      148.0,
+      "1"
+     ],
+     [
+      197.47,
+      198.36,
+      "1"
+     ],
+     [
+      203.36,
+      203.65,
+      "0"
+     ],
+     [
+      214.77,
+      215.67,
+      "0"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.23,
+   "vram_peak_mb": 427.1
+  },
+  "audio2": {
+   "boundary_hits": 11,
+   "speakers": 2,
+   "turn_hits": 11,
+   "turns": 11,
+   "turn_recall": 1.0,
+   "backchannel": {
+    "targets": 2,
+    "hits": 2,
+    "rate": 1.0,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 0.97,
+      "hit": true
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 1.0,
+      "hit": true
+     }
+    ],
+    "false_short": 0,
+    "false_short_segments": []
+   },
+   "elapsed_sec": 0.07,
+   "vram_peak_mb": 414.6
+  },
+  "load_sec": 13.87
+ },
+ "sortformer-v2.1/default_postprocessing": {
+  "audio1": {
+   "boundary_hits": 28,
+   "speakers": 2,
+   "turn_hits": 27,
+   "turns": 28,
+   "turn_recall": 0.964,
+   "backchannel": {
+    "targets": 0,
+    "hits": 0,
+    "rate": null,
+    "detail": [],
+    "false_short": 9,
+    "false_short_segments": [
+     [
+      14.64,
+      15.04,
+      "speaker_0"
+     ],
+     [
+      39.2,
+      40.08,
+      "speaker_0"
+     ],
+     [
+      69.12,
+      70.0,
+      "speaker_0"
+     ],
+     [
+      125.04,
+      126.0,
+      "speaker_0"
+     ],
+     [
+      136.24,
+      136.96,
+      "speaker_1"
+     ],
+     [
+      147.12,
+      148.08,
+      "speaker_1"
+     ],
+     [
+      197.52,
+      198.4,
+      "speaker_1"
+     ],
+     [
+      203.44,
+      203.68,
+      "speaker_0"
+     ],
+     [
+      214.8,
+      215.76,
+      "speaker_0"
+     ]
+    ]
+   },
+   "elapsed_sec": 0.54,
+   "vram_peak_mb": 697.8
+  },
+  "audio2": {
+   "boundary_hits": 0,
+   "speakers": 1,
+   "turn_hits": 0,
+   "turns": 11,
+   "turn_recall": 0.0,
+   "backchannel": {
+    "targets": 2,
+    "hits": 1,
+    "rate": 0.5,
+    "detail": [
+     {
+      "text": "なんだ？",
+      "start": 3.55,
+      "covered_ratio": 1.0,
+      "hit": true
+     },
+     {
+      "text": "はい。",
+      "start": 16.4,
+      "covered_ratio": 0.0,
+      "hit": false
+     }
+    ],
+    "false_short": 0,
+    "false_short_segments": []
+   },
+   "elapsed_sec": 0.17,
+   "vram_peak_mb": 678.9
+  },
+  "load_sec": 33.25
+ }
+}

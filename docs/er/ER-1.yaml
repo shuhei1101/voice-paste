@@ -180,6 +180,7 @@ tables:
       - to: SCR-6
         type: references
         when: 『外の端末の文字起こしの画面』の表示と振る舞いを確認するとき。
+        item: elements[話者分離のチェック]
     status: planned
   - name: localStorage voice-paste.line_breaks
     title: 改行の選択
@@ -203,6 +204,7 @@ tables:
       - to: SCR-6
         type: references
         when: 『外の端末の文字起こしの画面』の表示と振る舞いを確認するとき。
+        item: elements[改行のチェック]
     status: planned
 refs:
   - to: SCR-6

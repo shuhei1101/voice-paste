@@ -130,20 +130,20 @@ elements:
     visible_when: 直前の送信か録音の開始が失敗したとき
     source: 音声を受け付ける の応答のステータス
     notes:
-      エラーの表示: '415: 「非対応形式」「{ファイル名} は未送信。対応形式: WAV・MP3・webm・ogg・mp4」。413（送信前に大きさで弾いたときも）: 「ファイルサイズ超過」「{ファイル名}（{大きさ}）は未送信。上限: 100 MB 未満。MP3 等に圧縮して再選択」。届かない・403・503・504・そのほか（一覧に無いプリセットの 400 は除く。一覧に無いプリセットのエラー に出す）: 「送信失敗」「PC の voice-paste に接続不可。音声は端末内に保存済み。PC の起動を確認後に再送信」（選んだファイルのときは「音声は端末内に保存済み」を出さない）。マイクを開けない: 「マイク使用不可」「ブラウザのマイクの許可を確認」'
+      エラーの表示: '415: 「非対応形式」「{ファイル名} は未送信。対応形式: WAV・MP3・webm・ogg・mp4」。413（送信前に大きさで弾いたときも）: 「ファイルサイズ超過」「{ファイル名}（{大きさ}）は未送信。上限: 100 MB 未満。MP3 等に圧縮して再選択」。届かない・403・503・504・そのほか（一覧に無いプリセットの 400 は除く。一覧に無いプリセットのエラー に出す。422 は下記）: 「送信失敗」「PC の voice-paste に接続不可。音声は端末内に保存済み。PC の起動を確認後に再送信」（選んだファイルのときは「音声は端末内に保存済み」を出さない）。マイクを開けない: 「マイク使用不可」「ブラウザのマイクの許可を確認」。422（エンジンが対応していない話者分離・改行）: 「非対応のオプション」「今のエンジンは{オプション}に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。」（選んだファイルのときは「…{ファイル名} は未送信です。指定を確認して、ファイルをもう一度選択してください。」）。{オプション} は detail の名前を「話者分離」「改行」に置き換え、2 つなら「話者分離と改行」。出す前にエンジンの情報を取得し直し、対応しないチェックを出さない（覚えた値は変えない）'
   - name: 端末内の音声の情報
     id: kept_meta
     kind: label
     position: 音声送信 > 端末内の音声
-    description: 画面で録った直近 1 件の音声の録った日時・長さ・形式・大きさ。送信中は、送信した時点の用語集のプリセット（選択欄の表示文言のまま）を末尾に添え、次に送信する音声の選択と分ける。見出しは「端末内の音声」
+    description: 画面で録った直近 1 件の音声の録った日時・長さ・形式・大きさ。送信中は、送信した時点の用語集のプリセット（選択欄の表示文言のまま）と、オンにして送信した話者分離・改行を末尾に添え、次に送信する音声の選択と分ける。見出しは「端末内の音声」
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
-    display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」`'
+    display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）'
   - name: 端末内の音声の状態
     id: kept_state
     kind: label
     position: 音声送信 > 端末内の音声
-    description: 'その音声の送信と文字起こしの状態。マーカーと文言で分け、色だけに頼らない。並び: 「送信中 {n}%」（送信中）・「送信済み」（202 を受けた後。そのジョブが failed か 404 になるまで）・「送信失敗」（送信が失敗した）・「未送信」（一覧に無いプリセットで 400 になった）・「文字起こし前」（そのジョブが failed か 404）'
+    description: 'その音声の送信と文字起こしの状態。マーカーと文言で分け、色だけに頼らない。並び: 「送信中 {n}%」（送信中）・「送信済み」（202 を受けた後。そのジョブが failed か 404 になるまで）・「送信失敗」（送信が失敗した）・「未送信」（一覧に無いプリセットで 400 になった・エンジンが対応していない話者分離か改行で 422 になった）・「文字起こし前」（そのジョブが failed か 404）'
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
   - name: 送信の進捗
@@ -168,7 +168,7 @@ elements:
     id: resend_button
     kind: button
     position: 音声送信 > 端末内の音声
-    description: 端末内の音声を、再送信した時点の用語集のプリセットの選択でもう一度送信する。このときの主の操作（塗り）。新しい job_id で結果の一覧に待ちの件を追加し、失敗した前の件は一覧から除外する
+    description: 端末内の音声を、再送信した時点の用語集のプリセットの選択と、出している話者分離・改行のチェックでもう一度送信する。このときの主の操作（塗り）。新しい job_id で結果の一覧に待ちの件を追加し、失敗した前の件は一覧から除外する
     label_display: icon_and_text
     confirm: none
     icon: rotate-cw
@@ -362,7 +362,7 @@ elements:
     id: preset_help
     kind: label
     position: 音声送信 > 用語集のプリセット
-    description: 選択欄が押せない理由。選択欄の aria-describedby で読み上げにも伝える
+    description: 選択欄と、話者分離・改行のチェックが押せない理由。選択欄とチェックの aria-describedby で読み上げにも伝える
     label: 録音中は変更不可
     visible_when: 録音中・一時停止中
     status: planned
@@ -465,8 +465,82 @@ elements:
     visible_when: state が done で、起こした文字の表示が 5 行を超えるとき
     action: 起こした文字の全文と先頭の 5 行を切り替える
     status: planned
+  - name: 話者分離のチェック
+    id: diarize_check
+    kind: checkbox
+    position: 音声送信 > 話者分離と改行
+    description: 起こした文字を話者が変わるたびに行に分け、行の頭に話者のラベルを付けるかを選ぶ。用語集のプリセットの選択欄のすぐ下、画面を暗くしないかのチェックの上に、改行のチェックと横に並べる（幅が足りなければ折り返す）。録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `diarize` を `true` で付け、それ以外は項目を付けない。録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
+    retained_state:
+      - what: チェックのオン・オフ
+        store: local_storage
+        key: voice-paste.diarize
+        save_on: 変えたとき
+        restore_on: 画面を開いたとき（開き直し・再読み込み）
+        reset_when: 戻さない（エンジンが対応せずチェックを出さないとき・422 になったときも覚えた値を変えない）
+    label: 話者分離
+    io: input
+    type: 真偽値
+    visible_when: 画面を開いたときに取得したエンジンの情報で supports_diarize が true のとき（取得できないとき・422 の後に取得し直して false になったときは出さない）
+    enabled_when: 録音中・一時停止中でないとき
+    required: false
+    initial_value: 端末（localStorage voice-paste.diarize）に覚えた値。無いときはオフ
+    source: エンジンの情報を返す.supports_diarize（画面を開いたときと 422 を受けたときに取得する）
+    target: 音声を受け付ける.diarize（オンのときだけ true を付ける）
+    action: 変えたら、その値を端末（localStorage voice-paste.diarize）に覚える
+    action_ref: IF-11#
+    refs:
+      - to: ER-1
+        item: tables[localStorage voice-paste.diarize]
+        type: references
+        when: '『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.diarize」の列と制約を確認するとき。'
+      - to: IF-16
+        type: references
+        when: 『エンジンの情報を返す』の応答の項目を確認するとき。
+    status: planned
+  - name: 改行のチェック
+    id: line_breaks_check
+    kind: checkbox
+    position: 音声送信 > 話者分離と改行
+    description: 起こした文字を無音の位置で改行するかを選ぶ。話者分離のチェックの右に並べる（話者分離のチェックを出さないときは先頭に配置する）。録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `line_breaks` を `true` で付け、それ以外は項目を付けない。録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
+    retained_state:
+      - what: チェックのオン・オフ
+        store: local_storage
+        key: voice-paste.line_breaks
+        save_on: 変えたとき
+        restore_on: 画面を開いたとき（開き直し・再読み込み）
+        reset_when: 戻さない（エンジンが対応せずチェックを出さないとき・422 になったときも覚えた値を変えない）
+    label: 改行
+    io: input
+    type: 真偽値
+    visible_when: 画面を開いたときに取得したエンジンの情報で supports_line_breaks が true のとき（取得できないとき・422 の後に取得し直して false になったときは出さない）
+    enabled_when: 録音中・一時停止中でないとき
+    required: false
+    initial_value: 端末（localStorage voice-paste.line_breaks）に覚えた値。無いときはオフ
+    source: エンジンの情報を返す.supports_line_breaks（画面を開いたときと 422 を受けたときに取得する）
+    target: 音声を受け付ける.line_breaks（オンのときだけ true を付ける）
+    action: 変えたら、その値を端末（localStorage voice-paste.line_breaks）に覚える
+    action_ref: IF-11#
+    refs:
+      - to: ER-1
+        item: tables[localStorage voice-paste.line_breaks]
+        type: references
+        when: '『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.line_breaks」の列と制約を確認するとき。'
+      - to: IF-16
+        type: references
+        when: 『エンジンの情報を返す』の応答の項目を確認するとき。
+    status: planned
+  - name: エンジンの情報の取得失敗のメッセージ
+    id: engine_fetch_notice
+    kind: label
+    position: 音声送信 > 話者分離と改行
+    description: エンジンの情報を取得できず、話者分離と改行のチェックを出していないこと（role=status）。送信は続けられるため、注意ではなく通知の色にする。画面を暗くしないかのチェックの下、録音開始ボタンの上に配置する。取得し直すのは画面を開き直したときと 422 を受けたとき
+    label: エンジンの情報を取得できませんでした。話者分離と改行は指定せずに送信します。
+    visible_when: 直前のエンジンの情報の取得（画面を開いたとき・422 を受けたとき）が失敗したとき（届かない・403・5xx）
+    source: エンジンの情報を返す の応答のステータス
+    action_ref: IF-16#
+    status: planned
 screen: src/voice_paste/server/web/index.html
-mock: docs/mock/pages/web-transcription/347/a-actions-row/
+mock: docs/mock/pages/web-transcription/382/a-checks-below-preset/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
 screen_type: other
 leave_guard: none

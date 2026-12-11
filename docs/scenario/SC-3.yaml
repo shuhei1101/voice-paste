@@ -585,7 +585,7 @@ scenarios:
     notes:
       選択の使われ方: |-
         ファイルを選んで送信するときと、端末内の音声の再送信も、送信した時点の選択を送信する。
-        選択欄の部品・既定値と、選択を端末に残すかは画面設計で決める。
+        選択欄の部品・既定値と、選択を端末に残すかは [外の端末の文字起こしの画面](id:SCR-6) に従う。
   - name: 正常シナリオ（エンジンが対応していない選択欄を出さない）
     setup:
       - name: Mock
@@ -723,9 +723,47 @@ scenarios:
       - 最初の送信が `422` の problem+json で返り、`detail` に話者分離のオプションの名前が入っている
       - 音声送信のエラーに、送信しなかったことと対応していないオプション（話者分離）が出て、結果の一覧に件が増えていない
       - 端末（IndexedDB）に録った音声が未送信で残り、再送信ボタンを押せる
-      - エンジンの情報を取得し直した後、話者分離の選択欄が消えている
+      - エンジンの情報を取得し直した後、話者分離の選択欄が消え、localStorage の `voice-paste.diarize` は `1` のまま残っている
       - 再送信の multipart に `diarize` が入らず、`202` で返っている
     test: test_error_when_option_unsupported_after_open
+  - name: 正常シナリオ（話者分離と改行の選択を開き直しても戻す）
+    setup:
+      - name: Mock
+        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動する。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+      - name: 端末の記録
+        description: localStorage の `voice-paste.diarize`・`voice-paste.line_breaks` が無い状態から始める
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離と改行の選択を開き直しても戻す）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant LS as 端末（localStorage）
+        participant API as API のサーバー
+
+        U->>PG: 画面を開く
+        PG->>API: エンジンの情報を取得する（GET /web/engine）
+        API-->>PG: 200（話者分離に対応する・改行に対応する）
+        PG->>LS: 覚えた値を読み込む（無い）
+        PG->>PG: 話者分離と改行のチェックをオフで出す
+        U->>PG: 話者分離をオンにする
+        PG->>LS: 話者分離に 1 を覚える
+        U->>PG: 画面を再読み込みする
+        PG->>LS: 覚えた値を読み込む
+        PG->>PG: 話者分離をオン・改行をオフで出す
+        U->>PG: 別のタブで画面を開く
+        PG->>LS: 覚えた値を読み込む
+        PG->>PG: 話者分離をオン・改行をオフで出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初に開いたときは、話者分離と改行のチェックがどちらもオフで出ている
+      - 話者分離をオンにした後、localStorage の `voice-paste.diarize` が `1` になっている
+      - 再読み込みした後、話者分離のチェックがオン・改行のチェックがオフで出ている
+      - 別のタブで画面を開くと、話者分離のチェックがオン・改行のチェックがオフで出ている
+    test: test_normal_when_options_restored_after_reopen
 lead: 外の端末のブラウザの画面で録るか音声ファイルを選び、端末に残してから常駐アプリへ送信して、受け付けた `job_id` を受け取る。
 primary_actor: ユーザー（外の端末のブラウザ）
 trigger: ユーザーが画面で録音を停止するか、音声ファイルを選んで送信する

@@ -7,7 +7,7 @@ fields:
   - key: value
     title: 改行
     type: string
-    description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う
+    description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
     required: true
     example: '0'
 refs:

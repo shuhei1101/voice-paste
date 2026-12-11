@@ -166,7 +166,7 @@ tables:
     scale: 1 件
     growth: 増えない（変えるたびに置き換える）
     retention: 期限なし
-    deletion: 上書き
+    deletion: 上書き（エンジンが対応しないとき・422 になったときも値を変えない）
     access: キーで取得する（画面を開いたときに読み込み、変えるたびに書き込む）
     columns:
       - name: value
@@ -174,7 +174,7 @@ tables:
         source: DATA-17#fields[value]
         type: string
         not_null: true
-        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う
+        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
         example: '0'
     refs:
       - to: SCR-6
@@ -189,7 +189,7 @@ tables:
     scale: 1 件
     growth: 増えない（変えるたびに置き換える）
     retention: 期限なし
-    deletion: 上書き
+    deletion: 上書き（エンジンが対応しないとき・422 になったときも値を変えない）
     access: キーで取得する（画面を開いたときに読み込み、変えるたびに書き込む）
     columns:
       - name: value
@@ -197,7 +197,7 @@ tables:
         source: DATA-18#fields[value]
         type: string
         not_null: true
-        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う
+        description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
         example: '0'
     refs:
       - to: SCR-6

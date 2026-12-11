@@ -2524,3 +2524,9 @@ files:
   tags:
   - topic:pr
   - pr:376
+- path: 380/README.md
+  name: 'PR #380 目次と概要'
+  description: 'PR #380「PoC: Streaming Sortformer v2.1」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:380

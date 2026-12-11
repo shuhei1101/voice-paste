@@ -1,0 +1,12 @@
+id: MOD-116
+visibility: internal
+title: 話者分離ワーカー / ワーカー
+lead: 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。
+notes:
+  ディレクトリ構成: 文字起こしワーカー（`integrations/whisper/`）と同じく、子プロセスの起点（worker.py）・やり取りの型（protocol.py）・常駐アプリ側の窓口（client.py）を `integrations/diarization/` にまとめる。依存（torch・transformers）は pyproject.toml の extra `diarization` に入れ、常駐アプリと同じ仮想環境の Python で子プロセスを起動する（常駐アプリのコードは torch・transformers を import しない）。
+tags:
+  - name: topic:話者分離
+    main: true
+  - name: topic:ワーカー
+  - name: topic:標準入出力
+  - name: tool:transformers

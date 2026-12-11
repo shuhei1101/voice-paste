@@ -1,0 +1,43 @@
+confirmations:
+  - topic: 話者分離のモデルの Hugging Face の利用規約への同意とトークンの発行
+    decision: pyannote/speaker-diarization-community-1 の利用規約に同意し、読み取りのトークンを開発の端末（Windows）の %APPDATA%\voice-paste\secrets\hf_token に配置した（推奨案 A）
+    decided_by: 返信
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884003697
+  - topic: PoC 検証の音声 2（実際の 2 人の対談）の用意
+    decision: ユーザーが用意した公開の動画（https://www.youtube.com/watch?v=kLz_6HKjS18）の先頭 60 秒の WAV（C:\Users\shuhe\Documents\voice-paste-poc\kLz_6HKjS18_0000-0100.wav、16 kHz・モノラル）を使用する。長さは数分ではなく 1 分。OpenAI API への送信も可
+    decided_by: 返信
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884004259
+  - topic: PoC 検証の不成立（実際の掛け合いの話者の正しさ 6/11）を受けた要件の見直し
+    decision: '案 A: 区切ってから変換する方式は進め、話者分離のモデルはライブラリ選定で pyannote の community-1 と他の候補を音声 2 で比べて決める。要件に「1 秒未満の相づちは前後の話者の行に含まれることがある」と明記する'
+    decided_by: 返信
+    approver: shuhei1101
+    commit: c2a1ea5
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884458547
+  - topic: 話者分離・改行を受け付ける依頼の範囲
+    decision: '案 A: 外の端末の音声の受け付け（POST /web/transcriptions）と、API から始める録音（連続録音を含む）の開始の両方で受け付ける。連続録音は区間ごとに `話者A: ` から付け直し、対応していないエンジンでは開始の時点で断る'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: c2a1ea5
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4884619360
+  - topic: 話者分離のモデルの選択
+    decision: '案 A: Nemotron-3-Diarization を transformers 経由で採用する（音声 2 で話者の入れ替わり 11/11・相づち 2/2。community-1 は 6/11・0/2、Streaming Sortformer v2.1 は 0/11）'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e119ba0
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886179375
+  - topic: 話者分離の依存を起動のたびに入れるか
+    decision: '案 A: 起動のバッチファイルとスクリプトが `uv sync --frozen --extra local-whisper --extra diarization` で話者分離の依存（transformers・CUDA 向けの torch。約 4.7 GB）も毎回同期する'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e3bba69
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4886952580
+  - topic: 開発ドキュメントのサイドバーへのシナリオ 2 件の追加
+    decision: '案 A: 使用されない話者分離ワーカーを止める（SC-17）を「シナリオ > 常駐アプリで使用する」の「録音を文字に起こす」の次、エンジンの情報を取得する（SC-16）を「シナリオ > ほかのシステムから使用する」の末尾に置く今の画面で進める'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: e456b94
+    thread: https://github.com/shuhei1101/voice-paste/pull/376#discussion_r4887156367

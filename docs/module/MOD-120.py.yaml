@@ -1,0 +1,61 @@
+id: MOD-120
+visibility: internal
+title: 常駐アプリ / 外部連携 / audio/decode.py
+lead: 受けた音声を PyAV で開いて 16 kHz・モノラルの float32 の配列にする処理を受け持ち、区切りと話者分離で使用する音の読み込みを変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/integrations/audio/test_decode.py
+constants:
+  - name: TARGET_SAMPLE_RATE
+    title: 読み込むサンプルレート
+    container: integrations/audio/decode.py
+    usecase: 録音を文字に起こす
+    value: '16000'
+    summary: 読み込んだ音を合わせるサンプルレート（Hz）。Silero VAD と話者分離のモデルが受ける値
+functions:
+  - name: load_mono_16k
+    title: 16 kHz・モノラルの音声の読み込み
+    kind: 関数
+    container: integrations/audio/decode.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 音声のファイルを開いて、最初の音声のストリームを 16 kHz・モノラルの float32 の配列にする
+    args:
+      - name: audio_path
+        type: Path
+        required: true
+        passing: positional
+        description: 音声のファイル（WAV・WebM・MP4・Ogg・MP3 など PyAV が開ける形式）
+    returns:
+      type: numpy.ndarray
+      description: 16 kHz・モノラルの float32（−1.0〜1.0）の 1 次元の配列
+    process: |-
+      1. PyAV で開き、最初の音声のストリームを AudioResampler（`fltp`・`mono`、TARGET_SAMPLE_RATE）でデコードする（最後に resample(None) で残りを出す）
+      2. フレームをつないで 1 次元の float32 にする
+         - 開けない・音声のストリームが無い場合、AudioUnreadableError を送出する
+    exceptions:
+      - name: AudioUnreadableError
+        condition: 開けない・音声のストリームが無い
+    unit_tests:
+      - name: test_load_mono_16k
+        case: 正常
+        summary: 48 kHz・ステレオを 16 kHz・モノラルにする
+        condition: 48 kHz・ステレオ・1 秒の WAV を tmp_path に作る
+        mock: なし
+        expected: dtype が float32、ndim が 1、長さが 16000 ± 1 フレーム分
+      - name: test_load_mono_16k_when_unreadable
+        case: 異常
+        summary: 音声でないファイルは AudioUnreadableError
+        condition: 中身がテキストのファイルを指定する
+        mock: なし
+        expected: AudioUnreadableError が送出される
+        exception: 開けない・音声のストリームが無い
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | load_mono_16k | decode・resample・av.open・16000・mono | probe_audio（同じフォルダ。形式・秒数・大きさを求め、デコードしない）・録音の Recording（マイクの 16 bit）・Haas のサーバーの audio.py（同じ復号） | 別に新規作成する。probe_audio はデコードせずに長さだけを求め、役割が違う。Haas のサーバーは別の Python の環境で動き、voice_paste から import できない。同じ PyAV のフォルダに配置する |
+tags:
+  - name: topic:音声
+    main: true
+  - name: action:復号
+  - name: tool:av

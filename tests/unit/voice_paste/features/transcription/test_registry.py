@@ -1,4 +1,4 @@
-"""features/transcription/registry.py（find_engine・get_engine_settings・hidden_engine_setting_keys）の単体テスト。"""
+"""features/transcription/registry.py（find_engine・get_engine_settings・hidden_engine_setting_keys・describe_engine・check_options）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -132,3 +132,106 @@ def test_hidden_engine_setting_keys_when_windows() -> None:
 
     # 検証
     assert keys == frozenset()
+
+
+# === describe_engine ===
+
+
+def test_describe_engine() -> None:
+    """設定のエンジンとモデルの名前を返却する（正常系）。"""
+    from voice_paste.features.transcription.registry import describe_engine
+
+    # 準備
+    settings = _default_settings()
+
+    # 実行
+    info = describe_engine(settings)
+
+    # 検証
+    assert info.engine == "local_whisper"
+    assert info.model == "large-v3"
+    assert info.supports_diarize is True
+    assert info.supports_line_breaks is True
+
+
+def test_describe_engine_when_haas() -> None:
+    """Haas のモデルの名前を返却する（正常系）。"""
+    from tests.unit.voice_paste.settings_helpers import make_test_settings
+    from voice_paste.features.transcription.registry import describe_engine
+
+    # 準備
+    settings = make_test_settings(
+        {"transcription": {"engine": "haas", "haas": {"model": "test/haas-model"}}}
+    )
+
+    # 実行
+    info = describe_engine(settings)
+
+    # 検証
+    assert info.engine == "haas"
+    assert info.model == "test/haas-model"
+
+
+# === check_options ===
+
+
+def _engines_without_diarize() -> tuple[object, ...]:
+    """話者分離に対応せず改行に対応する local_whisper だけの ENGINES を返却する。"""
+    from dataclasses import replace
+
+    from voice_paste.features.transcription.registry import ENGINES, find_engine
+
+    assert ENGINES != ()
+    return (
+        replace(find_engine("local_whisper"), supports_diarize=False, supports_line_breaks=True),
+    )
+
+
+def test_check_options() -> None:
+    """対応しているオプションでは例外を送出しない（正常系）。"""
+    from voice_paste.features.transcription.registry import check_options
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    settings = _default_settings()
+    options = TranscriptionOptions(diarize=True, line_breaks=True)
+
+    # 実行
+    result = check_options(settings, options)
+
+    # 検証
+    assert result is None
+
+
+def test_check_options_when_unsupported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """対応していないオプションを断る（異常系）。"""
+    from voice_paste.features.transcription import registry
+    from voice_paste.shared.errors import UnsupportedOptionError
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    settings = _default_settings()
+    monkeypatch.setattr(registry, "ENGINES", _engines_without_diarize())
+    options = TranscriptionOptions(diarize=True, line_breaks=True)
+
+    # 実行・検証
+    with pytest.raises(UnsupportedOptionError, match="diarize") as exc_info:
+        registry.check_options(settings, options)
+    assert "line_breaks" not in str(exc_info.value)
+
+
+def test_check_options_when_no_option(monkeypatch: pytest.MonkeyPatch) -> None:
+    """指定が無ければ対応の可否を問わない（正常系）。"""
+    from voice_paste.features.transcription import registry
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    settings = _default_settings()
+    monkeypatch.setattr(registry, "ENGINES", _engines_without_diarize())
+    options = TranscriptionOptions(diarize=False, line_breaks=False)
+
+    # 実行
+    result = registry.check_options(settings, options)
+
+    # 検証
+    assert result is None

@@ -21,6 +21,15 @@ VAD_STATE_SHAPE: tuple[int, int, int] = (1, 1, 128)
 VAD_MODEL_RESOURCE: str = "assets/silero_vad_v6.onnx"
 """常駐アプリのパッケージ（voice_paste.integrations.vad）に同梱した Silero VAD のモデルの置き場所（faster-whisper 1.2.1 が同梱するものと同じファイル）。"""
 
+VAD_WINDOW: int = 512
+"""話し声の判定に 1 回で渡すサンプル数（16 kHz で 32 ms。Silero VAD が受ける窓の大きさ）。録音と文字起こしの区切りが使う。"""
+
+SPEECH_THRESHOLD: float = 0.5
+"""話し声と判定する確率（faster-whisper の VadOptions の既定と同じ）。"""
+
+NEG_THRESHOLD: float = 0.35
+"""話し声の終わり（無音の候補）と判定する確率（SPEECH_THRESHOLD − 0.15。faster-whisper の既定の決め方と同じ）。"""
+
 ORT_LOG_SEVERITY_FATAL: int = 4
 """onnxruntime のログを致命的なものだけにする水準。"""
 

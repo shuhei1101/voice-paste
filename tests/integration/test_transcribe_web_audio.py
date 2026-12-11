@@ -11,17 +11,52 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import Stack, make_audio, wait_until
+from tests.integration.helpers import (
+    FakeDiarizer,
+    Stack,
+    build_diarization_client,
+    make_audio,
+    use_fake_diarization_worker,
+    wait_until,
+    windows,
+)
 from tests.support.settings import make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings
 from voice_paste.shared.types import GlossaryEntry
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
+
+    from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 
 HISTORY_DATE = "20261001"
 """偽の時計（2026-10-01 12:00）の日付のフォルダ。"""
+
+
+THREE_TURNS = [(0.0, 1 / 3, 0), (1 / 3, 2 / 3, 1), (2 / 3, 1.0, 0)]
+"""12 秒の音声で A（0〜4 秒）・B（4〜8 秒）・A（8〜12 秒）になる話者の範囲（音声の長さに対する割合）。"""
+
+SILENCE_AT_1_5_SEC = ((1.0, windows(1.5)), (0.0, windows(1.2)))
+"""1.5〜2.7 秒を無音にする話し声の確率の並び（後ろは tail の話し声）。"""
+
+
+@pytest.fixture
+def diarization_clients() -> Iterator[list[DiarizationWorkerClient]]:
+    """テストが作った話者分離ワーカーの窓口を覚え、テストの後に子プロセスを止める。"""
+    clients: list[DiarizationWorkerClient] = []
+    yield clients
+    for client in clients:
+        client.close()
+
+
+def _use_worker_client(
+    stack: Stack, tmp_path: Path, clients: list[DiarizationWorkerClient]
+) -> None:
+    """一式の文字起こしの話者分離を、偽の話者分離ワーカーを起動する本物の窓口にする。"""
+    client = build_diarization_client(tmp_path)
+    clients.append(client)
+    stack.diarization.diarize = client.diarize
 
 
 def _job_id_of(audio_path: Path) -> str:
@@ -164,3 +199,130 @@ def test_normal_when_glossary_preset(web_stack: Callable[..., Stack], tmp_path: 
     assert stack.get_job(meeting_id).json()["text"] == "今日は会議の晴れ"
     assert stack.get_job(default_id).json()["text"] == "今日は既定の晴れ"
     assert stack.web.settings.active_glossary_preset == "既定"
+
+
+def test_normal_when_diarize_and_line_breaks(stack: Stack, tmp_path: Path) -> None:
+    """話者の変わり目と無音の位置で音声を区切ってから起こし、話者のラベルと改行を付けて補正する（正常系）。"""
+    # 準備: 話者は A・B・A、無音は 1.5〜2.7 秒、区切った音声ごとに文を返し、用語集は文の言葉とラベルの言葉を置き換える行を持つ
+    diarizer = FakeDiarizer([THREE_TURNS])
+    stack.diarization.diarize = diarizer
+    stack.split_vad.phases = SILENCE_AT_1_5_SEC
+    stack.split_vad.tail = 1.0
+    stack.engine.responses = [["今日は晴れ"], ["です"], ["話者の発言"], ["ありがとう"]]
+    stack.web.glossary = [
+        GlossaryEntry(wrong="晴れ", right="快晴"),
+        GlossaryEntry(wrong="話者", right="発言者"),
+    ]
+    progress_seen: list[float] = []
+
+    def hook(audio_path: Path, on_progress: Callable[[float, float], None]) -> None:
+        progress_seen.append(next(iter(stack.web_queue.jobs.values())).progress)
+
+    stack.engine.hook = hook
+    job_id = stack.submit_audio(
+        make_audio("webm", tmp_path, seconds=12.0), options={"diarize": True, "line_breaks": True}
+    )
+
+    # 実行
+    assert stack.wait_for_job(job_id, "done")
+
+    # 検証: A の行は無音の位置で改行し、ラベルは置き換えず、区切った音声 4 つを 1 つずつ起こした
+    body = stack.get_job(job_id).json()
+    assert body["text"] == "話者A: 今日は快晴\nです\n話者B: 発言者の発言\n話者A: ありがとう"
+    assert len(diarizer.audio_paths) == 1
+    assert len(stack.engine.audio_paths) == 4
+    assert progress_seen == [0.0, 0.25, 0.5, 0.75]
+    assert body["progress"] == 1.0
+    assert [path.exists() for path in [*diarizer.audio_paths, *stack.engine.audio_paths]] == [
+        False
+    ] * 5
+
+
+def test_normal_when_line_breaks_only(stack: Stack, tmp_path: Path) -> None:
+    """話者分離ワーカーを使用せず、無音の位置だけで区切って改行する（正常系）。"""
+    # 準備
+    diarizer = FakeDiarizer([THREE_TURNS])
+    stack.diarization.diarize = diarizer
+    stack.split_vad.phases = SILENCE_AT_1_5_SEC
+    stack.split_vad.tail = 1.0
+    stack.engine.responses = [["今日は晴れ"], ["です"]]
+    job_id = stack.submit_audio(
+        make_audio("webm", tmp_path, seconds=12.0), options={"line_breaks": True}
+    )
+
+    # 実行
+    assert stack.wait_for_job(job_id, "done")
+
+    # 検証
+    assert stack.get_job(job_id).json()["text"] == "今日は晴れ\nです"
+    assert diarizer.audio_paths == []
+
+
+def test_normal_when_diarization_worker_crashed_once(
+    stack: Stack,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    diarization_clients: list[DiarizationWorkerClient],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """分離の処理中に異常終了した話者分離ワーカーを 1 回だけ起動し直して、同じ音声を引き渡し直す（正常系）。"""
+    # 準備: 最初の分離で異常終了し、起動し直した後は A・B を返すワーカー
+    caplog.set_level(logging.INFO)
+    worker = use_fake_diarization_worker(tmp_path, monkeypatch, "crash_once")
+    _use_worker_client(stack, tmp_path, diarization_clients)
+    stack.engine.responses = [["一人目の文"], ["二人目の文"]]
+    job_id = stack.submit_audio(
+        make_audio("webm", tmp_path, seconds=4.0), options={"diarize": True}
+    )
+
+    # 実行
+    assert stack.wait_for_job(job_id, "done")
+
+    # 検証
+    assert stack.get_job(job_id).json()["text"] == "話者A: 一人目の文\n話者B: 二人目の文"
+    assert len(worker.pids("start")) == 2
+    assert "話者分離ワーカーが落ちたので再起動する" in caplog.text
+
+    # 準備: 分離のたびに異常終了するワーカーを起動する窓口へ差し替える
+    monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_MODE", "crash_always")
+    _use_worker_client(stack, tmp_path, diarization_clients)
+    again_id = stack.submit_audio(
+        make_audio("webm", tmp_path, seconds=4.0), options={"diarize": True}
+    )
+
+    # 実行
+    assert stack.wait_for_job(again_id, "failed")
+
+    # 検証: 起動し直したワーカーも異常終了したら、ジョブを failed にする
+    assert "再送した話者分離ワーカーも異常終了した" in stack.get_job(again_id).json()["error"]
+    assert len(worker.pids("start")) == 4
+
+
+def test_error_when_diarization_model_load_failed(
+    stack: Stack,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    diarization_clients: list[DiarizationWorkerClient],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """話者分離ワーカーがモデルを読み込めなかったジョブを failed にして、次のジョブへ進む（異常系）。"""
+    # 準備: モデルの読み込みに失敗するワーカーで、話者分離を指定したジョブと指定しないジョブを積む
+    caplog.set_level(logging.INFO)
+    use_fake_diarization_worker(tmp_path, monkeypatch, "load_fail")
+    _use_worker_client(stack, tmp_path, diarization_clients)
+    stack.engine.segments = ["二件目の文"]
+    audio = make_audio("webm", tmp_path)
+    first_id = stack.submit_audio(audio, options={"diarize": True})
+    second_id = stack.submit_audio(audio)
+
+    # 実行
+    assert stack.wait_for_job(first_id, "failed")
+    assert stack.wait_for_job(second_id, "done")
+
+    # 検証: 1 件目はエンジンへ引き渡さずに失敗し、2 件目は起こし終える
+    first = stack.get_job(first_id).json()
+    assert "話者分離のモデルを読み込めません" in first["error"]
+    assert first["text"] is None
+    assert len(stack.engine.audio_paths) == 1
+    assert stack.get_job(second_id).json()["text"] == "二件目の文"
+    assert any(first_id in line and "失敗" in line for line in caplog.text.splitlines())

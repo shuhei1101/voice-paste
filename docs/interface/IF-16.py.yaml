@@ -1,0 +1,191 @@
+id: IF-16
+visibility: internal
+title: エンジンの情報を返す
+lead: 今の文字起こしのエンジンの名前・モデルの名前と、話者分離・改行に対応しているかを返却する。
+entry:
+  kind: endpoint
+  value: GET /web/engine
+identifier: get_web_engine
+permissions: なし（外からの認証は Cloudflare Access が持つ。常駐アプリは Host と Origin だけを確認する）
+idempotent: true
+read_only: true
+side_effects: なし（設定とエンジンの登録を読み込むだけで書き換えない。外部の API を呼ばない）
+exclusivity: 制限なし（録音セッションやブラウザの音声の処理中も返却する）
+flows:
+  - name: 正常系
+    summary: 設定のエンジンの名前・モデルの名前と、エンジンの登録の対応の可否を返却する
+    setup:
+      - name: Mock
+        description: 設定をテストの一時フォルダの settings.yaml から読み込む。OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
+      - name: エンジン
+        description: 設定のエンジンを、ローカルの Whisper・OpenAI API・Haas のそれぞれにする
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant IF as GET /web/engine
+        participant S as 設定
+        participant REG as エンジンの登録（ENGINES）
+
+        C->>IF: 要求
+        IF->>IF: Host・Origin を確認する
+        IF-->>S: 今のエンジンの名前とモデルの名前を読み込む
+        IF-->>REG: そのエンジンの話者分離・改行の対応の可否を参照する
+        IF-->>C: 200・engine・model・supports_diarize・supports_line_breaks
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で engine が設定のエンジンの名前、model が設定のモデルの名前
+      - supports_diarize・supports_line_breaks がエンジンの登録の値と一致している
+      - 3 つのエンジンで応答の項目が同じ
+      - OpenAI API・Haas のサーバーへ要求が送信されていない
+    test: test_normal
+  - name: 正常系（話者分離に対応しないエンジン）
+    summary: エンジンの登録の対応の可否をそのまま返却する
+    setup:
+      - name: Mock
+        description: 正常系 と同じ。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離に対応しないエンジン）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant IF as GET /web/engine
+        participant REG as エンジンの登録（ENGINES）
+
+        C->>IF: 要求
+        IF-->>REG: そのエンジンの対応の可否を参照する
+        IF-->>C: 200・supports_diarize=false・supports_line_breaks=true
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で supports_diarize が false、supports_line_breaks が true
+    test: test_normal_when_diarization_not_supported
+  - name: 異常系（許されていない Origin・403）
+    summary: 許す Origin に無い Origin が付いた要求を断る
+    setup:
+      - name: Mock
+        description: 設定をテストの一時フォルダの settings.yaml から読み込む
+      - name: 要求のヘッダー
+        description: 許す Origin に無い Origin を付ける
+        notes: '`Origin: http://evil.example`'
+    flow: |-
+      <!-- map: {"title": "異常系（許されていない Origin・403）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as ほかのオリジンのページ
+        participant IF as GET /web/engine
+        participant LOG as ログ
+
+        C->>IF: 要求（許していない Origin）
+        IF->>LOG: 断った理由と要求元（Host・Origin）を書き込む
+        IF-->>C: 403（problem+json）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 403 の problem+json が返り、エンジンの名前を含まない
+      - ログに断った理由と要求元が書き込まれている
+    test: test_error_when_origin_not_allowed
+  - name: 異常系（Linux で動いている・404）
+    summary: 常駐サービスが Linux で動いているときは `/web/` の下のルートが無く、Origin によらず 404 を返却する
+    setup:
+      - name: Mock
+        description: なし（常駐アプリの app を、Linux で使用できない機能を除外して TestClient で作成する）
+        notes: 動いている OS を Linux にする
+    flow: |-
+      <!-- map: {"title": "異常系（Linux で動いている・404）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant IF as GET /web/engine
+
+        C->>IF: 要求（Origin なし）
+        IF->>IF: Host を確認する（Origin は確認しない）
+        IF-->>C: 404（problem+json）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 404（problem+json）が返る
+    test: test_error_when_running_on_linux
+request:
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: 待ち受けのホスト。ゲートウェイは `localhost:{ポート}` に書き換えて引き渡す
+    constraints: '`127.0.0.1:{ポート}` か `localhost:{ポート}`'
+  - name: Origin
+    type: str
+    required: false
+    default: なし（許可する）
+    location: header
+    description: ブラウザが付ける要求元
+    constraints: 付いていれば設定の許す Origin（api.allowed_web_origins）にあること
+response:
+  - name: engine
+    type: str
+    description: 今の文字起こしのエンジンの名前（エンジンの登録の名前）
+    constraints: '`local_whisper` / `openai` / `haas`'
+    example: local_whisper
+  - name: model
+    type: str
+    description: 今のエンジンが使用するモデルの名前。ローカルの Whisper と OpenAI API は設定のモデル、Haas は Haas のモデルの名前
+    example: large-v3
+  - name: supports_diarize
+    type: bool
+    description: 今のエンジンで `diarize` を指定できるか（エンジンの登録の値）
+    example: 'true'
+  - name: supports_line_breaks
+    type: bool
+    description: 今のエンジンで `line_breaks` を指定できるか（エンジンの登録の値）
+    example: 'true'
+response_example: |-
+  ```json
+  {
+    "engine": "local_whisper",
+    "model": "large-v3",
+    "supports_diarize": true,
+    "supports_line_breaks": true
+  }
+  ```
+response_notes: 呼ぶたびに今の設定を読み込む。設定画面でエンジンを変えると、次の呼び出しから変わった内容を返却する。
+status_codes:
+  - code: '200'
+    condition: エンジンの情報を返却した
+  - code: '403'
+    condition: Host が 127.0.0.1 でも localhost でもないか、Origin が付いていて許す Origin に無い
+  - code: '404'
+    condition: 常駐サービスが Linux で動いている（`/web/` の下のルートを登録していない。Origin によらない）
+error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返す。今の API の `problem_response` と同じ形式にする。
+constraints:
+  - item: 待ち受け
+    constraint: 127.0.0.1 だけ。外からはゲートウェイ（shuhdev-gateway、Cloudflare Access）を経由して届く
+  - item: 認可
+    constraint: トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること
+    notes: '[用語集のプリセットの一覧を返す](id:IF-5) と同じ守り'
+  - item: 応答時間
+    constraint: ブラウザの要求の応答時間以内
+    decided_by: NFR-1#requirements[ブラウザの要求の応答時間]
+  - item: レート制限
+    constraint: 制限なし
+  - item: 使用できる OS
+    constraint: 常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する
+test_file: tests/integration/test_get_web_engine.py
+aliases:
+  - GET /web/engine
+tags:
+  - name: topic:エンジン
+    main: true
+  - name: topic:文字起こし
+  - name: topic:api
+  - name: action:取得

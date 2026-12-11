@@ -43,9 +43,9 @@ fi
 if [ -n "$UV" ]; then
     log "uv: $UV"
     echo "Syncing .venv with uv sync --frozen. See log: $LAUNCHER_LOG"
-    log "running: uv sync --frozen --extra local-whisper"
+    log "running: uv sync --frozen --extra local-whisper --extra diarization"
     sync_code=0
-    "$UV" sync --frozen --extra local-whisper >> "$LAUNCHER_LOG" 2>&1 || sync_code=$?
+    "$UV" sync --frozen --extra local-whisper --extra diarization >> "$LAUNCHER_LOG" 2>&1 || sync_code=$?
     log "uv sync --frozen exited with code $sync_code"
     if [ "$sync_code" -ne 0 ]; then
         fail "$sync_code" "[ERROR] uv sync --frozen failed with code $sync_code."

@@ -4,18 +4,18 @@ title: "開発コマンド"
 categories:
   - name: 取り込み後の追従（pull 後）
     commands: |-
-      1. `uv.lock` どおりに環境を合わせる（ローカルの Whisper を使用する環境は `local-whisper` の extra を含める）
+      1. `uv.lock` どおりに環境を合わせる（ローカルの Whisper を使用する環境は `local-whisper`、話者分離を使用する環境は `diarization` の extra を含める）
 
       ```bash
-      uv.exe sync --frozen --extra local-whisper
+      uv.exe sync --frozen --extra local-whisper --extra diarization
       ```
 
       extra を含めない環境は `uv.exe sync --frozen`
     effects: '`.venv/` を `uv.lock` のバージョンに再作成する。依存のダウンロードが要り、`.venv/` が無いときは時間がかかる'
     verification:
       state: 済
-      date: '2026-10-28'
-      detail: '`.venv/` を新しく作るフォルダで `uv sync --frozen --extra local-whisper` を実行し、`uv.lock` どおりに faster-whisper・ctranslate2・nvidia-* を含む依存が入ることを確認した。すでにある `.venv/` で実行するとプロジェクトだけ再インストールすることも確認した'
+      date: '2026-12-11'
+      detail: '`.venv/` を新しく作るフォルダで `uv sync --frozen --extra local-whisper` を実行し、`uv.lock` どおりに faster-whisper・ctranslate2・nvidia-* を含む依存が入ることを確認した。すでにある `.venv/` で実行するとプロジェクトだけ再インストールすることも確認した。`.venv/` が無いフォルダで Windows の uv から `uv.exe sync --frozen --extra local-whisper --extra diarization` を実行し、torch 2.11.0+cu128・transformers 5.27.0 が入り、`torch.cuda.is_available()` が真になることを確認した'
   - name: 依存の追加・更新・削除
     commands: |-
       1. 依存を追加する
@@ -115,6 +115,20 @@ categories:
 
       ```bash
       uv sync --frozen --extra local-whisper
+      ```
+
+      話者分離を使用する環境は、`diarization` の extra も含める（transformers と CUDA の torch が入る。モデルは最初に話者分離を指定した依頼で Hugging Face Hub から取得し、トークンは要らない）
+
+      Windows:
+
+      ```bash
+      uv.exe sync --frozen --extra local-whisper --extra diarization
+      ```
+
+      Ubuntu 24.04:
+
+      ```bash
+      uv sync --frozen --extra local-whisper --extra diarization
       ```
 
       3. Ubuntu 24.04 で非機能要件テストを実行する環境は、録音の入力の WAV を書き出す Open JTalk を、sudo を使用せず `~/.local/opt/open-jtalk` へ展開する

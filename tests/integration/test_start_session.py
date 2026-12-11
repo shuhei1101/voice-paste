@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import VOLUME_BEFORE, Stack
+from tests.integration.helpers import VOLUME_BEFORE, Stack, use_engine_without_diarize
 from tests.support.settings import load_test_default_settings, make_settings
 from voice_paste.features.correction import pick_glossary_preset
 from voice_paste.main import SETTINGS_MODEL
@@ -23,6 +23,9 @@ from voice_paste.shared.settings import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+FED_SEC = 1.0
+"""完了の前にマイクへ流す秒数。"""
 
 BROWSER_REQUEST_HEADERS = [
     pytest.param({"Origin": "http://evil.example"}, id="origin"),
@@ -200,3 +203,66 @@ def test_error_when_microphone_unavailable(stack: Stack, caplog: pytest.LogCaptu
         stack.post("/sessions", json_body={"callback_url": stack.receiver.url}).status_code == 202
     )
     assert "マイクが見つからない" in caplog.text
+
+
+def test_normal_when_diarize_and_line_breaks(stack: Stack) -> None:
+    """diarize・line_breaks の指定を持たせて画面を出さない録音を始め、録音セッションの ID を返す（正常系）。"""
+    # 準備: 指定なしで開始した録音セッションの指定を控えてから完了させる
+    omitted = stack.post("/sessions", json_body={"callback_url": stack.receiver.url})
+    omitted_options = stack.session().options
+    stack.microphone.feed(FED_SEC)
+    assert stack.post(f"/sessions/{omitted.json()['session_id']}/complete").status_code == 202
+    assert stack.wait_for_received(1)
+    body: dict[str, object] = {
+        "callback_url": stack.receiver.url,
+        "diarize": True,
+        "line_breaks": True,
+    }
+
+    # 実行
+    response = stack.post("/sessions", json_body=body)
+
+    # 検証: 指定なしの録音セッションは指定なし（None。両方とも偽）で持つ
+    assert omitted.status_code == 202
+    assert omitted_options is None
+    assert response.status_code == 202
+    assert response.json()["session_id"] == stack.session().id
+    assert stack.state() == "recording"
+    options = stack.session().options
+    assert options is not None
+    assert (options.diarize, options.line_breaks) == (True, True)
+
+
+def test_error_when_option_not_supported(stack: Stack, monkeypatch: pytest.MonkeyPatch) -> None:
+    """今のエンジンが対応していないオプションを指定した開始を、録音を始めずに断る（異常系）。"""
+    # 準備: 設定のエンジンを、話者分離に対応せず改行に対応するものにする
+    use_engine_without_diarize(monkeypatch)
+    body: dict[str, object] = {
+        "callback_url": stack.receiver.url,
+        "diarize": True,
+        "line_breaks": True,
+    }
+
+    # 実行: 通常の開始と、連続録音の開始
+    normal = stack.post("/sessions", json_body=body)
+    continuous = stack.post("/sessions", json_body={**body, "continuous": True})
+
+    # 検証
+    assert [normal.status_code, continuous.status_code] == [422, 422]
+    assert normal.headers["content-type"].startswith("application/problem+json")
+    assert continuous.headers["content-type"].startswith("application/problem+json")
+    assert "diarize" in normal.json()["detail"]
+    assert "line_breaks" not in normal.json()["detail"]
+    assert "diarize" in continuous.json()["detail"]
+    assert "line_breaks" not in continuous.json()["detail"]
+    assert stack.state() is None
+    assert stack.microphone.streams == []
+    assert stack.display.calls == []
+
+    # 実行: line_breaks だけを指定して開始し直す
+    retried = stack.post(
+        "/sessions", json_body={"callback_url": stack.receiver.url, "line_breaks": True}
+    )
+
+    # 検証
+    assert retried.status_code == 202

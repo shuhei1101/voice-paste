@@ -477,6 +477,68 @@ scenarios:
     test: test_normal_when_pause_and_resume_recording
     notes:
       上限時間: 録音の上限時間は録っていた時間の合計で数え、一時停止している間は上限に近づかない。
+  - name: 正常シナリオ（話者分離と改行を指定する）
+    setup:
+      - name: Mock
+        description: 常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する。文字起こしのエンジンは受けたパスと指定を記録する関数に差し替える
+      - name: 音声ファイル
+        description: SAPI で書き出した文の WAV を、話者分離と改行を指定して送信する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離と改行を指定する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant P as 呼び出し元
+        participant API as API のサーバー
+        participant REG as エンジンの登録（ENGINES）
+        participant SVC as 常駐サービス
+
+        P->>API: 音声を送信する（multipart の audio・話者分離と改行の指定）
+        API->>API: Origin・大きさ・形式を確認する
+        API->>REG: 今のエンジンが指定したオプションに対応しているかを確認する
+        API->>SVC: 一時のファイルに書き込み、話者分離と改行の指定を持たせてジョブを追加する
+        API-->>P: 202（job_id）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信が `202` で返り、応答に `job_id` がある
+      - '`GET /web/transcriptions/{job_id}` がそのジョブ（`queued` か `running`）を返却する'
+      - 話者分離と改行の指定を持って 録音を文字に起こす へ進む（正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす））
+    test: test_normal_when_diarize_and_line_breaks
+    notes:
+      省略した指定: 省略したオプションは指定しない（false）として扱い、今と同じ文字を返却する。
+      画面: 今の画面は話者分離と改行の指定を送信しない。指定するのは `/web/` の下の API を呼ぶ呼び出し元である。
+  - name: 異常シナリオ（エンジンが対応していないオプション）
+    setup:
+      - name: Mock
+        description: 常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する。エンジンの登録を、話者分離に対応しないテスト用のエンジンに差し替える
+        notes: 改行には対応する登録にする
+      - name: 音声ファイル
+        description: SAPI で書き出した文の WAV を、話者分離と改行を指定して送信する
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（エンジンが対応していないオプション）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant P as 呼び出し元
+        participant API as API のサーバー
+        participant REG as エンジンの登録（ENGINES）
+
+        P->>API: 音声を送信する（multipart の audio・話者分離と改行の指定）
+        API->>API: Origin・大きさ・形式を確認する
+        API->>REG: 今のエンジンが指定したオプションに対応しているかを確認する（話者分離に対応しない）
+        API-->>P: 4xx（problem+json。対応しないオプションの名前を含む）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信が 4xx の problem+json で返り、対応しないオプションの名前（話者分離）が入っている
+      - 応答に `job_id` が無く、一時のファイルも書き込まれていない
+      - 改行だけを指定して送信し直すと `202` で受け付けられる
+    test: test_error_when_option_not_supported
+    notes:
+      ステータスコード: ステータスコードはインターフェース定義で決める。
 lead: 外の端末のブラウザの画面で録るか音声ファイルを選び、端末に残してから常駐アプリへ送信して、受け付けた `job_id` を受け取る。
 primary_actor: ユーザー（外の端末のブラウザ）
 trigger: ユーザーが画面で録音を停止するか、音声ファイルを選んで送信する

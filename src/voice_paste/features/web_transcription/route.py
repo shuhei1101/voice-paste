@@ -1,4 +1,4 @@
-"""ブラウザの文字起こしの API の route（POST /web/transcriptions・GET /web/transcriptions/{job_id}・GET /web/glossary-presets）。"""
+"""ブラウザの文字起こしの API の route（POST /web/transcriptions・GET /web/transcriptions/{job_id}・GET /web/glossary-presets・GET /web/engine）。"""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Form, Request, UploadFile
 
 from voice_paste.features.web_transcription.schemas import (
     CreateWebTranscriptionResponse,
+    WebEngineResponse,
     WebGlossaryPresetsResponse,
     WebTranscriptionStatus,
 )
@@ -28,10 +29,18 @@ def create_web_transcription_route(
     audio: UploadFile,
     deps: Annotated[WebApiDeps, Depends(get_web_api_deps)],
     glossary_preset: Annotated[str | None, Form()] = None,
+    diarize: Annotated[bool, Form()] = False,
+    line_breaks: Annotated[bool, Form()] = False,
 ) -> CreateWebTranscriptionResponse:
-    """受けた音声を指定された用語集のプリセットと共に積み、ジョブの ID を返す。"""
-    # 受け付けの失敗（読めない・待ちが上限・一覧に無いプリセット）は例外ハンドラが HTTP に変える
-    job = accept_audio(audio.file, deps=deps, glossary_preset=glossary_preset)
+    """受けた音声を指定された用語集のプリセット・話者分離と改行の指定と共に積み、ジョブの ID を返す。"""
+    # 受け付けの失敗（読めない・待ちが上限・一覧に無いプリセット・エンジンが対応しない指定）は例外ハンドラが HTTP に変える
+    job = accept_audio(
+        audio.file,
+        deps=deps,
+        glossary_preset=glossary_preset,
+        diarize=diarize,
+        line_breaks=line_breaks,
+    )
     return CreateWebTranscriptionResponse(job_id=job.id)
 
 
@@ -60,4 +69,19 @@ def get_web_transcription_route(
         reports_progress=deps.reports_progress,
         text=job.text,
         error=job.error,
+    )
+
+
+@router.get("/web/engine")
+def get_web_engine_route(
+    deps: Annotated[WebApiDeps, Depends(get_web_api_deps)],
+) -> WebEngineResponse:
+    """今の設定のエンジンとモデルの名前と、話者分離・改行に対応しているかを返す。"""
+    # Host・Origin の守りは要求の守りのミドルウェアが `/web/` の下として持つ
+    info = deps.get_engine_info()
+    return WebEngineResponse(
+        engine=info.engine,
+        model=info.model,
+        supports_diarize=info.supports_diarize,
+        supports_line_breaks=info.supports_line_breaks,
     )

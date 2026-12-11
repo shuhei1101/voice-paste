@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from voice_paste.shared.constants import SPEAKER_LABEL_PATTERN
 from voice_paste.shared.errors import GlossaryReadError
 from voice_paste.shared.settings import (
     DEFAULT_GLOSSARY_PRESET_NAME,
@@ -237,9 +238,25 @@ def next_glossary_path(taken: Collection[Path], *, directory: Path) -> Path:
         number += 1
 
 
+def _split_speaker_labels(text: str) -> tuple[list[str], list[str]]:
+    """文字を行に分け、行ごとの頭の話者のラベル（無ければ空文字）と、ラベルを除いた行に分ける。"""
+    labels: list[str] = []
+    bodies: list[str] = []
+    for line in text.split("\n"):
+        matched = SPEAKER_LABEL_PATTERN.match(line)
+        label = matched.group() if matched else ""
+        labels.append(label)
+        bodies.append(line[len(label) :])
+    return labels, bodies
+
+
 def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
-    """用語集の行の順に、前の行で置き換えた結果へ次の行を当てて誤変換を置き換える（正しい表記が空の行は誤変換を削除する）。"""
-    result = text
+    """用語集の行の順に、前の行で置き換えた結果へ次の行を当てて誤変換を置き換える（正しい表記が空の行は誤変換を削除する）。行の頭の話者のラベルは置き換えない。"""
+    # 1. 話者のラベルを除いた行だけを置き換えの対象にする
+    labels, bodies = _split_speaker_labels(text)
+    result = "\n".join(bodies)
+
+    # 2. 用語集の行の順に置き換える
     replaced: list[str] = []
     for entry in entries:
         # 誤変換を含むなら全て正しい表記へ置き換える（正しい表記が空なら誤変換が消える）
@@ -249,7 +266,9 @@ def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
 
     if replaced:
         logger.info("用語集で置き換えた（%s）", ", ".join(replaced))
-    return result
+
+    # 3. 行の頭へ話者のラベルを戻す（用語集の行は改行を含まないので、行の数は変わらない）
+    return "\n".join(label + body for label, body in zip(labels, result.split("\n"), strict=True))
 
 
 def _compile_edge_phrase(text: str) -> re.Pattern[str]:
@@ -267,8 +286,13 @@ def _compile_edge_phrase(text: str) -> re.Pattern[str]:
     return re.compile(f"{source}[{re.escape(EDGE_TRAILING_CHARS)}]*")
 
 
-def _strip_start(lines: list[str], pattern: re.Pattern[str], removed: list[str]) -> None:
-    """1 行目の先頭に文言が一致する間、一致した文字を削除する。1 行目が空になったらその行を除いて次の行で続ける。"""
+def _strip_start(
+    lines: list[str], labels: list[str], pattern: re.Pattern[str], removed: list[str]
+) -> None:
+    """1 行目の先頭に文言が一致する間、一致した文字を削除する。1 行目が空になったらその行を除いて次の行で続ける。
+
+    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）で、行を除くときは両方から除く。
+    """
     while lines:
         matched = pattern.match(lines[0])
         # 一致しないか、何も削除しない一致なら終える
@@ -279,12 +303,24 @@ def _strip_start(lines: list[str], pattern: re.Pattern[str], removed: list[str])
         # 1 行目が空になったら、その行を除く
         if not lines[0]:
             lines.pop(0)
+            label = labels.pop(0)
+            # 次の行がラベルの無い同じ話者の続きなら、除いた行のラベルを引き継ぐ
+            if labels and not labels[0]:
+                labels[0] = label
 
 
 def _strip_end(
-    lines: list[str], pattern: re.Pattern[str], removed: list[str], *, from_line_start: bool
+    lines: list[str],
+    labels: list[str],
+    pattern: re.Pattern[str],
+    removed: list[str],
+    *,
+    from_line_start: bool,
 ) -> None:
-    """最後の行の末尾に文言が一致する間、一致した文字を削除する。最後の行が空になったらその行を除いて前の行で続ける。"""
+    """最後の行の末尾に文言が一致する間、一致した文字を削除する。最後の行が空になったらその行を除いて前の行で続ける。
+
+    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）で、行を除くときは両方から除く。
+    """
     while lines:
         line = lines[-1]
         # 先頭が `*` の文言は行の先頭から、それ以外は最も後ろから始まる一致を探す
@@ -298,12 +334,13 @@ def _strip_end(
         # 最後の行が空になったら、その行を除く
         if not lines[-1]:
             lines.pop()
+            labels.pop()
 
 
 def strip_edge_phrases(text: str, phrases: Sequence[EdgePhraseSettings]) -> str:
-    """一覧の行を上から順に、前の行で削除した結果へ当て、起こした文字の文頭・文末に一致した文言だけを削除する。全て消えたら空文字を返す。"""
-    # 1. 文字を改行で行に分ける
-    lines = text.split("\n")
+    """一覧の行を上から順に、前の行で削除した結果へ当て、起こした文字の文頭・文末に一致した文言だけを削除する。全て消えたら空文字を返す。行の頭の話者のラベルは文頭に含めない。"""
+    # 1. 文字を改行で行に分け、行の頭の話者のラベルを除く
+    labels, lines = _split_speaker_labels(text)
     removed: list[str] = []
 
     # 2. 一覧の行を上から順に当てる（文言が空の行は飛ばす）
@@ -313,17 +350,18 @@ def strip_edge_phrases(text: str, phrases: Sequence[EdgePhraseSettings]) -> str:
         pattern = _compile_edge_phrase(phrase.text)
         # 位置が文頭か両方なら、1 行目の先頭から削除する
         if phrase.position in ("start", "both"):
-            _strip_start(lines, pattern, removed)
+            _strip_start(lines, labels, pattern, removed)
         # 位置が文末か両方なら、最後の行の末尾から削除する
         if phrase.position in ("end", "both"):
             _strip_end(
                 lines,
+                labels,
                 pattern,
                 removed,
                 from_line_start=phrase.text.startswith(EDGE_PHRASE_WILDCARD),
             )
 
-    # 3. 削除したものがあればログに残し、行をつないで返す
+    # 3. 削除したものがあればログに残し、行の頭へ話者のラベルを戻してつないで返す
     if removed:
         logger.info("文頭・文末の文言を削除した（%s）", ", ".join(removed))
-    return "\n".join(lines)
+    return "\n".join(label + line for label, line in zip(labels, lines, strict=True))

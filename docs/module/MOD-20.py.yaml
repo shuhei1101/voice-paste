@@ -21,7 +21,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. CallbackNotAllowedError・GlossaryPresetNotFoundError・RequestValidationError → 400、SessionNotFoundError・WebJobNotFoundError → 404、SessionBusyError・SessionConflictError → 409、RequestBodyTooLargeError → 413、AudioUnreadableError → 415、MicrophoneUnavailableError・WebQueueFullError → 503 を登録する
+      1. CallbackNotAllowedError・GlossaryPresetNotFoundError・RequestValidationError → 400、SessionNotFoundError・WebJobNotFoundError → 404、SessionBusyError・SessionConflictError → 409、RequestBodyTooLargeError → 413、AudioUnreadableError → 415、UnsupportedOptionError → 422、MicrophoneUnavailableError・WebQueueFullError → 503 を登録する
       2. Starlette の HTTPException（StaticFiles の 404 など）を、そのステータスの problem+json にする
       3. それ以外の AppError と例外は 500 にする
          - `[ERROR]` 想定していない例外（logger.exception）
@@ -50,6 +50,12 @@ functions:
         condition: route が WebJobNotFoundError・RequestBodyTooLargeError・AudioUnreadableError・WebQueueFullError を送出する
         mock: WebJobQueue・probe_audio
         expected: 順に 404・413・415・503 と application/problem+json が返る
+      - name: test_register_exception_handlers_when_unsupported_option
+        case: 正常
+        summary: UnsupportedOptionError は 422
+        condition: route が UnsupportedOptionError（"今のエンジンは diarize に対応していません"）を送出する
+        mock: WebJobQueue・check_options
+        expected: 422 と application/problem+json が返り、detail に diarize が入る
     status: implemented
 lead: アプリの例外を RFC 9457 の problem+json へ変える例外ハンドラを受け持ち、API のエラーの応答を変えるときに参照する。
 tags:

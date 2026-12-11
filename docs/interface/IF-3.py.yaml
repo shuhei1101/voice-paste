@@ -269,6 +269,66 @@ flows:
       - ログに届かなかったことと session_id が書き込まれている
       - 録音セッションが終わり、待機中に戻っている
     test: test_error_when_callback_unreachable
+  - name: 正常系（話者分離と改行を指定した録音）
+    summary: 録音セッションの話者分離・改行の指定で起こした文字を、話者のラベルと改行を付けてコールバック先へ送信する
+    setup:
+      - name: Mock
+        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。話者分離ワーカーの窓口を、決めた 2 人の話者の区間を返却するものに差し替える。無音の検出を、決めた無音の区間を返却するものに差し替える。文字起こしのエンジンを、受けた音声ごとに決めた文を返却する関数に差し替える
+        notes: 話者の区間は A（0〜4 秒）・B（4〜8 秒）、無音の区間は 1.5〜2.7 秒（改行の無音の長さ以上）
+      - name: 録音セッション
+        description: 話者分離と改行の指定を両方とも真で持つ、API から始めた録音（連続録音ではない）を完了した
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離と改行を指定した録音）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant S as 録音セッション
+        participant TR as 文字起こし（区切り・話者分離）
+        participant IF as 呼び出し元へ返す
+        participant CB as コールバック先
+
+        S->>TR: 確定した録音と話者分離・改行の指定
+        TR-->>IF: 話者のラベルと改行を付けた文字
+        IF->>CB: POST session_id・result=transcribed・text
+        CB-->>IF: 200
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'コールバック先に result=transcribed が 1 回届き、text が `話者A: `・`話者B: ` で始まる 2 つの話者の行を持ち、1 つ目の話者の行が無音の位置で改行されている'
+      - 話者分離・改行を指定しない録音では、同じ差し替えでも text が話者のラベルと改行を持たない
+    test: test_normal_when_diarize_and_line_breaks
+  - name: 正常系（話者分離を指定した連続録音の区間）
+    summary: '連続録音の区間ごとに話者のラベルを `話者A: ` から付け直して送信する'
+    setup:
+      - name: Mock
+        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。話者分離ワーカーの窓口を、区間ごとに決めた話者の区間を返却するものに差し替える。文字起こしのエンジンを、受けた音声ごとに決めた文を返却する関数に差し替える
+        notes: 通し番号 1 の区間は声 X・声 Y の順、通し番号 2 の区間は声 Y・声 X の順に話す区間を返却する
+      - name: 録音セッション
+        description: 話者分離の指定を真で持つ連続録音で、通し番号 1 と 2 の区間をこの順に区切った
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離を指定した連続録音の区間）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant TR as 文字起こし（区切り・話者分離）
+        participant IF as 呼び出し元へ返す
+        participant CB as コールバック先
+
+        TR-->>IF: 区間 1 の文字（話者A: 声 X・話者B: 声 Y）
+        IF->>CB: POST session_id・result=transcribed・segment_number=1・text
+        CB-->>IF: 200
+        TR-->>IF: 区間 2 の文字（話者A: 声 Y・話者B: 声 X）
+        IF->>CB: POST session_id・result=transcribed・segment_number=2・text
+        CB-->>IF: 200
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'segment_number=1 と segment_number=2 の text が、どちらも `話者A: ` で始まる'
+      - 'segment_number=2 の `話者A: ` の行は、segment_number=1 で `話者B: ` だった声 Y の文である'
+      - 録音セッションが終わらず、連続録音が続いている
+    test: test_normal_when_continuous_segment_diarized
 lead: API から始めた録音の結果（起こした文字・空の文字・文字起こしの失敗・上限での打ち切り）を、開始で指定されたコールバック先へ送信する。連続録音では、区間ごとの結果を通し番号つきで区切った順に送信し、最後に終わった理由と区間の数を送信する。
 identifier: deliver_to_caller
 idempotent: false

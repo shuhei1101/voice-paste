@@ -12,7 +12,7 @@ functions:
     role: route
     scope: public
     is_async: false
-    summary: POST /sessions。コールバック先と用語集のプリセットを確認して SessionManager.start(entry="api") を呼ぶ
+    summary: POST /sessions。コールバック先・用語集のプリセット・話者分離と改行の指定を確認して SessionManager.start(entry="api") を呼ぶ
     args:
       - name: body
         type: StartSessionRequest
@@ -33,13 +33,18 @@ functions:
       2. body.glossary_preset があれば、今の設定の用語集のプリセットの一覧にあるかを確認する（glossary_preset_exists）
          - 無い場合、その名前を含む GlossaryPresetNotFoundError を送出する（400 に変わる。録音を始めず、録音セッションも作らない）
            - `[WARNING]` 用語集のプリセットが無いため開始を断った（指定された名前）
-      3. SessionManager.start(entry="api", callback_url, continuous=body.continuous, glossary_preset=body.glossary_preset) を呼ぶ（SessionBusyError は 409、MicrophoneUnavailableError は 503 に変わる）
-      4. 録音セッションの ID を返却する
+      3. body.diarize か body.line_breaks が真なら、TranscriptionOptions にして今のエンジンが対応しているかを確認する（check_options）。どちらも偽なら options は None
+         - 対応していない場合、UnsupportedOptionError をそのまま送出する（422 に変わる。マイクを開かず、録音セッションも作らない）
+           - `[WARNING]` エンジンが対応していないため開始を断った（指定されたオプション）
+      4. SessionManager.start(entry="api", callback_url, continuous=body.continuous, glossary_preset=body.glossary_preset, options=options) を呼ぶ（SessionBusyError は 409、MicrophoneUnavailableError は 503 に変わる）
+      5. 録音セッションの ID を返却する
     exceptions:
       - name: CallbackNotAllowedError
         condition: コールバック先のホストが loopback でも設定で許可したホストでもない
       - name: GlossaryPresetNotFoundError
         condition: 指定した用語集のプリセットが今の設定の一覧に無い
+      - name: UnsupportedOptionError
+        condition: 今のエンジンが指定した話者分離・改行に対応していない（check_options から伝わる）
     refs:
       - to: IF-10
         type: requires
@@ -71,6 +76,19 @@ functions:
         mock: SessionApiDeps の SessionManager・glossary_preset_exists
         expected: メッセージに「無い名前」を含む GlossaryPresetNotFoundError が送出され、start が呼ばれない
         exception: 指定した用語集のプリセットが一覧に無い
+      - name: test_start_session_route_when_options
+        case: 正常
+        summary: 話者分離・改行の指定を SessionManager.start へ引き渡す
+        condition: 'body が {callback_url: http://127.0.0.1:9000/r, diarize: true, line_breaks: true}。どちらも省いた body も送信する'
+        mock: SessionApiDeps の SessionManager・check_options
+        expected: check_options が TranscriptionOptions(diarize=True, line_breaks=True) で呼ばれ、start に同じ options が渡る。省いたときは check_options が呼ばれず、start に options=None が渡る
+      - name: test_start_session_route_when_option_unsupported
+        case: 異常
+        summary: エンジンが対応していない指定では開始しない
+        condition: 'body が {callback_url: http://127.0.0.1:9000/r, diarize: true} で、check_options が UnsupportedOptionError を送出する'
+        mock: SessionApiDeps の SessionManager・check_options
+        expected: UnsupportedOptionError が伝わり、start が呼ばれない
+        exception: 今のエンジンが指定した話者分離・改行に対応していない
     status: implemented
   - name: stop_session_route
     title: 停止の route

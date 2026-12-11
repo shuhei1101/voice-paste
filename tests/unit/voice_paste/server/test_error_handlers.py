@@ -129,3 +129,29 @@ def test_register_exception_handlers_when_web_errors(
     # 検証
     assert response.status_code == status
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_register_exception_handlers_when_unsupported_option(tmp_path: Path) -> None:
+    """UnsupportedOptionError は 422（正常系）。"""
+    from unittest.mock import MagicMock
+
+    from voice_paste.shared.errors import UnsupportedOptionError
+
+    # 準備
+    check_options = MagicMock(
+        side_effect=UnsupportedOptionError("今のエンジンは diarize に対応していません")
+    )
+    client, _queue, _probe_audio = make_web_client(tmp_path, check_options=check_options)
+
+    # 実行
+    response = client.post(
+        "/web/transcriptions",
+        files={"audio": ("recording.webm", b"audio", "audio/webm")},
+        data={"diarize": "true"},
+        headers={"Origin": WEB_ORIGIN},
+    )
+
+    # 検証
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "diarize" in response.json()["detail"]

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from voice_paste.shared.settings import PresetBase
+    from voice_paste.shared.types import TranscriptionOptions
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ class SessionManager:
         callback_url: str | None = None,
         continuous: bool = False,
         glossary_preset: str | None = None,
+        options: TranscriptionOptions | None = None,
     ) -> Session:
         """待機中なら新しい録音セッションを作り、録音（continuous なら連続録音）を始める。"""
         with self._lock:
@@ -127,6 +129,7 @@ class SessionManager:
                 output_preset=None,
                 continuous=continuous,
                 glossary_preset=glossary_preset,
+                options=options,
             )
             self._session = session
             logger.info(
@@ -494,7 +497,7 @@ class SessionManager:
             try:
                 # API の録音は画面を出さないので、進みを知らせる関数を渡さない
                 on_progress = None if is_api else self._deps.report_progress
-                text = self._deps.transcribe(audio_path, on_progress)
+                text = self._deps.transcribe(audio_path, on_progress, session.options)
             except TranscriptionError as error:
                 logger.exception("文字起こしに失敗した（%s・%s）", session.id, error)
                 self._report_failure(session, str(error), stage)
@@ -718,7 +721,8 @@ class SessionManager:
             # 1〜3. 区間の音を保存し、文字に起こして用語集で補正し、区間の録音と同じ履歴に追記する
             try:
                 audio_path = self._deps.save_recording(session.id, segment.recording, number)
-                text = self._deps.transcribe(audio_path, None)
+                # 区間ごとに起こすため、話者のラベルは区間ごとに `話者A: ` から振られる
+                text = self._deps.transcribe(audio_path, None, session.options)
                 corrected = self._deps.correct(text, session.glossary_preset)
                 self._deps.append_text(audio_path, corrected)
                 outcome = TranscriptionOutcome(

@@ -8,7 +8,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
 
-from voice_paste.shared.types import AudioProbe, ProgressFn
+from voice_paste.shared.types import AudioProbe, EngineInfo, ProgressFn, TranscriptionOptions
 
 if TYPE_CHECKING:
     from voice_paste.features.web_transcription.service import WebJobQueue
@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 type StoreWebAudioFn = Callable[[str, Path], Path]
 """ジョブの ID と一時のファイルを受け、履歴を残す設定なら履歴へ移してそのパスを、残さない設定なら一時のファイルのままそのパスを返す。"""
 
-type TranscribeFn = Callable[[Path, ProgressFn], str]
-"""音声のファイルと進みを知らせる関数を受け、起こした文字を返す。失敗は TranscriptionError。"""
+type TranscribeFn = Callable[[Path, ProgressFn, TranscriptionOptions | None], str]
+"""音声のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返す。失敗は TranscriptionError。"""
 
 type CorrectFn = Callable[[str, str | None], str]
 """起こした文字と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で補正して返す。設定から消えた名前は設定で選んでいるプリセットで補正する。"""
@@ -36,6 +36,12 @@ type GlossaryPresetExistsFn = Callable[[str], bool]
 
 type ListGlossaryPresetsFn = Callable[[], GlossaryPresetChoices]
 """引数を受けず、呼んだ時点の設定の用語集のプリセットの名前の一覧と、設定で選んでいるプリセットの名前を返す。"""
+
+type CheckOptionsFn = Callable[[TranscriptionOptions], None]
+"""話者分離・改行の指定を受け、今のエンジンが対応していなければ UnsupportedOptionError を送出する。"""
+
+type GetEngineInfoFn = Callable[[], EngineInfo]
+"""引数を受けず、今のエンジンとモデルの名前と、話者分離・改行に対応しているかを返す。"""
 
 
 class JobState(StrEnum):
@@ -81,6 +87,9 @@ class WebJob:
 
     glossary_preset: str | None = None
     """受け付けの時点で指定された用語集のプリセットの名前。None は指定なし（補正の時点で設定で選んでいるプリセットを使う）。"""
+
+    options: TranscriptionOptions | None = None
+    """受け付けの時点で指定された話者分離・改行。None はどちらも指定しない。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -135,3 +144,9 @@ class WebApiDeps:
 
     reports_progress: bool
     """設定の文字起こしのエンジンが、起こしている途中の進みを返すか（起動時の transcription.engine が local_whisper か）。"""
+
+    check_options: CheckOptionsFn
+    """今のエンジンが話者分離・改行の指定に対応しているかの確かめ。"""
+
+    get_engine_info: GetEngineInfoFn
+    """今のエンジンとモデルの名前と、話者分離・改行に対応しているかを返す。"""

@@ -1,0 +1,250 @@
+id: MOD-121
+visibility: internal
+title: 常駐アプリ / 文字起こし / splitter.py
+lead: 音声を話者の変わり目と無音の位置で区切り、区切った音声を一時のフォルダへ書き込む処理を受け持ち、話者分離・改行の区切り方を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/transcription/test_splitter.py
+constants:
+  - name: MIN_PIECE_SEC
+    title: 区切る音声の最短の長さ
+    container: features/transcription/splitter.py
+    usecase: 録音を文字に起こす
+    value: '0.3'
+    summary: これより短い区切りを前の区切り（先頭なら次）へまとめる秒。非機能要件の区切る音声の最短の長さの決定値
+data_models:
+  - name: PiecePlan
+    title: 区切りの計画
+    container: features/transcription/splitter.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 音声の中の 1 つの区切りの範囲と話者・行を改めるか。plan_pieces が作り、split_audio が WAV にする
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: start
+        type: float
+        description: 始まり（秒）
+      - name: end
+        type: float
+        description: 終了（秒）
+      - name: speaker
+        type: int | None
+        description: 話者の番号。話者分離を指定していなければ None
+      - name: starts_line
+        type: bool
+        description: この区切りから行を改めるか（無音・話者の変わり目の後なら真。先頭は偽）
+tags:
+  - name: topic:文字起こし
+  - name: topic:話者分離
+    main: true
+  - name: topic:改行
+  - name: topic:無音
+  - name: action:分割
+functions:
+  - name: split_audio
+    title: 音声の区切り
+    kind: 関数
+    container: features/transcription/splitter.py
+    usecase: 録音を文字に起こす
+    role: サービス
+    scope: public
+    inherits: SplitAudioFn
+    summary: 音声を話者の変わり目と無音の位置で区切り、区切った音声を out_dir へ WAV で書き込んで並べて返却する
+    args:
+      - name: audio_path
+        type: Path
+        required: true
+        passing: positional
+        description: 区切る音声
+      - name: options
+        type: TranscriptionOptions
+        required: true
+        passing: positional
+        description: 話者分離・改行の指定（どちらかが真）
+      - name: out_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 区切った音声を書き込む一時のフォルダ
+      - name: load_audio
+        type: Callable[[Path], numpy.ndarray]
+        required: true
+        passing: injected
+        description: 音声を 16 kHz・モノラルの float32 にする（main.py が load_mono_16k を引き渡す）
+      - name: create_speech_detector
+        type: Callable[[], Callable[[numpy.ndarray], float]]
+        required: true
+        passing: injected
+        description: 窓ごとの話し声の確率を返却する関数を新規に作る（main.py が共有の VAD のセッションで StreamingVad を作る関数を引き渡す）
+      - name: diarize
+        type: DiarizeFn
+        required: true
+        passing: injected
+        description: 話者分離（main.py が DiarizationWorkerClient.diarize を引き渡す）
+      - name: get_min_silence_sec
+        type: Callable[[], float]
+        required: true
+        passing: injected
+        description: 今の設定の改行する無音の長さ（line_breaks.min_silence_sec）を返却する。区切るたびに呼ぶ
+    returns:
+      type: list[AudioPiece]
+      description: 時刻の順の区切った音声
+    process: |-
+      1. load_audio で音声を読み込み、長さ（秒）を求める
+      2. options.diarize が真の場合、音声を out_dir の `whole.wav`（16 kHz・モノラル・16 bit）へ書き込んで diarize で話者の時間の範囲を受け取る（話者分離）
+         - EngineError はそのまま送出する（transcribe が TranscriptionError にする）
+      3. options.line_breaks が真の場合、create_speech_detector で作った関数に VAD_WINDOW ごとの窓を順に引き渡して確率を並べ、find_silences で get_min_silence_sec() 以上の無音を求める（無音の検出）
+      4. plan_pieces で区切りを決める（区切りの計画）
+      5. 区切りごとに音を out_dir の `piece_{連番 3 桁}.wav`（16 kHz・モノラル・16 bit。標準ライブラリの wave）へ書き込み、AudioPiece の並びを返却する
+         - `[INFO]` 音声を区切った（区切りの数・話者の数・無音の数・かかった秒）
+    unit_tests:
+      - name: test_split_audio_when_diarize
+        case: 正常
+        summary: 話者の変わり目で区切る
+        condition: options が diarize だけ真。3 秒の音声で、diarize が (0.0–1.5, 0)・(1.5–3.0, 1) を返却する
+        mock: load_audio・create_speech_detector・diarize
+        expected: AudioPiece が 2 つで、speaker が 0・1、starts_line が偽・真、WAV がそれぞれ 1.5 秒。create_speech_detector が呼ばれない
+      - name: test_split_audio_when_line_breaks
+        case: 正常
+        summary: 無音の位置で区切る
+        condition: options が line_breaks だけ真、get_min_silence_sec が 1.0。話し声の関数が 0.0–1.0 秒・2.2–3.0 秒で 0.9、それ以外で 0.1 を返却する
+        mock: load_audio・create_speech_detector・diarize
+        expected: AudioPiece が 2 つで、speaker がどちらも None、2 つ目の starts_line が真。diarize が呼ばれない
+      - name: test_split_audio_when_short_silence
+        case: 正常
+        summary: 改行する長さに満たない無音では区切らない
+        condition: options が line_breaks だけ真、get_min_silence_sec が 1.0。無音が 0.6 秒
+        mock: load_audio・create_speech_detector・diarize
+        expected: AudioPiece が 1 つ
+      - name: test_split_audio_when_diarize_failed
+        case: 異常
+        summary: 話者分離の失敗をそのまま送出する
+        condition: options が diarize だけ真。diarize が EngineError を送出する
+        mock: load_audio・create_speech_detector・diarize
+        expected: EngineError が送出され、piece_ の WAV が書き込まれない
+  - name: plan_pieces
+    title: 区切りの計画
+    kind: 関数
+    container: features/transcription/splitter.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 音声の長さ・話者の時間の範囲・無音から区切りの範囲と話者を決める。入出力を持たない
+    args:
+      - name: duration
+        type: float
+        required: true
+        passing: positional
+        description: 音声の長さ（秒）
+      - name: turns
+        type: list[SpeakerTurn] | None
+        required: true
+        passing: positional
+        description: 話者の時間の範囲。話者分離を指定していなければ None
+      - name: silences
+        type: list[tuple[float, float]]
+        required: true
+        passing: positional
+        description: 改行する無音の（始まり, 終了）の秒。改行を指定していなければ空
+    returns:
+      type: list[PiecePlan]
+      description: 時刻の順の区切り。穴も重なりも無く 0 から duration までを覆う
+    process: |-
+      1. turns が None でなければ、時刻ごとの話者を決める
+         - turns を始まりの順に並べ、重なった時間は後に始まった話者にする
+         - どの範囲にも入らない時間は前の話者（先頭なら最初の話者）にする
+         - turns が空なら、全体を話者 0 にする
+      2. 話者が変わる時刻と、各無音の中点を切る位置にする（切る位置の後の区切りは starts_line を真にする）
+      3. MIN_PIECE_SEC より短い区切りを前の区切り（先頭なら次）へまとめる（まとめた先の話者・starts_line を残す）
+      4. 隣り合う同じ話者の区切りのうち、間に無音の切る位置が無いものを 1 つにする（短い話者をまとめて前後が同じ話者になった位置では行を改めない）
+    unit_tests:
+      - name: test_plan_pieces_when_overlap
+        case: 正常
+        summary: 重なった時間は後に始まった話者にする
+        condition: duration=4.0、turns が (0.0–2.5, 0)・(2.0–4.0, 1)
+        mock: なし
+        expected: (0.0–2.0, 0, 偽)・(2.0–4.0, 1, 真)
+      - name: test_plan_pieces_when_gap
+        case: 正常
+        summary: 話者のいない時間は前の話者にする
+        condition: duration=5.0、turns が (0.5–2.0, 0)・(3.0–5.0, 1)
+        mock: なし
+        expected: (0.0–3.0, 0, 偽)・(3.0–5.0, 1, 真)
+      - name: test_plan_pieces_when_short_turn
+        case: 正常
+        summary: MIN_PIECE_SEC より短い区切りを前へまとめ、MIN_PIECE_SEC 以上の相づちは残す
+        condition: duration=6.0、turns が (0.0–2.0, 0)・(2.0–2.1, 1)・(2.1–4.0, 0)・(4.0–4.5, 1)・(4.5–6.0, 0)
+        mock: なし
+        expected: (0.0–4.0, 0, 偽)・(4.0–4.5, 1, 真)・(4.5–6.0, 0, 真)
+      - name: test_plan_pieces_when_silence
+        case: 正常
+        summary: 無音の中点で切り、同じ話者のまま行を改める
+        condition: duration=5.0、turns が (0.0–5.0, 0)、silences が (2.0, 3.0)
+        mock: なし
+        expected: (0.0–2.5, 0, 偽)・(2.5–5.0, 0, 真)
+      - name: test_plan_pieces_when_no_turn
+        case: 正常
+        summary: 話者の範囲が空なら全体を話者 0 にする
+        condition: duration=3.0、turns が []
+        mock: なし
+        expected: (0.0–3.0, 0, 偽)
+      - name: test_plan_pieces_when_no_diarize
+        case: 正常
+        summary: 話者分離を指定していなければ話者を None にする
+        condition: duration=3.0、turns が None、silences が空
+        mock: なし
+        expected: (0.0–3.0, None, 偽)
+  - name: find_silences
+    title: 無音の検出
+    kind: 関数
+    container: features/transcription/splitter.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 窓ごとの話し声の確率から、話し声に挟まれた min_silence_sec 以上の無音を求める。入出力を持たない
+    args:
+      - name: probabilities
+        type: list[float]
+        required: true
+        passing: positional
+        description: VAD_WINDOW ごとの話し声の確率（先頭からの順）
+      - name: min_silence_sec
+        type: float
+        required: true
+        passing: positional
+        description: 改行する無音の長さ（秒）
+    returns:
+      type: list[tuple[float, float]]
+      description: 無音の（始まり, 終了）の秒。窓の長さは VAD_WINDOW / 16000 秒
+    process: |-
+      1. 確率が SPEECH_THRESHOLD 以上の窓で話し声に入り、NEG_THRESHOLD 未満の窓で話し声を出る（録音の区切りと同じ閾値）
+      2. 話し声を出てから次に入るまでの間が min_silence_sec 以上なら、その間を無音にする（最初の話し声の前と最後の話し声の後は無音にしない）
+    unit_tests:
+      - name: test_find_silences
+        case: 正常
+        summary: 話し声に挟まれた長い無音を返却する
+        condition: 0.0–1.0 秒・2.2–3.0 秒の窓が 0.9、それ以外が 0.1。min_silence_sec=1.0
+        mock: なし
+        expected: 約 (1.0, 2.2) の 1 つ（窓の長さの誤差の範囲）
+      - name: test_find_silences_when_short
+        case: 正常
+        summary: min_silence_sec 未満の無音は返却しない
+        condition: 話し声の間の無音が 0.6 秒。min_silence_sec=1.0
+        mock: なし
+        expected: '[]'
+      - name: test_find_silences_when_edges
+        case: 正常
+        summary: 先頭と末尾の無音は返却しない
+        condition: 0.0–2.0 秒が 0.1、2.0–3.0 秒が 0.9、3.0–5.0 秒が 0.1。min_silence_sec=1.0
+        mock: なし
+        expected: '[]'
+      - name: test_find_silences_when_hysteresis
+        case: 正常
+        summary: NEG_THRESHOLD 以上の確率では話し声を出ない
+        condition: 話し声の間の 1.5 秒が 0.4（SPEECH_THRESHOLD 未満・NEG_THRESHOLD 以上）。min_silence_sec=1.0
+        mock: なし
+        expected: '[]'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | find_silences | silence・無音・VAD・threshold・segment | 録音の segmenter.py（流れてくる音を窓で判定し、無音で区間を切り出す。録音の状態と最大長を持つ） | 別に新規作成する。segmenter は録音中に音を貯めて区間を引き渡す状態を持ち、確定した音声の無音の位置だけを求める処理と入力・出力が違う。feature どうしは import できないため、閾値と窓の大きさだけを integrations/vad/adapter.py へ移して共有する |
+    | plan_pieces・PiecePlan | piece・plan・区切り・speaker | なし | 同じ役割も似た役割の既存も無いため、別に新規作成する |
+    | split_audio | split・wave・WAV の書き込み | 履歴の録音の保存（マイクの録音を WAV で残す） | 別に新規作成する。履歴は別の feature で import できず、WAV の書き込みは標準ライブラリの wave の数行 |

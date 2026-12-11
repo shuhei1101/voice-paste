@@ -178,6 +178,141 @@ flows:
       - プリセットが空のジョブの text が「既定」の用語集で置き換えた文
       - 設定で選んでいる用語集のプリセットは「既定」のまま
     test: test_normal_when_glossary_preset
+  - name: 正常系（話者分離と改行を指定）
+    summary: 話者の変わり目と無音の位置で音声を区切ってから起こし、話者のラベルと改行を付けて補正する
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの窓口を、決めた 2 人の話者の区間を返却するものに差し替える。無音の検出を、決めた無音の区間を返却するものに差し替える。文字起こしのエンジンを、受けた音声ごとに決めた文を返却する関数に差し替える。履歴・一時のフォルダはテストの一時フォルダ
+        notes: 話者の区間は A（0〜4 秒）・B（4〜8 秒）・A（8〜12 秒）、無音の区間は 1.5〜2.7 秒（改行の無音の長さ以上）
+      - name: 用語集
+        description: 決めた文の言葉を置き換える行を 1 つ入れる
+      - name: 積んだジョブ
+        description: 話者分離と改行の指定を両方とも真で持つ webm のジョブを 1 件積んでいる
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離と改行を指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant DW as 話者分離ワーカー
+        participant WK as 文字起こしワーカー
+        participant H as 履歴
+
+        Q-->>IF: ジョブを 1 件取り出す
+        IF->>H: 音声を録れた形式の拡張子のまま移す
+        IF->>DW: 音声のパスを引き渡す（動いていなければ起動して読み込みを待つ）
+        DW-->>IF: 話者ごとの区間
+        IF->>IF: 改行の無音の長さ以上の無音を検出する
+        IF->>IF: 話者の変わり目と無音の位置で音声を区切る
+        loop 区切った音声ごと
+          IF->>WK: 区切った音声のパスと設定を引き渡す
+          WK-->>IF: 区切った音声の文字
+          IF->>IF: progress を更新する
+        end
+        IF->>IF: 話者が変わった行の頭にラベルを付け、無音の位置で改行する
+        IF->>IF: ラベルを除いた文字を用語集と文頭・文末の文言で補正する
+        IF->>H: 起こした文字を同じ名前の .txt に書き込む
+        IF->>IF: state を done・text を組み立てた文字にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ジョブの state が done で、text が `話者A: `・`話者B: `・`話者A: ` で始まる 3 つの話者の行を持ち、1 つ目の話者の行が無音の位置で改行されている'
+      - 用語集の言葉が置き換わり、話者のラベルは置き換わっていない
+      - 文字起こしのエンジンが区切った音声の数だけ呼ばれ、progress が区切った音声ごとに増えた
+      - 区切った音声の一時のファイルが残っていない
+    test: test_normal_when_diarize_and_line_breaks
+  - name: 正常系（改行だけを指定）
+    summary: 話者分離ワーカーを使用せず、無音の位置だけで区切って改行する
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの窓口を、呼ばれたことを記録するものに差し替える。無音の検出と文字起こしのエンジンは 正常系（話者分離と改行を指定） と同じ
+      - name: 積んだジョブ
+        description: 改行の指定だけを真で持つジョブを 1 件積んでいる
+    flow: |-
+      <!-- map: {"title": "正常系（改行だけを指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant WK as 文字起こしワーカー
+
+        Q-->>IF: ジョブを 1 件取り出す
+        IF->>IF: 改行の無音の長さ以上の無音を検出し、無音の位置で区切る
+        loop 区切った音声ごと
+          IF->>WK: 区切った音声のパスと設定を引き渡す
+          WK-->>IF: 区切った音声の文字
+        end
+        IF->>IF: 無音の位置で改行してつなぎ、補正する
+      ```
+
+      <!-- /map -->
+    expected:
+      - ジョブの state が done で、text が無音の位置で改行され、話者のラベルを持たない
+      - 話者分離ワーカーの窓口が呼ばれていない
+    test: test_normal_when_line_breaks_only
+  - name: 正常系（分離の処理中に話者分離ワーカーが異常終了）
+    summary: 分離の処理中に異常終了した話者分離ワーカーを 1 回だけ起動し直して、同じ音声を引き渡し直す
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの窓口を、1 回目の分離で異常終了を返却し、起動し直した後は決めた話者の区間を返却するものに差し替える。無音の検出と文字起こしのエンジンは 正常系（話者分離と改行を指定） と同じ
+      - name: 積んだジョブ
+        description: 話者分離を指定したジョブを 1 件積んでいる
+    flow: |-
+      <!-- map: {"title": "正常系（分離の処理中に話者分離ワーカーが異常終了）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant IF as ブラウザの音声を文字に起こす
+        participant DW as 話者分離ワーカー
+        participant LOG as ログ
+
+        IF->>DW: 音声のパスを引き渡す
+        DW-->>IF: 異常終了した
+        IF->>LOG: 話者分離ワーカーが異常終了したため起動し直すことを書き込む
+        IF->>DW: 起動し直して同じ音声のパスを引き渡す
+        DW-->>IF: 話者ごとの区間
+      ```
+
+      <!-- /map -->
+    expected:
+      - ジョブの state が done で、text が話者の行を持つ
+      - 話者分離ワーカーの窓口の起動が 2 回呼ばれている
+      - 2 回目も異常終了する窓口に差し替えると、ジョブの state が failed になる
+    test: test_normal_when_diarization_worker_crashed_once
+  - name: 異常系（話者分離のモデルの読み込みに失敗）
+    summary: 話者分離ワーカーがモデルを読み込めなかったジョブを failed にして、次のジョブへ進む
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの窓口を、起動でモデルの読み込みの失敗を返却するものに差し替える。文字起こしのエンジンは決めた文を返却する関数。履歴・一時のフォルダはテストの一時フォルダ
+      - name: 積んだジョブ
+        description: 話者分離を指定したジョブと、指定しないジョブを 1 件ずつ積んでいる
+    flow: |-
+      <!-- map: {"title": "異常系（話者分離のモデルの読み込みに失敗）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant DW as 話者分離ワーカー
+        participant LOG as ログ
+
+        Q-->>IF: 話者分離を指定したジョブを取り出す
+        IF->>DW: 起動してモデルの読み込みを待つ
+        DW-->>IF: 読み込みに失敗した
+        IF->>LOG: job_id と話者分離のモデルの読み込みに失敗したことを書き込む
+        IF->>IF: state を failed・error を失敗の理由にする
+        Q-->>IF: 次のジョブを取り出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 件目の state が failed で、error に話者分離のモデルの読み込みに失敗したことが入り、text が null
+      - 文字起こしのエンジンが 1 件目では呼ばれていない
+      - 2 件目の state が done まで進む
+    test: test_error_when_diarization_model_load_failed
 lead: 受け付けたブラウザの音声を 1 件ずつ文字起こしワーカーで起こし、用語集で補正して履歴に残し、ジョブの状態と結果を更新する。
 identifier: run_web_transcription_worker
 idempotent: false
@@ -208,6 +343,15 @@ constraints:
   - item: 使用できる OS
     constraint: 常駐サービスが Windows で動いているときだけ。Linux ではブラウザの音声のキューとワーカースレッドを起動しない
     notes: OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている
+  - item: 区切り
+    constraint: ジョブが話者分離か改行を指定しているときだけ、起こす前に音声を区切る。話者分離は話者分離ワーカーの区間の話者の変わり目、改行は設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音（常駐アプリに同梱の Silero VAD で検出する）を区切りの位置にする。区切った音声ごとに文字起こしのエンジンへ引き渡し、エンジンの関数の型は変えない
+    notes: 区切りに使用しない短い区間と、前の音声へまとめる短い音声の長さは非機能要件で決める
+  - item: 話者のラベル
+    constraint: '区切った音声の話者は、重なる長さが最大の話者にする。話者が前の行と変わった行の頭にだけ、ジョブの中で出現した順に `話者A: `・`話者B: ` … を付ける'
+  - item: 補正の範囲
+    constraint: 用語集と文頭・文末の文言は、話者のラベルを除いた文字に適用する
+  - item: 話者分離ワーカー
+    constraint: 話者分離を指定したジョブで初めて起動し、録音セッションと共有する。分離の処理中に異常終了したら 1 回だけ起動し直し、起動し直しても異常終了するか読み込みに失敗したらジョブを failed にする
 test_file: tests/integration/test_transcribe_web_audio.py
 tags:
   - name: topic:文字起こし

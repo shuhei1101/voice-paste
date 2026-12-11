@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import Stack, make_audio
+from tests.integration.helpers import Stack, make_audio, use_engine_without_diarize
 from tests.support.settings import make_settings
 from voice_paste.shared.settings import GlossaryPresetSettings
 
@@ -242,3 +242,51 @@ def test_error_when_running_on_linux(
     assert response.status_code == 404
     assert response.headers["content-type"].startswith("application/problem+json")
     assert list(linux_stack.web_tmp_dir.iterdir()) == []
+
+
+def test_normal_when_diarize_and_line_breaks(
+    web_stack: Callable[..., Stack], tmp_path: Path
+) -> None:
+    """diarize・line_breaks を指定した音声を受け付け、指定を持たせたジョブを追加する（正常系）。"""
+    # 準備: 設定のエンジンはローカルの Whisper（話者分離・改行に対応する）
+    stack = _no_worker_stack(web_stack)
+    audio = make_audio("webm", tmp_path)
+
+    # 実行: 両方を指定した送信と、項目なしの送信
+    specified = stack.post_audio(audio, options={"diarize": True, "line_breaks": True})
+    omitted = stack.post_audio(audio)
+
+    # 検証: 項目なしのジョブは指定なし（None。両方とも偽）で持つ
+    assert specified.status_code == 202
+    options = stack.web_queue.get(specified.json()["job_id"]).options
+    assert options is not None
+    assert (options.diarize, options.line_breaks) == (True, True)
+    assert omitted.status_code == 202
+    assert stack.web_queue.get(omitted.json()["job_id"]).options is None
+
+
+def test_error_when_option_not_supported(
+    web_stack: Callable[..., Stack], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """今のエンジンが対応していないオプションを指定した音声を、ジョブを追加せずに断る（異常系）。"""
+    # 準備: 設定のエンジンを、話者分離に対応せず改行に対応するものにする
+    use_engine_without_diarize(monkeypatch)
+    stack = _no_worker_stack(web_stack)
+    audio = make_audio("webm", tmp_path)
+
+    # 実行
+    response = stack.post_audio(audio, options={"diarize": True, "line_breaks": True})
+
+    # 検証
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "diarize" in response.json()["detail"]
+    assert "line_breaks" not in response.json()["detail"]
+    assert list(stack.web_tmp_dir.iterdir()) == []
+    assert stack.web_queue.jobs == {}  # 積んだジョブが無いことを確かめる
+
+    # 実行: line_breaks だけを指定して送信し直す
+    retried = stack.post_audio(audio, options={"line_breaks": True})
+
+    # 検証
+    assert retried.status_code == 202

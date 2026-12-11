@@ -258,9 +258,9 @@ requirements:
     category: 可用性
     external_constraint: 制限なし
     source_kind: 制限なし
-    value: '55'
+    value: '61'
     unit: 秒
-    rationale: 'ショートカットから起動したときに前の常駐サービスが動いていれば、終わるよう頼んで名前付きの排他が放されるのを待つ上限。前のプロセスがモデルの読み込み中だと、依頼はイベントループが回るまで処理されないため、内側の待ちはワーカーの立て直しの時間（ready を待つ上限 27 秒）と片付けの待ち（API サーバーの停止 5 秒・ワーカーの終わりを待つ 2 秒 × 2 回・ホットキーの受付の終わりを待つ 0.5 秒）の和 36.5 秒になる。規約『資源の値の決め方』の入れ子の待ちの余裕を加算して整数の秒に切り上げた 55 秒にする。余裕は内側の待ち以外の処理の実測で決めるが、test_single_instance_timeout で測った依頼から確保までの時間は内側の待ち（前のプロセスの読み込みと片付け）を含んでおり、それ以外の処理だけを切り出せないため、既定の内側の合計の 50% とする。上限を超えると後のプロセスは終わり、前のプロセスもキューの依頼で終わるため、常駐サービスが 0 個になる。[#22 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/22) の実測（PR [#41 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/41) の `docs/pr/41/テスト結果/20261003154619_1c1e118_非機能要件テスト.log`、2026-10-03）では、前が待機中なら最大 0.78 秒、前がモデルの読み込み中なら最大 8.10 秒だった（再決定し前の実行の `20261003152550_948b9f5_非機能要件テスト.log` では 0.81 秒・12.64 秒）。文字起こしワーカーの立て直しの時間・終わりを待つ時間を再決定したときは、内訳とこの決定値も再導出する'
+    rationale: 'ショートカットから起動したときに前の常駐サービスが動いていれば、終わるよう頼んで名前付きの排他が放されるのを待つ上限。前のプロセスがモデルの読み込み中だと、依頼はイベントループが回るまで処理されないため、内側の待ちはワーカーの立て直しの時間（ready を待つ上限 27 秒）と片付けの待ち（API サーバーの停止 5 秒・文字起こしワーカーと話者分離ワーカーの終わりを待つ 2 秒 × 2 回ずつ・ホットキーの受付の終わりを待つ 0.5 秒）の和 40.5 秒になる。規約『資源の値の決め方』の入れ子の待ちの余裕を加算して整数の秒に切り上げた 61 秒にする。余裕は内側の待ち以外の処理の実測で決めるが、test_single_instance_timeout で測った依頼から確保までの時間は内側の待ち（前のプロセスの読み込みと片付け）を含んでおり、それ以外の処理だけを切り出せないため、既定の内側の合計の 50% とする。上限を超えると後のプロセスは終わり、前のプロセスもキューの依頼で終わるため、常駐サービスが 0 個になる。[#22 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/22) の実測（PR [#41 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/41) の `docs/pr/41/テスト結果/20261003154619_1c1e118_非機能要件テスト.log`、2026-10-03）では、前が待機中なら最大 0.78 秒、前がモデルの読み込み中なら最大 8.10 秒だった（再決定し前の実行の `20261003152550_948b9f5_非機能要件テスト.log` では 0.81 秒・12.64 秒）。文字起こしワーカーの立て直しの時間・終わりを待つ時間と話者分離ワーカーの終わりを待つ時間を再決定したときは、内訳とこの決定値も再導出する'
     measurement: 実機で常駐サービスが動いている状態から同じ置き場所でもう 1 つ起動し、終わるよう頼んでから単一インスタンスの排他（Windows は名前付きミューテックス、Linux はロックファイルの flock）を取れるまでを測る。決定値は OS で分けない。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     overflow: 上限までに排他を取れなければ、新しいプロセスは起動に失敗した理由をログに書き込んで終わる（前のプロセスを番号で強制終了しない）
     breakdown:
@@ -273,26 +273,29 @@ requirements:
       - part: ワーカーの終わりを待つ時間
         value: + 4 秒
         notes: 標準入力を閉じてから 2 秒と terminate から 2 秒（文字起こしワーカーの終わりを待つ時間）
+      - part: 話者分離ワーカーの終わりを待つ時間
+        value: + 4 秒
+        notes: 標準入力を閉じてから 2 秒と terminate から 2 秒（話者分離ワーカーの終わりを待つ時間）。話者分離ワーカーが動いているときだけ待つ
       - part: ホットキーの受付の終わりを待つ時間
         value: + 0.5 秒
         notes: 片付けで HotkeyListener.stop が待つ上限（Linux では毎回この上限まで待つ）
       - part: 余裕
-        value: + 18.5 秒
-        notes: 内側の待ちの合計 36.5 秒の 50%（規約『資源の値の決め方』の既定。合計を整数の秒に切り上げる分を含む）
+        value: + 20.5 秒
+        notes: 内側の待ちの合計 40.5 秒の 50%（規約『資源の値の決め方』の既定。合計を整数の秒に切り上げる分を含む）
       - part: 合計
-        value: 55 秒
+        value: 61 秒
     tests:
       - name: test_single_instance_timeout
         summary: 常駐中に同じ置き場所でもう 1 つ起動すると、前の常駐サービスが終わり、決定値以内に後のプロセスが排他を取る
         condition: 固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で `python -m voice_paste --data-dir {一時フォルダ}` を起動して待機中（トークンのファイルが書き込まれる）を待ち、同じ `--data-dir` でもう 1 つ起動する。これを 10 回続ける
         measurement: 後のプロセスのログの「前の常駐サービスに終わるよう頼んだ」から「単一インスタンスを確保した」までの時間（秒）を測り、生の値と中央値・最大を出す。前のプロセスが終わったことも確認する
-        expected: 10 回とも前のプロセスが終わって後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 55 秒以内
+        expected: 10 回とも前のプロセスが終わって後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 61 秒以内
         notes: 測った値から余裕を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
       - name: test_single_instance_timeout_when_previous_starting
         summary: 前の常駐サービスがモデルの読み込み中でも、決定値以内に入れ替わり、常駐サービスが 0 個にならない
         condition: 固めた設定で `python -m voice_paste --data-dir {一時フォルダ}` を起動し、ログに「単一インスタンスを確保した」が出た直後（トークンのファイルが書き込まれる前の、モデルの読み込み中）に同じ `--data-dir` でもう 1 つ起動する。これを 5 回続ける
         measurement: 後のプロセスのログの「前の常駐サービスに終わるよう頼んだ」から「単一インスタンスを確保した」までの時間（秒）を測り、生の値と中央値・最大を出す
-        expected: 5 回とも後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 55 秒以内
+        expected: 5 回とも後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 61 秒以内
         notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_single_instance_timeout.py
   - id: NFR-16
@@ -707,6 +710,85 @@ requirements:
         condition: 'PRESET_KINDS の後ろに、試しのプリセットの設定のモデル（PresetBase を継ぐ。kind が try_kind・url: str）とオプションのモデル（delay_sec: float = 1.0）・handler・inject を持つ PresetKindSpec（kind try_kind・title 試しの種類）を追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。src/ のファイルは変えない'
         measurement: 既定の設定（preset_options.try_kind を持たない config/defaults.yaml）を一時フォルダで読み込み、試しの種類のプリセットを 1 件加えて保存・再読み込みし、設定画面・録音の画面（offscreen）・deliver にその設定を指定する
         expected: 再読み込みした設定の presets の最後が試しのプリセットの設定のモデルで、preset_options.try_kind が既定値（delay_sec 1.0）で補われ、設定画面に試しの種類のタブと presets の url の欄があり、録音の画面に試しのプリセットのボタンが出て、そのプリセットで deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
+  - id: NFR-35
+    name: 話者分離ワーカーの準備を待つ時間
+    english_name: diarization_ready_timeout
+    category: 耐障害
+    external_constraint: PoC の実測は、話者分離ワーカーの起動からモデルの読み込みまで 13.9 秒（Hugging Face からのモデルの取得を含む初回。1 回）
+    source_kind: PC 性能
+    source: https://github.com/shuhei1101/voice-paste/pull/379
+    value: '140'
+    unit: 秒
+    rationale: 規約『資源の値の決め方』の自分の処理の完了を待つだけのタイムアウト（ハングの検知）として、実測 13.9 秒の 10 倍を切り上げた。モデルの取得がある最初の起動にも、落ちた後の再起動にもかける。待つ間は処理と停止を並べるロックを持つため、ブラウザの音声の後ろのジョブもこの時間まで待つ。話者分離を指定した連続録音の最初の区間は、この起動を待つ分だけ『区切ってから返送が届くまでの時間』（オプションを指定しない録音で測る）より遅れる。`main.py` の DIARIZATION_READY_TIMEOUT_SEC がこの値を使用する
+    measurement: 実機で、モデルを取得済みの状態から話者分離ワーカーを起動して ready を受けるまでを測る
+    overflow: 上限までに ready が届かなければ子プロセスを止め、その依頼を失敗にする（EngineError）。次に話者分離を指定した依頼で起動し直す
+    test_file: tests/nfr/test_diarization_ready_timeout.py
+    tests:
+      - name: test_diarization_ready_timeout
+        summary: 話者分離ワーカーが、起動から決定値以内に ready を返却する
+        condition: 実機の子プロセスで DiarizationWorkerClient を作り、モデルを取得済みの状態で 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 10 回続ける
+        measurement: 毎回、ログの「話者分離ワーカーが立ち上がった」のかかった秒を読み込み、生の値と中央値・最大を出す
+        expected: 10 回とも話者の時間の範囲が返り、最大が 140 秒以内
+        notes: 測った最大の 10 倍で決定値を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+  - id: NFR-36
+    name: 話者分離ワーカーの終わりを待つ時間
+    english_name: diarization_worker_stop_timeout
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '2'
+    unit: 秒
+    rationale: 使用されない話者分離ワーカーを止めるときと常駐の終了時に、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。話者分離ワーカーは文字起こしワーカーと同じく標準入力の終わりでモデルを手放して終わる作りのため、文字起こしワーカーの終わりを待つ時間（実測の最大 0.81 秒に余裕 50% を加算して切り上げた 2 秒）と同じ値を仮に配置し、非機能要件テストの実測で再決定する。値を変えたら『前の常駐サービスの終わりを待つ時間』の内訳も再導出する。`main.py` の DIARIZATION_STOP_TIMEOUT_SEC がこの値を使用する
+    measurement: モデルを読み込んだ話者分離ワーカーの標準入力を閉じてからプロセスが終わるまでを実機で測る
+    overflow: 標準入力を閉じて待ちきれなければ terminate、さらに同じ時間待って終わらなければ kill する
+    test_file: tests/nfr/test_diarization_worker_stop_timeout.py
+    tests:
+      - name: test_diarization_worker_stop_timeout
+        summary: モデルを読み込んだ話者分離ワーカーが、標準入力を閉じてから決定値以内に終わる
+        condition: 実機の子プロセスで DiarizationWorkerClient を作り、2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 20 回続ける
+        measurement: 毎回、標準入力を閉じてから子プロセスが終わるまでの時間（秒）を測り、生の値と中央値・最大を出す
+        expected: 20 回とも terminate せずに終わり、最大が 2 秒以内
+        notes: 測った最大から規約『資源の値の決め方』の下流を待つタイムアウトで決定値を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+  - id: NFR-37
+    name: 使用されない話者分離ワーカーを止めるまでの時間
+    english_name: diarization_idle_stop
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/voice-paste/pull/376#issuecomment-7613180654
+    value: 既定 30 分・設定できる範囲 1〜1440 分（使用されないかを確認する間隔 60 秒）
+    unit: 分
+    rationale: 使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。設定の `diarization.idle_stop_minutes` で変えられる。確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。待機中に話者分離ワーカーが持つメモリ・VRAM は非機能要件テストで測って記録する
+    measurement: 実機で、話者分離ワーカーが待機中に持つメモリ・VRAM と、止めた後に空いたことを測る
+    overflow: 処理中は止めず、処理を終えてから数え直す。止めた後に話者分離を指定した依頼が来たら起動し直す（その依頼は準備を待つ時間だけ遅れる）
+    test_file: tests/nfr/test_diarization_idle_stop.py
+    tests:
+      - name: test_diarization_idle_stop
+        summary: 使用されない時間が設定の分数を超えた話者分離ワーカーが止まり、GPU のメモリが空く
+        condition: '`diarization.idle_stop_minutes` を 1 にした常駐サービスを build_handlers で配線して起動し、外部の端末の音声の受け付けに 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize=true で 1 回送信して、結果が done になってから 150 秒待つ'
+        measurement: 結果が done になった直後と 150 秒後に、話者分離ワーカーのプロセスの有無と、そのプロセスのメモリ（RSS）・VRAM（nvidia-smi のプロセスごとの使用量）を測る
+        expected: done の直後は話者分離ワーカーが動いていてメモリ・VRAM の値を記録でき、150 秒後（1 分と確認の間隔 60 秒と余裕 30 秒）には話者分離ワーカーのプロセスが無く、nvidia-smi にそのプロセスが出ない
+        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
+  - id: NFR-38
+    name: 改行する無音の長さ
+    english_name: line_break_min_silence
+    category: 機能適合性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: 既定 1.0 秒・設定できる範囲 0.3〜10 秒
+    unit: 秒
+    rationale: PoC（[#377](https://github.com/shuhei1101/voice-paste/pull/377)）で、1 秒以上の無音の位置の改行が正解と全て一致した（音声 1 は 9/9、音声 2 は 1/1）。合成の声では文と文の間の 1 秒以上の無音で正解に無い改行が 3 か所増えたため、既定をこれより短くしない。設定の `line_breaks.min_silence_sec` で変えられる。下限は区切る音声の最短の長さと同じにする
+  - id: NFR-39
+    name: 区切る音声の最短の長さ
+    english_name: min_split_piece
+    category: 機能適合性
+    external_constraint: PoC で、話者分離のモデルが返却した 17 ミリ秒の区間をそのまま区切った音声を、OpenAI の文字起こしが 400 で断った
+    source_kind: 外部 API の制限
+    source: https://github.com/shuhei1101/voice-paste/pull/377
+    value: '0.3'
+    unit: 秒
+    rationale: 話者分離のモデルが返却する極端に短い区間でエンジンに断られないようにし、残したい最短の相づち（音声 2 の「なんだ？」0.65 秒。Nemotron-3-Diarization の区間で 0.71 秒）の区切りは残す長さにする。PoC の話者の区切りを作らない長さと同じ 0.3 秒で、音声 1 の入れ替わりは 28/28 だった。`features/transcription/splitter.py` の MIN_PIECE_SEC がこの値を使用する
+    overflow: これより短い区切りは前の区切り（先頭なら次の区切り）へまとめる
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

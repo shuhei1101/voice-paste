@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 
 from voice_paste.features.recording.client import SAMPLE_RATE
+from voice_paste.integrations.vad.adapter import NEG_THRESHOLD, SPEECH_THRESHOLD, VAD_WINDOW
 from voice_paste.shared.types import OnSegmentFn, Recording, Segment
 
 if TYPE_CHECKING:
@@ -17,15 +18,6 @@ if TYPE_CHECKING:
     from voice_paste.features.recording.types import SpeechProbabilityFn
 
 logger = logging.getLogger(__name__)
-
-VAD_WINDOW: int = 512
-"""話し声の判定に 1 回で渡すサンプル数（16 kHz で 32 ms。Silero VAD が受ける窓の大きさ）。"""
-
-SPEECH_THRESHOLD: float = 0.5
-"""話し声と判定する確率（faster-whisper の VadOptions の既定と同じ）。"""
-
-NEG_THRESHOLD: float = 0.35
-"""話し声の終わり（無音の候補）と判定する確率（SPEECH_THRESHOLD − 0.15。faster-whisper の既定の決め方と同じ）。"""
 
 SHORT_SILENCE_SEC: float = 0.098
 """最大の長さで区切るときに区切りの候補にする無音の長さ（秒。faster-whisper の get_speech_timestamps の最大の長さの区切りと同じ）。"""

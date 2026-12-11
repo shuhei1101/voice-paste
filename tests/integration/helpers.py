@@ -14,13 +14,16 @@ main.py の配線（wire_outputs）で作った出力先を使い、キーボー
 from __future__ import annotations
 
 import json
+import os
 import socket
 import threading
 import time
+import wave
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
@@ -58,7 +61,10 @@ from voice_paste.features.session import (
     SessionDeps,
     SessionManager,
 )
+from voice_paste.features.transcription import registry as registry_module
+from voice_paste.features.transcription.registry import check_options, describe_engine
 from voice_paste.features.transcription.service import transcribe
+from voice_paste.features.transcription.splitter import split_audio
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
     WebApiDeps,
@@ -69,7 +75,10 @@ from voice_paste.features.web_transcription.service import (
     WEB_FINISHED_JOBS_KEPT,
     WEB_QUEUE_LIMIT,
 )
+from voice_paste.integrations.audio.decode import load_mono_16k
 from voice_paste.integrations.audio.probe import probe_audio
+from voice_paste.integrations.diarization import client as diarization_client_module
+from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 from voice_paste.integrations.http.client import post_json
 from voice_paste.main import (
     deliver_session_outcome,
@@ -82,15 +91,16 @@ from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.types import SpeakerTurn
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
     import pytest
     from av.audio.stream import AudioStream
 
     from voice_paste.features.recording.types import OpenInputFn
+    from voice_paste.features.transcription.types import DiarizeFn
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
 
@@ -134,6 +144,15 @@ LOOPBACK = "127.0.0.1"
 
 WEB_ORIGIN = "https://voice.example.com"
 """設定の許す Origin（api.allowed_web_origins）に入れる、ゲートウェイの公開のオリジン。"""
+
+FAKE_DIARIZATION_WORKER = "tests.integration.fake_diarization_worker"
+"""話者分離ワーカーの代わりに子プロセスで動かすモジュール（fake_diarization_worker.py）。"""
+
+DIARIZATION_READY_TIMEOUT_SEC = 30.0
+"""偽の話者分離ワーカーの ready を待つ上限（子プロセスの Python の起動を待てる長さ）。"""
+
+DIARIZATION_STOP_TIMEOUT_SEC = 1.0
+"""偽の話者分離ワーカーの終了を待つ上限。終了の指示に応じないワーカーの強制終了を待たずに確かめられる短さにする。"""
 
 
 class Clock:
@@ -224,6 +243,8 @@ class FakeEngine:
 
     def __init__(self) -> None:
         self.segments: list[str] = ["てすと"]
+        self.responses: list[list[str]] = []
+        """呼び出しごとに先頭から 1 つずつ返す区間。尽きたら segments を返す。区切った音声ごとに違う文を返すのに使う。"""
         self.error: Exception | None = None
         self.error_on_calls: set[int] = set()
         """例外にする呼び出しの番号（1 始まり）。連続録音の区間のうち特定の区間だけを失敗させる。"""
@@ -245,7 +266,141 @@ class FakeEngine:
         if len(self.audio_paths) in self.error_on_calls:
             msg = "この区間の文字起こしに失敗した"
             raise EngineError(msg)
+        if self.responses:
+            return self.responses.pop(0)
         return list(self.segments)
+
+
+class FakeDiarizer:
+    """話者分離ワーカーの窓口の偽物。呼び出しごとに、音声の長さに対する割合で決めた話者の範囲を返す。"""
+
+    def __init__(self, turns_by_call: list[list[tuple[float, float, int]]]) -> None:
+        """呼び出しの順に返す (始まりの割合, 終わりの割合, 話者) の並びを受ける。尽きたら最後の並びを返す。"""
+        self.turns_by_call = turns_by_call
+        self.audio_paths: list[Path] = []
+
+    def __call__(self, audio_path: Path) -> list[SpeakerTurn]:
+        """音声のパスを覚え、WAV の長さに割合を掛けた話者の範囲を返す。"""
+        self.audio_paths.append(audio_path)
+        with wave.open(str(audio_path), "rb") as reader:
+            duration = reader.getnframes() / reader.getframerate()
+        index = min(len(self.audio_paths), len(self.turns_by_call)) - 1
+        return [
+            SpeakerTurn(start=start * duration, end=end * duration, speaker=speaker)
+            for start, end, speaker in self.turns_by_call[index]
+        ]
+
+
+def _diarize_unused(audio_path: Path) -> list[SpeakerTurn]:
+    """話者分離を指定しない結合テストの配線で、話者分離の窓口の代わりに渡す（呼ばれたらテストを落とす）。"""
+    msg = f"話者分離を指定していないのに話者分離を呼んだ（{audio_path}）"
+    raise AssertionError(msg)
+
+
+@dataclass
+class DiarizationSlot:
+    """一式の文字起こしが呼ぶ話者分離の窓口。テストが偽物か DiarizationWorkerClient.diarize に差し替える。"""
+
+    diarize: DiarizeFn = _diarize_unused
+
+    def __call__(self, audio_path: Path) -> list[SpeakerTurn]:
+        """今差してある窓口で話者を分ける。"""
+        return self.diarize(audio_path)
+
+
+@dataclass
+class FakeDiarizationWorker:
+    """偽の話者分離ワーカー（fake_diarization_worker.py）の動き方と、起動・依頼・終了の記録の置き場所。"""
+
+    events_file: Path
+    """ワーカーが `start {pid}`・`diarize {pid}`・`exit {pid}` を 1 行ずつ書き足すファイル。"""
+    gate_file: Path
+    """hold_result・hold_stop のワーカーが、在るまで待つ合図のファイル。"""
+
+    def events(self) -> list[tuple[str, int]]:
+        """書き足された (出来事, プロセス ID) の並びを返す。"""
+        if not self.events_file.exists():
+            return []
+        rows = [line.split() for line in self.events_file.read_text(encoding="utf-8").splitlines()]
+        return [(name, int(pid)) for name, pid in rows]
+
+    def pids(self, name: str) -> list[int]:
+        """出来事 name を書いたプロセス ID を、書いた順に返す。"""
+        return [pid for event, pid in self.events() if event == name]
+
+    def open_gate(self) -> None:
+        """合図のファイルを作る。"""
+        self.gate_file.touch()
+
+
+def use_fake_diarization_worker(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    turns: list[tuple[float, float, int]] | None = None,
+) -> FakeDiarizationWorker:
+    """DiarizationWorkerClient が起動する子プロセスを、mode の動き方の偽の話者分離ワーカーにする。
+
+    mode は normal・load_fail・crash_once・crash_always・hold_result・ignore_stop・hold_stop。
+    turns は分離の結果に返す (始まりの割合, 終わりの割合, 話者) の並び（省けば 2 人で半分ずつ）。
+    """
+    worker = FakeDiarizationWorker(
+        events_file=tmp_path / "diarization_events.txt", gate_file=tmp_path / "diarization_gate"
+    )
+    monkeypatch.setattr(diarization_client_module, "WORKER_MODULE", FAKE_DIARIZATION_WORKER)
+    # torch・transformers が入っていない環境でも起動させる
+    monkeypatch.setattr(diarization_client_module, "DIARIZATION_PACKAGES", ())
+    # 子プロセスがリポジトリの直下から tests を import できるようにする
+    root = str(Path(__file__).resolve().parents[2])
+    monkeypatch.setenv(
+        "PYTHONPATH", os.pathsep.join(filter(None, [root, os.environ.get("PYTHONPATH")]))
+    )
+    monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_MODE", mode)
+    monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_EVENTS", str(worker.events_file))
+    monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_GATE", str(worker.gate_file))
+    monkeypatch.setenv(
+        "VOICE_PASTE_FAKE_DIARIZATION_TURNS",
+        json.dumps(turns if turns is not None else [(0.0, 0.5, 0), (0.5, 1.0, 1)]),
+    )
+    return worker
+
+
+def use_engine_without_diarize(monkeypatch: pytest.MonkeyPatch) -> None:
+    """設定のエンジン（ローカルの Whisper）の登録を、話者分離に対応せず改行に対応するものに差し替える。"""
+    monkeypatch.setattr(
+        registry_module,
+        "ENGINES",
+        tuple(
+            replace(spec, supports_diarize=False, supports_line_breaks=True)
+            if spec.name == "local_whisper"
+            else spec
+            for spec in registry_module.ENGINES
+        ),
+    )
+
+
+def build_diarization_client(
+    tmp_path: Path, *, idle_stop_sec: float = 60.0, now: Callable[[], float] = time.monotonic
+) -> DiarizationWorkerClient:
+    """偽の話者分離ワーカーを起動する DiarizationWorkerClient を、テストで待てる上限で作る。"""
+    return DiarizationWorkerClient(
+        model_id="fake/diarization",
+        log_dir=tmp_path / "logs",
+        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
+        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        idle_stop_sec=idle_stop_sec,
+        now=now,
+    )
+
+
+def write_silent_wav(path: Path, seconds: float) -> Path:
+    """seconds 秒の無音の 16 kHz・モノラル・16 bit の WAV を書き、そのパスを返す。"""
+    with wave.open(str(path), "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(SAMPLE_RATE)
+        writer.writeframes(np.zeros(round(seconds * SAMPLE_RATE), dtype="<i2").tobytes())
+    return path
 
 
 @dataclass
@@ -305,6 +460,11 @@ class CallbackReceiver:
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
     @property
+    def port(self) -> int:
+        """待ち受けのポート。"""
+        return int(self._server.server_address[1])
+
+    @property
     def url(self) -> str:
         """コールバック先として開始に渡す URL。"""
         return f"http://{LOOPBACK}:{self._server.server_address[1]}/result"
@@ -356,6 +516,10 @@ class Stack:
     web: WebSettings
     settings: Settings
     """立てたときの設定（用語集のプリセットの一覧の確かめと、設定で選んでいるプリセットの確認に使う）。"""
+    diarization: DiarizationSlot
+    """文字起こしが呼ぶ話者分離の窓口。テストが偽物に差し替える。"""
+    split_vad: VadScript
+    """改行の無音を求める話し声の判定の偽物（録音の区切りの判定 vad とは別）。"""
 
     def post(
         self,
@@ -380,19 +544,30 @@ class Stack:
         field_name: str = "audio",
         origin: str | None = WEB_ORIGIN,
         glossary_preset: str | None = None,
+        options: dict[str, bool] | None = None,
     ) -> httpx.Response:
-        """ゲートウェイを通した構成（Host は localhost:{ポート}、許す Origin つき、トークン無し）で、音声を multipart で POST /web/transcriptions へ送信する。origin が None なら Origin を付けず、glossary_preset が None なら glossary_preset の項目を付けない。"""
+        """ゲートウェイを通した構成（Host は localhost:{ポート}、許す Origin つき、トークン無し）で、音声を multipart で POST /web/transcriptions へ送信する。origin が None なら Origin を付けず、glossary_preset が None なら glossary_preset の項目を付けない。options は diarize・line_breaks の項目。"""
         merged = {"Host": f"localhost:{self.port}"}
         if origin is not None:
             merged["Origin"] = origin
         merged.update(headers or {})
-        form = None if glossary_preset is None else {"glossary_preset": glossary_preset}
+        fields = {name: str(value).lower() for name, value in (options or {}).items()}
+        if glossary_preset is not None:
+            fields["glossary_preset"] = glossary_preset
+        form = fields or None
         return self.http.post(
             "/web/transcriptions",
             files={field_name: (filename, data, content_type)},
             data=form,
             headers=merged,
         )
+
+    def get_engine(self, *, origin: str | None = None) -> httpx.Response:
+        """ゲートウェイを通した構成（Host は localhost:{ポート}、トークン無し）で、GET /web/engine を呼ぶ。origin が None なら Origin を付けない。"""
+        merged = {"Host": f"localhost:{self.port}"}
+        if origin is not None:
+            merged["Origin"] = origin
+        return self.http.get("/web/engine", headers=merged)
 
     def get_glossary_presets(self, *, origin: str | None = None) -> httpx.Response:
         """ゲートウェイを通した構成（Host は localhost:{ポート}、トークン無し）で、GET /web/glossary-presets を呼ぶ。origin が None なら Origin を付けない。"""
@@ -441,16 +616,25 @@ class Stack:
         return wait_until(lambda: self.get_job(job_id).json().get("state") == state)
 
     def submit_audio(
-        self, data: bytes, *, filename: str = "recording.webm", glossary_preset: str | None = None
+        self,
+        data: bytes,
+        *,
+        filename: str = "recording.webm",
+        glossary_preset: str | None = None,
+        options: dict[str, bool] | None = None,
     ) -> str:
-        """音声を（glossary_preset があればその指定で）受け付けさせ、202 を確かめてジョブの ID を返す。"""
-        response = self.post_audio(data, filename=filename, glossary_preset=glossary_preset)
+        """音声を（glossary_preset・options があればその指定で）受け付けさせ、202 を確かめてジョブの ID を返す。"""
+        response = self.post_audio(
+            data, filename=filename, glossary_preset=glossary_preset, options=options
+        )
         assert response.status_code == 202
         return str(response.json()["job_id"])
 
-    def start_session(self, *, continuous: bool = False) -> str:
-        """コールバック先を受信先にして API の開始（continuous なら連続録音）を呼び、202 を確かめて録音セッションの ID を返す。"""
-        body: dict[str, object] = {"callback_url": self.receiver.url}
+    def start_session(
+        self, *, continuous: bool = False, options: dict[str, bool] | None = None
+    ) -> str:
+        """コールバック先を受信先にして API の開始（continuous なら連続録音、options は diarize・line_breaks）を呼び、202 を確かめて録音セッションの ID を返す。"""
+        body: dict[str, object] = {"callback_url": self.receiver.url, **(options or {})}
         if continuous:
             body["continuous"] = True
         response = self.post("/sessions", json_body=body)
@@ -498,8 +682,8 @@ def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Calla
     return timer.cancel
 
 
-def make_audio(kind: str, tmp_path: Path) -> bytes:
-    """kind（webm・mp4・video_only_mp4）の短い音声のバイト列を、PyAV で書き出して返す。"""
+def make_audio(kind: str, tmp_path: Path, seconds: float = 1.0) -> bytes:
+    """kind（webm・mp4・video_only_mp4）の seconds 秒の音声のバイト列を、PyAV で書き出して返す。"""
     import av
 
     path = tmp_path / f"audio_{kind}"
@@ -525,7 +709,7 @@ def make_audio(kind: str, tmp_path: Path) -> bytes:
     wav = tmp_path / "source.wav"
     from scipy.io import wavfile
 
-    t = np.arange(SAMPLE_RATE) / SAMPLE_RATE
+    t = np.arange(round(SAMPLE_RATE * seconds)) / SAMPLE_RATE
     wavfile.write(wav, SAMPLE_RATE, (np.sin(2 * np.pi * 440 * t) * 10000).astype(np.int16))
     with (
         av.open(str(wav)) as src,
@@ -587,6 +771,17 @@ def build_stack(
     receiver.start()
     notify = MagicMock()
     vad = VadScript()
+    diarization = DiarizationSlot()
+    split_vad = VadScript()
+
+    # 話者分離・改行の指定で音声を区切る関数は本物で、音声の読み込みも本物、話者分離と話し声の判定だけを偽物にする
+    split = partial(
+        split_audio,
+        load_audio=load_mono_16k,
+        create_speech_detector=split_vad.create,
+        diarize=diarization,
+        get_min_silence_sec=lambda: settings.line_breaks.min_silence_sec,
+    )
 
     # 録音機には偽物の音量と画面の消灯の抑止とマイクと、話し声の判定を作る関数を渡す
     recorder = Recorder(
@@ -632,7 +827,7 @@ def build_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split),
         correct=lambda text, glossary_preset: apply_glossary(text, []),
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
@@ -663,6 +858,7 @@ def build_stack(
             preset.name == name
             for preset in resolve_glossary_presets(settings, paths.settings_file.parent)
         ),
+        check_options=partial(check_options, settings),
     )
     web = WebSettings(settings=settings)
     settings_dir = paths.settings_file.parent
@@ -691,7 +887,7 @@ def build_stack(
             store_audio=lambda job_id, source: store_web_audio(
                 job_id, source, history_enabled=web.history_enabled, paths=paths, now=clock
             ),
-            transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+            transcribe=partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split),
             correct=web_correct,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
@@ -711,6 +907,8 @@ def build_stack(
         glossary_preset_exists=web_glossary_preset_exists,
         list_glossary_presets=web_list_glossary_presets,
         reports_progress=web_reports_progress,
+        check_options=partial(check_options, settings),
+        get_engine_info=partial(describe_engine, settings),
     )
     app = build_fastapi(
         session_api,
@@ -741,6 +939,8 @@ def build_stack(
         web_tmp_dir=web_tmp_dir,
         web=web,
         settings=settings,
+        diarization=diarization,
+        split_vad=split_vad,
     )
 
 
@@ -833,7 +1033,18 @@ def build_output_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None),
+        transcribe=partial(
+            transcribe,
+            engine=engine,
+            get_hint=lambda: None,
+            split_audio=partial(
+                split_audio,
+                load_audio=load_mono_16k,
+                create_speech_detector=VadScript().create,
+                diarize=_diarize_unused,
+                get_min_silence_sec=lambda: settings.line_breaks.min_silence_sec,
+            ),
+        ),
         correct=lambda text, glossary_preset: apply_glossary(text, []),
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,

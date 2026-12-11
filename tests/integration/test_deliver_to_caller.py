@@ -16,7 +16,9 @@ from tests.integration.helpers import (
     SESSION_LIMIT,
     START,
     VOLUME_BEFORE,
+    FakeDiarizer,
     Stack,
+    windows,
 )
 from voice_paste.features.outputs.callback.service import CALLBACK_RETRY_COUNT
 from voice_paste.shared.errors import EngineError
@@ -308,3 +310,57 @@ def test_normal_when_receiver_waits_one_second(stack: Stack) -> None:
     # 検証
     assert stack.wait_for_idle()
     assert [payload["session_id"] for payload in stack.receiver.received] == [session_id]
+
+
+def test_normal_when_diarize_and_line_breaks(stack: Stack) -> None:
+    """録音セッションの話者分離・改行の指定で起こした文字を、話者のラベルと改行を付けてコールバック先へ送信する（正常系）。"""
+    # 準備: 話者は A（0〜4 秒）・B（4〜8 秒）、無音は 1.5〜2.7 秒、区切った音声ごとに文を返す
+    stack.diarization.diarize = FakeDiarizer([[(0.0, 0.5, 0), (0.5, 1.0, 1)]])
+    stack.split_vad.phases = ((1.0, windows(1.5)), (0.0, windows(1.2)))
+    stack.split_vad.tail = 1.0
+    stack.engine.responses = [["一つ目の文"], ["二つ目の文"], ["三つ目の文"], ["指定なしの文"]]
+    session_id = stack.start_session(options={"diarize": True, "line_breaks": True})
+    stack.microphone.feed(8.0)
+    stack.post(f"/sessions/{session_id}/stop")
+
+    # 実行
+    assert stack.post(f"/sessions/{session_id}/complete").status_code == 202
+
+    # 検証: A の行は無音の位置で改行し、B の行が続く
+    assert stack.wait_for_received(1)
+    assert stack.receiver.received[0]["result"] == "transcribed"
+    assert stack.receiver.received[0]["text"] == "話者A: 一つ目の文\n二つ目の文\n話者B: 三つ目の文"
+
+    # 実行: 指定なしの録音を完了する
+    assert stack.wait_for_idle()
+    plain_id = stack.start_session()
+    stack.microphone.feed(8.0)
+    stack.post(f"/sessions/{plain_id}/stop")
+    assert stack.post(f"/sessions/{plain_id}/complete").status_code == 202
+
+    # 検証: 同じ差し替えでも、話者のラベルと改行を持たない
+    assert stack.wait_for_received(2)
+    assert stack.receiver.received[1]["text"] == "指定なしの文"
+
+
+def test_normal_when_continuous_segment_diarized(stack: Stack) -> None:
+    """連続録音の区間ごとに話者のラベルを `話者A: ` から付け直して送信する（正常系）。"""
+    # 準備: 区間 1 は声 X・声 Y の順、区間 2 は声 Y・声 X の順に話す（話者の番号は X が 0、Y が 1）
+    stack.diarization.diarize = FakeDiarizer(
+        [[(0.0, 0.5, 0), (0.5, 1.0, 1)], [(0.0, 0.5, 1), (0.5, 1.0, 0)]]
+    )
+    stack.engine.responses = [["声Xの文1"], ["声Yの文1"], ["声Yの文2"], ["声Xの文2"]]
+    stack.set_segments(2)
+    stack.start_session(continuous=True, options={"diarize": True})
+
+    # 実行
+    stack.feed_segments(2)
+
+    # 検証: どちらの区間も `話者A: ` で始まり、区間 2 の `話者A: ` は声 Y の文
+    assert stack.wait_for_received(2)
+    assert _rows(stack) == [("transcribed", 1, None), ("transcribed", 2, None)]
+    assert [payload["text"] for payload in stack.receiver.received] == [
+        "話者A: 声Xの文1\n話者B: 声Yの文1",
+        "話者A: 声Yの文2\n話者B: 声Xの文2",
+    ]
+    assert stack.state() == "recording"

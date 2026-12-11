@@ -21,9 +21,11 @@ from voice_paste.shared.errors import (
     AudioUnreadableError,
     GlossaryPresetNotFoundError,
     TranscriptionError,
+    UnsupportedOptionError,
     WebJobNotFoundError,
     WebQueueFullError,
 )
+from voice_paste.shared.types import TranscriptionOptions
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -99,9 +101,14 @@ class WebJobQueue:
         self._thread.start()
 
     def submit(
-        self, job_id: str, audio_path: Path, audio: AudioProbe, glossary_preset: str | None
+        self,
+        job_id: str,
+        audio_path: Path,
+        audio: AudioProbe,
+        glossary_preset: str | None,
+        options: TranscriptionOptions | None = None,
     ) -> WebJob:
-        """終わっていないジョブが上限未満なら、用語集のプリセットの名前（None は指定なし）を持たせたジョブを queued で積んで返す。"""
+        """終わっていないジョブが上限未満なら、用語集のプリセットの名前と話者分離・改行の指定（None は指定なし）を持たせたジョブを queued で積んで返す。"""
         with self._lock:
             # 終わっていないジョブが上限に達していれば断る
             pending_count = sum(
@@ -117,6 +124,7 @@ class WebJobQueue:
                 audio_path=audio_path,
                 audio=audio,
                 glossary_preset=glossary_preset,
+                options=options,
             )
             self._jobs[job_id] = job
             self._pending.put(job_id)
@@ -189,9 +197,10 @@ class WebJobQueue:
             audio_path = deps.store_audio(job_id, self.get(job_id).audio_path)
             self._update(job_id, audio_path=audio_path)
 
-            # 2. 起こして、ジョブの用語集のプリセット（None は設定で選んでいるプリセット）で補正し、履歴に追記する
+            # 2. ジョブの話者分離・改行の指定で起こし、ジョブの用語集のプリセット（None は設定で選んでいるプリセット）で補正し、履歴に追記する
+            job = self.get(job_id)
             text = deps.correct(
-                deps.transcribe(audio_path, report_progress), self.get(job_id).glossary_preset
+                deps.transcribe(audio_path, report_progress, job.options), job.glossary_preset
             )
             deps.append_text(audio_path, text)
 
@@ -235,8 +244,15 @@ def _format_duration(duration_sec: float | None) -> str:
     return f"{duration_sec:.1f} 秒"
 
 
-def accept_audio(file: BinaryIO, *, deps: WebApiDeps, glossary_preset: str | None = None) -> WebJob:
-    """指定された用語集のプリセットと受けた音声の形式を確かめ、一時のファイルへ書いてジョブを積む。"""
+def accept_audio(
+    file: BinaryIO,
+    *,
+    deps: WebApiDeps,
+    glossary_preset: str | None = None,
+    diarize: bool = False,
+    line_breaks: bool = False,
+) -> WebJob:
+    """指定された用語集のプリセット・話者分離と改行の指定・受けた音声の形式を確かめ、一時のファイルへ書いてジョブを積む。"""
     # 1. 空文字は指定なしとして扱う
     if glossary_preset == "":
         glossary_preset = None
@@ -247,14 +263,28 @@ def accept_audio(file: BinaryIO, *, deps: WebApiDeps, glossary_preset: str | Non
         msg = f"用語集のプリセットが無い（{glossary_preset}）"
         raise GlossaryPresetNotFoundError(msg)
 
-    # 3. 音声の形式を読む（読めなければ AudioUnreadableError が伝わる）
+    # 3. 話者分離・改行を指定された: 今のエンジンが対応していなければ、音声を読まずに断る
+    options: TranscriptionOptions | None = None
+    if diarize or line_breaks:
+        options = TranscriptionOptions(diarize=diarize, line_breaks=line_breaks)
+        try:
+            deps.check_options(options)
+        except UnsupportedOptionError:
+            logger.warning(
+                "エンジンが対応していないため断った（diarize: %s・line_breaks: %s）",
+                diarize,
+                line_breaks,
+            )
+            raise
+
+    # 4. 音声の形式を読む（読めなければ AudioUnreadableError が伝わる）
     try:
         audio = deps.probe_audio(file)
     except AudioUnreadableError as error:
         logger.warning("読めない音声を断った（%s）", error)
         raise
 
-    # 4. ID を作り、容れ物の拡張子の一時のファイルへ頭から写す
+    # 5. ID を作り、容れ物の拡張子の一時のファイルへ頭から写す
     job_id = secrets.token_urlsafe(JOB_ID_BYTES)
     audio_path = deps.tmp_dir / f"{job_id}{audio.suffix}"
     file.seek(0)
@@ -266,9 +296,9 @@ def accept_audio(file: BinaryIO, *, deps: WebApiDeps, glossary_preset: str | Non
         audio_path.unlink(missing_ok=True)
         raise
 
-    # 5. 用語集のプリセットの名前と共にキューに積む（上限ならコピーした一時のファイルを削除してそのまま送出する）
+    # 6. 用語集のプリセットの名前・話者分離と改行の指定と共にキューに積む（上限ならコピーした一時のファイルを削除してそのまま送出する）
     try:
-        return deps.queue.submit(job_id, audio_path, audio, glossary_preset)
+        return deps.queue.submit(job_id, audio_path, audio, glossary_preset, options=options)
     except WebQueueFullError as error:
         audio_path.unlink(missing_ok=True)
         logger.warning("待ちが上限のため断った（%s）", error)

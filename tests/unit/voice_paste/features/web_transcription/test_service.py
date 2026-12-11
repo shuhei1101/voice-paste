@@ -25,7 +25,7 @@ if TYPE_CHECKING:
         WebJob,
         WebTranscriptionDeps,
     )
-    from voice_paste.shared.types import AudioProbe
+    from voice_paste.shared.types import AudioProbe, TranscriptionOptions
 
 TRANSCRIBED = "起こした文字"
 """transcribe が返す文字。"""
@@ -49,7 +49,7 @@ def _store_in_place(_job_id: str, source: Path) -> Path:
     return source
 
 
-def _transcribe_fixed(_audio_path: Path, _on_progress: object) -> str:
+def _transcribe_fixed(_audio_path: Path, _on_progress: object, _options: object = None) -> str:
     """決まった文字を返す。"""
     return TRANSCRIBED
 
@@ -182,7 +182,9 @@ def test_process() -> None:
     # 準備: transcribe は進み 0.5 を知らせ、その途中のジョブの状態を控えてから文を返す
     seen: list[WebJob] = []
 
-    def transcribe(audio_path: Path, on_progress: Callable[[float, float], None]) -> str:
+    def transcribe(
+        audio_path: Path, on_progress: Callable[[float, float], None], options: object = None
+    ) -> str:
         on_progress(5.0, 10.0)
         seen.append(queue.get("job1"))
         return TRANSCRIBED
@@ -214,7 +216,9 @@ def test_process_when_transcription_failed() -> None:
     from voice_paste.shared.errors import TranscriptionError
 
     # 準備
-    def transcribe(audio_path: Path, on_progress: Callable[[float, float], None]) -> str:
+    def transcribe(
+        audio_path: Path, on_progress: Callable[[float, float], None], options: object = None
+    ) -> str:
         msg = "文字起こしワーカー無応答"
         raise TranscriptionError(msg)
 
@@ -296,6 +300,27 @@ def test_process_when_glossary_preset() -> None:
     assert mock_of(deps.correct).call_args_list == [call(TRANSCRIBED, "会議")]
 
 
+def test_process_when_options() -> None:
+    """ジョブの話者分離・改行の指定で起こす（正常系）。"""
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    deps = _make_deps()
+    queue = _make_queue(deps)
+    options = TranscriptionOptions(diarize=True, line_breaks=True)
+    queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None, options=options)
+    queue.submit("job2", Path("job2.webm"), _audio(), glossary_preset=None)
+
+    # 実行
+    queue.process_job("job1")  # ワーカースレッドの本体の 1 件分を直接呼ぶ
+    queue.process_job("job2")  # 同上
+
+    # 検証
+    transcribe_calls = mock_of(deps.transcribe).call_args_list
+    assert transcribe_calls[0].args[2] == options
+    assert transcribe_calls[1].args[2] is None
+
+
 def test_close() -> None:
     """待ちの一時のファイルを削除する（正常系）。"""
     # 準備: ワーカースレッドを立てず、queued のジョブが 2 件ある
@@ -320,9 +345,15 @@ class _SpyQueue:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
         self.calls: list[tuple[str, Path, AudioProbe, str | None]] = []
+        self.options: list[TranscriptionOptions | None] = []
 
     def submit(
-        self, job_id: str, audio_path: Path, audio: AudioProbe, glossary_preset: str | None
+        self,
+        job_id: str,
+        audio_path: Path,
+        audio: AudioProbe,
+        glossary_preset: str | None,
+        options: TranscriptionOptions | None = None,
     ) -> WebJob:
         """呼び出しを覚えて、queued のジョブを返す。"""
         from voice_paste.features.web_transcription.types import JobState, WebJob
@@ -330,6 +361,7 @@ class _SpyQueue:
         if self.error is not None:
             raise self.error
         self.calls.append((job_id, audio_path, audio, glossary_preset))
+        self.options.append(options)
         return WebJob(
             id=job_id,
             state=JobState.QUEUED,
@@ -344,6 +376,7 @@ def _make_api_deps(
     queue: _SpyQueue,
     probe_error: Exception | None = None,
     preset_exists: bool = True,
+    check_options: MagicMock | None = None,
 ) -> WebApiDeps:
     """submit を覚えるキューと、webm を返す（probe_error があれば送出する）形式の読み取りと、preset_exists を返すプリセットの確かめの WebApiDeps を作る。"""
     from voice_paste.features.web_transcription.types import WebApiDeps
@@ -356,6 +389,8 @@ def _make_api_deps(
         glossary_preset_exists=MagicMock(return_value=preset_exists),
         list_glossary_presets=MagicMock(),  # accept_audio は呼ばない
         reports_progress=True,
+        check_options=check_options or MagicMock(),
+        get_engine_info=MagicMock(),  # accept_audio は呼ばない
     )
 
 
@@ -463,6 +498,74 @@ def test_accept_audio_when_glossary_preset_not_found(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(GlossaryPresetNotFoundError, match="無いプリセット"):
         accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, glossary_preset="無いプリセット")
+    assert mock_of(deps.probe_audio).call_count == 0
+    assert queue.calls == []
+    assert list(tmp_dir.iterdir()) == []
+
+
+def _both_options() -> TranscriptionOptions | None:
+    """話者分離・改行を両方指定したオプションを返す。"""
+    from voice_paste.shared.types import TranscriptionOptions
+
+    return TranscriptionOptions(diarize=True, line_breaks=True)
+
+
+@pytest.mark.parametrize(
+    ("flags", "make_expected_checks", "make_expected_options"),
+    [
+        pytest.param(
+            {"diarize": True, "line_breaks": True},
+            lambda: [call(_both_options())],
+            _both_options,
+            id="specified",
+        ),
+        pytest.param({"diarize": False, "line_breaks": False}, list, lambda: None, id="omitted"),
+    ],
+)
+def test_accept_audio_when_options(
+    tmp_path: Path,
+    flags: dict[str, bool],
+    make_expected_checks: Callable[[], list[object]],
+    make_expected_options: Callable[[], TranscriptionOptions | None],
+) -> None:
+    """話者分離・改行の指定を持たせて追加する（正常系）。"""
+    from voice_paste.features.web_transcription.service import accept_audio
+
+    # 準備
+    tmp_dir = tmp_path / "web"
+    queue = _SpyQueue()
+    check_options = MagicMock()
+    deps = _make_api_deps(tmp_dir, queue, check_options=check_options)
+
+    # 実行
+    accept_audio(
+        io.BytesIO(b"webm-bytes"),
+        deps=deps,
+        diarize=flags["diarize"],
+        line_breaks=flags["line_breaks"],
+    )
+
+    # 検証（どちらも偽のときは check_options を呼ばない）
+    assert check_options.call_args_list == make_expected_checks()
+    assert queue.options == [make_expected_options()]
+
+
+def test_accept_audio_when_option_unsupported(tmp_path: Path) -> None:
+    """エンジンが対応していない指定は音声を読み込まずに断る（異常系）。"""
+    from voice_paste.features.web_transcription.service import accept_audio
+    from voice_paste.shared.errors import UnsupportedOptionError
+
+    # 準備
+    tmp_dir = tmp_path / "web"
+    queue = _SpyQueue()
+    check_options = MagicMock(
+        side_effect=UnsupportedOptionError("今のエンジン（haas）は diarize に対応していません")
+    )
+    deps = _make_api_deps(tmp_dir, queue, check_options=check_options)
+
+    # 実行・検証
+    with pytest.raises(UnsupportedOptionError, match="diarize"):
+        accept_audio(io.BytesIO(b"webm-bytes"), deps=deps, diarize=True)
     assert mock_of(deps.probe_audio).call_count == 0
     assert queue.calls == []
     assert list(tmp_dir.iterdir()) == []

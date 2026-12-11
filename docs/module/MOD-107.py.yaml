@@ -12,17 +12,18 @@ constants:
     summary: 登録した文字起こしのエンジン。エンジンを 1 つ追加するときに既存のモジュールで変えるのは、ここだけ（エンジンの設定のモデルは `integrations/{エンジン}/settings.py` に新規作成する）
     entries:
       - key: '0'
-        value: EngineSpec(name="local_whisper", title="ローカルの Whisper", settings_model=LocalWhisperSettings, start=start_local_whisper, reports_progress=True)
+        value: EngineSpec(name="local_whisper", title="ローカルの Whisper", settings_model=LocalWhisperSettings, start=start_local_whisper, reports_progress=True, supports_diarize=True, supports_line_breaks=True)
         description: ローカルの Whisper
       - key: '1'
-        value: EngineSpec(name="openai", title="OpenAI API", settings_model=OpenAISettings, start=start_openai, reports_progress=False)
+        value: EngineSpec(name="openai", title="OpenAI API", settings_model=OpenAISettings, start=start_openai, reports_progress=False, supports_diarize=True, supports_line_breaks=True)
         description: OpenAI API
       - key: '2'
-        value: EngineSpec(name="haas", title="Haas（WSL）", settings_model=HaasSettings, start=start_haas, reports_progress=False, fallback="local_whisper", fallback_message=HAAS_FALLBACK_MESSAGE, unavailable_on=frozenset({OsKind.LINUX}))
+        value: EngineSpec(name="haas", title="Haas（WSL）", settings_model=HaasSettings, start=start_haas, reports_progress=False, supports_diarize=True, supports_line_breaks=True, fallback="local_whisper", fallback_message=HAAS_FALLBACK_MESSAGE, unavailable_on=frozenset({OsKind.LINUX}))
         description: Haas。使用できなければローカルの Whisper へ切り戻す。Linux では使用できない
     notes:
-      一覧から組み立てるもの: 設定の transcription.engine の選べる値と選択肢の名前・transcription のエンジンの設定の項目（main.py の SETTINGS_MODEL に ENGINES の名前・title・settings_model を指定する）・設定画面のエンジンのタブ（選べる値の並びと、そのエンジンの設定のモデルの項目の並び）・起動するエンジンと切り戻し（main.py の build_engine）・OS で出さない設定画面の欄（hidden_engine_setting_keys）・進みを通知するか（UiDeps.reports_progress・WebApiDeps.reports_progress）。
+      一覧から組み立てるもの: 設定の transcription.engine の選べる値と選択肢の名前・transcription のエンジンの設定の項目（main.py の SETTINGS_MODEL に ENGINES の名前・title・settings_model を指定する）・設定画面のエンジンのタブ（選べる値の並びと、そのエンジンの設定のモデルの項目の並び）・起動するエンジンと切り戻し（main.py の build_engine）・OS で出さない設定画面の欄（hidden_engine_setting_keys）・進みを通知するか（UiDeps.reports_progress・WebApiDeps.reports_progress）・話者分離と改行の指定を受け付けるか（check_options・describe_engine）。
       並び: 並びが、設定画面の選択肢とタブの並びになる。
+      対応の可否: 話者分離・改行は音声を区切ってからエンジンへ引き渡すためエンジンの作りに左右されず、3 つのエンジンとも対応する。区切った音声を受けられないエンジンを追加するときは偽にする。
 functions:
   - name: find_engine
     title: エンジンの検索
@@ -143,6 +144,91 @@ functions:
         condition: os_kind=OsKind.WINDOWS
         mock: なし
         expected: 空の frozenset
+  - name: describe_engine
+    title: エンジンの情報の取得
+    kind: 関数
+    container: features/transcription/registry.py
+    usecase: エンジンの情報を取得する
+    scope: public
+    summary: 設定のエンジンの名前・モデルの名前と、話者分離・改行に対応しているかを返却する（GET /web/engine）
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 今の設定（main.py が呼ぶたびに SettingsStore.get で指定する）
+    returns:
+      type: EngineInfo
+      description: エンジンの情報
+    process: |-
+      1. settings.transcription.engine のエンジンを find_engine で検索する
+      2. get_engine_settings でそのエンジンの設定を取得し、settings_model.model_field の項目の値をモデルの名前にする
+      3. 名前・モデルの名前・supports_diarize・supports_line_breaks を EngineInfo にして返却する
+    exceptions:
+      - name: StartupError
+        condition: 設定のエンジンが ENGINES に無い（設定の検証が断るため起きない）
+    unit_tests:
+      - name: test_describe_engine
+        case: 正常
+        summary: 設定のエンジンとモデルの名前を返却する
+        condition: リポジトリの config/defaults.yaml を読み込んだ設定（engine が local_whisper）
+        mock: なし
+        expected: engine が local_whisper、model が large-v3、supports_diarize・supports_line_breaks が真
+      - name: test_describe_engine_when_haas
+        case: 正常
+        summary: Haas のモデルの名前を返却する
+        condition: 設定の transcription.engine を haas にする
+        mock: なし
+        expected: engine が haas、model が設定の transcription.haas.model
+  - name: check_options
+    title: オプションの対応の確認
+    kind: 関数
+    container: features/transcription/registry.py
+    usecase: 外の端末から音声を送信する
+    scope: public
+    summary: 指定した話者分離・改行に設定のエンジンが対応していなければ、対応していないオプションの名前を並べて UnsupportedOptionError を送出する（API の開始・ブラウザの音声の受け付けが、録音・ジョブの追加の前に呼ぶ）
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 今の設定
+      - name: options
+        type: TranscriptionOptions
+        required: true
+        passing: positional
+        description: 依頼の指定
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. settings.transcription.engine のエンジンを find_engine で検索する
+      2. options.diarize が真で supports_diarize が偽なら diarize、options.line_breaks が真で supports_line_breaks が偽なら line_breaks を、対応していないオプションに加える
+         - 対応していないオプションがある場合、その名前を並べた UnsupportedOptionError を送出する
+           - `[WARNING]` 対応していないオプションを断った（エンジンの名前・オプションの名前）
+    exceptions:
+      - name: UnsupportedOptionError
+        condition: 設定のエンジンが対応していないオプションを指定した（メッセージは「今のエンジン（{名前}）は {オプションの名前を「・」でつないだもの} に対応していません」）
+    unit_tests:
+      - name: test_check_options
+        case: 正常
+        summary: 対応しているオプションでは例外を送出しない
+        condition: 設定のエンジンが local_whisper、options が diarize・line_breaks とも真
+        mock: なし
+        expected: 例外が出ない
+      - name: test_check_options_when_unsupported
+        case: 異常
+        summary: 対応していないオプションを断る
+        condition: ENGINES を supports_diarize=False・supports_line_breaks=True のテスト用のエンジンだけに差し替え、options が diarize・line_breaks とも真
+        mock: ENGINES
+        expected: UnsupportedOptionError が送出され、メッセージに diarize が入り line_breaks が入らない
+        exception: 設定のエンジンが対応していないオプションを指定した
+      - name: test_check_options_when_no_option
+        case: 正常
+        summary: 指定が無ければ対応の可否を問わない
+        condition: test_check_options_when_unsupported と同じ ENGINES、options がどちらも偽
+        mock: ENGINES
+        expected: 例外が出ない
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

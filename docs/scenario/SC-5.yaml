@@ -46,6 +46,7 @@ scenarios:
       - Linux では、ブラウザの音声のキューが立たず、`/web/` の下の要求が 404 になる
       - トークンのファイル（Windows は `%LOCALAPPDATA%\voice-paste\`、Linux は `~/.local/share/voice-paste/` の下）に今回の起動のトークンが書き込まれている
       - 文字起こしワーカーの子プロセスが動いている
+      - 話者分離ワーカーの子プロセスが起動していない（話者分離を指定した最初の依頼で起動する）
     test: test_normal
   - name: 正常シナリオ（前の常駐サービスが動いている）
     setup:

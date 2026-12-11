@@ -16,6 +16,12 @@ terms:
   - id: transcription-worker
     name: 文字起こしワーカー
     description: 常駐アプリの子プロセスとしてローカルの Whisper のモデルを持ち、録音を文字に起こすサブシステム。
+  - id: diarization
+    name: 話者分離
+    description: '起こした文字を話者が変わるたびに行に分け、行の頭に出現した順の話者のラベル（`話者A: `）を付けるオプション（`diarize`）。'
+  - id: diarization-worker
+    name: 話者分離ワーカー
+    description: 常駐アプリの子プロセスとして話者分離のモデルを持ち、音声を話者ごとの時間の範囲に分けるサブシステム。
   - id: continuous-recording
     name: 連続録音
     description: 完了まで止めず、無音で区切った区間ごとに結果を返却する録音（`continuous`）。

@@ -103,13 +103,18 @@ classes:
             type: str | None
             required: true
             description: 確認済みの用語集のプリセットの名前。None は指定なし
+          - name: options
+            type: TranscriptionOptions | None
+            required: false
+            default: None
+            description: 確認済みの話者分離・改行の指定。None はどちらも指定しない
         returns:
           type: WebJob
           description: 追加したジョブ（state は queued）
         process: |-
           1. ロックを取る
           2. 終わっていないジョブ（queued・running）の数が _max_pending 以上なら WebQueueFullError を送出する
-          3. glossary_preset を持たせたジョブを作って _jobs に入れ、待ち行列に ID を追加する
+          3. glossary_preset・options を持たせたジョブを作って _jobs に入れ、待ち行列に ID を追加する
              - `[INFO]` 音声を受け付けた（job_id・大きさ・形式・秒数・用語集のプリセット。指定なしは「設定に従う」）
         exceptions:
           - name: WebQueueFullError
@@ -186,7 +191,7 @@ classes:
         process: |-
           1. ジョブを running にする
           2. 受けた音声を保存する（store_audio。履歴を残す設定なら履歴へ移し、audio_path を差し替える）
-          3. 起こす（transcribe。進みは progress に書き込む）
+          3. 起こす（transcribe。ジョブの options を引き渡し、進みは progress に書き込む）
           4. ジョブの glossary_preset で補正する（correct。None なら補正の時点で設定で選んでいるプリセット）
           5. 起こした文字を履歴に追記する（append_text）
           6. ジョブを done・progress 1.0・text で終える
@@ -228,6 +233,12 @@ classes:
             condition: glossary_preset が「会議」の queued のジョブ 1 件
             mock: WebTranscriptionDeps の全関数
             expected: correct が起こした文字と「会議」で呼ばれ、ジョブが done・text は correct の戻り値
+          - name: test_process_when_options
+            case: 正常
+            summary: ジョブの話者分離・改行の指定で起こす
+            condition: options が TranscriptionOptions(diarize=True, line_breaks=True) の queued のジョブ 1 件と、options が None のジョブ 1 件
+            mock: WebTranscriptionDeps の全関数
+            expected: transcribe の 3 番目の引数が、前のジョブでは同じ options、後のジョブでは None
       - name: close
         title: 終了
         kind: メソッド
@@ -277,7 +288,7 @@ functions:
     container: features/web_transcription/service.py
     usecase: ブラウザから音声を送信する
     scope: public
-    summary: 指定された用語集のプリセットと受けた音声の形式を確認し、一時のファイルへ書き込んでジョブを追加する
+    summary: 指定された用語集のプリセット・話者分離と改行の指定・受けた音声の形式を確認し、一時のファイルへ書き込んでジョブを追加する
     args:
       - name: file
         type: BinaryIO
@@ -295,6 +306,18 @@ functions:
         default: None
         passing: keyword
         description: multipart の glossary_preset。None と空文字は指定なし
+      - name: diarize
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: multipart の diarize
+      - name: line_breaks
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: multipart の line_breaks
     returns:
       type: WebJob
       description: 追加したジョブ
@@ -302,10 +325,12 @@ functions:
       1. glossary_preset が空文字なら None にする
       2. None でなく、glossary_preset_exists が False なら GlossaryPresetNotFoundError を送出する（音声は読み込まず、書き込まない。メッセージに指定した名前を含める）
          - `[WARNING]` 用語集のプリセットが無いため断った（指定した名前）
-      3. 音声の形式を読み込む（probe_audio。読み込めなければ AudioUnreadableError が伝わる）
+      3. diarize か line_breaks が真なら、TranscriptionOptions にして今のエンジンが対応しているかを確認する（check_options。対応していなければ UnsupportedOptionError が伝わり、音声は読み込まず、書き込まない）。どちらも偽なら options は None
+         - `[WARNING]` エンジンが対応していないため断った（指定されたオプション）
+      4. 音声の形式を読み込む（probe_audio。読み込めなければ AudioUnreadableError が伝わる）
          - `[WARNING]` 読み込めない音声を断った（大きさ・理由）
-      4. ID を作り、`{tmp_dir}/{ID}{容れ物の拡張子}` へ頭からコピーする
-      5. glossary_preset と共にキューに追加する（submit）
+      5. ID を作り、`{tmp_dir}/{ID}{容れ物の拡張子}` へ頭からコピーする
+      6. glossary_preset・options と共にキューに追加する（submit）
          - WebQueueFullError の場合、コピーした一時のファイルを削除してそのまま送出する
            - `[WARNING]` 待ちが上限のため断った（待ちの数）
     exceptions:
@@ -315,6 +340,8 @@ functions:
         condition: 終わっていないジョブが上限に達している
       - name: GlossaryPresetNotFoundError
         condition: 指定した用語集のプリセットが今の設定の一覧に無い
+      - name: UnsupportedOptionError
+        condition: 今のエンジンが指定した話者分離・改行に対応していない（check_options から伝わる）
     unit_tests:
       - name: test_accept_audio
         case: 正常
@@ -355,6 +382,19 @@ functions:
         mock: probe_audio・glossary_preset_exists・WebJobQueue.submit
         expected: GlossaryPresetNotFoundError が送出され、メッセージに「無いプリセット」を含む。probe_audio・submit が呼ばれず、tmp_dir が空
         exception: 指定した用語集のプリセットが今の設定の一覧に無い
+      - name: test_accept_audio_when_options
+        case: 正常
+        summary: 話者分離・改行の指定を持たせて追加する
+        condition: diarize=True・line_breaks=True。どちらも False も送信する
+        mock: probe_audio・check_options・WebJobQueue.submit
+        expected: check_options が TranscriptionOptions(diarize=True, line_breaks=True) で呼ばれ、submit が同じ options で呼ばれる。どちらも False のときは check_options が呼ばれず、submit が options None で呼ばれる
+      - name: test_accept_audio_when_option_unsupported
+        case: 異常
+        summary: エンジンが対応していない指定は音声を読み込まずに断る
+        condition: diarize=True、check_options が UnsupportedOptionError を送出する
+        mock: probe_audio・check_options・WebJobQueue.submit
+        expected: UnsupportedOptionError が伝わり、probe_audio・submit が呼ばれず、tmp_dir が空
+        exception: 今のエンジンが指定した話者分離・改行に対応していない
     status: planned
 aliases:
   - WebJobQueue

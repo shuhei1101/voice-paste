@@ -37,6 +37,10 @@ data_models:
         type: str | None
         default: None
         description: 受け付けの時点で指定された用語集のプリセットの名前。None は指定なし（補正の時点で設定で選んでいるプリセットを使用する）
+      - name: options
+        type: TranscriptionOptions | None
+        default: None
+        description: 受け付けの時点で指定された話者分離・改行。None はどちらも指定しない
     status: planned
   - name: WebTranscriptionDeps
     title: ブラウザの文字起こしの依存
@@ -86,6 +90,12 @@ data_models:
       - name: reports_progress
         type: bool
         description: 設定の文字起こしのエンジンが、起こしている途中の進みを返却するか（起動時の transcription.engine が local_whisper か）
+      - name: check_options
+        type: Callable[[TranscriptionOptions], None]
+        description: 今のエンジンが話者分離・改行の指定に対応しているかの確認。対応していなければ UnsupportedOptionError（文字起こしの check_options に今の設定を部分適用したもの）
+      - name: get_engine_info
+        type: Callable[[], EngineInfo]
+        description: 今のエンジンとモデルの名前と、話者分離・改行に対応しているかを返却する（文字起こしの describe_engine に今の設定を部分適用したもの）
     status: planned
   - name: GlossaryPresetChoices
     title: 用語集のプリセットの選択肢
@@ -137,7 +147,7 @@ function_types:
     title: 文字起こし
     container: features/web_transcription/types.py
     usecase: 共通
-    summary: 音声のファイルと進みを通知する関数を受け、起こした文字を返却する。失敗は TranscriptionError
+    summary: 音声のファイル・進みを通知する関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返却する。失敗は TranscriptionError
     returns:
       type: str
       description: 区間を改行でつないだ文字

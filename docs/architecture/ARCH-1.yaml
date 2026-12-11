@@ -61,6 +61,9 @@ overview:
     - id: CI
       label: CI（テストの全件実行の workflow）
       kind: process
+    - id: DIAR
+      label: 話者分離ワーカー（子プロセス）
+      kind: process
   edges:
     - from: U
       to: APP
@@ -119,6 +122,12 @@ overview:
     - from: GH
       to: CI
       label: workflow_dispatch
+    - from: APP
+      to: DIAR
+      label: 音声のパス（JSON Lines。話者分離を指定したとき）
+    - from: DIAR
+      to: HF
+      label: モデルの取得
   frame:
     label: voice-paste
     nodes:
@@ -128,6 +137,7 @@ overview:
       - HIST
       - HAAS
       - CI
+      - DIAR
 repository:
   style: モノレポ
   repositories:
@@ -154,10 +164,15 @@ subsystems:
     runtime: GitHub Actions の workflow（YAML）
     runs_on: GitHub Actions のランナー（`windows-latest`）
     reason: 手元の端末のメモリと CPU を使用せずに全件を回すため、ランナーで動かす。起動は手動（`workflow_dispatch`）だけにし、push・PR を契機にしない
+  - name: 話者分離ワーカー
+    scope: diarization-worker
+    role: 常駐アプリの子プロセスとして transformers で話者分離のモデル（Nemotron-3-Diarization）を持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。話者分離を指定した最初の依頼で起動し、使用されない時間が設定の分数続いたら止める
+    runtime: Python 3.11
+    runs_on: ユーザーの端末（Windows か Linux。常駐アプリが起動し、落ちたら次の依頼で 1 回だけ再起動する）
 lead: voice-paste のサブシステムと、ユーザー・貼り付け先のアプリ・文字起こしのモデルの取得元との境界。
 external_systems:
   - name: Hugging Face Hub
-    purpose: faster-whisper のモデルの取得（手元に無いときだけ）
+    purpose: faster-whisper と話者分離のモデルの取得（手元に無いときだけ）
     direction: 受信のみ
     protocol: HTTPS（faster-whisper が取得する）
     notes:

@@ -938,6 +938,181 @@ scenarios:
       - 指定した音声ファイルが元の場所に同じ中身で残っている
       - 起こした文字を届ける へ進まず、トレイのアイコンが待機中に戻っている
     test: test_error_when_audio_file_transcription_failed
+  - name: 正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で話者分離と改行を指定して音声を送信する
+        notes: 話者分離ワーカーは実際のモデルで起動する
+      - name: 文字起こしのエンジン
+        description: ローカルの Whisper を使用する設定にする
+      - name: 2 人の会話の音声
+        description: Windows の音声合成（SAPI）の 2 つの声で、話者が入れ替わる会話と、同じ話者の文の間の 1 秒以上の無音を持つ WAV
+        notes: 1 発話は 1 秒以上にする
+      - name: 用語集
+        description: 書き出した文の言葉を置き換える行を 1 つ入れる
+      - name: 履歴の保存
+        description: 履歴を残す設定にする
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+        participant WK as 文字起こしワーカー（子プロセス）
+        participant H as 履歴
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>H: 音声を録れた形式の拡張子のまま残す
+        opt 話者分離ワーカーが動いていない
+          SVC->>DW: 起動し、モデルの読み込みの完了を待つ
+        end
+        SVC->>DW: 音声のパスを送信する
+        DW-->>SVC: 話者ごとの区間
+        SVC->>SVC: 改行の無音の長さ以上の無音の位置を検出する
+        SVC->>SVC: 話者の変わり目と無音の位置で音声を区切る
+        loop 区切った音声ごと
+          SVC->>WK: 区切った音声と設定を送信する
+          WK-->>SVC: 区切った音声の文字
+          SVC->>SVC: ジョブの progress を更新する
+        end
+        SVC->>SVC: 話者が変わった行の頭に出現した順の話者のラベルを付け、無音の位置で改行する
+        SVC->>SVC: ラベルを除いた文字に、文頭・文末の文言と用語集を適用する
+        SVC->>H: 起こした文字を同じ名前の .txt に書き込む
+        SVC->>SVC: ジョブを終える（state: done・text）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、`text` は話者が変わるたびに行が改まり、話者が変わった行の頭に `話者A: `・`話者B: ` が出現した順に付いている'
+      - テストの音声の、同じ話者の文の間の無音の位置で改行されている
+      - 用語集の誤変換が正しい表記に置き換わり、話者のラベルは置き換わっていない
+      - 履歴に、音声と同じ名前の .txt が残っている
+      - 話者分離ワーカーの子プロセスが動いている
+    test: test_normal_when_diarize_and_line_breaks
+    notes:
+      区切った音声の話者: 区切った音声の話者は、話者ごとの区間のうち重なりが最も長い話者とする。
+      1 秒未満の相づち: 1 秒未満の相づちは、前後の話者の行に含まれることがある。
+      API から始めた録音: API から始めた録音も同じ流れで起こし、起こした文字を 起こした文字を届ける の 正常シナリオ（呼び出し元へ返す） へ引き渡す。
+      ほかのエンジン: OpenAI API・Haas でも同じ区切りで起こす。
+      区切りに使用しない短さ: 区切りに使用しない短い区間と、まとめる短い音声の長さは非機能要件で決める。
+  - name: 異常シナリオ（話者分離のモデルの読み込みに失敗）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で話者分離を指定して音声を送信する。話者分離ワーカーの起動を、モデルの読み込み中に異常終了するテスト用のワーカーに差し替える
+      - name: 履歴の保存
+        description: 履歴を残す設定にする
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（話者分離のモデルの読み込みに失敗）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant DW as 話者分離ワーカー（子プロセス）
+        participant H as 履歴
+        participant LOG as ログ
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>H: 音声を録れた形式の拡張子のまま残す
+        SVC->>DW: 起動し、モデルの読み込みの完了を待つ
+        DW-->>SVC: 読み込みの途中で異常終了する
+        SVC->>LOG: job_id と話者分離のモデルの読み込みに失敗したことを書き込む
+        SVC->>SVC: ジョブを終える（state: failed・error）。次のジョブへ進む
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `failed` を返却し、`error` に話者分離のモデルの読み込みに失敗したことが入っている'
+      - ログに job_id と読み込みに失敗したことが書き込まれている
+      - 続けて話者分離を指定せずに送信した音声が `done` まで進む
+      - 常駐サービスのプロセスが動き続けている
+    test: test_error_when_diarization_model_load_failed
+    notes:
+      処理中の異常終了: 分離の処理中に話者分離ワーカーが異常終了したときは、1 回だけ起動し直して音声を送信し直す。起動し直したワーカーも異常終了したときは、このシナリオと同じに扱う。
+  - name: 正常シナリオ（区間を話者分離と改行を指定して起こす）
+    setup:
+      - name: Mock
+        description: マウス・キーボード・Windows のシェル・録音の入力・システム音量・貼り付けのキー。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
+        notes: 録音の入力は、SAPI の 2 つの声で話者が入れ替わる会話を 2 つ、区切りの無音の長さより長い間を挟んでつないだ WAV を実時間で供給する。2 つ目の会話は、1 つ目の会話で 2 番目に話した声から始める。話者分離ワーカーは実際のモデルで起動する。コールバック先は 127.0.0.1 で待ち受けるテスト用のエンドポイント
+      - name: 文字起こしのエンジン
+        description: ローカルの Whisper を使用する設定にする
+      - name: 起点
+        description: 話者分離と改行を指定した連続録音が、区間を区切る
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（区間を話者分離と改行を指定して起こす）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant Q as 区間の待ち行列
+        participant DW as 話者分離ワーカー（子プロセス）
+        participant WK as 文字起こしワーカー（子プロセス）
+        participant HIST as 履歴
+
+        SVC->>Q: 区切った区間を通し番号と話し始め・話し終わりの時刻つきで追加する（録音は続ける）
+        loop 待ち行列に区間がある間
+          Q-->>SVC: 区切った順に 1 つ取り出す
+          SVC->>DW: 区間の録音のパスを送信する
+          DW-->>SVC: 区間の中の話者ごとの区間
+          SVC->>SVC: 話者の変わり目と無音の位置で区間の録音を区切る
+          SVC->>WK: 区切った音声ごとに送信し、文字を受け取る
+          SVC->>SVC: 区間の中で出現した順に `話者A: ` から話者のラベルを付け、無音の位置で改行する
+          SVC->>SVC: ラベルを除いた文字に、文頭・文末の文言と用語集を適用する
+          SVC->>HIST: 起こした文字を区間の録音と同じ履歴に追記する
+          SVC->>SVC: 区間の文字を通し番号と区間の時刻つきで 起こした文字を届ける へ引き渡す
+        end
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'どちらの区間の文字も、最初に話した話者の行の頭に `話者A: ` が付いている'
+      - 区間の中の同じ話者の文の間の無音の位置で改行されている
+      - 区間の文字が区切った順に 起こした文字を届ける へ引き渡されている
+    test: test_normal_when_segments_diarize_and_line_breaks
+    notes:
+      ラベルの付け直し: '区間をまたいで同じ声を同じ話者として扱わず、区間ごとに `話者A: ` から付け直す。'
+  - name: 正常シナリオ（改行だけを指定した音声を起こす）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で改行だけを指定して音声を送信する
+      - name: 文字起こしのエンジン
+        description: ローカルの Whisper を使用する設定にする
+      - name: 1 人の声の音声
+        description: Windows の音声合成（SAPI）の 1 つの声で、文の間に 1 秒以上の無音を持つ WAV
+      - name: 履歴の保存
+        description: 履歴を残す設定にする
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（改行だけを指定した音声を起こす）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant WK as 文字起こしワーカー（子プロセス）
+        participant H as 履歴
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>H: 音声を録れた形式の拡張子のまま残す
+        SVC->>SVC: 改行の無音の長さ以上の無音の位置を検出する
+        SVC->>SVC: 無音の位置で音声を区切る
+        loop 区切った音声ごと
+          SVC->>WK: 区切った音声と設定を送信する
+          WK-->>SVC: 区切った音声の文字
+          SVC->>SVC: ジョブの progress を更新する
+        end
+        SVC->>SVC: 区切った音声の文字を無音の位置で改行してつなぐ
+        SVC->>SVC: 文頭・文末の文言と用語集を適用する
+        SVC->>H: 起こした文字を同じ名前の .txt に書き込む
+        SVC->>SVC: ジョブを終える（state: done・text）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、`text` はテストの音声の文の間の無音の位置で改行されている'
+      - '`text` のどの行にも `話者A: ` などの話者のラベルが付いていない'
+      - 話者分離ワーカーの子プロセスが起動していない
+    test: test_normal_when_line_breaks_only
+    notes:
+      改行だけの指定: 改行だけを指定したときは、話者分離ワーカーを起動せず、無音の位置だけで区切る。
 lead: 確定した録音を設定のエンジンで文字に起こし、文頭・文末の決まった文言を削除して用語集で補正するまでの単一ユースケース。
 primary_actor: 音声入力を使用するユーザー
 trigger: 録音する で録音を確定する

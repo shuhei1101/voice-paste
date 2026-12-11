@@ -44,6 +44,10 @@ class MicrophoneUnavailableError(AppError):
     """マイクを開けない。"""
 
 
+class UnsupportedOptionError(AppError):
+    """API の開始かブラウザの音声の受け付けで指定した話者分離・改行に、今のエンジンが対応していない（メッセージに対応していないオプションの名前を含める）。"""
+
+
 class WebJobNotFoundError(AppError):
     """ブラウザの音声のジョブが無い（受け付けていない・件数を超えて捨てた・起動し直した）。"""
 

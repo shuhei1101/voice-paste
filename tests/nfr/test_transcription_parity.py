@@ -27,7 +27,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from voice_paste.features.transcription.types import AudioPiece
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
+    from voice_paste.shared.types import TranscriptionOptions
 
 EXPECTED_DIR = FIXTURES_DIR / "expected"
 CORRECTION_CASES_FILE = FIXTURES_DIR / "correction_cases.json"
@@ -38,6 +40,12 @@ CORRECTION_CASES: list[dict[str, str]] = (
     if CORRECTION_CASES_FILE.exists()
     else []
 )
+
+
+def _no_split(audio_path: Path, options: TranscriptionOptions, out_dir: Path) -> list[AudioPiece]:
+    """呼ばれたらテストを落とす split_audio（話者分離・改行を指定しないため区切らない）。"""
+    msg = f"話者分離・改行を指定していないのに音声を区切った（{audio_path}・{options}・{out_dir}）"
+    raise AssertionError(msg)
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +80,9 @@ def test_transcription_parity_when_history_recordings(
     glossary = load_glossary(YOGO_FILE)
     expected = (EXPECTED_DIR / f"{recording.stem}.txt").read_bytes().decode("utf-8")
     # 実行
-    transcribed = transcribe(recording, engine=worker_client.transcribe, get_hint=lambda: None)
+    transcribed = transcribe(
+        recording, engine=worker_client.transcribe, get_hint=lambda: None, split_audio=_no_split
+    )
     actual = apply_glossary(transcribed, glossary)
     # 検証
     assert actual == expected

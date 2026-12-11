@@ -1,7 +1,8 @@
-"""アプリ名と、設定の 3 レイヤー・履歴・ログ・一時の音声・トークン・ロックファイルの置き場所のパス。"""
+"""アプリ名と、設定の 3 レイヤー・履歴・ログ・一時の音声・トークン・ロックファイルの置き場所のパスと、話者のラベルの書式。"""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,6 +52,12 @@ SECRETS_DIR_NAME: str = "secrets"
 
 OPENAI_API_KEY_FILE_NAME: str = "openai_api_key"
 """OpenAI の API キーを置くファイルの名前。"""
+
+SPEAKER_LABEL_FORMAT: str = "話者{letter}: "
+"""話者分離で、話者が変わった行の頭に付けるラベルの書式（letter は出現した順の A・B・…）。"""
+
+SPEAKER_LABEL_PATTERN: re.Pattern[str] = re.compile(r"話者[A-Z]: ")
+"""行の頭の話者のラベルに一致する正規表現（補正でラベルを除くのに使う）。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

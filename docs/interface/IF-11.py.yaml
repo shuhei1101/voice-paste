@@ -314,11 +314,71 @@ flows:
       - 202 と 22 文字の job_id が返る
       - キューにその job_id のジョブが queued で 1 件積まれている
     test: test_normal_when_no_origin
+  - name: 正常系（話者分離と改行を指定）
+    summary: diarize・line_breaks を指定した音声を受け付け、指定を持たせたジョブを追加する
+    setup:
+      - name: Mock
+        description: ブラウザの音声のキューを、追加されたジョブを記録して取り出さないものに差し替える。一時のフォルダはテストの一時フォルダ
+      - name: エンジン
+        description: 設定のエンジンをローカルの Whisper（話者分離・改行に対応する）にする
+      - name: 要求
+        description: テストの中で書き出した短い webm/opus に、multipart の `diarize` と `line_breaks` を `true` で付ける
+    flow: |-
+      <!-- map: {"title": "正常系（話者分離と改行を指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant IF as POST /web/transcriptions
+        participant REG as エンジンの登録（ENGINES）
+        participant Q as ブラウザの音声のキュー
+
+        C->>IF: audio・diarize=true・line_breaks=true
+        IF->>IF: Host・Origin・大きさ・形式を確認する
+        IF->>REG: 今のエンジンが指定したオプションに対応しているかを確認する
+        IF->>Q: 話者分離・改行の指定を持たせたジョブを追加する（queued）
+        IF-->>C: 202・job_id
+      ```
+
+      <!-- /map -->
+    expected:
+      - 202 と job_id が返る
+      - キューのジョブが話者分離と改行の指定を両方とも真で持っている
+      - diarize・line_breaks を付けない要求のジョブは、両方とも偽で持っている
+    test: test_normal_when_diarize_and_line_breaks
+  - name: 異常系（エンジンが対応していないオプション・422）
+    summary: 今のエンジンが対応していないオプションを指定した音声を、ジョブを追加せずに断る
+    setup:
+      - name: Mock
+        description: ブラウザの音声のキューは追加されたジョブを記録するもの。一時のフォルダはテストの一時フォルダ。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+      - name: 要求
+        description: multipart の `diarize` と `line_breaks` を `true` で付ける
+    flow: |-
+      <!-- map: {"title": "異常系（エンジンが対応していないオプション・422）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant IF as POST /web/transcriptions
+        participant REG as エンジンの登録（ENGINES）
+
+        C->>IF: audio・diarize=true・line_breaks=true
+        IF->>IF: Host・Origin・大きさ・形式を確認する
+        IF->>REG: 今のエンジンが指定したオプションに対応しているかを確認する（diarize に対応しない）
+        IF-->>C: 422（detail に対応しないオプションの名前 diarize）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 422 の problem+json が返り、detail に `diarize` が含まれ、`line_breaks` が含まれていない
+      - 一時のフォルダにファイルが残らず、キューにジョブが追加されていない
+      - line_breaks だけを `true` にして送信し直すと 202 が返る
+    test: test_error_when_option_not_supported
 lead: 外の端末のブラウザから送信された音声を受け、一時のファイルに書き込んで文字起こしのジョブを追加し、ジョブの ID を返却する。
 identifier: create_web_transcription
 permissions: なし（外からの認証は Cloudflare Access が持つ。常駐アプリは Host と Origin だけを確認する）
 idempotent: false
-side_effects: '受けた音声を一時のフォルダへ録れた形式の拡張子のまま書き込み、受け付けた時点の用語集のプリセットの名前（指定が無ければ空）を持たせたジョブ（state: queued）をブラウザの音声のキューに追加する。受け付けたことを、job_id・大きさ・形式・秒数でログに 1 行書く（音声の中身は書き込まない）。追加したジョブは ブラウザの音声を文字に起こす が 1 件ずつ取り出す。'
+side_effects: '受けた音声を一時のフォルダへ録れた形式の拡張子のまま書き込み、受け付けた時点の用語集のプリセットの名前（指定が無ければ空）と話者分離・改行の指定を持たせたジョブ（state: queued）をブラウザの音声のキューに追加する。受け付けたことを、job_id・大きさ・形式・秒数でログに 1 行書く（音声の中身は書き込まない）。追加したジョブは ブラウザの音声を文字に起こす が 1 件ずつ取り出す。'
 exclusivity: 録音セッション（`/sessions`・ホットキー・トレイ）とは排他しない。録音・文字起こしの処理中も受け付け、終わっていないジョブが待ちの上限に達しているときだけ断る
 request:
   - name: Host
@@ -364,6 +424,24 @@ request:
     example: 会議
     notes: '`POST /sessions` の `glossary_preset` と同じ名前で指す'
     status: planned
+  - name: diarize
+    type: bool
+    required: false
+    default: 'false'
+    location: body
+    description: '話者分離をするか。`multipart/form-data` の文字の項目。真なら、話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける'
+    constraints: '`true` / `false`。今のエンジンが話者分離に対応していること'
+    example: 'true'
+    notes: '`POST /sessions` の `diarize` と同じ意味'
+  - name: line_breaks
+    type: bool
+    required: false
+    default: 'false'
+    location: body
+    description: 無音の位置で改行するか。`multipart/form-data` の文字の項目。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する
+    constraints: '`true` / `false`。今のエンジンが改行に対応していること'
+    example: 'true'
+    notes: '`POST /sessions` の `line_breaks` と同じ意味'
 request_example: |-
   ```http
   POST /web/transcriptions HTTP/1.1
@@ -410,6 +488,8 @@ status_codes:
     condition: '`audio` を PyAV で開けないか、音声のストリームが無い'
   - code: '503'
     condition: 終わっていないジョブがブラウザの音声の待ちの上限に達している
+  - code: '422'
+    condition: 今のエンジンが、指定した diarize・line_breaks に対応していない（detail に対応しないオプションの名前を含める）
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返す。今の API の `problem_response` に揃える。`detail` には断った理由を書き、音声の中身やファイルの置き場所を含めない。
 constraints:
   - item: 待ち受け

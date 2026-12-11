@@ -36,6 +36,51 @@ class AudioProbe:
     """音声の大きさ。"""
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TranscriptionOptions:
+    """依頼で指定した話者分離・改行。どちらも偽なら今までの出力にする。
+
+    録音セッション・ブラウザの文字起こし・文字起こしの 3 つの feature が受け渡す。
+    """
+
+    diarize: bool = False
+    """話者が変わるたびに行を改めて `話者A: ` からのラベルを付けるか。"""
+
+    line_breaks: bool = False
+    """設定の改行する無音の長さ以上の無音の位置で改行するか。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EngineInfo:
+    """今の文字起こしのエンジンの名前・モデルの名前と、話者分離・改行に対応しているか。"""
+
+    engine: str
+    """設定のエンジンの名前（EngineSpec.name）。"""
+
+    model: str
+    """そのエンジンの設定のモデルの名前。"""
+
+    supports_diarize: bool
+    """話者分離を指定できるか。"""
+
+    supports_line_breaks: bool
+    """改行を指定できるか。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SpeakerTurn:
+    """話者分離の結果の 1 つの話者の時間の範囲。"""
+
+    start: float
+    """話し始め（音声の先頭からの秒）。"""
+
+    end: float
+    """話し終わり（秒）。"""
+
+    speaker: int
+    """話者の番号（0 から。モデルが返す番号で、出た順とは限らない）。"""
+
+
 class SendEnterFn(Protocol):
     """渡した修飾キーを押したまま Enter を送信する関数。修飾キーを省くと Enter だけを送信する。"""
 

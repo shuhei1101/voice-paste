@@ -56,6 +56,30 @@ data_models:
         type: str
         description: 設定で選んでいるプリセットの名前
     status: planned
+  - name: WebEngineResponse
+    title: エンジンの情報のレスポンス
+    container: features/web_transcription/schemas.py
+    usecase: エンジンの情報を取得する
+    role: スキーマ
+    summary: '`GET /web/engine` の 200 の本文'
+    inherits: pydantic.BaseModel
+    properties:
+      - name: engine
+        type: str
+        description: 設定の文字起こしのエンジンの名前
+      - name: model
+        type: str
+        description: 設定のモデルの名前
+      - name: supports_diarize
+        type: bool
+        description: 今のエンジンが話者分離に対応しているか
+      - name: supports_line_breaks
+        type: bool
+        description: 今のエンジンが無音の位置での改行に対応しているか
+    refs:
+      - to: IF-16
+        type: requires
+        when: 『エンジンの情報を返す』の応答の項目と突き合わせるとき。
 lead: ブラウザの文字起こしの API の応答の本文の型を受け持ち、`/web/` の下の API の応答を変えるときに参照する。
 tags:
   - name: topic:dto

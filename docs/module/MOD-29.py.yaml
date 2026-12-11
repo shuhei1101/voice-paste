@@ -8,7 +8,7 @@ functions:
     container: features/web_transcription/route.py
     usecase: ブラウザから音声を送信する
     scope: public
-    summary: '`POST /web/transcriptions`。UploadFile の audio と glossary_preset を accept_audio に引き渡し、202 と job_id を返却する'
+    summary: '`POST /web/transcriptions`。UploadFile の audio・glossary_preset・diarize・line_breaks を accept_audio に引き渡し、202 と job_id を返却する'
     args:
       - name: audio
         type: UploadFile
@@ -26,11 +26,23 @@ functions:
         default: None
         passing: positional
         description: multipart の glossary_preset（文字の項目）
+      - name: diarize
+        type: Annotated[bool, Form()]
+        required: false
+        default: 'False'
+        passing: positional
+        description: multipart の diarize
+      - name: line_breaks
+        type: Annotated[bool, Form()]
+        required: false
+        default: 'False'
+        passing: positional
+        description: multipart の line_breaks
     returns:
       type: CreateWebTranscriptionResponse
       description: 202 の本文
     process: |-
-      1. accept_audio に audio.file・glossary_preset・依存を引き渡す（例外は例外ハンドラが HTTP に変える。GlossaryPresetNotFoundError は 400）
+      1. accept_audio に audio.file・glossary_preset・diarize・line_breaks・依存を引き渡す（例外は例外ハンドラが HTTP に変える。GlossaryPresetNotFoundError は 400、UnsupportedOptionError は 422）
       2. job_id を返却する
     status: planned
   - name: get_web_transcription_route
@@ -95,6 +107,29 @@ functions:
       1. list_glossary_presets で今の設定の選択肢を取得する
       2. presets・active を返却する（Host・Origin の守りは要求の守りのミドルウェアが `/web/` の下として持つ）
     status: planned
+  - name: get_web_engine_route
+    title: エンジンの情報の route
+    kind: 関数
+    container: features/web_transcription/route.py
+    usecase: エンジンの情報を取得する
+    scope: public
+    summary: '`GET /web/engine`。get_engine_info で取得したエンジンの情報を返却する'
+    args:
+      - name: deps
+        type: WebApiDeps
+        required: true
+        passing: injected
+        description: app.state.web_api（get_web_api_deps）
+    returns:
+      type: WebEngineResponse
+      description: 200 の本文
+    process: |-
+      1. get_engine_info で今の設定のエンジンの情報を取得する
+      2. engine・model・supports_diarize・supports_line_breaks を返却する（Host・Origin の守りは要求の守りのミドルウェアが `/web/` の下として持つ）
+    refs:
+      - to: IF-16
+        type: requires
+        when: 『エンジンの情報を返す』の入出力とフローと突き合わせるとき。
 lead: ブラウザの音声の受け付け・結果の取得・用語集のプリセットの一覧の API のルートを受け持ち、`/web/` の下の API を変えるときに参照する。
 tags:
   - name: topic:api

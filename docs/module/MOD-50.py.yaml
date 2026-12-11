@@ -96,6 +96,12 @@ data_models:
         type: ClassVar[Mapping[str, type[PresetBase]]]
         default: '{}'
         description: プリセットの種類 → 設定のモデル。build_settings_model が組み立てたモデルに入る。設定画面が種類ごとに違う欄と、追加するときの空のプリセットをここから組み立てる
+      - name: diarization
+        type: DiarizationSettings
+        description: 話者分離ワーカーを止める使用されない時間
+      - name: line_breaks
+        type: LineBreaksSettings
+        description: 改行する無音の長さ
     refs:
       - to: LIB-18
         type: requires
@@ -132,6 +138,10 @@ data_models:
         type: ClassVar[str | None]
         default: None
         description: 待ち受けのポートを持つ項目の名前。Settings の確認が `api.port` との重なりを断る。ポートを持たないエンジンは None
+      - name: model_field
+        type: ClassVar[str]
+        default: '"model"'
+        description: モデルの名前を持つ項目の名前。文字起こしの describe_engine がこの項目の値をエンジンの情報の model にする。今の 3 つのエンジンはどれも model で、既定のまま使用する
   - name: RecordingSettings
     title: 録音の設定
     container: shared/settings.py
@@ -636,6 +646,40 @@ data_models:
         description: エンジンの設定のモデル（EngineSpec.settings_model）
         example: LocalWhisperSettings
     status: planned
+  - name: DiarizationSettings
+    title: 話者分離の設定
+    container: shared/settings.py
+    usecase: 使用されない話者分離ワーカーを止める
+    role: 設定のモデル
+    summary: 話者分離ワーカーを止める使用されない時間（設定の diarization）
+    inherits: pydantic.BaseModel
+    properties:
+      - name: idle_stop_minutes
+        type: int
+        default: '30'
+        description: 最後の分離の処理を終えてからこの分数がたったら、話者分離ワーカーを止める（1〜1440。再起動で反映）
+    refs:
+      - to: CFG-1
+        item: settings[diarization.idle_stop_minutes]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「diarization.idle_stop_minutes」の既定値と意味を確認するとき。'
+  - name: LineBreaksSettings
+    title: 改行の設定
+    container: shared/settings.py
+    usecase: 録音を文字に起こす
+    role: 設定のモデル
+    summary: 改行を指定した依頼で改行する無音の長さ（設定の line_breaks）
+    inherits: pydantic.BaseModel
+    properties:
+      - name: min_silence_sec
+        type: float
+        default: '1.0'
+        description: この秒数以上の無音の位置で改行する（0.3〜10。再起動で反映）
+    refs:
+      - to: CFG-1
+        item: settings[line_breaks.min_silence_sec]
+        type: references
+        when: '『設定: 常駐アプリ』の設定「line_breaks.min_silence_sec」の既定値と意味を確認するとき。'
 constants:
   - name: HINT_MAX_BYTES
     title: 表記のヒントの長さの上限

@@ -39,6 +39,10 @@ jobs:
       - name: Python の依存を入れる
         run: uv sync --frozen
 
+      - name: ブラウザを入れる
+        if: ${{ inputs.layer == 'integration' }}
+        run: uv run --frozen playwright install chromium
+
       - name: テストを回す
         env:
           LAYER: ${{ inputs.layer }}

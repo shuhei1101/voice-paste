@@ -7,11 +7,38 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from html.parser import HTMLParser
+from typing import TYPE_CHECKING
 
 import pytest
+from playwright.sync_api import expect
 
-from tests.integration.helpers import WEB_ORIGIN, Stack
+from tests.integration.helpers import (
+    WEB_ORIGIN,
+    EngineReply,
+    Stack,
+    UploadReply,
+    WebPage,
+    write_silent_wav,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+type OpenWebPage = Callable[..., WebPage]
+"""conftest の web_page が返す、画面をブラウザで開く関数。"""
+
+DIARIZE_KEY = "voice-paste.diarize"
+"""端末（localStorage）に話者分離のチェックを覚えるキー。"""
+
+LINE_BREAKS_KEY = "voice-paste.line_breaks"
+"""端末（localStorage）に改行のチェックを覚えるキー。"""
+
+UNSUPPORTED_DIARIZE = UploadReply(
+    status=422, body={"detail": "今のエンジンは diarize に対応していません"}
+)
+"""エンジンが話者分離に対応していないときの、音声の送信の応答。"""
 
 
 def _gateway_headers(stack: Stack, **extra: str) -> dict[str, str]:
@@ -169,6 +196,277 @@ def test_normal_engine_fetch_notice_label(stack: Stack) -> None:
     )
     assert notice.get("role") == "status"
     assert "hidden" in notice
+
+
+@pytest.mark.parametrize(
+    ("supports_diarize", "supports_line_breaks", "diarize_shown", "line_breaks_shown", "row_shown"),
+    [
+        pytest.param(True, True, True, True, True, id="both"),
+        pytest.param(True, False, True, False, True, id="diarize_only"),
+        pytest.param(False, True, False, True, True, id="line_breaks_only"),
+        pytest.param(False, False, False, False, False, id="neither"),
+    ],
+)
+def test_normal_option_check_visible_when(
+    web_page: OpenWebPage,
+    supports_diarize: bool,
+    supports_line_breaks: bool,
+    diarize_shown: bool,
+    line_breaks_shown: bool,
+    row_shown: bool,
+) -> None:
+    """取得したエンジンの情報が対応している話者分離・改行のチェックだけを出す（正常系）。"""
+    # 実行
+    opened = web_page(
+        engine=[
+            EngineReply(
+                supports_diarize=supports_diarize, supports_line_breaks=supports_line_breaks
+            )
+        ]
+    )
+
+    # 検証
+    page = opened.page
+    expect(page.locator("#diarize-label")).to_be_visible(visible=diarize_shown)
+    expect(page.locator("#line-breaks-label")).to_be_visible(visible=line_breaks_shown)
+    expect(page.locator("#option-row")).to_be_visible(visible=row_shown)
+    expect(page.locator("#engine-fetch-notice")).to_be_hidden()
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        pytest.param(403, id="forbidden"),
+        pytest.param(503, id="unavailable"),
+    ],
+)
+def test_normal_engine_fetch_notice_visible_when(web_page: OpenWebPage, status: int) -> None:
+    """エンジンの情報を取得できないとき、取得失敗のメッセージを出し、話者分離・改行のチェックを出さない（正常系）。"""
+    # 実行
+    opened = web_page(engine=[EngineReply(status=status)])
+
+    # 検証
+    page = opened.page
+    expect(page.locator("#engine-fetch-notice")).to_be_visible()
+    expect(page.locator("#option-row")).to_be_hidden()
+
+
+@pytest.mark.parametrize(
+    "check_id",
+    [
+        pytest.param("diarize-check", id="diarize_check"),
+        pytest.param("line-breaks-check", id="line_breaks_check"),
+    ],
+)
+def test_normal_option_check_enabled_when(web_page: OpenWebPage, check_id: str) -> None:
+    """録音中・一時停止中は話者分離・改行のチェックを押せず、押せない理由を「録音中は変更不可」で伝える（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+    check = page.locator(f"#{check_id}")
+    expect(check).to_be_enabled()
+
+    # 実行
+    page.locator("#record-button").click()
+    expect(page.locator("#recorder")).to_be_visible()
+    recording_disabled = check.is_disabled()
+    recording_described = check.get_attribute("aria-describedby")
+    page.locator("#pause-button").click()
+    expect(page.locator("#pause-label")).to_have_text("再開")
+
+    # 検証
+    assert recording_disabled is True
+    assert recording_described == "preset-help"
+    expect(check).to_be_disabled()
+    expect(check).to_have_attribute("aria-describedby", "preset-help")
+
+
+@pytest.mark.parametrize(
+    ("check_id", "key"),
+    [
+        pytest.param("diarize-check", DIARIZE_KEY, id="diarize_check"),
+        pytest.param("line-breaks-check", LINE_BREAKS_KEY, id="line_breaks_check"),
+    ],
+)
+def test_normal_option_check_action(web_page: OpenWebPage, check_id: str, key: str) -> None:
+    """話者分離・改行のチェックを変えたら、その値を端末（localStorage）に覚える（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+
+    # 実行
+    page.locator(f"#{check_id}").check()
+    stored_on = page.evaluate(f"localStorage.getItem('{key}')")
+    page.locator(f"#{check_id}").uncheck()
+    stored_off = page.evaluate(f"localStorage.getItem('{key}')")
+
+    # 検証
+    assert stored_on == "1"
+    assert stored_off == "0"
+
+
+@pytest.mark.parametrize(
+    ("check_id", "key"),
+    [
+        pytest.param("diarize-check", DIARIZE_KEY, id="diarize_check"),
+        pytest.param("line-breaks-check", LINE_BREAKS_KEY, id="line_breaks_check"),
+    ],
+)
+def test_normal_option_check_retained_state(web_page: OpenWebPage, check_id: str, key: str) -> None:
+    """端末に覚えたチェックを、画面を開き直したときに戻す（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+    page.locator(f"#{check_id}").check()
+
+    # 実行
+    opened.load(reload=True)
+
+    # 検証
+    expect(page.locator(f"#{check_id}")).to_be_checked()
+    assert page.evaluate(f"localStorage.getItem('{key}')") == "1"
+
+
+def test_normal_option_check_retained_state_when_not_supported(web_page: OpenWebPage) -> None:
+    """エンジンが対応せずチェックを出さないときも、端末に覚えた値を変えない（正常系）。"""
+    # 準備
+    stored = {DIARIZE_KEY: "1", LINE_BREAKS_KEY: "1"}
+
+    # 実行
+    opened = web_page(
+        engine=[EngineReply(supports_diarize=False, supports_line_breaks=False)], stored=stored
+    )
+
+    # 検証
+    page = opened.page
+    expect(page.locator("#option-row")).to_be_hidden()
+    assert page.evaluate(f"localStorage.getItem('{DIARIZE_KEY}')") == "1"
+    assert page.evaluate(f"localStorage.getItem('{LINE_BREAKS_KEY}')") == "1"
+
+
+@pytest.mark.parametrize(
+    ("engine", "stored", "expected"),
+    [
+        pytest.param(
+            EngineReply(),
+            {},
+            {"glossary_preset": ""},
+            id="both_off",
+        ),
+        pytest.param(
+            EngineReply(),
+            {DIARIZE_KEY: "1", LINE_BREAKS_KEY: "0"},
+            {"glossary_preset": "", "diarize": "true"},
+            id="diarize_on",
+        ),
+        pytest.param(
+            EngineReply(),
+            {DIARIZE_KEY: "0", LINE_BREAKS_KEY: "1"},
+            {"glossary_preset": "", "line_breaks": "true"},
+            id="line_breaks_on",
+        ),
+        pytest.param(
+            EngineReply(),
+            {DIARIZE_KEY: "1", LINE_BREAKS_KEY: "1"},
+            {"glossary_preset": "", "diarize": "true", "line_breaks": "true"},
+            id="both_on",
+        ),
+        pytest.param(
+            EngineReply(supports_diarize=False, supports_line_breaks=False),
+            {DIARIZE_KEY: "1", LINE_BREAKS_KEY: "1"},
+            {"glossary_preset": ""},
+            id="on_but_not_shown",
+        ),
+    ],
+)
+def test_normal_option_check_target(
+    web_page: OpenWebPage,
+    tmp_path: Path,
+    engine: EngineReply,
+    stored: dict[str, str],
+    expected: dict[str, str],
+) -> None:
+    """ファイル送信で、出していてオンの話者分離・改行のチェックだけを true で付け、それ以外は項目を付けない（正常系）。"""
+    # 準備
+    opened = web_page(engine=[engine], stored=stored)
+    audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
+
+    # 実行
+    opened.page.locator("#file-input").set_input_files(audio)
+    expect(opened.page.locator("#results .result")).to_have_count(1)
+
+    # 検証
+    assert opened.uploads == [expected]
+
+
+def test_normal_option_check_target_when_recorded(web_page: OpenWebPage) -> None:
+    """録音停止・送信でも、オンの話者分離・改行のチェックを true で付ける（正常系）。"""
+    # 準備
+    opened = web_page(stored={DIARIZE_KEY: "1", LINE_BREAKS_KEY: "1"})
+    page = opened.page
+    page.locator("#record-button").click()
+    expect(page.locator("#recorder")).to_be_visible()
+
+    # 実行
+    page.locator("#stop-button").click()
+    expect(page.locator("#kept-state")).to_have_text("送信済み")
+
+    # 検証
+    assert opened.uploads == [{"glossary_preset": "", "diarize": "true", "line_breaks": "true"}]
+
+
+def test_error_when_option_unsupported_recorded(web_page: OpenWebPage) -> None:
+    """録った音声の送信がエンジンの対応していない話者分離で 422 になったら、未送信のまま残し、エンジンの情報を取り直してエラーを出す（異常系）。"""
+    # 準備
+    opened = web_page(
+        engine=[EngineReply(), EngineReply(supports_diarize=False)],
+        upload=UNSUPPORTED_DIARIZE,
+        stored={DIARIZE_KEY: "1"},
+    )
+    page = opened.page
+    page.locator("#record-button").click()
+    expect(page.locator("#recorder")).to_be_visible()
+
+    # 実行
+    page.locator("#stop-button").click()
+    expect(page.locator("#send-error")).to_be_visible()
+
+    # 検証
+    expect(page.locator("#send-error-title")).to_have_text("非対応のオプション")
+    expect(page.locator("#send-error-body")).to_have_text(
+        "今のエンジンは話者分離に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。"
+    )
+    expect(page.locator("#kept-state")).to_have_text("未送信")
+    expect(page.locator("#resend-button")).to_be_visible()
+    expect(page.locator("#diarize-label")).to_be_hidden()
+    expect(page.locator("#line-breaks-label")).to_be_visible()
+    assert opened.engine_requests == 2
+    assert page.evaluate(f"localStorage.getItem('{DIARIZE_KEY}')") == "1"
+
+
+def test_error_when_option_unsupported_file(web_page: OpenWebPage, tmp_path: Path) -> None:
+    """選んだファイルの送信がエンジンの対応していない話者分離で 422 になったら、エンジンの情報を取り直してファイル名つきのエラーを出す（異常系）。"""
+    # 準備
+    opened = web_page(
+        engine=[EngineReply(), EngineReply(supports_diarize=False)],
+        upload=UNSUPPORTED_DIARIZE,
+        stored={DIARIZE_KEY: "1"},
+    )
+    page = opened.page
+    audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
+
+    # 実行
+    page.locator("#file-input").set_input_files(audio)
+    expect(page.locator("#send-error")).to_be_visible()
+
+    # 検証
+    expect(page.locator("#send-error-title")).to_have_text("非対応のオプション")
+    expect(page.locator("#send-error-body")).to_have_text(
+        "今のエンジンは話者分離に対応していないため、sample.wav は未送信です。指定を確認して、ファイルをもう一度選択してください。"
+    )
+    expect(page.locator("#diarize-label")).to_be_hidden()
+    expect(page.locator("#results .result")).to_have_count(0)
+    assert opened.engine_requests == 2
 
 
 @pytest.mark.parametrize(

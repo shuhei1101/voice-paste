@@ -99,7 +99,7 @@ docs:
 scope_out:
   - item: 外の端末の文字起こしの画面に話者分離・改行の選択欄を配置すること
     reason: 要望は呼び出す側の依頼のオプションで、画面の変更を含まない。今回の API を前提にする後続のため to_file
-    plan: to_file
+    plan: '#381'
   - item: LLM で文の意味から改行する位置を決めること
     reason: Issue で重いため見送った案。改行は無音の長さで決める
     plan: none

@@ -40,7 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T13:36:04.489830+00:00'
   - process: モック作成
-    status: todo
+    status: done
+    note: docs/mock/pages/web-transcription/389/a-mantine・web-confirm-dialog/389/a-mantine。ファビコン・Select・主の色は推奨案 A で合意（確認ログ）
+    updated_by: planner
+    updated_at: '2026-12-15T14:46:27.163745+00:00'
   - process: データ設計
     status: skipped
     reason: 端末に残すデータ（ER-1）と API の応答の構造は変えない

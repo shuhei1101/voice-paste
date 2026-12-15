@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 外部の端末の画面のファビコン
+    decision: トレイの待機中のアイコンと同じ、緑の円に白のマイク（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930701771
+  - topic: 用語集のプリセットの選択欄の部品
+    decision: Mantine の Select（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930703015
+  - topic: Mantine のテーマの主の色（primaryColor）
+    decision: デザイン方針の差し色の緑を primaryColor にし、primaryColor を既定で使用する部品（Checkbox など）の色はテーマで個別に指定する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930704614

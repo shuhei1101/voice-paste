@@ -49,8 +49,7 @@
 
     /* 部品の高さ（Button・Input・ActionIcon の size） */
     --mantine-control-sm: 2.25rem;
-    --mantine-control-lg: 2.625rem;
-    --mantine-control-xl: 3.125rem;
+    --mantine-control-md: 2.625rem;
 
     /* 主の色（デザイン方針の差し色。緑） */
     --mantine-color-voice-5: #2da44e;
@@ -77,6 +76,7 @@
     --mantine-color-default-color: #1f2328;
     --mantine-color-placeholder: #818b98;
     --mantine-color-disabled-color: #59636e;
+    --check-icon-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359636e' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
     --mantine-color-anchor: #0969da;
 
     --mantine-primary-color-filled: var(--mantine-color-voice-6);
@@ -85,6 +85,7 @@
     --mantine-primary-color-light: color-mix(in oklab, var(--mantine-color-voice-6) 10%, transparent);
 
     --mantine-color-blue-filled: #0969da;
+    --mantine-color-green-text: #1a7f37;
     --mantine-color-blue-light: color-mix(in oklab, #0969da 10%, transparent);
     --mantine-color-blue-light-color: #0969da;
 
@@ -116,6 +117,7 @@
       --mantine-color-default-color: #f0f6fc;
       --mantine-color-placeholder: #9198a1;
       --mantine-color-disabled-color: #9198a1;
+      --check-icon-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239198a1' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
       --mantine-color-anchor: #4493f8;
 
       --mantine-primary-color-filled: var(--mantine-color-voice-8);
@@ -123,6 +125,7 @@
       --mantine-primary-color-light: color-mix(in oklab, var(--mantine-color-voice-5) 18%, transparent);
 
       --mantine-color-blue-filled: #4493f8;
+      --mantine-color-green-text: #3fb950;
       --mantine-color-blue-light: color-mix(in oklab, #4493f8 15%, transparent);
       --mantine-color-blue-light-color: #4493f8;
 
@@ -153,6 +156,7 @@
     --mantine-color-default-color: #f0f6fc;
     --mantine-color-placeholder: #9198a1;
     --mantine-color-disabled-color: #9198a1;
+    --check-icon-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239198a1' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
     --mantine-color-anchor: #4493f8;
 
     --mantine-primary-color-filled: var(--mantine-color-voice-8);
@@ -160,6 +164,7 @@
     --mantine-primary-color-light: color-mix(in oklab, var(--mantine-color-voice-5) 18%, transparent);
 
     --mantine-color-blue-filled: #4493f8;
+    --mantine-color-green-text: #3fb950;
     --mantine-color-blue-light: color-mix(in oklab, #4493f8 15%, transparent);
     --mantine-color-blue-light-color: #4493f8;
 
@@ -220,11 +225,11 @@
   .web-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mantine-spacing-xs); }
   .web-panel__meta { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); white-space: nowrap; }
 
-  /* Button: variant="filled" / "default" / "light" color="red"、size="lg"（主な操作はタッチの 44px に近い 42px） */
+  /* Button: variant="filled" / "default" / "light" color="red"。既定は size="sm"（36px）、主な操作の行は size="md"（42px） */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: var(--mantine-control-sm); padding-inline: 1.125rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-default); color: var(--mantine-color-default-color); font-size: var(--mantine-font-size-sm); font-weight: 600; white-space: nowrap; flex-shrink: 0; text-decoration: none; cursor: pointer; touch-action: manipulation; }
   .btn:hover { background: var(--mantine-color-default-hover); }
   .btn:active { transform: translateY(1px); }
-  .btn--lg { height: var(--mantine-control-lg); padding-inline: 1.375rem; font-size: var(--mantine-font-size-md); }
+  .btn--lg { height: var(--mantine-control-md); padding-inline: 1.375rem; font-size: var(--mantine-font-size-md); }
   .btn--primary { background: var(--mantine-primary-color-filled); border-color: transparent; color: var(--mantine-primary-color-contrast); }
   .btn--primary:hover { background: var(--mantine-primary-color-filled-hover); }
   .btn--danger { background: var(--mantine-color-red-light); border-color: transparent; color: var(--mantine-color-red-light-color); }
@@ -232,39 +237,41 @@
   .btn--danger-fill { background: var(--mantine-color-red-filled); border-color: transparent; color: var(--mantine-color-white); }
   .btn--danger-fill:hover { background: var(--mantine-color-red-filled-hover); }
   .btn[disabled], .btn[aria-disabled="true"] { background: var(--mantine-color-default-hover); border-color: transparent; color: var(--mantine-color-disabled-color); cursor: not-allowed; transform: none; }
-  /* ActionIcon variant="light" color="red" size="lg" */
+  /* ActionIcon variant="light" color="red" size="input-sm"（隣のコピーの Button と同じ 36px） */
   .btn--icon { width: var(--mantine-control-sm); padding: 0; }
   .btn svg, .ico { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
   .ico .fill, .btn .fill { fill: currentColor; stroke: none; }
   .copy-btn .ico--check { display: none; }
   .copy-btn[data-copied="true"] .ico--copy { display: none; }
-  .copy-btn[data-copied="true"] .ico--check { display: inline; color: var(--mantine-primary-color-filled); }
+  .copy-btn[data-copied="true"] .ico--check { display: inline; color: var(--mantine-color-green-text); }
   @media (max-width: 47.99em) {
     .copy-btn { width: var(--mantine-control-sm); padding: 0; }
     .copy-btn__label { display: none; }
   }
 
-  /* Select label="用語集のプリセット" size="md"（入力欄は 16px。閉じた見た目はモックでは select で描く） */
+  /* Select label="用語集のプリセット" size="md"（高さ 42px・入力欄は 16px。閉じた見た目はモックでは select で描く） */
   .preset-field { display: grid; gap: 0.25rem; }
   .preset-field__label { font-size: var(--mantine-font-size-sm); font-weight: 500; }
-  .preset-field select { appearance: none; width: 100%; max-width: 100%; height: var(--mantine-control-sm); padding: 0 2rem 0 0.75rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-default) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.625rem center / 1rem; font-size: var(--mantine-font-size-md); }
+  .preset-field select { appearance: none; width: 100%; max-width: 100%; height: var(--mantine-control-md); padding: 0 2rem 0 0.75rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-default) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.625rem center / 1rem; font-size: var(--mantine-font-size-md); }
   .preset-field select:focus { border-color: var(--mantine-color-blue-filled); outline: none; }
   .preset-field select:disabled { background-color: var(--mantine-color-default-hover); color: var(--mantine-color-disabled-color); cursor: not-allowed; }
   .preset-field__help { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
 
-  /* Checkbox size="sm"（四角 20px・角丸 sm）。Group gap="lg" で横に並べる */
+  /* Checkbox size="sm"（四角 20px・角丸 sm）。Group gap="lg" で横に並べる。
+     オンの塗りはデザイン方針の「リンク・選択」の色。実装はテーマの components に Checkbox.extend({ defaultProps: { color: "blue" } }) を記載する */
   .option-field__row { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg); }
   .keep-field__label { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 1.5rem; font-size: var(--mantine-font-size-sm); cursor: pointer; }
   .keep-field__label input { appearance: none; margin: 0; width: 1.25rem; height: 1.25rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default) no-repeat center / 0.75rem; cursor: pointer; flex-shrink: 0; }
-  .keep-field__label input:checked { background-color: var(--mantine-primary-color-filled); border-color: var(--mantine-primary-color-filled); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
+  .keep-field__label input:checked { background-color: var(--mantine-color-blue-filled); border-color: var(--mantine-color-blue-filled); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
   .keep-field__label:has(input:disabled) { color: var(--mantine-color-dimmed); cursor: not-allowed; }
   .keep-field__label input:disabled { background-color: var(--mantine-color-default-hover); border-color: var(--mantine-color-default-border); cursor: not-allowed; }
-  .keep-field__label input:disabled:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
+  /* 使用できないオンのマーカー: 塗りは線の色、チェックは dimmed（デザイン方針の「リンク・選択」の補足） */
+  .keep-field__label input:disabled:checked { background-color: var(--mantine-color-default-border); background-image: var(--check-icon-disabled); }
 
-  /* Alert variant="light"（通知は blue、エラーは red。title とアイコン） */
+  /* Alert variant="light"（通知は yellow、エラーは red。title とアイコン） */
   .web-notice, .web-error { display: flex; gap: 0.75rem; padding: var(--mantine-spacing-sm) var(--mantine-spacing-md); border-radius: var(--mantine-radius-default); font-size: var(--mantine-font-size-sm); }
-  .web-notice { background: var(--mantine-color-blue-light); }
-  .web-notice svg { color: var(--mantine-color-blue-light-color); }
+  .web-notice { background: var(--mantine-color-yellow-light); }
+  .web-notice svg { color: var(--mantine-color-yellow-light-color); }
   .web-error { background: var(--mantine-color-red-light); }
   .web-error svg { color: var(--mantine-color-red-light-color); }
   .web-notice svg, .web-error svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -288,7 +295,7 @@
     .state--rec .dot { animation: rec-pulse 1.2s ease-in-out infinite; }
   }
   @keyframes rec-pulse { 50% { opacity: 0.35; } }
-  /* Progress size="sm" radius="xl" */
+  /* Progress size="md" radius="xl" */
   progress { appearance: none; width: 100%; height: 0.5rem; border: 0; border-radius: var(--mantine-radius-xl); background: var(--mantine-color-default-hover); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--mantine-color-default-hover); }
   progress::-webkit-progress-value { background: var(--mantine-color-red-filled); border-radius: var(--mantine-radius-xl); }
@@ -318,8 +325,8 @@
     .kept__actions { justify-content: stretch; }
     .kept__actions > .btn { flex: 1 1 8rem; }
   }
-  /* Loader type="oval" size="xs" */
-  .spinner { width: 0.875rem; height: 0.875rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  /* Loader type="oval" size="xs"（18px） */
+  .spinner { width: 1.125rem; height: 1.125rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
   @media (prefers-reduced-motion: no-preference) {
     .spinner { animation: spin 0.9s linear infinite; }
   }

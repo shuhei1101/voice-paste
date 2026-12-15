@@ -79,7 +79,7 @@ classes:
           description: 起こした文字と、文ごとの行と始まりの時刻。起こした文字が空なら空文字と空の配列
         exceptions:
           - name: EngineError
-            condition: 接続できない・タイムアウト・200 以外の応答
+            condition: 接続できない・タイムアウト・200 以外の応答・200 の応答の text か sentences が無いか型が違う
         process: |-
           1. _get_vocabulary を呼び、空でなければ `[{"written", "reading"}]` の JSON にする
           2. _get_settings を呼び、要求ごとの調整の値（short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）を multipart の項目の文字列にする（guard は `true` / `false`）。単語が無くても全て送信する
@@ -87,6 +87,8 @@ classes:
           4. 応答を確認する
              - 200 の場合、text の前後の空白を除いた文字と、sentences の文ごとに text の前後の空白を除き空の文を除いた TranscriptLine（start_sec は文の start_sec）の並びを Transcript にして返却する
                - `[INFO]` Haas で起こした（音声のバイト数・かかった秒）
+             - 200 で、text が文字列でない・sentences が配列でない・文の text が文字列でないか start_sec が数でない場合、EngineError を送出する（理由は応答の構造が違うこと。起動の前から動いていた更新前のサーバーの応答を含む）
+               - `[ERROR]` Haas の応答の構造が違う（足りない・型が違う項目）
              - それ以外の応答か httpx.HTTPError の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類）
                - `[ERROR]` Haas の文字起こしに失敗した（ステータスか例外の種類・detail）
         unit_tests:
@@ -129,6 +131,13 @@ classes:
             mock: httpx.MockTransport
             expected: EngineError
             exception: タイムアウト
+          - name: test_transcribe_when_invalid_body
+            case: 異常
+            summary: 応答の構造が違う
+            condition: 'サーバーが 200 と {"text": "今日は晴れ。"}（sentences が無い）を返却する'
+            mock: httpx.MockTransport
+            expected: EngineError。文に sentences が入っている
+            exception: 200 の応答の text か sentences が無いか型が違う
           - name: test_transcribe_when_tuning
             case: 正常
             summary: 調整の値を送信する

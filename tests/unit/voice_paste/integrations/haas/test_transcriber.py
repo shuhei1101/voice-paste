@@ -173,6 +173,17 @@ def test_transcribe_when_server_error(tmp_path: Path) -> None:
     assert "GPU のメモリが足りない" in str(exc_info.value)
 
 
+def test_transcribe_when_invalid_body(tmp_path: Path) -> None:
+    """応答の構造が違えば EngineError を送出する（異常系）。"""
+    # 準備（起動の前から動いていた更新前のサーバーは sentences を返却しない）
+    response = httpx.Response(200, json={"text": "今日は晴れ。"})
+
+    # 実行・検証
+    with pytest.raises(EngineError) as exc_info:
+        _transcribe(tmp_path, lambda _request: response)
+    assert "sentences" in str(exc_info.value)
+
+
 def _raise_connect_error(_request: httpx.Request) -> httpx.Response:
     """接続できない。"""
     msg = "refused"

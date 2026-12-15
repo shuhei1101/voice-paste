@@ -165,7 +165,7 @@ flows:
         M-->>IF: 起こした文字
         IF->>M: 同じ音声を Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
         M-->>IF: Vocabulary 無しの文字と文字ごとの時刻
-        IF->>IF: 時刻の設定を戻す
+        IF->>IF: 時刻の設定を戻す（時刻つきの呼び出しが例外を送出しても戻す）
         IF->>IF: 起こした文字を「。？！」で区切り、文の最初の文字に対応する Vocabulary 無しの文字の時刻を文の始まりにする
         IF-->>C: 200・text・sentences
       ```
@@ -202,7 +202,7 @@ flows:
         M-->>IF: 区切りごとの文字
         IF->>M: 同じ区切りを Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
         M-->>IF: 区切りごとの Vocabulary 無しの文字と文字ごとの時刻
-        IF->>IF: 時刻の設定を戻す
+        IF->>IF: 時刻の設定を戻す（時刻つきの呼び出しが例外を送出しても戻す）
         IF->>IF: 区切りの文字を separator でつないで text にし、文の始まりに区切りの始まりの時刻を加算する
         IF-->>C: 200・text・sentences
       ```
@@ -446,6 +446,43 @@ flows:
       - どちらの要求にも 400 の problem+json が返り、detail に合わない項目の名前が入っている
       - モデルが呼ばれていない
     test: test_error_when_tuning_value_invalid
+  - name: 異常系（時刻つきの呼び出しに失敗・500）
+    summary: Vocabulary 無しの時刻つきの呼び出しが例外を送出したら 500 を返却し、時刻の設定を戻して次の Vocabulary つきの要求を受け付ける
+    setup:
+      - name: Mock
+        description: Haas のモデルを、1 回目の時刻つきの呼び出しで例外を送出し、時刻の設定が残ったまま Vocabulary つきで呼ばれると例外を送出する関数に差し替える
+      - name: 音声
+        description: 約 3 秒の WAV と vocabulary を 2 回送信する
+    flow: |-
+      <!-- map: {"title": "異常系（時刻つきの呼び出しに失敗・500）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.0
+        participant LOG as ログ
+
+        C->>IF: audio・vocabulary
+        IF->>M: Vocabulary で起こす
+        M-->>IF: 起こした文字
+        IF->>M: Vocabulary 無しで文字ごとの時刻つきで起こす
+        M--xIF: 例外
+        IF->>IF: 時刻の設定を戻す
+        IF->>LOG: [ERROR] 例外（スタックトレースつき）を書き込む
+        IF-->>C: 500（problem+json）
+        C->>IF: audio・vocabulary
+        IF->>M: Vocabulary で起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目は 500 の problem+json が返り、detail に失敗した理由が入っている
+      - 1 回目の後に時刻の設定が戻っている
+      - 2 回目は 200 で text と sentences が返る
+    test: test_error_when_timestamp_transcription_failed
 id: IF-12
 visibility: internal
 aliases:

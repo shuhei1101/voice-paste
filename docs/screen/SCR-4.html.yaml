@@ -198,3 +198,5 @@ tags:
   - name: topic:ブラウザ
   - name: action:確認
   - name: action:削除
+  - name: tool:mantine
+  - name: topic:ダイアログ

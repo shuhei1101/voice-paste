@@ -642,4 +642,6 @@ tags:
   - name: topic:結果
   - name: action:録音
   - name: action:送信
+  - name: tool:mantine
+  - name: topic:部品
 test_file: tests/integration/test_serve_web_page.py

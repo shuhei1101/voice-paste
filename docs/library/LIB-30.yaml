@@ -12,8 +12,8 @@ license: Apache-2.0
 official_url: https://github.com/third-intelligence/Haas-ASR
 verification:
   state: 済
-  date: '2026-11-05'
-  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した'
+  date: '2026-12-15'
+  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った'
 catalogs:
   - name: API
     version: 0.1.0
@@ -33,6 +33,12 @@ catalogs:
       - name: split_at_quiet_points
         kind: 関数
         purpose: 音声を chunk_seconds（既定 30.0）ごとに、前後 search_seconds（既定 2.0）の範囲で window_seconds（既定 0.1）の窓のいちばん静かな箇所で区切る。transcribe_longform が使用する
+      - name: ASRModel.transcribe（timestamps=True）
+        kind: メソッド
+        purpose: load_model が返却した NeMo のモデルで Vocabulary 無しで起こし、仮説の timestamp["char"] に文字ごとの始まりの時刻（秒）を返却する
+        description: 仮説の `text` は Vocabulary 無しの `transcribe` と同じ文字。`timestamp["char"]` の要素は `char`（文字の配列）・`start`・`end` を持つ。呼んだ後は復号の設定の `compute_timestamps` が真のまま残る
+        verification_state: verified
+        verified_at: '2026-12-15T20:40:00+09:00'
 notes:
   制限: load_audio は soundfile で読み込むため webm・mp4 を読み込めない。voice-paste は PyAV で復号した配列を引き渡す。Haas-ASR の pyproject.toml の `[tool.uv]`（compile-bytecode・override-dependencies）は依存へ伝わらないため `haas_server/pyproject.toml` へ写す。flash-linear-attention 0.5.2 は triton 3.9 でモデルの読み込みに失敗するため torch・triton を PoC のバージョンに固定する
 id: LIB-30
@@ -44,3 +50,20 @@ tags:
     main: true
   - name: topic:文字起こし
   - name: topic:モデル
+limitations:
+  - item: 時刻
+    content: transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない
+    notes: acc614f。時刻は Vocabulary 無しの ASRModel.transcribe（timestamps=True）で得る
+issues:
+  - title: timestamps=True の後に Vocabulary つきで起こすと TypeError
+    summary: timestamps=True の設定が残り、次の Vocabulary つきの transcribe が時刻を組めずに落ちる
+    occurred_on: '2026-12-15'
+    conditions:
+      - 同じモデルで ASRModel.transcribe（timestamps=True）を呼んだ後
+      - vocabulary を指定して transcribe・transcribe_longform を呼ぶ
+    description: "NeMo の `rnnt_decoding.py` の `_compute_offsets_tdt` が、boosting の仮説の `timestamp` が None のため `TypeError: 'NoneType' object is not iterable` を送出する。"
+    state: 回避策あり
+    workarounds:
+      - method: timestamps=True で呼んだ後、復号の設定の compute_timestamps を偽にして change_decoding_strategy で戻す
+        recommended: true
+        result: Vocabulary つきの起こし方が今と同じ文字を返却する（3 つの音声で一致を確認）

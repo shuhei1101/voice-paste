@@ -88,7 +88,7 @@ response:
   - name: sentences
     type: list[Sentence]
     description: 起こした文字の文ごとの文字と始まりの時刻
-    notes: モデルが返却した文字ごとの時刻を「。？！」と区切りの境目で区切る。話し声が無ければ空の配列。文の文字を順につなぐと、separator を空文字にしたときの text と一致する
+    notes: Vocabulary で起こした文字を「。？！」と区切りの境目で区切る。話し声が無ければ空の配列。文の文字を順につなぐと、separator を空文字にしたときの text と一致する
   - name: sentences[].text
     type: str
     description: 文の文字
@@ -97,7 +97,7 @@ response:
     type: float
     description: 音声の先頭からの、文の最初の文字の始まりの時刻（秒）
     constraints: 0.0 以上。文の順に増える
-    notes: 区切って起こした音声は、区切りの中の時刻に区切りの始まりの時刻を足す。話し声の始まりへの合わせは常駐アプリが行い、サーバーは行わない
+    notes: 文の最初の文字を Vocabulary 無しで起こした文字へ対応付け、その文字の時刻にする。区切って起こした音声は、区切りの中の時刻に区切りの始まりの時刻を加算する。話し声の始まりへの合わせは常駐アプリが行い、サーバーは行わない
 response_example: |-
   ```json
   {
@@ -126,7 +126,7 @@ constraints:
     constraint: トークンを求めない。Host が `127.0.0.1:{ポート}` か `localhost:{ポート}` で、Origin が付いていないこと
     notes: ブラウザも同じ端末のプロセスで、mirrored のモードでは Windows のブラウザのページから届く。ほかのサイトのページからの要求（Origin が付く）と DNS rebinding（Host が合わない）を断る。常駐アプリの API の Host・Origin の守りと同じ
   - item: 音声の長さ
-    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて文字ごとの時刻つきで起こす。text は区切りごとの文字を separator でつないだもの（transcribe_longform と同じ文字）
+    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて Vocabulary で起こす。text は区切りごとの文字を separator でつないだもの（transcribe_longform と同じ文字）
     notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒
   - item: 音声の大きさ
     constraint: 制限なし
@@ -161,9 +161,12 @@ flows:
         C->>IF: audio（WAV）・vocabulary
         IF->>IF: 音声を 16 kHz のモノラルへ復号する
         IF->>IF: 表記と読みの組から Vocabulary を作る
-        IF->>M: 音声と Vocabulary で文字ごとの時刻つきで起こす
-        M-->>IF: 起こした文字と文字ごとの時刻
-        IF->>IF: 文字ごとの時刻を「。？！」で区切って文にする
+        IF->>M: 音声と Vocabulary で起こす（transcribe）
+        M-->>IF: 起こした文字
+        IF->>M: 同じ音声を Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
+        M-->>IF: Vocabulary 無しの文字と文字ごとの時刻
+        IF->>IF: 時刻の設定を戻す
+        IF->>IF: 起こした文字を「。？！」で区切り、文の最初の文字に対応する Vocabulary 無しの文字の時刻を文の始まりにする
         IF-->>C: 200・text・sentences
       ```
 
@@ -173,9 +176,11 @@ flows:
       - モデルが受けた音声が 16 kHz のモノラルで、長さが約 3 秒
       - モデルが受けた Vocabulary が「突合」に読み込み「とつごう」を持ち、「voice-paste」が読みを持たない
       - sentences が 2 つの文で、文の文字をつなぐと text と一致し、start_sec がそれぞれの文の最初の文字の時刻
+      - Vocabulary で表記が変わった文の start_sec が、Vocabulary 無しの文字の対応する文字の時刻
+      - 時刻つきで起こした後の次の要求も、Vocabulary つきで 200 を返却する
     test: test_normal
   - name: 正常系（30 秒を超える音声）
-    summary: 30 秒を超える音声を静かな箇所で区切って起こし、区切りの始まりを足した文の時刻を返却する
+    summary: 30 秒を超える音声を静かな箇所で区切って起こし、区切りの始まりを加算した文の時刻を返却する
     setup:
       - name: Mock
         description: 正常系と同じ
@@ -193,9 +198,12 @@ flows:
 
         C->>IF: audio（WAV）
         IF->>IF: 音声を静かな箇所で区切る
-        IF->>M: 区切りをまとめて文字ごとの時刻つきで起こす
-        M-->>IF: 区切りごとの文字と文字ごとの時刻
-        IF->>IF: 区切りの文字を separator でつないで text にし、文字の時刻に区切りの始まりを足して文にする
+        IF->>M: 区切りをまとめて Vocabulary で起こす（transcribe）
+        M-->>IF: 区切りごとの文字
+        IF->>M: 同じ区切りを Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
+        M-->>IF: 区切りごとの Vocabulary 無しの文字と文字ごとの時刻
+        IF->>IF: 時刻の設定を戻す
+        IF->>IF: 区切りの文字を separator でつないで text にし、文の始まりに区切りの始まりの時刻を加算する
         IF-->>C: 200・text・sentences
       ```
 
@@ -203,7 +211,7 @@ flows:
     expected:
       - 200 で text が決まった文字
       - モデルが 2 つ以上の区切りをまとめて受け、どの区切りも short_audio_limit_sec 以下である
-      - 2 つ目の区切りの文の start_sec が、モデルが返却した文字の時刻に 2 つ目の区切りの始まりの時刻を足した値
+      - 2 つ目の区切りの文の start_sec が、モデルが返却した文字の時刻に 2 つ目の区切りの始まりの時刻を加算した値
       - 区切りをまたぐ文が無く、区切りの境目で文が分かれている
     test: test_normal_when_longer_than_30_seconds
   - name: 正常系（手がかりが無い）

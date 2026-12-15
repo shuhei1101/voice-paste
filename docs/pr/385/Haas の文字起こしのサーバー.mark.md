@@ -12,7 +12,20 @@
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| 応答 | `text` を残して、文ごとの文字と始まりの時刻（秒）を追加する | `transcribe_longform` は文字だけを返却するため、サーバーで `split_at_quiet_points` で区切り、NeMo の `transcribe(..., timestamps=True)` の文字の時刻を「。？！」で区切った文の最初の文字の時刻に区切りの始まりを追加する（PoC #386 で `transcribe_longform` と文字が一致した） |
+| 応答 | `text` を残して、文ごとの文字と始まりの時刻（秒）を追加する | `transcribe`・`transcribe_longform` は文字だけを返却し、Vocabulary を当てた復号は時刻を作れない（`compute_timestamps` を有効にすると NeMo の `_compute_offsets_tdt` が `TypeError` を送出する）。そのため、`text` は今と同じく `split_at_quiet_points` の区切りを `haas_asr.transcribe`（Vocabulary・`guard`）で起こして `separator` でつなぎ、時刻は同じ区切りを Vocabulary 無しの NeMo の `transcribe(..., timestamps=True)` で起こした文字の時刻から求める。文の最初の文字を Vocabulary 無しの文字へ `difflib` で対応付け、その文字の時刻に区切りの始まりを加算する。`timestamps=True` は復号の設定に残るため、呼んだ後に `compute_timestamps` を偽へ戻す。実測は [haas_vocabulary_timestamps.py](./poc/haas_vocabulary_timestamps.py)・[結果](./poc/haas_vocabulary_timestamps_result.json) |
+
+## 実測（Vocabulary・guard と時刻の両立）
+
+PoC #386 の音声（`audio1`・`long`）と、`audio1` の先頭 25 秒を、本番と同じ `alpha` 2.0・`guard` 有効・`batch_size` 64 で測った。
+Vocabulary は文字を書き換える語（入口・二番目・四つ）を含む 9 語。
+
+| 音声 | 長さ | 区切り | Vocabulary で変わった区切り | 文をつないだ文字と今の文字の一致 | 正解の発話の始まりと 1.0 秒以内 | 最大の差 | 今の呼び出し | 時刻の追加の呼び出し |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 先頭 25 秒（`transcribe`） | 25.0 秒 | 1 | 1 | 一致 | 4 / 4 | 0.50 秒 | 3.22 秒（初回の読み込みを含む） | 0.13 秒 |
+| audio1（`transcribe_longform`） | 223.0 秒 | 8 | 1 | 一致 | 38 / 38 | 0.50 秒 | 0.33 秒 | 0.32 秒 |
+| long（`transcribe_longform`） | 670.1 秒 | 23 | 3 | 一致 | 113 / 114 | 1.03 秒 | 0.81 秒 | 0.56 秒 |
+
+1.0 秒を超えた 1 件は、常駐アプリが行の始まりを話し声の始まりへ合わせる前の値。
 
 ## テスト結果
 

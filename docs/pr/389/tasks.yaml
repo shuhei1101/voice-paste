@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T16:03:43.315702+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: frontend/src/ の 29 ファイル。Red のログは docs/pr/389/テスト結果/20261216014411_21ef12d_単体テスト.log。画面の単体テストの層 TL-7（runner）と test.yml の frontend-unit を追加
+    updated_by: planner
+    updated_at: '2026-12-15T16:44:38.893294+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

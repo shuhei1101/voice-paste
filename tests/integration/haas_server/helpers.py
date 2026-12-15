@@ -3,78 +3,146 @@
 from __future__ import annotations
 
 import io
+import sys
 import wave
 from dataclasses import dataclass, field
 from fractions import Fraction
+from types import ModuleType
+from typing import TYPE_CHECKING, cast
+from unittest.mock import patch
 
 import av
 import numpy as np
-from haas_server.app import HaasEngine, TranscribeOptions
-from haas_server.sentences import CharTimes
+from haas_server.main import ServerArgs, load_engine
+
+if TYPE_CHECKING:
+    from haas_server.app import HaasEngine
 
 MODEL_NAME = "third-intelligence/Haas-ja-v1.0"
 MODEL_DTYPE = "auto"
 MODEL_DEVICE = "cuda"
-FAKE_TEXT = "請求データと入金データを月末に突合します。"
+FAKE_SENTENCES = ("請求データと入金データを月末に突合します。", "突合の差額は翌月に調べます。")
+FAKE_TEXT = "".join(FAKE_SENTENCES)
+FAKE_PLAIN_TEXT = "請求データと入金データを月末にとつごうします。とつごうの差額は翌月に調べます。"
+FAKE_CHAR_STEP_SEC = 0.1
 SOURCE_RATE = 48000
 MODEL_RATE = 16000
 TOLERANCE_SAMPLES = 1600
-FAKE_CHAR_STEP_SEC = 0.1
+
+
+@dataclass
+class FakeDecoding:
+    """モデルの復号の設定の代わり。"""
+
+    compute_timestamps: bool = False
+
+
+@dataclass
+class FakeConfig:
+    """モデルの設定の代わり。"""
+
+    decoding: FakeDecoding = field(default_factory=FakeDecoding)
+
+
+@dataclass(frozen=True)
+class FakeHypothesis:
+    """時刻つきで起こした区切り 1 つの結果の代わり。"""
+
+    timestamp: dict[str, list[dict[str, object]]]
+
+
+@dataclass
+class FakeAsrModel:
+    """load_model が返却する ASRModel の代わり。timestamps=True の呼び出しは、NeMo と同じく復号の設定に時刻を残す。"""
+
+    cfg: FakeConfig = field(default_factory=FakeConfig)
+    timed_chunks: list[list[np.ndarray]] = field(default_factory=list)
+    timestamp_errors: list[Exception] = field(default_factory=list)
+
+    def transcribe(
+        self, chunks: list[np.ndarray], *, batch_size: int, verbose: bool, timestamps: bool
+    ) -> list[FakeHypothesis]:
+        """区切りごとに、FAKE_PLAIN_TEXT と FAKE_CHAR_STEP_SEC 秒ずつ進む文字ごとの時刻を返却する。"""
+        self.cfg.decoding.compute_timestamps = timestamps
+        self.timed_chunks.append(chunks)
+        if self.timestamp_errors:
+            raise self.timestamp_errors.pop(0)
+        chars: list[dict[str, object]] = [
+            {"char": [char], "start": index * FAKE_CHAR_STEP_SEC}
+            for index, char in enumerate(FAKE_PLAIN_TEXT)
+        ]
+        return [FakeHypothesis(timestamp={"char": chars}) for _chunk in chunks]
+
+    def change_decoding_strategy(self, decoding: object, *, verbose: bool) -> None:
+        """復号の設定を差し替える。"""
+        self.cfg.decoding = cast("FakeDecoding", decoding)
 
 
 @dataclass
 class FakeModel:
-    """Haas のモデルの代わり。受けた音声・Vocabulary・調整の値を記録し、決まった文字と文字ごとの時刻を返す。"""
+    """haas_asr のモジュールの代わり。受けた音声・Vocabulary・引数を記録し、区切りごとに FAKE_TEXT を返却する。"""
 
+    asr: FakeAsrModel = field(default_factory=FakeAsrModel)
     samples: list[np.ndarray] = field(default_factory=list)
     vocabularies: list[object] = field(default_factory=list)
-    options: list[TranscribeOptions] = field(default_factory=list)
+    transcribe_kwargs: list[dict[str, object]] = field(default_factory=list)
+    split_kwargs: list[dict[str, float]] = field(default_factory=list)
     alphas: list[float] = field(default_factory=list)
-    split_calls: int = 0
     errors: list[Exception] = field(default_factory=list)
 
-    def split_audio(self, samples: np.ndarray, options: TranscribeOptions) -> list[tuple[int, int]]:
-        """上限の長さを超える音声の区切り方。呼ばれた回数を数え、音声全体を 1 つの区切りにする。"""
-        self.split_calls += 1
-        return [(0, len(samples))]
-
-    def transcribe_chunks(
-        self, chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
-    ) -> list[str]:
-        """区切りごとの音声・Vocabulary・調整の値を記録し、区切りごとに決まった文字を返す。errors があれば先頭を送出する。"""
-        self.samples.extend(chunks)
-        self.vocabularies.append(vocabulary)
-        self.options.append(options)
-        if self.errors:
-            raise self.errors.pop(0)
-        return [FAKE_TEXT for _chunk in chunks]
-
-    def time_chunks(self, chunks: list[np.ndarray], options: TranscribeOptions) -> list[CharTimes]:
-        """区切りごとに、決まった文字と FAKE_CHAR_STEP_SEC 秒ずつ進む文字ごとの時刻を返す。"""
-        return [
-            CharTimes(
-                text=FAKE_TEXT,
-                starts=[index * FAKE_CHAR_STEP_SEC for index in range(len(FAKE_TEXT))],
-            )
-            for _chunk in chunks
-        ]
-
-    def build_vocabulary(self, words: dict[str, list[str]], alpha: float) -> object:
-        """手がかりの強さを記録し、受けた対応をそのまま返す。"""
+    def Vocabulary(self, words: dict[str, list[str]], *, alpha: float) -> object:  # noqa: N802 haas_asr の名前に合わせる
+        """手がかりの強さを記録し、受けた対応をそのまま返却する。"""
         self.alphas.append(alpha)
         return words
 
-    def engine(self) -> HaasEngine:
-        """このモデルの関数を束ねる。"""
-        return HaasEngine(
-            model_name=MODEL_NAME,
-            dtype=MODEL_DTYPE,
-            device=MODEL_DEVICE,
-            split_audio=self.split_audio,
-            transcribe_chunks=self.transcribe_chunks,
-            build_vocabulary=self.build_vocabulary,
-            time_chunks=self.time_chunks,
+    def load_model(self, name: str, *, device: str, dtype: object) -> FakeAsrModel:
+        """ASRModel の代わりを返却する。"""
+        return self.asr
+
+    def split_at_quiet_points(
+        self,
+        samples: np.ndarray,
+        *,
+        chunk_seconds: float,
+        search_seconds: float,
+        window_seconds: float,
+    ) -> list[tuple[int, int]]:
+        """引数を記録し、chunk_seconds ごとに隙間なく区切る。"""
+        self.split_kwargs.append(
+            {
+                "chunk_seconds": chunk_seconds,
+                "search_seconds": search_seconds,
+                "window_seconds": window_seconds,
+            }
         )
+        size = int(chunk_seconds * MODEL_RATE)
+        return [(start, min(start + size, len(samples))) for start in range(0, len(samples), size)]
+
+    def transcribe(
+        self,
+        model: FakeAsrModel,
+        samples: list[np.ndarray],
+        *,
+        batch_size: int,
+        vocabulary: object | None,
+        guard: bool,
+    ) -> list[str]:
+        """区切りごとの音声と引数を記録し、区切りごとに FAKE_TEXT を返却する。時刻の設定が残っていれば、NeMo と同じく失敗する。"""
+        self.samples.extend(samples)
+        self.vocabularies.append(vocabulary)
+        self.transcribe_kwargs.append({"batch_size": batch_size, "guard": guard})
+        if model.cfg.decoding.compute_timestamps:
+            msg = "時刻の設定が残ったまま Vocabulary で起こした"
+            raise RuntimeError(msg)
+        if self.errors:
+            raise self.errors.pop(0)
+        return [FAKE_TEXT for _chunk in samples]
+
+    def engine(self) -> HaasEngine:
+        """haas_asr と torch をこの偽物にして、サーバーの load_engine で HaasEngine を作る。"""
+        args = ServerArgs(port=0, model=MODEL_NAME, dtype="auto", device=MODEL_DEVICE)
+        with patch.dict(sys.modules, {"haas_asr": self, "torch": ModuleType("torch")}):
+            return load_engine(args)
 
 
 def make_wav(seconds: float) -> bytes:

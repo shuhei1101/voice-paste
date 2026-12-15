@@ -22,9 +22,10 @@ JOB_ID_LENGTH = 22
 
 
 def test_normal(stack: Stack, tmp_path: Path) -> None:
-    """文字起こしが終わったジョブの、補正した文字を返す（正常系）。"""
-    # 準備
-    stack.engine.segments = ["補正前の文"]
+    """文字起こしが終わったジョブの、補正した文字と行ごとの始まりの時刻を返す（正常系）。"""
+    # 準備: 2 区間の文字と始まりの時刻を返し、話し声の範囲は無い（始まりを合わせない）
+    stack.engine.segments = ["補正前の文", "次の文"]
+    stack.engine.starts = [0.2, 0.6]
     stack.web.glossary = [GlossaryEntry(wrong="補正前", right="補正後")]
     job_id = stack.submit_audio(make_audio("webm", tmp_path))
     assert stack.wait_for_job(job_id, "done")
@@ -39,8 +40,12 @@ def test_normal(stack: Stack, tmp_path: Path) -> None:
         "state": "done",
         "progress": 1.0,
         "reports_progress": True,
-        "text": "補正後の文",
+        "text": "補正後の文\n次の文",
         "error": None,
+        "lines": [
+            {"text": "補正後の文", "start_sec": 0.2},
+            {"text": "次の文", "start_sec": 0.6},
+        ],
     }
     assert first.status_code == 200
     assert first.json() == expected
@@ -68,18 +73,20 @@ def test_normal_when_in_progress(stack: Stack, tmp_path: Path) -> None:
     queued = stack.get_job(queued_id).json()
 
     # 検証
-    assert (running["state"], running["progress"], running["text"], running["error"]) == (
-        "running",
-        pytest.approx(0.42),
-        None,
-        None,
-    )
-    assert (queued["state"], queued["progress"], queued["text"], queued["error"]) == (
-        "queued",
-        0.0,
-        None,
-        None,
-    )
+    assert (
+        running["state"],
+        running["progress"],
+        running["text"],
+        running["lines"],
+        running["error"],
+    ) == ("running", pytest.approx(0.42), None, None, None)
+    assert (
+        queued["state"],
+        queued["progress"],
+        queued["text"],
+        queued["lines"],
+        queued["error"],
+    ) == ("queued", 0.0, None, None, None)
     assert running["reports_progress"] is True
     assert queued["reports_progress"] is True
 
@@ -107,7 +114,7 @@ def test_normal_when_engine_reports_no_progress(
     body = response.json()
     assert response.status_code == 200
     assert (body["state"], body["progress"], body["reports_progress"]) == ("running", 0.0, False)
-    assert (body["text"], body["error"]) == (None, None)
+    assert (body["text"], body["lines"], body["error"]) == (None, None, None)
 
 
 def test_normal_when_failed(stack: Stack, tmp_path: Path) -> None:
@@ -126,6 +133,7 @@ def test_normal_when_failed(stack: Stack, tmp_path: Path) -> None:
     assert body["state"] == "failed"
     assert "文字起こしワーカー無応答" in body["error"]
     assert body["text"] is None
+    assert body["lines"] is None
 
 
 def test_error_when_origin_not_allowed(stack: Stack, tmp_path: Path) -> None:

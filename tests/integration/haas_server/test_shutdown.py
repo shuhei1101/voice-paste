@@ -118,7 +118,7 @@ def test_normal_when_transcribing(server: Server) -> None:
     # 検証
     assert shutdown.status_code == 202
     assert responses[0].status_code == 200
-    assert responses[0].json() == {"text": FAKE_TEXT}
+    assert responses[0].json()["text"] == FAKE_TEXT
     assert server.process.wait(EXIT_WAIT_SEC) == 0
 
 

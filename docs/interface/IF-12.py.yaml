@@ -85,10 +85,27 @@ response:
     type: str
     description: 起こした文字
     notes: 話し声が無ければ空文字。用語集と文頭・文末の文言の補正は常駐アプリが行い、サーバーは行わない
+  - name: sentences
+    type: list[Sentence]
+    description: 起こした文字の文ごとの文字と始まりの時刻
+    notes: モデルが返却した文字ごとの時刻を「。？！」と区切りの境目で区切る。話し声が無ければ空の配列。文の文字を順につなぐと、separator を空文字にしたときの text と一致する
+  - name: sentences[].text
+    type: str
+    description: 文の文字
+    constraints: 空でない文字列。文末の「。？！」を含む（最後の文と区切りの境目の文は持たないことがある）
+  - name: sentences[].start_sec
+    type: float
+    description: 音声の先頭からの、文の最初の文字の始まりの時刻（秒）
+    constraints: 0.0 以上。文の順に増える
+    notes: 区切って起こした音声は、区切りの中の時刻に区切りの始まりの時刻を足す。話し声の始まりへの合わせは常駐アプリが行い、サーバーは行わない
 response_example: |-
   ```json
   {
-    "text": "請求データと入金データを月末に突合します。"
+    "text": "請求データと入金データを月末に突合します。差額は翌月に調べます。",
+    "sentences": [
+      {"text": "請求データと入金データを月末に突合します。", "start_sec": 0.48},
+      {"text": "差額は翌月に調べます。", "start_sec": 4.16}
+    ]
   }
   ```
 status_codes:
@@ -109,7 +126,7 @@ constraints:
     constraint: トークンを求めない。Host が `127.0.0.1:{ポート}` か `localhost:{ポート}` で、Origin が付いていないこと
     notes: ブラウザも同じ端末のプロセスで、mirrored のモードでは Windows のブラウザのページから届く。ほかのサイトのページからの要求（Origin が付く）と DNS rebinding（Host が合わない）を断る。常駐アプリの API の Host・Origin の守りと同じ
   - item: 音声の長さ
-    constraint: short_audio_limit_sec 以下は一度に（transcribe）、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、まとめて（transcribe_longform）起こす
+    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて文字ごとの時刻つきで起こす。text は区切りごとの文字を separator でつないだもの（transcribe_longform と同じ文字）
     notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒
   - item: 音声の大きさ
     constraint: 制限なし
@@ -125,7 +142,7 @@ flows:
     summary: 短い WAV を、読みのある単語と読みの無い単語の手がかりつきで起こす
     setup:
       - name: Mock
-        description: Haas のモデルを、決まった文字を返却する関数に差し替え、受けた音声の長さと Vocabulary を記録する
+        description: Haas のモデルを、決まった 2 つの文の文字と文字ごとの時刻を返却する関数に差し替え、受けた音声の長さと Vocabulary を記録する
         notes: GPU を使用しない
       - name: 音声
         description: 約 3 秒の 16 bit・モノラル・48 kHz の WAV
@@ -144,9 +161,10 @@ flows:
         C->>IF: audio（WAV）・vocabulary
         IF->>IF: 音声を 16 kHz のモノラルへ復号する
         IF->>IF: 表記と読みの組から Vocabulary を作る
-        IF->>M: 音声と Vocabulary で起こす（transcribe）
-        M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>M: 音声と Vocabulary で文字ごとの時刻つきで起こす
+        M-->>IF: 起こした文字と文字ごとの時刻
+        IF->>IF: 文字ごとの時刻を「。？！」で区切って文にする
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
@@ -154,10 +172,10 @@ flows:
       - 200 で text が決まった文字
       - モデルが受けた音声が 16 kHz のモノラルで、長さが約 3 秒
       - モデルが受けた Vocabulary が「突合」に読み込み「とつごう」を持ち、「voice-paste」が読みを持たない
-      - 30 秒を超える音声の起こし方（transcribe_longform）が呼ばれていない
+      - sentences が 2 つの文で、文の文字をつなぐと text と一致し、start_sec がそれぞれの文の最初の文字の時刻
     test: test_normal
   - name: 正常系（30 秒を超える音声）
-    summary: 30 秒を超える音声を静かな箇所で区切って起こす
+    summary: 30 秒を超える音声を静かな箇所で区切って起こし、区切りの始まりを足した文の時刻を返却する
     setup:
       - name: Mock
         description: 正常系と同じ
@@ -174,15 +192,19 @@ flows:
         participant M as Haas-ja-v1.0
 
         C->>IF: audio（WAV）
-        IF->>M: 音声を静かな箇所で区切ってまとめて起こす（transcribe_longform）
-        M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>IF: 音声を静かな箇所で区切る
+        IF->>M: 区切りをまとめて文字ごとの時刻つきで起こす
+        M-->>IF: 区切りごとの文字と文字ごとの時刻
+        IF->>IF: 区切りの文字を separator でつないで text にし、文字の時刻に区切りの始まりを足して文にする
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
     expected:
       - 200 で text が決まった文字
-      - transcribe_longform が 1 回呼ばれ、transcribe が呼ばれていない
+      - モデルが 2 つ以上の区切りをまとめて受け、どの区切りも short_audio_limit_sec 以下である
+      - 2 つ目の区切りの文の start_sec が、モデルが返却した文字の時刻に 2 つ目の区切りの始まりの時刻を足した値
+      - 区切りをまたぐ文が無く、区切りの境目で文が分かれている
     test: test_normal_when_longer_than_30_seconds
   - name: 正常系（手がかりが無い）
     summary: vocabulary を付けない要求は、手がかりを指定せずに起こす
@@ -426,3 +448,4 @@ tags:
   - name: topic:サーバー
   - name: tool:haas-asr
   - name: action:変換
+  - name: topic:時刻

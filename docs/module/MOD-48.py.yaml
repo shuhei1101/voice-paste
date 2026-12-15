@@ -189,7 +189,6 @@ data_models:
         type: float | None
         description: 音声の先頭からの、行の発話の始まり（秒）。エンジンが時刻を返却しない行は None
         example: '4.2'
-    status: planned
   - name: Transcript
     title: 起こした文字と行
     container: shared/types.py
@@ -205,7 +204,6 @@ data_models:
         type: list[TranscriptLine]
         description: 行ごとの文字と、エンジンが返却した始まりの時刻（話し声の始まりへ合わせる前）。無音なら空の配列
         notes: 行の文字を改行でつなぐと text と一致する。例外は Haas で話者分離・改行を指定しないときで、lines はサーバーの文ごとの行、text はサーバーの text（区切りを separator でつないだ文字）
-    status: planned
 enums:
   - name: Entry
     title: 入口

@@ -204,4 +204,3 @@ data_models:
         type: list[TranscriptLine]
         description: 行にする文字と、音声の先頭からの始まりの時刻
         notes: ローカルの Whisper は segments と同じ区間に faster-whisper の区間の始まりを添える。Haas はサーバーの文（sentences）。OpenAI API は segments の文字に始まりを None にしたもの
-    status: planned

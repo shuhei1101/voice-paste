@@ -67,7 +67,6 @@ functions:
         condition: lines の始まりが全て None
         mock: load_audio・create_speech_detector
         expected: lines がそのまま返り、load_audio も create_speech_detector も呼ばれない
-    status: planned
   - name: list_speech_spans
     title: 話し声の範囲の検出
     kind: 関数
@@ -100,7 +99,6 @@ functions:
         condition: 全ての窓が 0.4（SPEECH_THRESHOLD 未満）
         mock: なし
         expected: '[]'
-    status: planned
   - name: snap_line_starts
     title: 行の始まりを話し声へ合わせる
     kind: 関数
@@ -158,7 +156,6 @@ functions:
         condition: spans が (2.0, 4.0)。行の始まりが None
         mock: なし
         expected: 始まりが None のまま
-    status: planned
 notes:
   合わせた後の順: 合わせる先は行の始まり以後の最初の話し声の始まりで、話し声の中で始まる後ろの行より前になるため、合わせた後も行の始まりは行の順に減らない。
   所要時間: 音声全体の話し声の確率を求める時間は、音声 223 秒で 0.54–0.69 秒、670 秒で 1.90–2.36 秒（音声の長さの約 0.3%）。ブラウザの文字起こしだけが呼び、ホットキー・トレイ・API の録音は呼ばない。

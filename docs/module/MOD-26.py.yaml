@@ -237,7 +237,6 @@ function_types:
       description: 始まりの時刻を合わせた行
     implementations:
       - target: 文字起こしの align_line_starts
-    status: planned
 lead: ブラウザの音声のジョブの状態と、ジョブの処理が呼ぶ関数型の型を受け持ち、ジョブの状態や配線する関数を変えるときに参照する。
 tags:
   - name: topic:ブラウザ

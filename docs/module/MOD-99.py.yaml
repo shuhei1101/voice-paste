@@ -52,7 +52,6 @@ function_types:
     returns:
       type: list[tuple[int, int]]
       description: 区切りごとの始まりと終わりのサンプルの位置
-    status: planned
   - name: TimeChunksFn
     title: 区切りの文字の時刻
     container: haas_server/src/haas_server/app.py
@@ -68,7 +67,6 @@ function_types:
     returns:
       type: list[CharTimes]
       description: 区切りごとの文字と文字ごとの時刻（chunks と同じ順・同じ数）
-    status: planned
 data_models:
   - name: HaasEngine
     title: Haas のモデルの関数の束

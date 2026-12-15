@@ -16,7 +16,6 @@ data_models:
       - name: starts
         type: list[float]
         description: text の 1 文字ごとの、区切りの先頭からの始まりの時刻（秒）。長さは text と同じ
-    status: planned
   - name: Sentence
     title: 文
     container: haas_server/src/haas_server/sentences.py
@@ -36,7 +35,6 @@ data_models:
         item: response[sentences]
         type: requires
         when: 『音声を文字に起こす』の応答「sentences」と突き合わせるとき。
-    status: planned
 constants:
   - name: SENTENCE_ENDS
     title: 文末の文字
@@ -44,7 +42,6 @@ constants:
     usecase: 録音を文字に起こす
     summary: この文字の後ろで文を区切る
     value: ("。", "?", "？", "!", "！")
-    status: planned
 functions:
   - name: list_sentences
     title: 文の区切り
@@ -115,7 +112,6 @@ functions:
       - to: IF-12
         type: requires
         when: 『音声を文字に起こす』の入出力とフローと突き合わせるとき。
-    status: planned
 notes:
   時刻を Vocabulary 無しの文字から求める理由: Vocabulary を適用した復号は文字の時刻を作れない（compute_timestamps を有効にすると NeMo が TypeError を送出する）。そのため、同じ区切りを Vocabulary 無しで起こした文字の時刻を、difflib で文字を対応付けて使用する。PoC で、文をつないだ文字は今の文字と全て一致し、正解の発話の始まりと 1.0 秒以内に 155 / 156 件が入った
   再利用と新規作成の判定: |-

@@ -708,7 +708,6 @@ functions:
         condition: '「話者」→「発言者」の行と、行 ("話者A: 話者の発言", 0.0)'
         mock: なし
         expected: '("話者A: 発言者の発言", 0.0) が返る'
-    status: planned
   - name: strip_edge_phrase_lines
     title: 文頭・文末の文言の行からの削除
     kind: 関数
@@ -751,7 +750,6 @@ functions:
         condition: '「えーと」（start）の 1 行と、行 ("話者A: えーと", 0.2)・("本題です。", 1.5)'
         mock: なし
         expected: '("話者A: 本題です。", 1.5) が返る'
-    status: planned
 tags:
   - name: topic:補正
     main: true

@@ -15,7 +15,7 @@ test_file: tests/e2e/workflow/test_test_yml.py
 idempotent: true
 read_only: true
 permissions: '`contents: read`'
-side_effects: 成果物 `test-log`（回した pytest の出力）を上げる。リポジトリへは書き込まない
+side_effects: 成果物 `test-log`（回したテストランナーの出力。`unit`・`integration` は pytest、`frontend-unit` は Vitest）を上げる。リポジトリへは書き込まない
 exclusivity: '同じブランチ・同じ層の実行は、先に起動した方を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true`）'
 request:
   - name: layer
@@ -29,7 +29,7 @@ request:
     required: false
     default: なし（層のフォルダの全件を回す）
     location: argument
-    description: 回すテストのパス（ファイル・フォルダ・pytest のノード ID）を空白で区切って並べる
+    description: 回すテストのパス（ファイル・フォルダ。`unit`・`integration` は pytest のノード ID も指定できる）を空白で区切って並べる
     constraints: 各パスが層のフォルダと一致するか、層のフォルダに `/` を続けた文字列で始まり、`..` を含まない（層のフォルダは制約の「層とテストのフォルダ」）
     notes: '`on.workflow_dispatch.inputs.paths` の `type: string`'
 constraints:
@@ -299,8 +299,9 @@ notes:
     | テストを回す | `shell: bash`（Windows のランナーの Git Bash）で、`paths` を `env` で受けて空白で区切り、空なら `{層のフォルダ}`、空でなければ区切ったパスを対象にする。`unit`・`integration` は `uv run --frozen pytest {対象} -v -p no:cacheprovider --timeout={テスト 1 件の上限の時間} > test.log 2>&1`、`frontend-unit` は `npx vitest run {対象} --testTimeout=30000 > test.log 2>&1` を実行し、テストランナーの終了コードを step の成否にする（制約の「テストのパス」を満たさないパスがあればテストを実行せずに失敗にする） |
     | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
   タイムアウトの決め方: |-
-    判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
+    判定フローチャート『タイムアウトの決め方』では、`unit`・`integration` は自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
     `-v` の出力はテスト 1 件ごとの行のため、無出力の時間をテスト 1 件の上限の時間として pytest-timeout で止める（制約の「テスト 1 件の上限の時間」）。
+    `frontend-unit` は Vitest の既定の出力が 1 件ごとの行を持たないため、無出力の時間ではなく、テスト 1 件の時間の上限を Vitest の `--testTimeout` で止める（制約の「テスト 1 件の上限の時間」）。
     ジョブの `timeout-minutes` は、その外側の止め役として、実測の 10 倍で決める。
 
     | 実測 | ログ |

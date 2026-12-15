@@ -1,0 +1,316 @@
+/* PR 389 の画面モックの共有スタイル。
+   外の端末の文字起こしの画面と取り消せない操作の確認を、Mantine の部品の見た目で描く。
+   トークンは Mantine の CSS 変数の名前（--mantine-*）で持ち、値はデザイン方針の色の役割を Mantine のテーマへ割り当てた値にする。
+   #37〜#382 の共有 CSS は読み込まない（この 1 ファイルで完結する） */
+
+@layer reset, tokens, base, layout, components, utilities;
+
+/* ------------------------------------------------------------ reset */
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+}
+
+/* ------------------------------------------------------------ tokens
+   プリミティブ: 主の色（primaryColor）は 10 階調のうち使用する階調だけを持つ。
+   セマンティック: Mantine のテーマが生成する名前。
+   余白・文字・角丸・高さの段階は Mantine の既定（xs〜xl）のまま */
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    --mantine-font-family: "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
+    --mantine-font-family-monospace: "Cascadia Mono", Consolas, "BIZ UDGothic", monospace;
+    --mantine-line-height: 1.55;
+
+    --mantine-font-size-xs: 0.75rem;
+    --mantine-font-size-sm: 0.875rem;
+    --mantine-font-size-md: 1rem;
+    --mantine-font-size-lg: 1.125rem;
+    --mantine-font-size-xl: 1.25rem;
+    --mantine-h1-font-size: 2.125rem;
+    --mantine-h3-font-size: 1.375rem;
+
+    --mantine-spacing-xs: 0.625rem;
+    --mantine-spacing-sm: 0.75rem;
+    --mantine-spacing-md: 1rem;
+    --mantine-spacing-lg: 1.25rem;
+    --mantine-spacing-xl: 2rem;
+
+    --mantine-radius-xs: 0.125rem;
+    --mantine-radius-sm: 0.25rem;
+    --mantine-radius-md: 0.5rem;
+    --mantine-radius-lg: 1rem;
+    --mantine-radius-xl: 2rem;
+    --mantine-radius-default: var(--mantine-radius-sm);
+
+    /* 部品の高さ（Button・Input・ActionIcon の size） */
+    --mantine-control-sm: 2.25rem;
+    --mantine-control-lg: 2.625rem;
+    --mantine-control-xl: 3.125rem;
+
+    /* 主の色（デザイン方針の差し色。緑） */
+    --mantine-color-voice-5: #2da44e;
+    --mantine-color-voice-6: #1f883d;
+    --mantine-color-voice-7: #1c8139;
+    --mantine-color-voice-8: #238636;
+    --mantine-color-voice-9: #29903b;
+
+    --mantine-color-white: #ffffff;
+    --mantine-color-blue-6: #0969da;
+    --mantine-color-red-6: #d1242f;
+    --mantine-color-yellow-8: #9a6700;
+  }
+
+  /* ライト（既定は OS の明暗に従う） */
+  :root {
+    --mantine-color-body: #f6f8fa;
+    --mantine-color-paper: #ffffff;
+    --mantine-color-text: #1f2328;
+    --mantine-color-dimmed: #59636e;
+    --mantine-color-default: #ffffff;
+    --mantine-color-default-hover: #f3f4f6;
+    --mantine-color-default-border: #d1d9e0;
+    --mantine-color-default-color: #1f2328;
+    --mantine-color-placeholder: #818b98;
+    --mantine-color-anchor: #0969da;
+
+    --mantine-primary-color-filled: var(--mantine-color-voice-6);
+    --mantine-primary-color-filled-hover: var(--mantine-color-voice-7);
+    --mantine-primary-color-contrast: var(--mantine-color-white);
+    --mantine-primary-color-light: color-mix(in oklab, var(--mantine-color-voice-6) 10%, transparent);
+
+    --mantine-color-blue-filled: #0969da;
+    --mantine-color-blue-light: color-mix(in oklab, #0969da 10%, transparent);
+    --mantine-color-blue-light-color: #0969da;
+
+    --mantine-color-red-filled: #d1242f;
+    --mantine-color-red-filled-hover: #b81f29;
+    --mantine-color-red-light: #ffebe9;
+    --mantine-color-red-light-hover: #ffd8d3;
+    --mantine-color-red-light-color: #d1242f;
+    --mantine-color-error: #d1242f;
+
+    --mantine-color-yellow-light: #fff8c5;
+    --mantine-color-yellow-light-color: #9a6700;
+
+    --mantine-shadow-md: 0 1px 3px rgb(31 35 40 / 0.12), 0 8px 24px rgb(66 74 83 / 0.12);
+    --mantine-color-overlay: rgb(31 35 40 / 0.5);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --mantine-color-body: #010409;
+      --mantine-color-paper: #0d1117;
+      --mantine-color-text: #f0f6fc;
+      --mantine-color-dimmed: #9198a1;
+      --mantine-color-default: #151b23;
+      --mantine-color-default-hover: #212830;
+      --mantine-color-default-border: #3d444d;
+      --mantine-color-default-color: #f0f6fc;
+      --mantine-color-placeholder: #9198a1;
+      --mantine-color-anchor: #4493f8;
+
+      --mantine-primary-color-filled: var(--mantine-color-voice-8);
+      --mantine-primary-color-filled-hover: var(--mantine-color-voice-9);
+      --mantine-primary-color-light: color-mix(in oklab, var(--mantine-color-voice-5) 18%, transparent);
+
+      --mantine-color-blue-filled: #4493f8;
+      --mantine-color-blue-light: color-mix(in oklab, #4493f8 15%, transparent);
+      --mantine-color-blue-light-color: #4493f8;
+
+      --mantine-color-red-filled: #da3633;
+      --mantine-color-red-filled-hover: #e5534b;
+      --mantine-color-red-light: #25171c;
+      --mantine-color-red-light-hover: #3a1d22;
+      --mantine-color-red-light-color: #f85149;
+      --mantine-color-error: #f85149;
+
+      --mantine-color-yellow-light: #272115;
+      --mantine-color-yellow-light-color: #d29922;
+
+      --mantine-shadow-md: 0 0 0 1px #3d444d, 0 8px 24px rgb(1 4 9 / 0.8);
+      --mantine-color-overlay: rgb(1 4 9 / 0.7);
+    }
+  }
+}
+
+/* ------------------------------------------------------------ base */
+@layer base {
+  body {
+    font-family: var(--mantine-font-family);
+    font-size: var(--mantine-font-size-md);
+    line-height: var(--mantine-line-height);
+    color: var(--mantine-color-text);
+    background: var(--mantine-color-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--mantine-color-anchor); }
+  .num { font-family: var(--mantine-font-family-monospace); font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--mantine-color-blue-filled); outline-offset: 2px; }
+}
+
+/* ------------------------------------------------------------ layout */
+@layer layout {
+  .web-main { padding: var(--mantine-spacing-md); }
+  /* Container size="sm"（36rem）の 1 カラム */
+  .web { max-width: 40rem; margin-inline: auto; display: grid; gap: var(--mantine-spacing-md); }
+  .crumb { max-width: 40rem; margin: 0 auto var(--mantine-spacing-sm); font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+  /* 画面の頭: Title order={1} と Text c="dimmed" */
+  .web-top { display: flex; align-items: baseline; gap: var(--mantine-spacing-xs); padding-block: var(--mantine-spacing-xs); }
+  .web-top h1 { font-size: var(--mantine-h1-font-size); font-weight: 700; line-height: 1.3; }
+  .web-top__sub { color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-sm); }
+}
+
+/* ------------------------------------------------------------ components */
+@layer components {
+  /* モック専用の操作列（実画面には無い） */
+  .mock-bar { display: flex; align-items: center; gap: var(--mantine-spacing-xs); padding: 0.375rem var(--mantine-spacing-md); background: #3b2f63; color: #ffffff; font-size: var(--mantine-font-size-xs); overflow-x: auto; }
+  .mock-bar ul { display: flex; gap: 0.375rem; flex-wrap: nowrap; }
+  .mock-bar__label { flex-shrink: 0; opacity: 0.8; }
+  .mock-bar button, .mock-bar a { white-space: nowrap; padding: 0.125rem 0.5rem; border: 1px solid rgb(255 255 255 / 0.4); border-radius: var(--mantine-radius-sm); background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+  .mock-bar [aria-pressed="true"], .mock-bar [aria-current="page"] { background: #ffffff; color: #3b2f63; }
+
+  /* Paper withBorder p="md" radius="md"。区画の見出しは Title order={2} size="h3" */
+  .web-panel { background: var(--mantine-color-paper); border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-md); padding: var(--mantine-spacing-md); display: grid; gap: var(--mantine-spacing-sm); min-width: 0; }
+  .web-panel h2 { font-size: var(--mantine-h3-font-size); font-weight: 700; line-height: 1.35; }
+  .web-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mantine-spacing-xs); }
+  .web-panel__meta { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); white-space: nowrap; }
+
+  /* Button: variant="filled" / "default" / "light" color="red"、size="lg"（主な操作はタッチの 44px に近い 42px） */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: var(--mantine-control-sm); padding-inline: 1.125rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-default); color: var(--mantine-color-default-color); font-size: var(--mantine-font-size-sm); font-weight: 600; white-space: nowrap; flex-shrink: 0; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+  .btn:hover { background: var(--mantine-color-default-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn--lg { height: var(--mantine-control-lg); padding-inline: 1.375rem; font-size: var(--mantine-font-size-md); }
+  .btn--primary { background: var(--mantine-primary-color-filled); border-color: transparent; color: var(--mantine-primary-color-contrast); }
+  .btn--primary:hover { background: var(--mantine-primary-color-filled-hover); }
+  .btn--danger { background: var(--mantine-color-red-light); border-color: transparent; color: var(--mantine-color-red-light-color); }
+  .btn--danger:hover { background: var(--mantine-color-red-light-hover); }
+  .btn--danger-fill { background: var(--mantine-color-red-filled); border-color: transparent; color: var(--mantine-color-white); }
+  .btn--danger-fill:hover { background: var(--mantine-color-red-filled-hover); }
+  .btn[disabled], .btn[aria-disabled="true"] { background: var(--mantine-color-default-hover); border-color: transparent; color: var(--mantine-color-placeholder); cursor: not-allowed; transform: none; }
+  /* ActionIcon variant="light" color="red" size="lg" */
+  .btn--icon { width: var(--mantine-control-sm); padding: 0; }
+  .btn svg, .ico { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .ico .fill, .btn .fill { fill: currentColor; stroke: none; }
+  .copy-btn .ico--check { display: none; }
+  .copy-btn[data-copied="true"] .ico--copy { display: none; }
+  .copy-btn[data-copied="true"] .ico--check { display: inline; color: var(--mantine-primary-color-filled); }
+  @media (max-width: 47.99em) {
+    .copy-btn { width: var(--mantine-control-sm); padding: 0; }
+    .copy-btn__label { display: none; }
+  }
+
+  /* NativeSelect label="用語集のプリセット" size="md"（入力欄は 16px） */
+  .preset-field { display: grid; gap: 0.25rem; }
+  .preset-field__label { font-size: var(--mantine-font-size-sm); font-weight: 500; }
+  .preset-field select { appearance: none; width: 100%; max-width: 100%; height: var(--mantine-control-sm); padding: 0 2rem 0 0.75rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-default); background: var(--mantine-color-default) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.625rem center / 1rem; font-size: var(--mantine-font-size-md); }
+  .preset-field select:focus { border-color: var(--mantine-color-blue-filled); outline: none; }
+  .preset-field select:disabled { background-color: var(--mantine-color-default-hover); color: var(--mantine-color-placeholder); cursor: not-allowed; }
+  .preset-field__help { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+
+  /* Checkbox size="sm"（四角 20px・角丸 sm）。Group gap="lg" で横に並べる */
+  .option-field__row { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg); }
+  .keep-field__label { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 1.5rem; font-size: var(--mantine-font-size-sm); cursor: pointer; }
+  .keep-field__label input { appearance: none; margin: 0; width: 1.25rem; height: 1.25rem; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default) no-repeat center / 0.75rem; cursor: pointer; flex-shrink: 0; }
+  .keep-field__label input:checked { background-color: var(--mantine-primary-color-filled); border-color: var(--mantine-primary-color-filled); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
+  .keep-field__label:has(input:disabled) { color: var(--mantine-color-dimmed); cursor: not-allowed; }
+  .keep-field__label input:disabled { background-color: var(--mantine-color-default-hover); border-color: var(--mantine-color-default-border); cursor: not-allowed; }
+  .keep-field__label input:disabled:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818b98' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
+
+  /* Alert variant="light"（通知は blue、エラーは red。title とアイコン） */
+  .web-notice, .web-error { display: flex; gap: 0.75rem; padding: var(--mantine-spacing-sm) var(--mantine-spacing-md); border-radius: var(--mantine-radius-default); font-size: var(--mantine-font-size-sm); }
+  .web-notice { background: var(--mantine-color-blue-light); }
+  .web-notice svg { color: var(--mantine-color-blue-light-color); }
+  .web-error { background: var(--mantine-color-red-light); }
+  .web-error svg { color: var(--mantine-color-red-light-color); }
+  .web-notice svg, .web-error svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .web-error__title { font-weight: 700; color: var(--mantine-color-red-light-color); }
+
+  /* 録る・ファイルを選ぶ: Group grow（狭い幅は縦に並べる） */
+  .send-actions { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs); }
+  .send-actions > .btn { flex: 1 1 10rem; }
+  .send-hint { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+
+  /* 録音中の表示: 状態の Badge・経過時間・Progress・操作の Group */
+  .recorder { display: grid; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-sm); border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-md); }
+  .recorder__head { display: flex; align-items: center; justify-content: space-between; gap: var(--mantine-spacing-xs); }
+  .recorder__time { font-size: 1.625rem; font-weight: 500; }
+  .state { display: inline-flex; align-items: center; gap: 0.375rem; height: 1.375rem; padding-inline: 0.625rem; border-radius: var(--mantine-radius-xl); font-size: var(--mantine-font-size-xs); font-weight: 700; }
+  .state--rec { background: var(--mantine-color-red-light); color: var(--mantine-color-red-light-color); }
+  .state--paused { background: var(--mantine-color-yellow-light); color: var(--mantine-color-yellow-light-color); }
+  .state .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+  .state--paused .dot { border-radius: 1px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .state--rec .dot { animation: rec-pulse 1.2s ease-in-out infinite; }
+  }
+  @keyframes rec-pulse { 50% { opacity: 0.35; } }
+  /* Progress size="sm" radius="xl" */
+  progress { appearance: none; width: 100%; height: 0.5rem; border: 0; border-radius: var(--mantine-radius-xl); background: var(--mantine-color-default-hover); overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--mantine-color-default-hover); }
+  progress::-webkit-progress-value { background: var(--mantine-color-red-filled); border-radius: var(--mantine-radius-xl); }
+  progress::-moz-progress-bar { background: var(--mantine-color-red-filled); }
+  .recorder--paused progress::-webkit-progress-value { background: var(--mantine-color-yellow-light-color); }
+  .recorder--paused progress::-moz-progress-bar { background: var(--mantine-color-yellow-light-color); }
+  .recorder__meta { display: flex; justify-content: space-between; gap: var(--mantine-spacing-xs); font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+  .recorder__left--low { color: var(--mantine-color-error); font-weight: 700; }
+  .recorder__actions { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs); }
+  .recorder__actions > .btn:first-child { flex: 1 1 12rem; }
+
+  /* 端末内の音声: Paper withBorder の中に Text・Badge・Loader・Progress */
+  .kept { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--mantine-spacing-xs); align-items: center; padding: var(--mantine-spacing-sm); border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-md); }
+  .kept__info { display: grid; gap: 0.125rem; min-width: 0; }
+  .kept__label { font-size: var(--mantine-font-size-sm); font-weight: 600; }
+  .kept__meta { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); overflow-wrap: anywhere; }
+  .kept__state { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--mantine-font-size-xs); font-weight: 700; }
+  .kept__state svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .kept__state--busy { color: var(--mantine-color-blue-light-color); }
+  .kept__state--error { color: var(--mantine-color-error); }
+  .kept__actions { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-xs); justify-content: end; }
+  .kept__progress { grid-column: 1 / -1; }
+  .kept__progress::-webkit-progress-value { background: var(--mantine-color-blue-filled); }
+  .kept__progress::-moz-progress-bar { background: var(--mantine-color-blue-filled); }
+  @media (max-width: 47.99em) {
+    .kept { grid-template-columns: minmax(0, 1fr); }
+    .kept__actions { justify-content: stretch; }
+    .kept__actions > .btn { flex: 1 1 8rem; }
+  }
+  /* Loader type="oval" size="xs" */
+  .spinner { width: 0.875rem; height: 0.875rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .spinner { animation: spin 0.9s linear infinite; }
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  /* 結果の一覧: Stack の中に Paper withBorder。Spoiler で長い起こした文字を折りたたむ */
+  .results { display: grid; gap: var(--mantine-spacing-xs); }
+  .results-empty { padding: var(--mantine-spacing-lg) 0; text-align: center; font-size: var(--mantine-font-size-sm); color: var(--mantine-color-dimmed); }
+  .result { display: grid; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-sm); border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-md); min-width: 0; }
+  .result__head { display: flex; align-items: center; justify-content: space-between; gap: var(--mantine-spacing-xs); min-width: 0; }
+  .result__meta { display: flex; align-items: baseline; gap: var(--mantine-spacing-xs); min-width: 0; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+  .result__time { flex-shrink: 0; }
+  .result__src { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result__actions { display: flex; gap: 0.375rem; flex-shrink: 0; }
+  .result__text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--mantine-font-size-md); }
+  .result__text[data-collapsed="true"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; line-clamp: 6; overflow: hidden; }
+  .result__toggle { justify-self: start; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; color: var(--mantine-color-anchor); font-size: var(--mantine-font-size-sm); cursor: pointer; }
+  .result__toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .result__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  /* Modal centered withCloseButton={false} radius="md" shadow="md"。確認の操作は Group justify="flex-end" */
+  .web-dialog { width: min(26rem, calc(100% - 2 * var(--mantine-spacing-md))); padding: 0; border: 0; border-radius: var(--mantine-radius-md); background: var(--mantine-color-paper); color: var(--mantine-color-text); box-shadow: var(--mantine-shadow-md); }
+  .web-dialog::backdrop { background: var(--mantine-color-overlay); }
+  .web-dialog__main { display: grid; gap: var(--mantine-spacing-xs); padding: var(--mantine-spacing-md); }
+  .web-dialog__main h2 { font-size: var(--mantine-font-size-lg); font-weight: 600; line-height: 1.3; text-wrap: balance; word-break: auto-phrase; }
+  .web-dialog__main p { font-size: var(--mantine-font-size-sm); }
+  .web-dialog__quote { padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default-hover); color: var(--mantine-color-dimmed); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .web-dialog__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--mantine-spacing-xs); padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md); }
+}
+
+/* ------------------------------------------------------------ utilities */
+@layer utilities {
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+}

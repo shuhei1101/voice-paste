@@ -1,4 +1,41 @@
 files:
+- path: "pages/web-transcription/389/index.md"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った外の端末の文字起こしの画面のモックの案を記載し、その変更の外の端末の文字起こしの画面の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+- path: "pages/web-confirm-dialog/389/index.md"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った外の端末の取り消せない操作の確認のモックの案を記載し、その変更の確認のモーダルの案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+- path: "refs/389/index.md"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った画面のモックへのリンクを記載し、その作業 PR の画面の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+- path: "pages/web-transcription/389/a-mantine/index.html"
+  name: "外の端末の文字起こしの画面の案 a-mantine（#389）"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った外の端末の文字起こしの画面の案「部品を Mantine の既定の見た目に置き換える」のモックを受け持ち、その変更の外の端末の文字起こしの画面の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+  - tool:mantine
+- path: "pages/web-confirm-dialog/389/a-mantine/index.html"
+  name: "外の端末の取り消せない操作の確認の案 a-mantine（#389）"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った結果の削除・音声の置換・録音の破棄の確認のモーダルを Mantine の Modal の見た目にしたモックを受け持ち、その変更の確認のモーダルの案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+  - tool:mantine
+- path: "refs/389/assets/style.css"
+  name: "#389 のモックの共有のスタイル"
+  description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った画面のモックが共有する見た目（Mantine の部品の既定の見た目と --mantine-* のトークン）を受け持ち、その作業 PR のモックの見た目を変えるときに参照する。"
+  tags:
+  - topic:モック
+  - topic:スタイル
+  - topic:トークン
+  - tool:mantine
 - path: pages/web-transcription/382/index.md
   description: '#382（外の端末の文字起こしの画面で話者分離と改行を選べるようにする）で作った外の端末の文字起こしの画面のモックの案を記載し、その変更の外の端末の文字起こしの画面の案を確認するときに参照する。'
   tags:

@@ -112,3 +112,5 @@ items:
     summary: 外部の端末の画面の単体テストで、部品を描画して役割と文字で操作する
   - page: LIB-56.yaml
     summary: 外部の端末の画面の import の向きを ESLint で検査する
+  - page: LIB-57.yaml
+    summary: GitHub Actions のジョブに Node.js を入れる

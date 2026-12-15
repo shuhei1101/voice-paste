@@ -179,6 +179,24 @@ layers:
         .venv/Scripts/python.exe -m pytest {E2E テストファイルパス} --run-e2e
         ```
     location: local
+  - id: TL-7
+    name: 単体テスト（フロント）
+    run_all: |-
+      ```bash
+      npm test
+      ```
+    description: Vitest で実行する（`npm test` は `vitest run`）。`frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、`*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
+    prerequisites:
+      - リポジトリの直下で `npm ci` を実行して依存を入れておく
+      - ブラウザーのプロジェクトが開く Chromium を `npx playwright install chromium` で入れておく（ランナーは workflow が入れる）
+      - 外部依存なし。API と IndexedDB のアダプターは `vi.mock` で差し替え、録音は Chromium の偽物の音（`--use-fake-device-for-media-stream`）で録る
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        npx vitest run {単体テストファイルパス}
+        ```
+    location: runner
 prerequisites:
   - リポジトリの直下で Windows の uv（WSL からは `uv.exe`）の `uv sync --frozen --extra local-whisper` を実行し、`.venv/` に環境を作る（`uv.lock` のバージョンで入る。pytest と import-linter と pywin32 は pyproject.toml の `[dependency-groups]` の dev から入る。`local-whisper` の extra は非機能要件テストがローカルの Whisper で起こすために含める。単体テストと結合テストは extra を含めない `uv sync --frozen` で作った環境でも通る）
   - 実機のテスト（非機能要件テスト）が起こす常駐アプリは、`tests/conftest.py` の `QT_QPA_PLATFORM=offscreen` のまま起動し、実機の画面に出さない（別プロセスで起動するもの・再起動で起動するものも同じ）

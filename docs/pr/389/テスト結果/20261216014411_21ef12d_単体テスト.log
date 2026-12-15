@@ -1,0 +1,1258 @@
+# 単体テスト（フロント）の Red の確認（commit 21ef12d）
+# この層をランナーで回すのは初めてのため、ランナーの全件実行と手元の全件実行を両方回した。skip の件数はどちらも 0
+# fail は 29 ファイル全てが、実装のモジュール（まだ無い）の import の解決の失敗によるもの。実装の前から pass したテストは無い
+
+$ (TP-1 の TL-7 の run_runner)
+https://github.com/shuhei1101/voice-paste/actions/runs/49592544430
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+4:43:35 PM [vite] Internal server error: Failed to resolve import "./kept-audio-db" from "frontend/src/shared/adapters/kept-audio-db.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/kept-audio-db.browser.test.ts:1:93
+  1  |  import { deleteKeptAudio, KEPT_AUDIO_DB, loadKeptAudio, saveKeptAudio } from "./kept-audio-db";
+     |                                                                                ^
+  2  |  function kept(jobId) {
+  3  |  	return {
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 0)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+4:43:35 PM [vite] Internal server error: Failed to resolve import "./use-wake-lock" from "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts:3:0
+  11 |  } }));
+  12 |  const __vi_import_0__ = await import("@testing-library/react");
+  13 |  const __vi_import_1__ = await import("./use-wake-lock");
+     |                                       ^
+  14 |  
+  15 |  
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+4:43:35 PM [vite] Internal server error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts:3:52
+  1  |  import { act, renderHook } from "@testing-library/react";
+  2  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  3  |  import { useRecorder } from "./use-recorder";
+  4  |  function sleep(ms) {
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+ ❯  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (0 test)
+ ❯  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (0 test)
+ ❯  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (0 test)
+4:43:35 PM [vite] Internal server error: Failed to resolve import "./use-close-watcher" from "frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts:4:32
+  1  |  import { renderHook } from "@testing-library/react";
+  2  |  import { userEvent } from "vitest/browser";
+  3  |  import { useCloseWatcher } from "./use-close-watcher";
+     |                                   ^
+  4  |  test("test_use_close_watcher", async () => {
+  5  |  	const onClose = vi.fn();
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+ ❯  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (0 test)
+ ❯  jsdom  src/shared/adapters/api-client.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/store.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/queries.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (0 test)
+ ❯  jsdom  src/app/app.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (0 test)
+ ❯  jsdom  src/shared/adapters/browser-storage.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (0 test)
+ ❯  jsdom  src/shared/lib/format.test.ts (0 test)
+ ❯  jsdom  src/shared/lib/logger.test.ts (0 test)
+ ❯  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (0 test)
+ ❯  jsdom  src/app/app-error-fallback.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 29 ⎯⎯⎯⎯⎯⎯
+
+ FAIL   jsdom  src/app/app-error-fallback.test.tsx [ src/app/app-error-fallback.test.tsx ]
+Error: Failed to resolve import "./app-error-fallback" from "frontend/src/app/app-error-fallback.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/app/app-error-fallback.test.tsx:6:33
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { AppErrorFallback } from "./app-error-fallback";
+     |                                    ^
+  5  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/app/app-error-fallback.test.tsx";
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/29]⎯
+
+ FAIL   jsdom  src/app/app.test.tsx [ src/app/app.test.tsx ]
+Error: Failed to resolve import "./app" from "frontend/src/app/app.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/app/app.test.tsx:5:0
+  13 |  const __vi_import_0__ = await import("@testing-library/react");
+  14 |  const __vi_import_1__ = await import("@/features/web-transcription/transcription/transcription-screen");
+  15 |  const __vi_import_2__ = await import("./app");
+     |                                       ^
+  16 |  const __vi_import_3__ = await import("react/jsx-dev-runtime");
+  17 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/29]⎯
+
+ FAIL   jsdom  src/shared/adapters/api-client.test.ts [ src/shared/adapters/api-client.test.ts ]
+Error: Failed to resolve import "./api-client" from "frontend/src/shared/adapters/api-client.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/api-client.test.ts:1:89
+  1  |  import { ApiError, fetchEngine, fetchGlossaryPresets, fetchJobStatus, uploadAudio } from "./api-client";
+     |                                                                                            ^
+  2  |  function jsonResponse(status, body) {
+  3  |  	return new Response(JSON.stringify(body), {
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/29]⎯
+
+ FAIL   jsdom  src/shared/adapters/browser-storage.test.ts [ src/shared/adapters/browser-storage.test.ts ]
+Error: Failed to resolve import "./browser-storage" from "frontend/src/shared/adapters/browser-storage.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/browser-storage.test.ts:1:0
+  10 |  	create: () => log
+  11 |  } }));
+  12 |  const __vi_import_0__ = await import("./browser-storage");
+     |                                       ^
+  13 |  
+  14 |  afterEach(() => {
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/29]⎯
+
+ FAIL   jsdom  src/shared/lib/format.test.ts [ src/shared/lib/format.test.ts ]
+Error: Failed to resolve import "./format" from "frontend/src/shared/lib/format.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/lib/format.test.ts:1:99
+  1  |  import { downloadName, formatBytes, formatClock, formatDateTime, formatDuration, formatName } from "./format";
+     |                                                                                                      ^
+  2  |  test("test_format_date_time", () => {
+  3  |  	expect(formatDateTime("2026-03-01T15:04:00Z")).toBe("03/02 00:04");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/29]⎯
+
+ FAIL   jsdom  src/shared/lib/logger.test.ts [ src/shared/lib/logger.test.ts ]
+Error: Failed to resolve import "./logger" from "frontend/src/shared/lib/logger.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/lib/logger.test.ts:1:23
+  1  |  import { logger } from "./logger";
+     |                          ^
+  2  |  afterEach(() => {
+  3  |  	vi.restoreAllMocks();
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/queries.test.tsx [ src/features/web-transcription/transcription/queries.test.tsx ]
+Error: Failed to resolve import "./queries" from "frontend/src/features/web-transcription/transcription/queries.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/queries.test.tsx:7:0
+  8  |  const __vi_import_2__ = await import("@/shared/adapters/api-client");
+  9  |  const __vi_import_3__ = await import("@/testing/render");
+  10 |  const __vi_import_4__ = await import("./queries");
+     |                                       ^
+  11 |  
+  12 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/send-rules.test.ts [ src/features/web-transcription/transcription/send-rules.test.ts ]
+Error: Failed to resolve import "./send-rules" from "frontend/src/features/web-transcription/transcription/send-rules.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/send-rules.test.ts:14:7
+  1  |  ...presetLabel, presetNotFoundBody, unsupportedOptions } from "./send-rules";
+     |                                                                 ^
+  2  |  const engine = (diarize, lineBreaks) => ({
+  3  |  	engine: "haas",
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/store.test.ts [ src/features/web-transcription/transcription/store.test.ts ]
+Error: Failed to resolve import "./store" from "frontend/src/features/web-transcription/transcription/store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/store.test.ts:4:0
+  6  |  }));
+  7  |  const __vi_import_0__ = await import("@/shared/adapters/kept-audio-db");
+  8  |  const __vi_import_1__ = await import("./store");
+     |                                       ^
+  9  |  
+  10 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx [ src/features/web-transcription/transcription/transcription-screen.test.tsx ]
+Error: Failed to resolve import "./store" from "frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx:7:0
+  16 |  const __vi_import_2__ = await import("@/shared/adapters/kept-audio-db");
+  17 |  const __vi_import_3__ = await import("@/testing/render");
+  18 |  const __vi_import_4__ = await import("./store");
+     |                                       ^
+  19 |  const __vi_import_5__ = await import("./transcription-screen");
+  20 |  const __vi_import_6__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx [ src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx ]
+Error: Failed to resolve import "./delete-result-dialog" from "frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx:6:35
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { DeleteResultDialog } from "./delete-result-dialog";
+     |                                      ^
+  5  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/del...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx [ src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx ]
+Error: Failed to resolve import "./discard-recording-dialog" from "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx:6:39
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { DiscardRecordingDialog } from "./discard-recording-dialog";
+     |                                          ^
+  5  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/dis...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx [ src/features/web-transcription/transcription/components/file-sending-row.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx:5:52
+  1  |  import { screen } from "@testing-library/react";
+  2  |  import { renderWithProviders } from "@/testing/render";
+  3  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  4  |  import { FileSendingRow } from "./file-sending-row";
+  5  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/fil...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx [ src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx:7:52
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { KeptAudioPanel } from "./kept-audio-panel";
+  6  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/kep...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx [ src/features/web-transcription/transcription/components/recorder-panel.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx:6:52
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { RecorderPanel } from "./recorder-panel";
+  6  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/rec...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx [ src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx ]
+Error: Failed to resolve import "./replace-kept-dialog" from "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx:7:34
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { ReplaceKeptDialog } from "./replace-kept-dialog";
+     |                                     ^
+  5  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/rep...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx [ src/features/web-transcription/transcription/components/result-item.test.tsx ]
+Error: Failed to resolve import "../constants" from "frontend/src/features/web-transcription/transcription/components/result-item.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.test.tsx:6:0
+  13 |  const __vi_import_1__ = await import("@testing-library/user-event");
+  14 |  const __vi_import_2__ = await import("@/testing/render");
+  15 |  const __vi_import_3__ = await import("../constants");
+     |                                       ^
+  16 |  const __vi_import_4__ = await import("./result-item");
+  17 |  const __vi_import_5__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx [ src/features/web-transcription/transcription/components/results-section.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/results-section.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/results-section.test.tsx:6:70
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { ResultsSection } from "./results-section";
+  6  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/res...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx [ src/features/web-transcription/transcription/components/send-options.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/send-options.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/send-options.test.tsx:6:0
+  29 |  const __vi_import_1__ = await import("@testing-library/user-event");
+  30 |  const __vi_import_2__ = await import("@/testing/render");
+  31 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  32 |  const __vi_import_4__ = await import("./send-options");
+  33 |  const __vi_import_5__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx [ src/features/web-transcription/transcription/components/send-section.test.tsx ]
+Error: Failed to resolve import "./send-section" from "frontend/src/features/web-transcription/transcription/components/send-section.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/send-section.test.tsx:10:0
+  38 |  const __vi_import_4__ = await import("../hooks/use-send-audio");
+  39 |  const __vi_import_5__ = await import("../store");
+  40 |  const __vi_import_6__ = await import("./send-section");
+     |                                       ^
+  41 |  const __vi_import_7__ = await import("react/jsx-dev-runtime");
+  42 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx [ src/features/web-transcription/transcription/components/status-text.test.tsx ]
+Error: Failed to resolve import "./status-text" from "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/status-text.test.tsx:5:27
+  1  |  import { screen } from "@testing-library/react";
+  2  |  import { renderWithProviders } from "@/testing/render";
+  3  |  import { StatusText } from "./status-text";
+     |                              ^
+  4  |  var _jsxFileName = "D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/sta...
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx [ src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx:6:0
+  7  |  const __vi_import_1__ = await import("@/shared/adapters/api-client");
+  8  |  const __vi_import_2__ = await import("@/testing/render");
+  9  |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  10 |  const __vi_import_4__ = await import("./use-glossary-presets");
+  11 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx [ src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx:6:0
+  8  |  const __vi_import_1__ = await import("@/shared/adapters/kept-audio-db");
+  9  |  const __vi_import_2__ = await import("@/testing/render");
+  10 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  11 |  const __vi_import_4__ = await import("./use-kept-audio-restore");
+  12 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx [ src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx:6:0
+  17 |  const __vi_import_1__ = await import("@/shared/adapters/api-client");
+  18 |  const __vi_import_2__ = await import("@/testing/render");
+  19 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  20 |  const __vi_import_4__ = await import("./use-result-polling");
+  21 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/29]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx [ src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx ]
+Error: Failed to resolve import "../queries" from "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx:9:0
+  16 |  const __vi_import_3__ = await import("@/testing/render");
+  17 |  const __vi_import_4__ = await import("../constants");
+  18 |  const __vi_import_5__ = await import("../queries");
+     |                                       ^
+  19 |  const __vi_import_6__ = await import("../store");
+  20 |  const __vi_import_7__ = await import("./use-send-audio");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/29]⎯
+
+ FAIL   browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts [ src/shared/adapters/kept-audio-db.browser.test.ts ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/kept-audio-db.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/kept-audio-db.browser.test.ts?import&browserv=1797353015152
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/29]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts?import&browserv=1797353015487
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/29]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts?import&browserv=1797353015152
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/29]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts?import&browserv=1797353015152
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/29]⎯
+
+
+ Test Files  29 failed (29)
+      Tests  no tests
+   Start at  16:43:32
+   Duration  11.80s (environment 69%, setup 18%, worker 12%, transform 1%)
+
+exit=1
+
+$ npm test
+
+> test
+> vitest run
+
+
+ RUN  v5.1.2 /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend
+
+ ❯ |jsdom| src/shared/adapters/api-client.test.ts (0 test)
+ ❯ |jsdom| src/shared/adapters/browser-storage.test.ts (0 test)
+ ❯ |jsdom| src/app/app.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/queries.test.tsx (0 test)
+ ❯ |jsdom| src/shared/lib/format.test.ts (0 test)
+ ❯ |jsdom| src/shared/lib/logger.test.ts (0 test)
+ ❯ |jsdom| src/app/app-error-fallback.test.tsx (0 test)
+1:41:42 AM [vite] Internal server error: Failed to resolve import "./use-wake-lock" from "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts:3:0
+  11 |  } }));
+  12 |  const __vi_import_0__ = await import("@testing-library/react");
+  13 |  const __vi_import_1__ = await import("./use-wake-lock");
+     |                                       ^
+  14 |  
+  15 |  
+      at TransformPluginContext._formatLog (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19590:20)
+1:41:42 AM [vite] Internal server error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts:3:52
+  1  |  import { act, renderHook } from "@testing-library/react";
+  2  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  3  |  import { useRecorder } from "./use-recorder";
+  4  |  function sleep(ms) {
+      at TransformPluginContext._formatLog (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19590:20)
+1:41:42 AM [vite] Internal server error: Failed to resolve import "./use-close-watcher" from "frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts:4:32
+  1  |  import { renderHook } from "@testing-library/react";
+  2  |  import { userEvent } from "vitest/browser";
+  3  |  import { useCloseWatcher } from "./use-close-watcher";
+     |                                   ^
+  4  |  test("test_use_close_watcher", async () => {
+  5  |  	const onClose = vi.fn();
+      at TransformPluginContext._formatLog (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19590:20)
+1:41:42 AM [vite] Internal server error: Failed to resolve import "./kept-audio-db" from "frontend/src/shared/adapters/kept-audio-db.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/adapters/kept-audio-db.browser.test.ts:1:93
+  1  |  import { deleteKeptAudio, KEPT_AUDIO_DB, loadKeptAudio, saveKeptAudio } from "./kept-audio-db";
+     |                                                                                ^
+  2  |  function kept(jobId) {
+  3  |  	return {
+      at TransformPluginContext._formatLog (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 0)
+      at async TransformPluginContext.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/node_modules/vite/dist/node/chunks/node.js:19590:20)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/file-sending-row.test.tsx (0 test)
+ ❯ |browser (chromium)| src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/send-rules.test.ts (0 test)
+ ❯ |browser (chromium)| src/shared/adapters/kept-audio-db.browser.test.ts (0 test)
+ ❯ |browser (chromium)| src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/store.test.ts (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (0 test)
+ ❯ |browser (chromium)| src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/transcription-screen.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/recorder-panel.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/results-section.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/status-text.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/result-item.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/send-options.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/components/send-section.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (0 test)
+ ❯ |jsdom| src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 29 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| src/app/app-error-fallback.test.tsx [ src/app/app-error-fallback.test.tsx ]
+Error: Failed to resolve import "./app-error-fallback" from "frontend/src/app/app-error-fallback.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/app/app-error-fallback.test.tsx:6:33
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { AppErrorFallback } from "./app-error-fallback";
+     |                                    ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/app/app...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/29]⎯
+
+ FAIL  |jsdom| src/app/app.test.tsx [ src/app/app.test.tsx ]
+Error: Failed to resolve import "./app" from "frontend/src/app/app.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/app/app.test.tsx:5:0
+  13 |  const __vi_import_0__ = await import("@testing-library/react");
+  14 |  const __vi_import_1__ = await import("@/features/web-transcription/transcription/transcription-screen");
+  15 |  const __vi_import_2__ = await import("./app");
+     |                                       ^
+  16 |  const __vi_import_3__ = await import("react/jsx-dev-runtime");
+  17 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/29]⎯
+
+ FAIL  |jsdom| src/shared/adapters/api-client.test.ts [ src/shared/adapters/api-client.test.ts ]
+Error: Failed to resolve import "./api-client" from "frontend/src/shared/adapters/api-client.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/adapters/api-client.test.ts:1:89
+  1  |  import { ApiError, fetchEngine, fetchGlossaryPresets, fetchJobStatus, uploadAudio } from "./api-client";
+     |                                                                                            ^
+  2  |  function jsonResponse(status, body) {
+  3  |  	return new Response(JSON.stringify(body), {
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/29]⎯
+
+ FAIL  |jsdom| src/shared/adapters/browser-storage.test.ts [ src/shared/adapters/browser-storage.test.ts ]
+Error: Failed to resolve import "./browser-storage" from "frontend/src/shared/adapters/browser-storage.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/adapters/browser-storage.test.ts:1:0
+  10 |  	create: () => log
+  11 |  } }));
+  12 |  const __vi_import_0__ = await import("./browser-storage");
+     |                                       ^
+  13 |  
+  14 |  afterEach(() => {
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/29]⎯
+
+ FAIL  |jsdom| src/shared/lib/format.test.ts [ src/shared/lib/format.test.ts ]
+Error: Failed to resolve import "./format" from "frontend/src/shared/lib/format.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/lib/format.test.ts:1:99
+  1  |  import { downloadName, formatBytes, formatClock, formatDateTime, formatDuration, formatName } from "./format";
+     |                                                                                                      ^
+  2  |  test("test_format_date_time", () => {
+  3  |  	expect(formatDateTime("2026-03-01T15:04:00Z")).toBe("03/02 00:04");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/29]⎯
+
+ FAIL  |jsdom| src/shared/lib/logger.test.ts [ src/shared/lib/logger.test.ts ]
+Error: Failed to resolve import "./logger" from "frontend/src/shared/lib/logger.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/lib/logger.test.ts:1:23
+  1  |  import { logger } from "./logger";
+     |                          ^
+  2  |  afterEach(() => {
+  3  |  	vi.restoreAllMocks();
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/queries.test.tsx [ src/features/web-transcription/transcription/queries.test.tsx ]
+Error: Failed to resolve import "@/shared/adapters/api-client" from "frontend/src/features/web-transcription/transcription/queries.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/queries.test.tsx:4:0
+  6  |  const __vi_import_0__ = await import("@tanstack/react-query");
+  7  |  const __vi_import_1__ = await import("@testing-library/react");
+  8  |  const __vi_import_2__ = await import("@/shared/adapters/api-client");
+     |                                       ^
+  9  |  const __vi_import_3__ = await import("@/testing/render");
+  10 |  const __vi_import_4__ = await import("./queries");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/send-rules.test.ts [ src/features/web-transcription/transcription/send-rules.test.ts ]
+Error: Failed to resolve import "./send-rules" from "frontend/src/features/web-transcription/transcription/send-rules.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/send-rules.test.ts:14:7
+  1  |  ...presetLabel, presetNotFoundBody, unsupportedOptions } from "./send-rules";
+     |                                                                 ^
+  2  |  const engine = (diarize, lineBreaks) => ({
+  3  |  	engine: "haas",
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/store.test.ts [ src/features/web-transcription/transcription/store.test.ts ]
+Error: Failed to resolve import "./store" from "frontend/src/features/web-transcription/transcription/store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/store.test.ts:4:0
+  6  |  }));
+  7  |  const __vi_import_0__ = await import("@/shared/adapters/kept-audio-db");
+  8  |  const __vi_import_1__ = await import("./store");
+     |                                       ^
+  9  |  
+  10 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/transcription-screen.test.tsx [ src/features/web-transcription/transcription/transcription-screen.test.tsx ]
+Error: Failed to resolve import "./store" from "frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx:7:0
+  16 |  const __vi_import_2__ = await import("@/shared/adapters/kept-audio-db");
+  17 |  const __vi_import_3__ = await import("@/testing/render");
+  18 |  const __vi_import_4__ = await import("./store");
+     |                                       ^
+  19 |  const __vi_import_5__ = await import("./transcription-screen");
+  20 |  const __vi_import_6__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx [ src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx ]
+Error: Failed to resolve import "./delete-result-dialog" from "frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx:6:35
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { DeleteResultDialog } from "./delete-result-dialog";
+     |                                      ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx [ src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx ]
+Error: Failed to resolve import "./discard-recording-dialog" from "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx:6:39
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { DiscardRecordingDialog } from "./discard-recording-dialog";
+     |                                          ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/file-sending-row.test.tsx [ src/features/web-transcription/transcription/components/file-sending-row.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx:5:52
+  1  |  import { screen } from "@testing-library/react";
+  2  |  import { renderWithProviders } from "@/testing/render";
+  3  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  4  |  import { FileSendingRow } from "./file-sending-row";
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx [ src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx:7:52
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { KeptAudioPanel } from "./kept-audio-panel";
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/recorder-panel.test.tsx [ src/features/web-transcription/transcription/components/recorder-panel.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx:6:52
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { RecorderPanel } from "./recorder-panel";
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx [ src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx ]
+Error: Failed to resolve import "./replace-kept-dialog" from "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx:7:34
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { ReplaceKeptDialog } from "./replace-kept-dialog";
+     |                                     ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/result-item.test.tsx [ src/features/web-transcription/transcription/components/result-item.test.tsx ]
+Error: Failed to resolve import "../constants" from "frontend/src/features/web-transcription/transcription/components/result-item.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/result-item.test.tsx:6:0
+  13 |  const __vi_import_1__ = await import("@testing-library/user-event");
+  14 |  const __vi_import_2__ = await import("@/testing/render");
+  15 |  const __vi_import_3__ = await import("../constants");
+     |                                       ^
+  16 |  const __vi_import_4__ = await import("./result-item");
+  17 |  const __vi_import_5__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/results-section.test.tsx [ src/features/web-transcription/transcription/components/results-section.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/results-section.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/results-section.test.tsx:6:70
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { renderWithProviders } from "@/testing/render";
+  4  |  import { initialState, useTranscriptionStore } from "../store";
+     |                                                       ^
+  5  |  import { ResultsSection } from "./results-section";
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/send-options.test.tsx [ src/features/web-transcription/transcription/components/send-options.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/components/send-options.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/send-options.test.tsx:6:0
+  29 |  const __vi_import_1__ = await import("@testing-library/user-event");
+  30 |  const __vi_import_2__ = await import("@/testing/render");
+  31 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  32 |  const __vi_import_4__ = await import("./send-options");
+  33 |  const __vi_import_5__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/send-section.test.tsx [ src/features/web-transcription/transcription/components/send-section.test.tsx ]
+Error: Failed to resolve import "../hooks/use-recorder" from "frontend/src/features/web-transcription/transcription/components/send-section.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/send-section.test.tsx:7:0
+  35 |  const __vi_import_1__ = await import("@testing-library/user-event");
+  36 |  const __vi_import_2__ = await import("@/testing/render");
+  37 |  const __vi_import_3__ = await import("../hooks/use-recorder");
+     |                                       ^
+  38 |  const __vi_import_4__ = await import("../hooks/use-send-audio");
+  39 |  const __vi_import_5__ = await import("../store");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/components/status-text.test.tsx [ src/features/web-transcription/transcription/components/status-text.test.tsx ]
+Error: Failed to resolve import "./status-text" from "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/components/status-text.test.tsx:5:27
+  1  |  import { screen } from "@testing-library/react";
+  2  |  import { renderWithProviders } from "@/testing/render";
+  3  |  import { StatusText } from "./status-text";
+     |                              ^
+  4  |  var _jsxFileName = "/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/feature...
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx [ src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx:6:0
+  7  |  const __vi_import_1__ = await import("@/shared/adapters/api-client");
+  8  |  const __vi_import_2__ = await import("@/testing/render");
+  9  |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  10 |  const __vi_import_4__ = await import("./use-glossary-presets");
+  11 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx [ src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx:6:0
+  8  |  const __vi_import_1__ = await import("@/shared/adapters/kept-audio-db");
+  9  |  const __vi_import_2__ = await import("@/testing/render");
+  10 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  11 |  const __vi_import_4__ = await import("./use-kept-audio-restore");
+  12 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx [ src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx ]
+Error: Failed to resolve import "../store" from "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx:6:0
+  17 |  const __vi_import_1__ = await import("@/shared/adapters/api-client");
+  18 |  const __vi_import_2__ = await import("@/testing/render");
+  19 |  const __vi_import_3__ = await import("../store");
+     |                                       ^
+  20 |  const __vi_import_4__ = await import("./use-result-polling");
+  21 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/29]⎯
+
+ FAIL  |jsdom| src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx [ src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx ]
+Error: Failed to resolve import "../constants" from "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx:8:0
+  15 |  const __vi_import_2__ = await import("@/shared/adapters/api-client");
+  16 |  const __vi_import_3__ = await import("@/testing/render");
+  17 |  const __vi_import_4__ = await import("../constants");
+     |                                       ^
+  18 |  const __vi_import_5__ = await import("../queries");
+  19 |  const __vi_import_6__ = await import("../store");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/29]⎯
+
+ FAIL  |browser (chromium)| src/shared/adapters/kept-audio-db.browser.test.ts [ src/shared/adapters/kept-audio-db.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/adapters/kept-audio-db.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/shared/adapters/kept-audio-db.browser.test.ts?import&browserv=1797352902763
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/29]⎯
+
+ FAIL  |browser (chromium)| src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts?import&browserv=1797352902762
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/29]⎯
+
+ FAIL  |browser (chromium)| src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts?import&browserv=1797352902762
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/29]⎯
+
+ FAIL  |browser (chromium)| src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts [ src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts?import&browserv=1797352902752
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/29]⎯
+
+
+ Test Files  29 failed (29)
+      Tests  no tests
+   Start at  01:41:41
+   Duration  2.78s (environment 61%, worker 19%, setup 19%, transform 1%)
+
+exit=1

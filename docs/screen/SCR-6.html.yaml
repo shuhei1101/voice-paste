@@ -9,6 +9,8 @@ elements:
     description: 製品名と画面名
     label: voice-paste 文字起こし
     visible_when: 常時
+    notes:
+      部品: '`Container size="sm"` の頭に `Title order={1}` と `Text c="dimmed"`'
   - name: 音声送信の見出し
     id: send_heading
     kind: label
@@ -16,6 +18,8 @@ elements:
     description: 音声送信の区画の見出し
     label: 音声送信
     visible_when: 常時
+    notes:
+      部品: 区画は `Paper withBorder p="md" radius="md"`、見出しは `Title order={2} size="h3"`
   - name: 録音開始ボタン
     id: record_button
     kind: button
@@ -33,6 +37,7 @@ elements:
     status: planned
     notes:
       エラーの表示: マイクを開けないときは、音声送信のエラーに「マイク使用不可」「ブラウザのマイクの許可を確認」を出す
+      部品: '`Button size="md"`。主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。アイコンは lucide-react の `Circle` を `leftSection` に配置する。録音開始ボタンとファイル送信ボタンは `Group grow` で並べ、狭い幅では縦に並べる'
   - name: ファイル送信ボタン
     id: file_input
     kind: input
@@ -51,6 +56,8 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     status: planned
+    notes:
+      部品: '`FileButton accept="audio/*"` の子に `Button size="md" variant="default"`'
   - name: 送信の補足
     id: send_hint
     kind: label
@@ -67,6 +74,8 @@ elements:
         item: "requirements[ブラウザの本文の上限]"
         type: requires
         when: "『非機能要件』の要件「ブラウザの本文の上限」の決定値を確認するとき。"
+    notes:
+      部品: '`Text size="sm" c="dimmed"`'
   - name: 録音中の状態
     id: recording_state
     kind: label
@@ -74,6 +83,8 @@ elements:
     description: 録音中か一時停止中かを、マーカーと文言で出す（色だけに頼らない）。録音中は丸の点と「録音中」、一時停止中は四角のマーカーと「一時停止中」
     label: 録音中（一時停止中は「一時停止中」）
     visible_when: 録音中・一時停止中
+    notes:
+      部品: '`Badge`。丸の点・四角のマーカーは `leftSection` に配置する'
   - name: 経過時間
     id: recording_elapsed
     kind: label
@@ -82,6 +93,8 @@ elements:
     io: output
     visible_when: 録音中・一時停止中
     display_format: '`mm:ss`（例 `02:14`）'
+    notes:
+      部品: '`Text`。数字は CSS Modules で `font-variant-numeric: tabular-nums` にする'
   - name: 上限までの録音時間
     id: recording_progress
     kind: progress
@@ -89,6 +102,8 @@ elements:
     description: 画面の録音の上限時間に対する、録った時間の合計（秒）。一時停止中は進めない。値の範囲は 0〜1800
     io: output
     visible_when: 録音中・一時停止中
+    notes:
+      部品: '`Progress size="md" radius="xl"`'
   - name: 上限と残り時間
     id: recording_remaining
     kind: label
@@ -98,6 +113,8 @@ elements:
     io: output
     visible_when: 録音中・一時停止中
     display_format: '`m:ss`（例 `27:46`・`0:48`）'
+    notes:
+      部品: '`Text size="sm"`'
   - name: 録音停止・送信ボタン
     id: stop_button
     kind: button
@@ -111,6 +128,8 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     status: planned
+    notes:
+      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は `Group` で並べる'
   - name: 上限到達のメッセージ
     id: limit_notice
     kind: label
@@ -118,6 +137,8 @@ elements:
     description: 上限時間で録音が止まり、送信していること（role=status）
     label: 上限 30 分に到達。録音停止・送信中
     visible_when: 上限時間で録音が止まってから、その送信が終わるまで
+    notes:
+      部品: '`Alert variant="light" color="yellow" role="status"`'
   - name: 音声送信のエラー
     id: send_error
     kind: label
@@ -131,6 +152,7 @@ elements:
     source: 音声を受け付ける の応答のステータス
     notes:
       エラーの表示: '415: 「非対応形式」「{ファイル名} は未送信。対応形式: WAV・MP3・webm・ogg・mp4」。413（送信前に大きさで弾いたときも）: 「ファイルサイズ超過」「{ファイル名}（{大きさ}）は未送信。上限: 100 MB 未満。MP3 等に圧縮して再選択」。届かない・403・503・504・そのほか（一覧に無いプリセットの 400 は除く。一覧に無いプリセットのエラー に出す。422 は下記）: 「送信失敗」「PC の voice-paste に接続不可。音声は端末内に保存済み。PC の起動を確認後に再送信」（選んだファイルのときは「音声は端末内に保存済み」を出さない）。マイクを開けない: 「マイク使用不可」「ブラウザのマイクの許可を確認」。422（エンジンが対応していない話者分離・改行）: 「非対応のオプション」「今のエンジンは{オプション}に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。」（選んだファイルのときは「…{ファイル名} は未送信です。指定を確認して、ファイルをもう一度選択してください。」）。{オプション} は detail の名前を「話者分離」「改行」に置き換え、2 つなら「話者分離と改行」。出す前にエンジンの情報を取得し直し、対応しないチェックを出さない（覚えた値は変えない）'
+      部品: '`Alert variant="light" color="red"`。見出しは `title`、`role` は Alert の既定（`alert`）のまま'
   - name: 端末内の音声の情報
     id: kept_meta
     kind: label
@@ -139,6 +161,8 @@ elements:
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
     display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）'
+    notes:
+      部品: 区画は `Paper withBorder`、情報は `Text size="sm"`
   - name: 端末内の音声の状態
     id: kept_state
     kind: label
@@ -146,6 +170,8 @@ elements:
     description: 'その音声の送信と文字起こしの状態。マーカーと文言で分け、色だけに頼らない。並び: 「送信中 {n}%」（送信中）・「送信済み」（202 を受けた後。そのジョブが failed か 404 になるまで）・「送信失敗」（送信が失敗した）・「未送信」（一覧に無いプリセットで 400 になった・エンジンが対応していない話者分離か改行で 422 になった）・「文字起こし前」（そのジョブが failed か 404）'
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
+    notes:
+      部品: '`Badge`。送信中は `Loader type="oval" size="xs"` を添える'
   - name: 送信の進捗
     id: kept_progress
     kind: progress
@@ -153,6 +179,8 @@ elements:
     description: 送信したバイト数の割合（XMLHttpRequest の upload の progress）。読み上げ名は「送信の進捗」。値の範囲は 0〜100
     io: output
     visible_when: 送信中
+    notes:
+      部品: '`Progress size="md" radius="xl"`'
   - name: ダウンロードボタン
     id: download_button
     kind: button
@@ -164,6 +192,8 @@ elements:
     label: ダウンロード
     visible_when: 端末（IndexedDB）に音声があるとき
     action: '`voice-paste_{YYYYMMDD-HHmmss}.{拡張子}` の名前で保存する'
+    notes:
+      部品: '`Button variant="default"`。アイコンは lucide-react の `Download`'
   - name: 再送信ボタン
     id: resend_button
     kind: button
@@ -177,6 +207,8 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     status: planned
+    notes:
+      部品: '`Button variant="filled"`。アイコンは lucide-react の `RotateCw`'
   - name: 結果の見出し
     id: results_heading
     kind: label
@@ -184,6 +216,8 @@ elements:
     description: 結果の区画の見出し
     label: 結果
     visible_when: 常時
+    notes:
+      部品: 区画は `Paper withBorder p="md" radius="md"`、見出しは `Title order={2} size="h3"`
   - name: 結果の件数
     id: results_meta
     kind: label
@@ -192,6 +226,8 @@ elements:
     label: '{n} 件・最大 10 件・保存 7 日（0 件のときは「最大 10 件・保存 7 日」）'
     io: output
     visible_when: 常時
+    notes:
+      部品: '`Text size="sm" c="dimmed"`'
   - name: 結果なしの表示
     id: results_empty
     kind: label
@@ -199,6 +235,8 @@ elements:
     description: 一覧に件が無いこと
     label: 結果 0 件
     visible_when: 一覧に件が無いとき
+    notes:
+      部品: '`Text c="dimmed"`'
   - name: 結果の一覧
     id: results_list
     kind: list
@@ -219,6 +257,8 @@ elements:
     source: 文字起こしの結果を返却する.state
     action_ref: IF-4#
     status: planned
+    notes:
+      部品: '`Stack` の中に 1 件ずつ `Paper withBorder`'
   - name: 結果の日時
     id: result_time
     kind: label
@@ -227,6 +267,8 @@ elements:
     io: output
     visible_when: 常時
     display_format: '`MM/DD HH:mm`'
+    notes:
+      部品: '`Text size="sm"`'
   - name: 結果の元の音声
     id: result_source
     kind: label
@@ -234,6 +276,8 @@ elements:
     description: 画面で録った音声は「画面録音・{長さ}」、選んだファイルはファイル名。日時の右に並べ、コピー・削除に場所を譲って 1 行で末尾を `…` で省く（狭い幅では「画面録音・{長さ}」も省く）。省いた全文は `title` で出す
     io: output
     visible_when: 常時
+    notes:
+      部品: '`Text size="sm" truncate="end"`'
   - name: 結果の状態
     id: result_status
     kind: label
@@ -245,6 +289,8 @@ elements:
     io: output
     visible_when: state が queued・running・failed か 404 のとき
     source: 文字起こしの結果を返却する.state・文字起こしの結果を返却する.reports_progress
+    notes:
+      部品: '`Badge`。文字起こし待ち・文字起こし中は `Loader type="oval" size="xs"` を添える'
   - name: 文字起こしの進捗
     id: result_progress
     kind: progress
@@ -256,6 +302,8 @@ elements:
     io: output
     visible_when: state が running で、reports_progress が true のとき（false のときは hidden にして読み上げにも出さない）
     source: 文字起こしの結果を返却する.progress（× 100 して整数に丸める）
+    notes:
+      部品: '`Progress size="md" radius="xl"`'
   - name: 起こした文字
     id: result_text
     kind: label
@@ -267,6 +315,8 @@ elements:
     io: output
     visible_when: state が done のとき
     source: 文字起こしの結果を返却する.text
+    notes:
+      部品: '`Spoiler` の中に `Text`。`maxHeight` は 5 行分の高さ。改行を保つ指定と長い単語の折り返しは CSS Modules で指定する'
   - name: 失敗の詳細
     id: result_detail
     kind: label
@@ -280,6 +330,7 @@ elements:
     source: 文字起こしの結果を返却する.error
     notes:
       エラーの表示: 'failed: 「PC の voice-paste で文字起こしが停止。端末内の音声から再送信可」と「詳細: {error}」。404: 「PC の voice-paste の再起動で結果が消失。端末内の音声から再送信可」'
+      部品: '`Alert variant="light" color="red"`'
   - name: コピーボタン
     id: copy_button
     kind: button
@@ -298,6 +349,8 @@ elements:
     label: コピー
     visible_when: state が done のとき
     action: 起こした文字をクリップボードへ入れる
+    notes:
+      部品: '`Button variant="default"`（768px 未満は `ActionIcon variant="default" size="input-sm"`）と `Tooltip`。書き込みと 2 秒の表示は `@mantine/hooks` の `useClipboard({ timeout: 2000 })` で行い、`error` で失敗のメッセージを出す。アイコンは lucide-react の `Copy` と `Check`（成功の色は `--mantine-color-green-text`）'
   - name: 削除ボタン
     id: delete_button
     kind: button
@@ -310,6 +363,8 @@ elements:
     tooltip: この結果を削除
     visible_when: state が done のとき
     action_ref: SCR-4#
+    notes:
+      部品: '`ActionIcon variant="light" color="red" size="input-sm"` と `Tooltip`。アイコンは lucide-react の `Trash2`'
   - name: 送信中のファイル名
     id: file_sending_name
     kind: label
@@ -318,6 +373,8 @@ elements:
     io: output
     visible_when: 選んだファイルを送信している間（202 か失敗を受けたら削除する）
     display_format: '`{ファイル名}・{大きさ}`（例 `interview-part2.m4a・38.4 MB`）'
+    notes:
+      部品: '`Text size="sm"`'
   - name: ファイルの送信の状態
     id: file_sending_state
     kind: label
@@ -326,6 +383,8 @@ elements:
     label: 送信中 {n}%
     io: output
     visible_when: 選んだファイルを送信している間
+    notes:
+      部品: '`Text size="sm"` と `Loader type="oval" size="xs"`'
   - name: ファイルの送信の進捗
     id: file_sending_progress
     kind: progress
@@ -333,6 +392,8 @@ elements:
     description: 送信したバイト数の割合（XMLHttpRequest の upload の progress）。読み上げ名は「送信の進捗」。値の範囲は 0〜100
     io: output
     visible_when: 選んだファイルを送信している間
+    notes:
+      部品: '`Progress size="md" radius="xl"`'
   - name: 用語集のプリセットの選択欄
     id: preset_select
     kind: select
@@ -358,6 +419,8 @@ elements:
     action: 選んだら、その名前を端末（localStorage voice-paste.glossary_preset）に覚える（「設定に従う」は空文字）
     action_ref: IF-5#
     status: planned
+    notes:
+      部品: '`Select size="md" allowDeselect={false}`。録音中・一時停止中は `disabled`'
   - name: 録音中の選択欄の補足
     id: preset_help
     kind: label
@@ -366,6 +429,8 @@ elements:
     label: 録音中は変更不可
     visible_when: 録音中・一時停止中
     status: planned
+    notes:
+      部品: '`Text size="sm" c="dimmed"`。id を選択欄とチェックの `aria-describedby` に指定する'
   - name: 画面を暗くしないかのチェック
     id: keep_screen_check
     kind: checkbox
@@ -391,6 +456,8 @@ elements:
         type: references
         when: "『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.keep_screen_on」の列と制約を確認するとき。"
     status: planned
+    notes:
+      部品: '`Checkbox size="sm"`。オンの色はテーマの `Checkbox.extend` で `blue` にする'
   - name: 画面を暗くしない機能に対応しないことの補足
     id: keep_screen_unsupported
     kind: label
@@ -399,6 +466,8 @@ elements:
     label: このブラウザでは使えません。録音はできます
     visible_when: '`navigator.wakeLock` が無いとき'
     status: planned
+    notes:
+      部品: '`Text size="sm" c="dimmed"`'
   - name: 一覧の取得失敗のメッセージ
     id: preset_fetch_notice
     kind: label
@@ -408,6 +477,8 @@ elements:
     visible_when: 画面を開いたときの一覧の取得が失敗したとき（届かない・403・5xx）
     source: 用語集のプリセットの一覧を返却する の応答のステータス
     status: planned
+    notes:
+      部品: '`Alert variant="light" color="yellow" role="status"`'
   - name: 一覧に無いプリセットのエラー
     id: preset_not_found_error
     kind: label
@@ -419,6 +490,7 @@ elements:
     status: planned
     notes:
       エラーの表示: '見出しは「選択したプリセットが見つかりません」。選んだファイル: 「「{名前}」は PC の設定から削除済みのため、{ファイル名} は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、ファイルをもう一度選択してください。」。録った音声: 「「{名前}」は PC の設定から削除済みのため、録った音声は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、再送信してください。」'
+      部品: '`Alert variant="light" color="red"`。見出しは `title`'
   - name: 送信中のファイルのプリセット
     id: file_sending_preset
     kind: label
@@ -428,6 +500,8 @@ elements:
     visible_when: 選んだファイルを送信している間
     display_format: プリセット「{名前}」（例 プリセット「下書き」）
     status: planned
+    notes:
+      部品: '`Text size="sm"`'
   - name: 一時停止・再開ボタン
     id: pause_button
     kind: button
@@ -440,6 +514,8 @@ elements:
     visible_when: 録音中・一時停止中
     action: 録音中なら一時停止中の表示に替え、一時停止中なら録音中の表示に戻す
     status: planned
+    notes:
+      部品: '`Button size="md" variant="default"`。アイコンは lucide-react の `Pause` と `Play`'
   - name: 破棄ボタン
     id: discard_button
     kind: button
@@ -452,6 +528,8 @@ elements:
     visible_when: 録音中・一時停止中
     action_ref: SCR-4#
     status: planned
+    notes:
+      部品: '`Button size="md" variant="light" color="red"`。アイコンは lucide-react の `Trash2`'
   - name: 続きを読む・折りたたむボタン
     id: result_toggle
     kind: button
@@ -465,6 +543,8 @@ elements:
     visible_when: state が done で、起こした文字の表示が 5 行を超えるとき
     action: 起こした文字の全文と先頭の 5 行を切り替える
     status: planned
+    notes:
+      部品: 起こした文字の `Spoiler` の `showLabel`・`hideLabel`（文言と lucide-react の `ChevronDown`・`ChevronUp`）。`aria-expanded`・`aria-controls` は Spoiler の操作のボタンが持つ
   - name: 話者分離のチェック
     id: diarize_check
     kind: checkbox
@@ -496,6 +576,8 @@ elements:
       - to: IF-16
         type: references
         when: 『エンジンの情報を返す』の応答の項目を確認するとき。
+    notes:
+      部品: '`Checkbox size="sm"`。話者分離と改行のチェックを `Group gap="lg"` で横に並べる'
   - name: 改行のチェック
     id: line_breaks_check
     kind: checkbox
@@ -527,6 +609,8 @@ elements:
       - to: IF-16
         type: references
         when: 『エンジンの情報を返す』の応答の項目を確認するとき。
+    notes:
+      部品: '`Checkbox size="sm"`'
   - name: エンジンの情報の取得失敗のメッセージ
     id: engine_fetch_notice
     kind: label
@@ -536,8 +620,10 @@ elements:
     visible_when: 直前のエンジンの情報の取得（画面を開いたとき・422 を受けたとき）が失敗したとき（届かない・403・5xx）
     source: エンジンの情報を返す の応答のステータス
     action_ref: IF-16#
+    notes:
+      部品: '`Alert variant="light" color="yellow" role="status"`'
 screen: src/voice_paste/server/web/index.html
-mock: docs/mock/pages/web-transcription/382/a-checks-below-preset/
+mock: docs/mock/pages/web-transcription/389/a-mantine/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
 screen_type: other
 leave_guard: none

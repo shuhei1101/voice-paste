@@ -36,7 +36,6 @@ def test_load_mono_16k(tmp_path: Path) -> None:
 def test_load_mono_16k_when_unreadable(tmp_path: Path) -> None:
     """音声でないファイルは AudioUnreadableError（異常系）。"""
     from voice_paste.integrations.audio.decode import load_mono_16k
-
     from voice_paste.shared.errors import AudioUnreadableError
 
     # 準備

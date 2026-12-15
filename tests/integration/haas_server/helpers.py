@@ -10,6 +10,7 @@ from fractions import Fraction
 import av
 import numpy as np
 from haas_server.app import HaasEngine, TranscribeOptions
+from haas_server.sentences import CharTimes
 
 MODEL_NAME = "third-intelligence/Haas-ja-v1.0"
 MODEL_DTYPE = "auto"
@@ -18,36 +19,45 @@ FAKE_TEXT = "請求データと入金データを月末に突合します。"
 SOURCE_RATE = 48000
 MODEL_RATE = 16000
 TOLERANCE_SAMPLES = 1600
+FAKE_CHAR_STEP_SEC = 0.1
 
 
 @dataclass
 class FakeModel:
-    """Haas のモデルの代わり。受けた音声・Vocabulary・調整の値を記録し、決まった文字を返す。"""
+    """Haas のモデルの代わり。受けた音声・Vocabulary・調整の値を記録し、決まった文字と文字ごとの時刻を返す。"""
 
     samples: list[np.ndarray] = field(default_factory=list)
     vocabularies: list[object] = field(default_factory=list)
     options: list[TranscribeOptions] = field(default_factory=list)
     alphas: list[float] = field(default_factory=list)
-    longform_calls: int = 0
+    split_calls: int = 0
     errors: list[Exception] = field(default_factory=list)
 
-    def transcribe(
-        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
-    ) -> str:
-        """音声・Vocabulary・調整の値を記録し、決まった文字を返す。errors があれば先頭を送出する。"""
-        self.samples.append(samples)
+    def split_audio(self, samples: np.ndarray, options: TranscribeOptions) -> list[tuple[int, int]]:
+        """上限の長さを超える音声の区切り方。呼ばれた回数を数え、音声全体を 1 つの区切りにする。"""
+        self.split_calls += 1
+        return [(0, len(samples))]
+
+    def transcribe_chunks(
+        self, chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
+    ) -> list[str]:
+        """区切りごとの音声・Vocabulary・調整の値を記録し、区切りごとに決まった文字を返す。errors があれば先頭を送出する。"""
+        self.samples.extend(chunks)
         self.vocabularies.append(vocabulary)
         self.options.append(options)
         if self.errors:
             raise self.errors.pop(0)
-        return FAKE_TEXT
+        return [FAKE_TEXT for _chunk in chunks]
 
-    def transcribe_longform(
-        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
-    ) -> str:
-        """上限の長さを超える音声の起こし方。呼ばれた回数を数える。"""
-        self.longform_calls += 1
-        return self.transcribe(samples, vocabulary, options)
+    def time_chunks(self, chunks: list[np.ndarray], options: TranscribeOptions) -> list[CharTimes]:
+        """区切りごとに、決まった文字と FAKE_CHAR_STEP_SEC 秒ずつ進む文字ごとの時刻を返す。"""
+        return [
+            CharTimes(
+                text=FAKE_TEXT,
+                starts=[index * FAKE_CHAR_STEP_SEC for index in range(len(FAKE_TEXT))],
+            )
+            for _chunk in chunks
+        ]
 
     def build_vocabulary(self, words: dict[str, list[str]], alpha: float) -> object:
         """手がかりの強さを記録し、受けた対応をそのまま返す。"""
@@ -60,9 +70,10 @@ class FakeModel:
             model_name=MODEL_NAME,
             dtype=MODEL_DTYPE,
             device=MODEL_DEVICE,
-            transcribe=self.transcribe,
-            transcribe_longform=self.transcribe_longform,
+            split_audio=self.split_audio,
+            transcribe_chunks=self.transcribe_chunks,
             build_vocabulary=self.build_vocabulary,
+            time_chunks=self.time_chunks,
         )
 
 

@@ -61,7 +61,7 @@ def test_normal(client: TestClient, model: FakeModel) -> None:
     assert model.samples[0].ndim == 1
     assert abs(len(model.samples[0]) - MODEL_RATE * SHORT_SECONDS) < TOLERANCE_SAMPLES
     assert model.vocabularies == [{"突合": ["とつごう"], "voice-paste": []}]
-    assert model.longform_calls == 0
+    assert model.split_calls == 0
 
 
 def test_normal_when_longer_than_30_seconds(client: TestClient, model: FakeModel) -> None:
@@ -72,7 +72,7 @@ def test_normal_when_longer_than_30_seconds(client: TestClient, model: FakeModel
     # 検証
     assert response.status_code == 200
     assert response.json() == {"text": FAKE_TEXT}
-    assert model.longform_calls == 1
+    assert model.split_calls == 1
     assert len(model.samples) == 1
 
 
@@ -202,7 +202,7 @@ def test_normal_when_tuning_values(client: TestClient, model: FakeModel) -> None
     # 検証
     assert response.status_code == 200
     assert response.json() == {"text": FAKE_TEXT}
-    assert model.longform_calls == 1
+    assert model.split_calls == 1
     assert model.options == [
         TranscribeOptions(
             short_audio_limit_sec=20.0,

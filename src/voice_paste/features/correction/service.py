@@ -20,7 +20,7 @@ from voice_paste.shared.settings import (
     GlossarySettings,
     Settings,
 )
-from voice_paste.shared.types import GlossaryEntry
+from voice_paste.shared.types import GlossaryEntry, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -238,25 +238,44 @@ def next_glossary_path(taken: Collection[Path], *, directory: Path) -> Path:
         number += 1
 
 
-def _split_speaker_labels(text: str) -> tuple[list[str], list[str]]:
-    """文字を行に分け、行ごとの頭の話者のラベル（無ければ空文字）と、ラベルを除いた行に分ける。"""
+def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
+    """用語集の行の順に、前の行で置き換えた結果へ次の行を当てて誤変換を置き換える（正しい表記が空の行は誤変換を削除する）。行の頭の話者のラベルは置き換えない。"""
+    # 1. 文字を改行で行に分け、始まりを持たない行にして補正する
+    lines = [TranscriptLine(text=line, start_sec=None) for line in text.split("\n")]
+    # 2. 補正した行の文字を改行でつなぐ
+    return "\n".join(line.text for line in apply_glossary_lines(lines, entries))
+
+
+def apply_glossary_lines(
+    lines: list[TranscriptLine], entries: list[GlossaryEntry]
+) -> list[TranscriptLine]:
+    """行ごとの文字の誤変換を正しい表記へ置き換え、行の始まりの時刻をそのまま残す（置き換えの決まりは apply_glossary と同じ）。"""
+    # 1. 行ごとに、頭の話者のラベルを除いた文字を置き換えの対象にする
+    labels, bodies = _split_line_labels(lines)
+
+    # 2. 用語集の行の順に置き換え、3. 行の頭へ話者のラベルを戻して始まりの時刻をそのまま残す
+    replaced = _replace_glossary(bodies, entries)
+    return [
+        TranscriptLine(text=label + body, start_sec=line.start_sec)
+        for line, label, body in zip(lines, labels, replaced, strict=True)
+    ]
+
+
+def _split_line_labels(lines: list[TranscriptLine]) -> tuple[list[str], list[str]]:
+    """行ごとの頭の話者のラベル（無ければ空文字）と、ラベルを除いた文字に分ける。"""
     labels: list[str] = []
     bodies: list[str] = []
-    for line in text.split("\n"):
-        matched = SPEAKER_LABEL_PATTERN.match(line)
+    for line in lines:
+        matched = SPEAKER_LABEL_PATTERN.match(line.text)
         label = matched.group() if matched else ""
         labels.append(label)
-        bodies.append(line[len(label) :])
+        bodies.append(line.text[len(label) :])
     return labels, bodies
 
 
-def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
-    """用語集の行の順に、前の行で置き換えた結果へ次の行を当てて誤変換を置き換える（正しい表記が空の行は誤変換を削除する）。行の頭の話者のラベルは置き換えない。"""
-    # 1. 話者のラベルを除いた行だけを置き換えの対象にする
-    labels, bodies = _split_speaker_labels(text)
+def _replace_glossary(bodies: list[str], entries: list[GlossaryEntry]) -> list[str]:
+    """用語集の行の順に、全ての行の誤変換を正しい表記へ置き換える（正しい表記が空の行は誤変換を削除する）。"""
     result = "\n".join(bodies)
-
-    # 2. 用語集の行の順に置き換える
     replaced: list[str] = []
     for entry in entries:
         # 誤変換を含むなら全て正しい表記へ置き換える（正しい表記が空なら誤変換が消える）
@@ -266,9 +285,8 @@ def apply_glossary(text: str, entries: list[GlossaryEntry]) -> str:
 
     if replaced:
         logger.info("用語集で置き換えた（%s）", ", ".join(replaced))
-
-    # 3. 行の頭へ話者のラベルを戻す（用語集の行は改行を含まないので、行の数は変わらない）
-    return "\n".join(label + body for label, body in zip(labels, result.split("\n"), strict=True))
+    # 用語集の行は改行を含まないので、行の数は変わらない
+    return result.split("\n")
 
 
 def _compile_edge_phrase(text: str) -> re.Pattern[str]:
@@ -287,11 +305,16 @@ def _compile_edge_phrase(text: str) -> re.Pattern[str]:
 
 
 def _strip_start(
-    lines: list[str], labels: list[str], pattern: re.Pattern[str], removed: list[str]
+    lines: list[str],
+    labels: list[str],
+    starts: list[float | None],
+    pattern: re.Pattern[str],
+    removed: list[str],
 ) -> None:
     """1 行目の先頭に文言が一致する間、一致した文字を削除する。1 行目が空になったらその行を除いて次の行で続ける。
 
-    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）で、行を除くときは両方から除く。
+    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）、starts は行ごとの始まりの時刻で、
+    行を除くときは全てから除く。
     """
     while lines:
         matched = pattern.match(lines[0])
@@ -303,6 +326,7 @@ def _strip_start(
         # 1 行目が空になったら、その行を除く
         if not lines[0]:
             lines.pop(0)
+            starts.pop(0)
             label = labels.pop(0)
             # 次の行がラベルの無い同じ話者の続きなら、除いた行のラベルを引き継ぐ
             if labels and not labels[0]:
@@ -312,6 +336,7 @@ def _strip_start(
 def _strip_end(
     lines: list[str],
     labels: list[str],
+    starts: list[float | None],
     pattern: re.Pattern[str],
     removed: list[str],
     *,
@@ -319,13 +344,14 @@ def _strip_end(
 ) -> None:
     """最後の行の末尾に文言が一致する間、一致した文字を削除する。最後の行が空になったらその行を除いて前の行で続ける。
 
-    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）で、行を除くときは両方から除く。
+    lines は話者のラベルを除いた行、labels は行ごとの話者のラベル（無ければ空文字）、starts は行ごとの始まりの時刻で、
+    行を除くときは全てから除く。
     """
     while lines:
         line = lines[-1]
         # 先頭が `*` の文言は行の先頭から、それ以外は最も後ろから始まる一致を探す
-        starts = [0] if from_line_start else range(len(line) - 1, -1, -1)
-        start = next((index for index in starts if pattern.fullmatch(line, index)), None)
+        candidates = [0] if from_line_start else range(len(line) - 1, -1, -1)
+        start = next((index for index in candidates if pattern.fullmatch(line, index)), None)
         if start is None:
             return
         removed.append(f"{EDGE_END_LABEL}: {line[start:]}")
@@ -335,33 +361,60 @@ def _strip_end(
         if not lines[-1]:
             lines.pop()
             labels.pop()
+            starts.pop()
 
 
 def strip_edge_phrases(text: str, phrases: Sequence[EdgePhraseSettings]) -> str:
     """一覧の行を上から順に、前の行で削除した結果へ当て、起こした文字の文頭・文末に一致した文言だけを削除する。全て消えたら空文字を返す。行の頭の話者のラベルは文頭に含めない。"""
-    # 1. 文字を改行で行に分け、行の頭の話者のラベルを除く
-    labels, lines = _split_speaker_labels(text)
-    removed: list[str] = []
+    # 1. 文字を改行で行に分け、始まりを持たない行にして削除する
+    lines = [TranscriptLine(text=line, start_sec=None) for line in text.split("\n")]
+    # 2. 残った行の文字を改行でつなぐ
+    return "\n".join(line.text for line in strip_edge_phrase_lines(lines, phrases))
 
-    # 2. 一覧の行を上から順に当てる（文言が空の行は飛ばす）
+
+def strip_edge_phrase_lines(
+    lines: list[TranscriptLine], phrases: Sequence[EdgePhraseSettings]
+) -> list[TranscriptLine]:
+    """一覧の行を上から順に当て、最初の行の先頭・最後の行の末尾に一致した文言だけを削除し、残った行の始まりの時刻をそのまま残す。"""
+    # 1. 行ごとに、頭の話者のラベルを除く（文頭は話者のラベルの後ろから数える）
+    labels, bodies = _split_line_labels(lines)
+    starts = [line.start_sec for line in lines]
+
+    # 2. 一覧の行を上から順に当て、3. 行の頭へ話者のラベルを戻して始まりの時刻とともに返却する
+    _strip_edges(bodies, labels, starts, phrases)
+    return [
+        TranscriptLine(text=label + body, start_sec=start)
+        for label, body, start in zip(labels, bodies, starts, strict=True)
+    ]
+
+
+def _strip_edges(
+    lines: list[str],
+    labels: list[str],
+    starts: list[float | None],
+    phrases: Sequence[EdgePhraseSettings],
+) -> None:
+    """一覧の行を上から順に、前の行で削除した結果へ当てて文頭・文末の文言を削除する（lines・labels・starts を書き換える）。"""
+    removed: list[str] = []
     for phrase in phrases:
+        # 文言が空の行は飛ばす
         if not phrase.text:
             continue
         pattern = _compile_edge_phrase(phrase.text)
         # 位置が文頭か両方なら、1 行目の先頭から削除する
         if phrase.position in ("start", "both"):
-            _strip_start(lines, labels, pattern, removed)
+            _strip_start(lines, labels, starts, pattern, removed)
         # 位置が文末か両方なら、最後の行の末尾から削除する
         if phrase.position in ("end", "both"):
             _strip_end(
                 lines,
                 labels,
+                starts,
                 pattern,
                 removed,
                 from_line_start=phrase.text.startswith(EDGE_PHRASE_WILDCARD),
             )
 
-    # 3. 削除したものがあればログに残し、行の頭へ話者のラベルを戻してつないで返す
+    # 削除したものがあればログに残す
     if removed:
         logger.info("文頭・文末の文言を削除した（%s）", ", ".join(removed))
-    return "\n".join(label + line for label, line in zip(labels, lines, strict=True))

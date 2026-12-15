@@ -52,6 +52,15 @@ files:
     related:
       - to: haas_server/src/haas_server/app.py
         type: tests
+  - path: unit/haas_server/test_sentences.py
+    description: "区切りの文字を文に区切り、文の始まりの時刻を求める処理を検証する単体テストを受け持ち、文の区切り方や始まりの時刻の求め方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:時刻
+      - topic:サーバー
+    related:
+      - to: haas_server/src/haas_server/sentences.py
+        type: tests
   - path: unit/haas_server/test_audio.py
     description: "受けた音声を PyAV で 16 kHz モノラルの配列に復号する処理を検証する単体テストを受け持ち、受け付ける音声の形式を変えるときに参照する。"
     tags:
@@ -83,6 +92,15 @@ files:
       - tool:csv
     related:
       - to: src/voice_paste/features/correction/service.py
+        type: tests
+  - path: unit/voice_paste/features/transcription/test_line_start.py
+    description: "起こした行の始まりの時刻を話し声の始まりへ合わせる処理を検証する単体テストを受け持ち、行の始まりの時刻の求め方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:文字起こし
+      - topic:時刻
+    related:
+      - to: src/voice_paste/features/transcription/line_start.py
         type: tests
   - path: unit/voice_paste/features/history/test_service.py
     description: "確定した録音と起こした文字の履歴への保存と、保持期間を過ぎた履歴の削除を検証する単体テストを受け持ち、履歴の残し方や削除を変えるときに参照する。"

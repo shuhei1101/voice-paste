@@ -44,8 +44,8 @@ if TYPE_CHECKING:
 
     from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.features.session.types import TranscribeFn
-    from voice_paste.features.transcription.types import AudioPiece
-    from voice_paste.shared.types import TranscriptionOptions, TranscriptionOutcome
+    from voice_paste.features.transcription.types import AudioPiece, EngineOutput
+    from voice_paste.shared.types import ProgressFn, TranscriptionOptions, TranscriptionOutcome
 
 
 def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Callable[[], None]:
@@ -56,7 +56,7 @@ def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Calla
     return timer.cancel
 
 
-def _no_engine(*_args: object, **_kwargs: object) -> list[str]:
+def _no_engine(*_args: object, **_kwargs: object) -> EngineOutput:
     """文字起こしを呼ばない場面で、呼ばれたら失敗させる文字起こしのエンジン。"""
     msg = "この場面では文字起こしを呼ばない"
     raise EngineError(msg)
@@ -66,6 +66,23 @@ def _no_split(audio_path: Path, options: TranscriptionOptions, out_dir: Path) ->
     """話者分離・改行を指定しない場面で、呼ばれたら失敗させる音声の区切り。"""
     msg = f"この場面では音声を区切らない（{audio_path}・{options}・{out_dir}）"
     raise AssertionError(msg)
+
+
+def _transcribe_text(
+    audio_path: Path,
+    on_progress: ProgressFn | None = None,
+    options: TranscriptionOptions | None = None,
+) -> str:
+    """文字起こしを呼ばない場面の、呼ばれたら失敗させるエンジンで起こした文字を返す文字起こし。"""
+    transcript = transcribe(
+        audio_path,
+        on_progress,
+        options,
+        engine=_no_engine,
+        get_hint=lambda: None,
+        split_audio=_no_split,
+    )
+    return transcript.text
 
 
 def _local_now() -> datetime:
@@ -133,8 +150,7 @@ def build_light_manager(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=_local_now),
-        transcribe=transcribe_fn
-        or partial(transcribe, engine=_no_engine, get_hint=lambda: None, split_audio=_no_split),
+        transcribe=transcribe_fn or _transcribe_text,
         correct=lambda text, glossary_preset: text,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,

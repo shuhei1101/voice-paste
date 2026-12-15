@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from voice_paste.features.transcription.types import AudioPiece
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
-    from voice_paste.shared.types import TranscriptionOptions
+    from voice_paste.shared.types import ProgressFn, TranscriptionOptions
 
 EXPECTED_DIR = FIXTURES_DIR / "expected"
 CORRECTION_CASES_FILE = FIXTURES_DIR / "correction_cases.json"
@@ -75,15 +75,22 @@ def test_transcription_parity_when_history_recordings(
     """履歴から選んだ録音を起こして補正した文字が、固めた期待値と一致する（正常系）。"""
     from voice_paste.features.correction.service import apply_glossary, load_glossary
     from voice_paste.features.transcription.service import transcribe
+    from voice_paste.features.transcription.types import EngineOutput
 
     # 準備
     glossary = load_glossary(YOGO_FILE)
     expected = (EXPECTED_DIR / f"{recording.stem}.txt").read_bytes().decode("utf-8")
+
+    def engine(
+        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+    ) -> EngineOutput:
+        """ワーカーが返却した区間を、ローカルの Whisper のエンジンと同じ EngineOutput にする。"""
+        lines = worker_client.transcribe(audio_path, on_progress=on_progress, hint=hint)
+        return EngineOutput(segments=[line.text for line in lines], timed=lines)
+
     # 実行
-    transcribed = transcribe(
-        recording, engine=worker_client.transcribe, get_hint=lambda: None, split_audio=_no_split
-    )
-    actual = apply_glossary(transcribed, glossary)
+    transcribed = transcribe(recording, engine=engine, get_hint=lambda: None, split_audio=_no_split)
+    actual = apply_glossary(transcribed.text, glossary)
     # 検証
     assert actual == expected
 

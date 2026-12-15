@@ -14,7 +14,7 @@ class WorkerMessage(BaseModel):
     """標準入出力でやり取りする 1 行の JSON。type で種類を分ける。
 
     config（常駐 → ワーカー）/ ready（ワーカー → 常駐）/ transcribe（常駐 → ワーカー）/
-    progress（区間の終わりの時刻）/ result（区間ごとの文字）/ error（理由）。
+    progress（区間の終わりの時刻）/ result（区間ごとの文字と始まりの時刻）/ error（理由）。
     """
 
     model_config = ConfigDict(frozen=True)
@@ -25,7 +25,7 @@ class WorkerMessage(BaseModel):
     transcribe: audio_path・language・beam_size・best_of・temperature・vad_filter・vad_threshold・
     vad_min_speech_ms・vad_min_silence_ms・condition_on_previous_text・no_speech_threshold・
     hotwords（省ける。文字起こしの手がかり）/
-    progress: end・duration（秒）/ result: segments / error: message。"""
+    progress: end・duration（秒）/ result: segments（区間ごとの text・start（秒））/ error: message。"""
 
     def to_line(self) -> str:
         """改行で終わる 1 行の JSON にする。"""

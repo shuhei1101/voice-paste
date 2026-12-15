@@ -106,6 +106,7 @@ def fake_haas_asr(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 def test_load_engine(fake_haas_asr: MagicMock) -> None:
     """引数と調整の値を haas_asr に引き渡す（正常系）。"""
+    import numpy as np
     from haas_server.app import TranscribeOptions
     from haas_server.main import ServerArgs, load_engine
 
@@ -113,7 +114,7 @@ def test_load_engine(fake_haas_asr: MagicMock) -> None:
     args = ServerArgs(port=47824, model="x/model", dtype="float32", device="cpu")
     options = TranscribeOptions(batch_size=8, chunk_sec=15.0)
     samples = MagicMock(name="samples")
-    chunks = [MagicMock(name="chunk")]
+    chunks = [np.zeros(16000, dtype=np.float32)]
 
     # 実行
     engine = load_engine(args)
@@ -153,6 +154,7 @@ def test_load_engine_when_auto(fake_haas_asr: MagicMock) -> None:
 
 def test_load_engine_time_chunks(fake_haas_asr: MagicMock) -> None:
     """文字ごとの時刻を組み、復号の設定を戻す（正常系）。"""
+    import numpy as np
     from haas_server.app import TranscribeOptions
     from haas_server.main import ServerArgs, load_engine
     from haas_server.sentences import CharTimes
@@ -165,7 +167,7 @@ def test_load_engine_time_chunks(fake_haas_asr: MagicMock) -> None:
             timestamp={"char": [{"char": ["晴"], "start": 0.4}, {"char": ["れ。"], "start": 0.6}]}
         )
     ]
-    chunks = [MagicMock(name="chunk")]
+    chunks = [np.zeros(16000, dtype=np.float32)]
     engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
 
     # 実行
@@ -180,6 +182,7 @@ def test_load_engine_time_chunks(fake_haas_asr: MagicMock) -> None:
 
 def test_load_engine_time_chunks_when_failed(fake_haas_asr: MagicMock) -> None:
     """時刻つきの復号が失敗しても復号の設定を戻す（異常系）。"""
+    import numpy as np
     from haas_server.app import TranscribeOptions
     from haas_server.main import ServerArgs, load_engine
 
@@ -191,6 +194,6 @@ def test_load_engine_time_chunks_when_failed(fake_haas_asr: MagicMock) -> None:
 
     # 実行・検証
     with pytest.raises(RuntimeError, match="時刻つきの復号に失敗"):
-        engine.time_chunks([MagicMock(name="chunk")], TranscribeOptions())
+        engine.time_chunks([np.zeros(16000, dtype=np.float32)], TranscribeOptions())
     model.change_decoding_strategy.assert_called_once()
     assert model.change_decoding_strategy.call_args.args[0].compute_timestamps is False

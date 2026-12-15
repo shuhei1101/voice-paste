@@ -17,6 +17,7 @@ from pydantic import JsonValue, ValidationError
 
 from voice_paste.integrations.whisper.protocol import WorkerMessage, WorkerMessageType
 from voice_paste.shared.errors import EngineError, StartupError
+from voice_paste.shared.types import TranscriptLine
 
 if TYPE_CHECKING:
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
@@ -182,8 +183,8 @@ class WhisperWorkerClient:
 
     def transcribe(
         self, audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
-    ) -> list[str]:
-        """録音と手がかりを子プロセスへ送信し、区間ごとの文字を受け取る。落ちたら 1 回だけ立て直してやり直す。"""
+    ) -> list[TranscriptLine]:
+        """録音と手がかりを子プロセスへ送信し、区間ごとの文字と始まりの時刻を受け取る。落ちたら 1 回だけ立て直してやり直す。"""
         with self._lock:
             try:
                 return self._exchange(audio_path, on_progress, hint)
@@ -209,7 +210,7 @@ class WhisperWorkerClient:
 
     def _exchange(
         self, audio_path: Path, on_progress: ProgressFn | None, hint: str | None
-    ) -> list[str]:
+    ) -> list[TranscriptLine]:
         """録音・設定・手がかりを送信し、区間の進みと結果を読む。子プロセスが終わっていれば _WorkerExitedError を送出する。"""
         settings = self._settings
         # 手がかりがあるときだけ hotwords として載せる
@@ -241,8 +242,15 @@ class WhisperWorkerClient:
                         cast("float", message.payload["duration"]),
                     )
             elif message.type == "result":
-                # result の segments は区間ごとの文字の一覧
-                return list(cast("list[str]", message.payload["segments"]))
+                # result の segments は区間ごとの text（文字）と start（始まりの秒）の一覧
+                segments = cast("list[dict[str, JsonValue]]", message.payload["segments"])
+                return [
+                    TranscriptLine(
+                        text=cast("str", segment["text"]),
+                        start_sec=cast("float", segment["start"]),
+                    )
+                    for segment in segments
+                ]
             elif message.type == "error":
                 # ワーカーがエラーを返した: 起動し直さずに知らせる
                 msg = f"文字起こしワーカーがエラーを返した（{message.payload.get('message')}）"

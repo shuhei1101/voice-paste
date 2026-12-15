@@ -212,6 +212,15 @@ files:
     related:
       - to: MOD-83
         type: implements
+  - path: voice_paste/features/transcription/line_start.py
+    description: "起こした行の始まりの時刻を、音声の話し声の始まりへ合わせる処理を受け持ち、行の始まりの時刻の求め方を変えるときに参照する。"
+    tags:
+      - topic:文字起こし
+      - topic:時刻
+      - topic:vad
+    related:
+      - to: MOD-122
+        type: implements
   - path: voice_paste/features/transcription/types.py
     description: "文字起こしのエンジン 1 つの関数型と、エンジンの登録の行・起動に引き渡す依存の型を受け持ち、エンジンを追加するときに参照する。"
     tags:

@@ -37,7 +37,7 @@ import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
 from tests.unit.voice_paste.features.recording.helpers import ScriptedDetector, windows
 from voice_paste.features.correction import (
-    apply_glossary,
+    apply_glossary_lines,
     pick_glossary_preset,
     resolve_glossary_presets,
 )
@@ -64,9 +64,11 @@ from voice_paste.features.session import (
     SessionManager,
 )
 from voice_paste.features.transcription import registry as registry_module
+from voice_paste.features.transcription.line_start import align_line_starts
 from voice_paste.features.transcription.registry import check_options, describe_engine
 from voice_paste.features.transcription.service import transcribe
 from voice_paste.features.transcription.splitter import split_audio
+from voice_paste.features.transcription.types import EngineOutput
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
     WebApiDeps,
@@ -93,7 +95,7 @@ from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.types import SpeakerTurn
+from voice_paste.shared.types import SpeakerTurn, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -103,9 +105,16 @@ if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page, Route
 
     from voice_paste.features.recording.types import OpenInputFn
+    from voice_paste.features.session.types import TranscribeFn as SessionTranscribeFn
     from voice_paste.features.transcription.types import DiarizeFn
     from voice_paste.shared.settings import PresetBase, Settings
-    from voice_paste.shared.types import GlossaryEntry, TranscriptionOutcome
+    from voice_paste.shared.types import (
+        GlossaryEntry,
+        ProgressFn,
+        Transcript,
+        TranscriptionOptions,
+        TranscriptionOutcome,
+    )
 
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.1
@@ -257,6 +266,8 @@ class FakeEngine:
         self.segments: list[str] = ["てすと"]
         self.responses: list[list[str]] = []
         """呼び出しごとに先頭から 1 つずつ返す区間。尽きたら segments を返す。区切った音声ごとに違う文を返すのに使う。"""
+        self.starts: list[float | None] = []
+        """区間ごとの始まりの時刻（区間の順）。足りない区間の始まりは None。"""
         self.error: Exception | None = None
         self.error_on_calls: set[int] = set()
         """例外にする呼び出しの番号（1 始まり）。連続録音の区間のうち特定の区間だけを失敗させる。"""
@@ -268,8 +279,8 @@ class FakeEngine:
 
     def __call__(
         self, audio_path: Path, *, on_progress: object = None, hint: str | None = None
-    ) -> list[str]:
-        """録音のパスを覚え、hook があれば呼び、error があれば（error_on_calls の番号の呼び出しなら）送出し、無ければ区間を返す。"""
+    ) -> EngineOutput:
+        """録音のパスを覚え、hook があれば呼び、error があれば（error_on_calls の番号の呼び出しなら）送出し、無ければ区間と始まりの時刻を返す。"""
         self.audio_paths.append(audio_path)
         if self.hook is not None:
             self.hook(audio_path, on_progress)  # type: ignore[arg-type] 文字起こしが渡す進みを知らせる関数
@@ -278,9 +289,32 @@ class FakeEngine:
         if len(self.audio_paths) in self.error_on_calls:
             msg = "この区間の文字起こしに失敗した"
             raise EngineError(msg)
-        if self.responses:
-            return self.responses.pop(0)
-        return list(self.segments)
+        segments = self.responses.pop(0) if self.responses else list(self.segments)
+        return EngineOutput(
+            segments=segments,
+            timed=[
+                TranscriptLine(
+                    text=text, start_sec=self.starts[index] if index < len(self.starts) else None
+                )
+                for index, text in enumerate(segments)
+            ],
+        )
+
+
+def transcribe_text(
+    transcribe_lines: Callable[[Path, ProgressFn | None, TranscriptionOptions | None], Transcript],
+) -> SessionTranscribeFn:
+    """文字と行を返す文字起こしを、録音セッションが使用する文字だけを返す文字起こしにする。"""
+
+    def transcribe_fn(
+        audio_path: Path,
+        on_progress: ProgressFn | None = None,
+        options: TranscriptionOptions | None = None,
+    ) -> str:
+        """起こした文字だけを返す。"""
+        return transcribe_lines(audio_path, on_progress, options).text
+
+    return transcribe_fn
 
 
 class FakeDiarizer:
@@ -532,6 +566,8 @@ class Stack:
     """文字起こしが呼ぶ話者分離の窓口。テストが偽物に差し替える。"""
     split_vad: VadScript
     """改行の無音を求める話し声の判定の偽物（録音の区切りの判定 vad とは別）。"""
+    line_vad: VadScript
+    """ブラウザの文字起こしで行の始まりを合わせる話し声の判定の偽物。"""
 
     def post(
         self,
@@ -785,6 +821,7 @@ def build_stack(
     vad = VadScript()
     diarization = DiarizationSlot()
     split_vad = VadScript()
+    line_vad = VadScript()
 
     # 話者分離・改行の指定で音声を区切る関数は本物で、音声の読み込みも本物、話者分離と話し声の判定だけを偽物にする
     split = partial(
@@ -839,8 +876,10 @@ def build_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split),
-        correct=lambda text, glossary_preset: apply_glossary(text, []),
+        transcribe=transcribe_text(
+            partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split)
+        ),
+        correct=lambda text, glossary_preset: text,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
         notify=notify,
@@ -875,10 +914,12 @@ def build_stack(
     web = WebSettings(settings=settings)
     settings_dir = paths.settings_file.parent
 
-    def web_correct(text: str, glossary_preset: str | None) -> str:
-        """ジョブのプリセット（None は設定で選んでいるプリセット）の用語集の行で補正する。"""
+    def web_correct_lines(
+        lines: list[TranscriptLine], glossary_preset: str | None
+    ) -> list[TranscriptLine]:
+        """ジョブのプリセット（None は設定で選んでいるプリセット）の用語集の行で行ごとに補正する。"""
         name = pick_glossary_preset(web.settings, settings_dir, requested=glossary_preset).name
-        return apply_glossary(text, web.preset_glossaries.get(name, web.glossary))
+        return apply_glossary_lines(lines, web.preset_glossaries.get(name, web.glossary))
 
     def web_glossary_preset_exists(name: str) -> bool:
         """今の設定の用語集のプリセットの一覧に、その名前があるか。"""
@@ -900,9 +941,12 @@ def build_stack(
                 job_id, source, history_enabled=web.history_enabled, paths=paths, now=clock
             ),
             transcribe=partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split),
-            correct=web_correct,
+            correct_lines=web_correct_lines,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
+            align_line_starts=partial(
+                align_line_starts, load_audio=load_mono_16k, create_speech_detector=line_vad.create
+            ),
         ),
         max_pending=web_max_pending,
         max_finished=web_max_finished,
@@ -953,6 +997,7 @@ def build_stack(
         settings=settings,
         diarization=diarization,
         split_vad=split_vad,
+        line_vad=line_vad,
     )
 
 
@@ -1157,19 +1202,21 @@ def build_output_stack(
         stop_recording=recorder.stop,
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
-        transcribe=partial(
-            transcribe,
-            engine=engine,
-            get_hint=lambda: None,
-            split_audio=partial(
-                split_audio,
-                load_audio=load_mono_16k,
-                create_speech_detector=VadScript().create,
-                diarize=_diarize_unused,
-                get_min_silence_sec=lambda: settings.line_breaks.min_silence_sec,
-            ),
+        transcribe=transcribe_text(
+            partial(
+                transcribe,
+                engine=engine,
+                get_hint=lambda: None,
+                split_audio=partial(
+                    split_audio,
+                    load_audio=load_mono_16k,
+                    create_speech_detector=VadScript().create,
+                    diarize=_diarize_unused,
+                    get_min_silence_sec=lambda: settings.line_breaks.min_silence_sec,
+                ),
+            )
         ),
-        correct=lambda text, glossary_preset: apply_glossary(text, []),
+        correct=lambda text, glossary_preset: text,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
         notify=notify,

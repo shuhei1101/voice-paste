@@ -135,6 +135,32 @@ class TranscriptionOutcome:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TranscriptLine:
+    """起こした文字の 1 行の文字と、音声の先頭からの発話の始まりの時刻。"""
+
+    text: str
+    """行の文字。"""
+
+    start_sec: float | None
+    """音声の先頭からの、行の発話の始まり（秒）。エンジンが時刻を返却しない行は None。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Transcript:
+    """録音を起こした文字と、行ごとの文字と始まりの時刻（どちらも補正の前）。"""
+
+    text: str
+    """区間を改行でつないだ文字（話者分離・改行を指定したら、話者のラベルと無音の位置の改行でつないだ文字）。無音なら空文字。"""
+
+    lines: list[TranscriptLine]
+    """行ごとの文字と、エンジンが返却した始まりの時刻（話し声の始まりへ合わせる前）。無音なら空の配列。
+
+    行の文字を改行でつなぐと text と一致する。例外は Haas で話者分離・改行を指定しないときで、
+    lines はサーバーの文ごとの行、text はサーバーの text（区切りを separator でつないだ文字）。
+    """
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class GlossaryEntry:
     """用語集の行（誤変換と正しい表記の組と、補正に使うか）。補正と設定画面の間を渡る。"""
 

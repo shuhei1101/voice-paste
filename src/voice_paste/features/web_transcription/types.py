@@ -8,7 +8,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
 
-from voice_paste.shared.types import AudioProbe, EngineInfo, ProgressFn, TranscriptionOptions
+from voice_paste.shared.types import (
+    AudioProbe,
+    EngineInfo,
+    ProgressFn,
+    Transcript,
+    TranscriptionOptions,
+    TranscriptLine,
+)
 
 if TYPE_CHECKING:
     from voice_paste.features.web_transcription.service import WebJobQueue
@@ -16,11 +23,14 @@ if TYPE_CHECKING:
 type StoreWebAudioFn = Callable[[str, Path], Path]
 """ジョブの ID と一時のファイルを受け、履歴を残す設定なら履歴へ移してそのパスを、残さない設定なら一時のファイルのままそのパスを返す。"""
 
-type TranscribeFn = Callable[[Path, ProgressFn, TranscriptionOptions | None], str]
-"""音声のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返す。失敗は TranscriptionError。"""
+type TranscribeFn = Callable[[Path, ProgressFn, TranscriptionOptions | None], Transcript]
+"""音声のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字と行ごとの始まりの時刻を返却する。失敗は TranscriptionError。"""
 
-type CorrectFn = Callable[[str, str | None], str]
-"""起こした文字と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で補正して返す。設定から消えた名前は設定で選んでいるプリセットで補正する。"""
+type CorrectLinesFn = Callable[[list[TranscriptLine], str | None], list[TranscriptLine]]
+"""起こした行と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で行ごとに補正し、始まりの時刻をそのまま残して返却する（文頭・文末の文言で空になった行は除く）。設定から消えた名前は設定で選んでいるプリセットで補正する。"""
+
+type AlignLineStartsFn = Callable[[Path, list[TranscriptLine]], list[TranscriptLine]]
+"""音声のファイルと起こした行を受け、無音の中か話し声の末尾で始まる行の始まりを次の話し声の始まりへ合わせた行を返却する。"""
 
 type AppendTextFn = Callable[[Path, str], None]
 """音声のパスと起こした文字を受け、同じ名前の .txt に書く（一時のファイルなら何もしない）。"""
@@ -91,6 +101,9 @@ class WebJob:
     options: TranscriptionOptions | None = None
     """受け付けの時点で指定された話者分離・改行。None はどちらも指定しない。"""
 
+    lines: list[TranscriptLine] | None = None
+    """done のときの補正した行ごとの文字と、話し声の始まりへ合わせた始まりの時刻。行の文字を改行でつなぐと text と一致する。"""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GlossaryPresetChoices:
@@ -113,14 +126,17 @@ class WebTranscriptionDeps:
     transcribe: TranscribeFn
     """音声を起こす（録音セッションと同じ文字起こしワーカーを、今のロックで順番に使う）。"""
 
-    correct: CorrectFn
-    """用語集のプリセットの名前（None は設定で選んでいるプリセット）の用語集と、文頭・文末の文言で補正する。"""
+    correct_lines: CorrectLinesFn
+    """用語集のプリセットの名前（None は設定で選んでいるプリセット）の用語集と、文頭・文末の文言で行ごとに補正する。"""
 
     append_text: AppendTextFn
     """履歴の音声と同じ名前の .txt に書く。"""
 
     discard_temporary: DiscardTemporaryFn
     """一時のファイルなら削除する。"""
+
+    align_line_starts: AlignLineStartsFn
+    """行の始まりの時刻を、音声の話し声の始まりへ合わせる。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

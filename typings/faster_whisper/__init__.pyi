@@ -6,6 +6,7 @@ class Segment:
     """文字起こしの区間。"""
 
     text: str
+    start: float
     end: float
 
 class TranscriptionInfo:

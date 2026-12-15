@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -54,8 +55,8 @@ class HaasTranscriber:
         *,
         on_progress: ProgressFn | None = None,
         hint: str | None = None,
-    ) -> list[str]:
-        """録音を送信し、起こした文字を 1 区間の並びで返す。起こした文字が空なら空の並びを返す。
+    ) -> Transcript:
+        """録音を送信し、起こした文字と文ごとの始まりの時刻を返却する。起こした文字が空なら空文字と空の配列。
 
         on_progress は受けるが呼ばない（サーバーは途中の進みを返さない）。
         hint は受けるが使わない（読みを持たないため、_get_vocabulary の組を送信する）。
@@ -85,17 +86,24 @@ class HaasTranscriber:
             msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
             raise EngineError(msg) from error
 
-        # 3. 成功なら起こした文字を返す。それ以外はステータスと detail を理由にする
+        # 3. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
         if response.status_code != HTTP_OK:
             reason = _describe_failure(response)
             logger.error("Haas の文字起こしに失敗した（%s）", reason)
             msg = f"Haas の文字起こしに失敗した（{reason}）"
             raise EngineError(msg)
-        text = str(response.json()["text"]).strip()
+        body = response.json()
+        lines = [
+            TranscriptLine(
+                text=str(sentence["text"]).strip(), start_sec=float(sentence["start_sec"])
+            )
+            for sentence in body["sentences"]
+            if str(sentence["text"]).strip()
+        ]
         logger.info(
             "Haas で起こした（%s バイト・%.2f 秒）", len(audio), time.perf_counter() - started
         )
-        return [text] if text else []
+        return Transcript(text=str(body["text"]).strip(), lines=lines)
 
 
 def _tuning_form(settings: HaasSettings) -> dict[str, str]:

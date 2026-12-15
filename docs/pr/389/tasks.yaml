@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T15:37:19.959694+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: requirements.yaml の docs の行
+    status: done
+    note: design-policy.md を修正した。CMD-1・TP-1・files.yml・src/files.yml の行は実装で内容が定まるため、実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-15T16:03:43.315702+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

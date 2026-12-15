@@ -13,7 +13,7 @@ voice-paste の画面全体に通すデザインの方向性
 | 明暗 | 両方 | 設定 `ui.theme` で選ぶ。既定は OS の明暗に従う |
 | 見本（画面全体） | [docs/mock/styles/developer-tool/](./mock/styles/developer-tool/) | - |
 | 見本（部品） | - | PySide6 の画面で、Storybook のストーリーとして描く部品を持たない |
-| 値の配置先 | `content/tokens.toml` | QSS はこの値で組み立てる |
+| 値の配置先 | `content/tokens.toml`（Qt の画面）・`frontend/src/shared/styles/theme.ts`（外部の端末の画面） | QSS はこの値で組み立てる。外部の端末の画面は Mantine のテーマに値を集め、CSS Modules と部品の props から Mantine の CSS 変数（`--mantine-*`）で参照する |
 | 選んだ理由 | ジャンルはプログラミング（手元の道具）。利用者は開発者本人で、ほかのアプリで作業している最中にホットキーで録音する。操作の中心がホットキーで、設定画面では `settings.toml` の項目と欄を突き合わせる | [決着のスレッド](https://github.com/shuhei1101/voice-paste/pull/37#discussion_r4166019242) |
 
 <!-- /table -->
@@ -46,6 +46,24 @@ voice-paste の画面全体に通すデザインの方向性
 <!-- /table -->
 
 `*` は `light` か `dark`。
+
+外部の端末の画面では、同じ役割を Mantine のトークンへ割り当てる。
+
+<!-- table: {"kind": "data"} -->
+
+| 役割 | Mantine のトークン | 補足 |
+| --- | --- | --- |
+| 主 | `--mantine-color-body` / `--mantine-color-default` / `--mantine-color-text` / `--mantine-color-dimmed` / `--mantine-color-default-border` | - |
+| 窓の縁 | - | 枠なしの窓とメニューを持たない |
+| 差し色 | `--mantine-primary-color-filled` / `--mantine-primary-color-filled-hover` / `--mantine-primary-color-contrast` | テーマの `primaryColor` は `color.*.primary` を 6 番にした 10 階調の `voice` |
+| リンク・選択 | `--mantine-color-anchor` / `--mantine-color-blue-filled` | チェックボックスの既定の色を `blue` にする |
+| 状態色 | `--mantine-color-red-text`（録音中・エラー）/ `--mantine-color-yellow-text`（一時停止中）/ `--mantine-color-blue-text`（送信中・文字起こし中）/ `--mantine-color-green-text`（成功） | - |
+| 通知の地 | `--mantine-color-red-light` / `--mantine-color-yellow-light` | - |
+| 追加した行の地 | - | 追加して保存する行を持たない |
+
+<!-- /table -->
+
+文字の大きさ・角丸・余白は Mantine の既定の階調を使用する。
 
 ## 文字の役割
 

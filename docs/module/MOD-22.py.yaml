@@ -253,7 +253,7 @@ function_types:
       type: str
       description: 区間ごとの文字を改行でつないだもの（空もある）
     implementations:
-      - target: 文字起こしの transcribe
+      - target: main.py の build_handlers で、文字起こしの transcribe の text を返却する関数
     status: implemented
   - name: AppendTextFn
     title: 履歴への文字の追記

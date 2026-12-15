@@ -42,9 +42,8 @@ classes:
       - name: transcribe
         title: 文字起こし
         kind: メソッド
-        inherits: 文字起こしの EngineFn
         scope: public
-        summary: 録音を送信し、起こした文字を 1 区間の並びで返却する
+        summary: 録音を送信し、起こした文字を 1 区間の並びで返却する（start_openai が包んで文字起こしの EngineFn にする）
         args:
           - name: audio_path
             type: Path

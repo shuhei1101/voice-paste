@@ -2596,3 +2596,9 @@ files:
   tags:
   - topic:pr
   - pr:385
+- path: 385/poc/haas_vocabulary_timestamps_result.json
+  name: 'PR #385 poc/haas_vocabulary_timestamps_result.json'
+  description: 'PR #385「ファイルの文字起こしの結果に、区間ごとの発話の始まりの時刻を追加する」のpoc/haas_vocabulary_timestamps_result.jsonを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:385

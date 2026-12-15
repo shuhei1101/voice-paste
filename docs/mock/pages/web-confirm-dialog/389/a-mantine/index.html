@@ -4,11 +4,15 @@
   <meta charset="utf-8">
   <!-- viewport: スマホ・iPad の幅でも 1 カラムで読めるようにする -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>取り消せない操作の確認 | voice-paste のモック</title>
   <!-- 確認のダイアログは Mantine の Modal（centered・閉じるボタンなし）の見た目。トークンは --mantine-* の CSS 変数で持つ（#389 の共有 CSS だけを読み込む） -->
+  <!-- ファビコンは推奨の案 A（components/web-favicon） -->
+  <link rel="icon" href="../../../../refs/389/assets/favicon-a.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../../../refs/389/assets/style.css">
   <!-- 場面の切り替えと、出している場面の確認のダイアログをモーダルで開く（#171 の共有 JS） -->
   <script type="module" src="../../../../refs/171/assets/app.js"></script>
+  <script type="module" src="../../../../refs/389/assets/scheme.js"></script>
 </head>
 <body>
   <!-- モック専用の操作列: 場面の切り替え（data-scene と data-scene-panel の場面名を合わせる） -->
@@ -22,6 +26,15 @@
     </ul>
   </nav>
 
+  <!-- モック専用の操作列: 明暗の切り替え（?scheme= と html の data-mantine-color-scheme をそろえる） -->
+  <nav class="mock-bar" data-mock-bar aria-label="明暗の切り替え（モック専用）">
+    <span class="mock-bar__label">明暗</span>
+    <ul>
+      <li><button type="button" data-scheme="auto">OS に従う</button></li>
+      <li><button type="button" data-scheme="light">ライト</button></li>
+      <li><button type="button" data-scheme="dark">ダーク</button></li>
+    </ul>
+  </nav>
   <main class="web-main">
     <!-- パンくず -->
     <nav class="crumb" aria-label="パンくず"><a href="../../../">pages</a> / <a href="../../">web-confirm-dialog</a> / <a href="../">389</a> / <span>a-mantine</span></nav>

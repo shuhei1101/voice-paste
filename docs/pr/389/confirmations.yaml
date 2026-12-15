@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930704614
+  - topic: 描画のエラーの表示の文言
+    decision: 見出し「画面を表示できません」・本文「再試行で解消しない場合は、ページを再読み込みしてください。」・ボタン「再試行」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: a99bf9b
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4932816393

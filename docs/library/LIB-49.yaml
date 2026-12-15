@@ -42,7 +42,7 @@ catalogs:
       - name: no-unknown-custom-properties
         kind: 規則
         purpose: テーマに無い CSS 変数を検出する
-        description: '`stylelint.config.mjs` の最上位の `referenceFiles` にテーマから作った `frontend/theme.gen.css` と `@mantine/core/styles.css` を指定し、規則は `true` で有効にする'
+        description: '`stylelint.config.mjs` の最上位の `referenceFiles` にテーマから作った `frontend/theme.gen.css` と `node_modules/@mantine/core/styles.css`（`referenceFiles` は設定ファイルのフォルダからの glob で、パッケージの名前では解決しない）を指定し、規則は `true` で有効にする'
         verification_state: unverified
 tags:
   - name: tool:stylelint

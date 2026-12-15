@@ -36,7 +36,7 @@ Vocabulary は文字を書き換える語（入口・二番目・四つ）を含
 | `tests/unit/haas_server/test_app.py` | 全実行 | 変更 | ✅ | 11 テスト pass |
 | `tests/unit/haas_server/test_main.py` | 全実行 | 変更 | ✅ | 8 テスト pass |
 | `tests/unit/haas_server/test_sentences.py` | 全実行 | 新規 | ✅ | 5 テスト pass |
-| `tests/unit/` | 全実行 | 実行のみ | ✅ | ランナー（run 49541707765）で 1083 passed・57 skipped<br>[テスト結果/20261215214936_a466725_単体テスト.log](テスト結果/20261215214936_a466725_単体テスト.log) |
+| `tests/unit/` | 全実行 | 実行のみ | ✅ | ランナー（run 49548732008）で 1084 passed・57 skipped<br>[テスト結果/20261215222710_269aa5c_単体テスト.log](テスト結果/20261215222710_269aa5c_単体テスト.log) |
 
 ### 結合テストの実行範囲
 

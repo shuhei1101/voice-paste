@@ -1,0 +1,93 @@
+$ gh workflow run test.yml -f layer=integration -f paths="tests/integration/test_transcribe_web_audio.py tests/integration/test_get_web_transcription.py tests/integration/test_complete_session.py tests/integration/test_start_session.py tests/integration/test_deliver_to_caller.py tests/integration/haas_server/"
+run_id=49546683322
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 72 items
+
+tests/integration/test_transcribe_web_audio.py::test_normal PASSED       [  1%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_history_disabled PASSED [  2%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_queued_in_order PASSED [  4%]
+tests/integration/test_transcribe_web_audio.py::test_error_when_transcription_failed PASSED [  5%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_glossary_preset PASSED [  6%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_diarize_and_line_breaks PASSED [  8%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_line_breaks_only PASSED [  9%]
+tests/integration/test_transcribe_web_audio.py::test_normal_when_diarization_worker_crashed_once PASSED [ 11%]
+tests/integration/test_transcribe_web_audio.py::test_error_when_diarization_model_load_failed PASSED [ 12%]
+tests/integration/test_get_web_transcription.py::test_normal PASSED      [ 13%]
+tests/integration/test_get_web_transcription.py::test_normal_when_in_progress PASSED [ 15%]
+tests/integration/test_get_web_transcription.py::test_normal_when_engine_reports_no_progress PASSED [ 16%]
+tests/integration/test_get_web_transcription.py::test_normal_when_failed PASSED [ 18%]
+tests/integration/test_get_web_transcription.py::test_error_when_origin_not_allowed PASSED [ 19%]
+tests/integration/test_get_web_transcription.py::test_error_when_job_not_found PASSED [ 20%]
+tests/integration/test_get_web_transcription.py::test_error_when_running_on_linux[without_origin] PASSED [ 22%]
+tests/integration/test_get_web_transcription.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [ 23%]
+tests/integration/test_complete_session.py::test_normal PASSED           [ 25%]
+tests/integration/test_complete_session.py::test_normal_when_recording PASSED [ 26%]
+tests/integration/test_complete_session.py::test_normal_when_continuous PASSED [ 27%]
+tests/integration/test_complete_session.py::test_normal_when_continuous_without_speech PASSED [ 29%]
+tests/integration/test_complete_session.py::test_error_when_token_mismatch[no_authorization] PASSED [ 30%]
+tests/integration/test_complete_session.py::test_error_when_token_mismatch[wrong_token] PASSED [ 31%]
+tests/integration/test_complete_session.py::test_error_when_browser_request[origin] PASSED [ 33%]
+tests/integration/test_complete_session.py::test_error_when_browser_request[host] PASSED [ 34%]
+tests/integration/test_complete_session.py::test_error_when_session_unknown PASSED [ 36%]
+tests/integration/test_start_session.py::test_normal PASSED              [ 37%]
+tests/integration/test_start_session.py::test_normal_when_continuous PASSED [ 38%]
+tests/integration/test_start_session.py::test_normal_when_glossary_preset PASSED [ 40%]
+tests/integration/test_start_session.py::test_error_when_glossary_preset_not_found PASSED [ 41%]
+tests/integration/test_start_session.py::test_error_when_callback_not_allowed PASSED [ 43%]
+tests/integration/test_start_session.py::test_error_when_token_mismatch[no_authorization] PASSED [ 44%]
+tests/integration/test_start_session.py::test_error_when_token_mismatch[wrong_token] PASSED [ 45%]
+tests/integration/test_start_session.py::test_error_when_browser_request[origin] PASSED [ 47%]
+tests/integration/test_start_session.py::test_error_when_browser_request[host] PASSED [ 48%]
+tests/integration/test_start_session.py::test_error_when_busy PASSED     [ 50%]
+tests/integration/test_start_session.py::test_error_when_microphone_unavailable PASSED [ 51%]
+tests/integration/test_start_session.py::test_normal_when_diarize_and_line_breaks PASSED [ 52%]
+tests/integration/test_start_session.py::test_error_when_option_not_supported PASSED [ 54%]
+tests/integration/test_deliver_to_caller.py::test_normal PASSED          [ 55%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_empty PASSED [ 56%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_transcription_failed PASSED [ 58%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_truncated PASSED [ 59%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_continuous_segment PASSED [ 61%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_continuous_segment_failed PASSED [ 62%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_continuous_completed PASSED [ 63%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_continuous_segmenter_failed PASSED [ 65%]
+tests/integration/test_deliver_to_caller.py::test_error_when_continuous_segment_unreachable PASSED [ 66%]
+tests/integration/test_deliver_to_caller.py::test_error_when_callback_unreachable PASSED [ 68%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_receiver_waits_one_second PASSED [ 69%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_diarize_and_line_breaks PASSED [ 70%]
+tests/integration/test_deliver_to_caller.py::test_normal_when_continuous_segment_diarized PASSED [ 72%]
+tests/integration/haas_server/test_health.py::test_normal PASSED         [ 73%]
+tests/integration/haas_server/test_health.py::test_error_when_origin_not_allowed PASSED [ 75%]
+tests/integration/haas_server/test_shutdown.py::test_normal PASSED       [ 76%]
+tests/integration/haas_server/test_shutdown.py::test_normal_when_transcribing PASSED [ 77%]
+tests/integration/haas_server/test_shutdown.py::test_error_when_origin_not_allowed PASSED [ 79%]
+tests/integration/haas_server/test_transcribe.py::test_normal PASSED     [ 80%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_longer_than_30_seconds PASSED [ 81%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_no_vocabulary PASSED [ 83%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_browser_audio PASSED [ 84%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_audio_unreadable PASSED [ 86%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[empty_written] PASSED [ 87%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_array] PASSED [ 88%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_json] PASSED [ 90%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_transcription_failed PASSED [ 91%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[host] PASSED [ 93%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[origin] PASSED [ 94%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_tuning_values PASSED [ 95%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[batch_size_zero] PASSED [ 97%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[guard_yes] PASSED [ 98%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_timestamp_transcription_failed PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\a\voice-paste\voice-paste\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 72 passed, 1 warning in 36.73s ========================
+exit=0

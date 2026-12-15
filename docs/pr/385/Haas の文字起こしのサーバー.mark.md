@@ -44,4 +44,9 @@ Vocabulary は文字を書き換える語（入口・二番目・四つ）を含
 
 ### 結合
 
-結合テスト作成の工程で記載する。
+| ファイル | 結果 | 補足 |
+| --- | --- | --- |
+| `tests/integration/haas_server/test_health.py` | ✅ | 2 テスト pass |
+| `tests/integration/haas_server/test_shutdown.py` | ✅ | 3 テスト pass |
+| `tests/integration/haas_server/test_transcribe.py` | ✅ | 15 テスト pass |
+| ランナー（run 49546683322） | ✅ | 72 passed<br>[テスト結果/20261215220651_9e81e71_結合テスト.log](テスト結果/20261215220651_9e81e71_結合テスト.log) |

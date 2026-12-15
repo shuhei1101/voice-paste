@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: 8668cdb
     thread: https://github.com/shuhei1101/voice-paste/pull/385#discussion_r4927512224
+  - topic: Haas で文ごとの時刻を返却すると結果の text に改行が入る件（要件『今の文字を残す』との食い違い）
+    decision: '案 A: ファイルの文字起こし（/web/transcriptions）の Haas の結果だけ、文ごとに改行する。口述の入力と API の録音の出力は今のまま改行なし。この結果では設定の transcription.haas.separator を使用せず、文の区切りの改行に置き換わる'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: f28b1dd
+    thread: https://github.com/shuhei1101/voice-paste/pull/385#discussion_r4928336139

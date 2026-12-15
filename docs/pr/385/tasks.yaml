@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T09:17:23.409136+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: ローカルの Whisper・OpenAI API・Haas のそれぞれで区間の始まりの時刻を得られるか（OpenAI API はモデルごとの verbose_json の区間、Haas は haas_asr の区間の時刻）と、得られないエンジンで区切った音声の始まりの位置を時刻にしたときの文字・所要時間の差。要件の未確定の論点を決める
+    updated_by: planner
+    updated_at: '2026-12-15T10:05:32.791760+00:00'
   - process: 複合ユースケース設計
     status: todo
   - process: デザインスタイル選定

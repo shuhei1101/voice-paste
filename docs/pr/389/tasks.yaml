@@ -75,8 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T13:36:04.489830+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: SCR-4・SCR-6 の elements の部品の種類と見た目を Mantine の部品へ置き換える
+    updated_by: planner
+    updated_at: '2026-12-15T14:56:14.456139+00:00'
   - process: モジュール構成設計
     status: todo
     note: React の画面のモジュール（新規）と MOD-21 web_page.py

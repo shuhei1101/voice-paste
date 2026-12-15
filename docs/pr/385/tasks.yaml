@@ -20,7 +20,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T10:05:32.791760+00:00'
   - process: 複合ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T10:46:46.314026+00:00'
   - process: デザインスタイル選定
     status: skipped
     reason: 画面を変えないため（判定フローチャート『モック要否』）

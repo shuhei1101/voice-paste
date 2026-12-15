@@ -1,0 +1,60 @@
+import { waitFor } from "@testing-library/react";
+
+import { deleteKeptAudio, type KeptAudio, loadKeptAudio, saveKeptAudio } from "@/shared/adapters/kept-audio-db";
+import { renderHookWithProviders } from "@/testing/render";
+
+import { initialState, useTranscriptionStore } from "../store";
+import { useKeptAudioRestore } from "./use-kept-audio-restore";
+
+vi.mock("@/shared/adapters/kept-audio-db", () => ({
+  loadKeptAudio: vi.fn(),
+  saveKeptAudio: vi.fn().mockResolvedValue(undefined),
+  deleteKeptAudio: vi.fn().mockResolvedValue(undefined),
+}));
+
+function kept(state: KeptAudio["state"], recordedAt: string): KeptAudio {
+  return {
+    blob: new Blob(["x"]),
+    mime_type: "audio/webm",
+    recorded_at: recordedAt,
+    duration_sec: 3,
+    size_bytes: 1,
+    state,
+    job_id: null,
+  };
+}
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+test("test_use_kept_audio_restore_when_sending", async () => {
+  vi.mocked(loadKeptAudio).mockResolvedValue(kept("sending", new Date().toISOString()));
+
+  renderHookWithProviders(() => {
+    useKeptAudioRestore();
+  });
+
+  await waitFor(() => {
+    expect(useTranscriptionStore.getState().kept?.state).toBe("send_failed");
+  });
+  expect(saveKeptAudio).toHaveBeenCalledWith(expect.objectContaining({ state: "send_failed" }));
+});
+
+test("test_use_kept_audio_restore_when_expired", async () => {
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+  vi.mocked(loadKeptAudio).mockResolvedValue(kept("sent", eightDaysAgo));
+
+  renderHookWithProviders(() => {
+    useKeptAudioRestore();
+  });
+
+  await waitFor(() => {
+    expect(deleteKeptAudio).toHaveBeenCalledTimes(1);
+  });
+  expect(useTranscriptionStore.getState().kept).toBeNull();
+});

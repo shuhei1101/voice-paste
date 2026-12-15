@@ -1,0 +1,46 @@
+import { deleteKeptAudio, KEPT_AUDIO_DB, type KeptAudio, loadKeptAudio, saveKeptAudio } from "./kept-audio-db";
+
+function kept(jobId: string): KeptAudio {
+  return {
+    blob: new Blob([jobId], { type: "audio/webm" }),
+    mime_type: "audio/webm;codecs=opus",
+    recorded_at: "2026-03-01T15:04:05.000Z",
+    duration_sec: 3,
+    size_bytes: jobId.length,
+    state: "sent",
+    job_id: jobId,
+  };
+}
+
+beforeEach(async () => {
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(KEPT_AUDIO_DB.name);
+    request.onsuccess = () => {
+      resolve();
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error("deleteDatabase failed"));
+    };
+  });
+});
+
+test("test_load_kept_audio_when_empty", async () => {
+  await expect(loadKeptAudio()).resolves.toBeNull();
+});
+
+test("test_save_kept_audio", async () => {
+  await saveKeptAudio(kept("j1"));
+  await saveKeptAudio(kept("j2"));
+
+  const loaded = await loadKeptAudio();
+  expect(loaded?.job_id).toBe("j2");
+  expect(await loaded?.blob.text()).toBe("j2");
+});
+
+test("test_delete_kept_audio", async () => {
+  await saveKeptAudio(kept("j1"));
+
+  await deleteKeptAudio();
+
+  await expect(loadKeptAudio()).resolves.toBeNull();
+});

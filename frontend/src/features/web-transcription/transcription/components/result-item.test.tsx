@@ -1,0 +1,94 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { renderWithProviders } from "@/testing/render";
+
+import { COPY_FAILED_TEXT } from "../constants";
+import type { ResultEntry } from "../store";
+import { ResultItem } from "./result-item";
+
+const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
+vi.mock("@/shared/lib/logger", () => ({ logger: { ...log, create: () => log } }));
+
+function entry(patch: Partial<ResultEntry>): ResultEntry {
+  return {
+    jobId: "j1",
+    state: "done",
+    source: "a.mp3",
+    durationSec: null,
+    sentAt: "2026-03-01T15:04:05.000Z",
+    text: "こんにちは",
+    progress: 0,
+    reportsProgress: false,
+    error: null,
+    ...patch,
+  };
+}
+
+function element(container: HTMLElement, id: string): HTMLElement | null {
+  return container.querySelector(`[data-element="${id}"]`);
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+test("test_result_item_when_running", () => {
+  const { container } = renderWithProviders(
+    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: true, progress: 30 })} onDelete={vi.fn()} />,
+  );
+
+  const status = element(container, "result_status");
+  expect(status).toHaveTextContent("文字起こし中");
+  expect(status).toHaveTextContent("30%");
+  expect(element(container, "result_progress")).not.toBeNull();
+});
+
+test("test_result_item_when_running_without_progress", () => {
+  const { container } = renderWithProviders(
+    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: false, progress: 30 })} onDelete={vi.fn()} />,
+  );
+
+  expect(element(container, "result_status")?.textContent).not.toContain("%");
+  expect(element(container, "result_progress")).toBeNull();
+});
+
+test("test_result_item_copy", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+
+  await user.click(screen.getByRole("button", { name: /コピー/ }));
+
+  expect(writeText).toHaveBeenCalledWith("こんにちは");
+  expect(await screen.findByText("コピーしました")).toBeInTheDocument();
+});
+
+test("test_result_item_copy_when_denied", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+  const { container } = renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+
+  await user.click(screen.getByRole("button", { name: /コピー/ }));
+
+  const error = await screen.findByRole("alert");
+  expect(error).toHaveTextContent(COPY_FAILED_TEXT);
+  expect(error).toBe(element(container, "copy_error"));
+});
+
+test("test_result_item_when_failed", () => {
+  const { container } = renderWithProviders(
+    <ResultItem entry={entry({ state: "failed", text: null, error: "CUDA out of memory" })} onDelete={vi.fn()} />,
+  );
+
+  expect(element(container, "result_status")).toHaveTextContent("文字起こし失敗");
+  expect(element(container, "result_detail")).toHaveTextContent("詳細: CUDA out of memory");
+  expect(screen.queryByRole("button", { name: /コピー/ })).toBeNull();
+});
+
+test("test_result_item_when_empty_text", () => {
+  const { container } = renderWithProviders(<ResultItem entry={entry({ text: "" })} onDelete={vi.fn()} />);
+
+  expect(element(container, "result_text")).toHaveTextContent("文字なし");
+});

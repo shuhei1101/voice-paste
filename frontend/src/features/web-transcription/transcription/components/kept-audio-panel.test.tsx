@@ -1,0 +1,76 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import type { KeptAudio } from "@/shared/adapters/kept-audio-db";
+import { renderWithProviders } from "@/testing/render";
+
+import { initialState, useTranscriptionStore } from "../store";
+import { KeptAudioPanel } from "./kept-audio-panel";
+
+function kept(state: KeptAudio["state"]): KeptAudio {
+  return {
+    blob: new Blob(["x"], { type: "audio/webm" }),
+    mime_type: "audio/webm;codecs=opus",
+    recorded_at: "2026-03-01T15:04:05.000Z",
+    duration_sec: 134,
+    size_bytes: 540_000,
+    state,
+    job_id: null,
+  };
+}
+
+function element(container: HTMLElement, id: string): HTMLElement | null {
+  return container.querySelector(`[data-element="${id}"]`);
+}
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+test("test_kept_audio_panel_when_sending", () => {
+  useTranscriptionStore.setState({
+    kept: kept("sending"),
+    keptPercent: 40,
+    keptSentWith: { presetLabel: "会議", options: { diarize: true, lineBreaks: false } },
+  });
+
+  const { container } = renderWithProviders(<KeptAudioPanel onResend={vi.fn()} />);
+
+  expect(element(container, "kept_meta")?.textContent?.endsWith("・プリセット「会議」・話者分離")).toBe(true);
+  expect(element(container, "kept_state")).toHaveTextContent("送信中 40%");
+  expect(element(container, "kept_progress")).not.toBeNull();
+  expect(screen.queryByRole("button", { name: "再送信" })).toBeNull();
+});
+
+test("test_kept_audio_panel_when_failed", async () => {
+  useTranscriptionStore.setState({ kept: kept("send_failed") });
+  const onResend = vi.fn();
+  const user = userEvent.setup();
+  const { container } = renderWithProviders(<KeptAudioPanel onResend={onResend} />);
+
+  await user.click(screen.getByRole("button", { name: "再送信" }));
+
+  expect(element(container, "kept_state")).toHaveTextContent("送信失敗");
+  expect(onResend).toHaveBeenCalledTimes(1);
+});
+
+test("test_kept_audio_panel_download", async () => {
+  const audio = kept("sent");
+  useTranscriptionStore.setState({ kept: audio });
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: () => "" });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: () => {} });
+  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:kept");
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const user = userEvent.setup();
+  renderWithProviders(<KeptAudioPanel onResend={vi.fn()} />);
+
+  await user.click(screen.getByRole("button", { name: "ダウンロード" }));
+
+  expect(create).toHaveBeenCalledWith(audio.blob);
+  expect(revoke).toHaveBeenCalledWith("blob:kept");
+});

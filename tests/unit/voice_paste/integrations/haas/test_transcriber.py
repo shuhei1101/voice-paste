@@ -13,7 +13,6 @@ import httpx
 import pytest
 
 from voice_paste.shared.errors import EngineError
-from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,6 +20,7 @@ if TYPE_CHECKING:
 
     from voice_paste.integrations.haas.settings import HaasSettings
     from voice_paste.shared.settings import HintVocabularyWord
+    from voice_paste.shared.types import Transcript
 
 PORT = 47824
 TRANSCRIPTIONS_URL = f"http://127.0.0.1:{PORT}/transcriptions"
@@ -86,6 +86,7 @@ def _transcribe(
 def test_transcribe(tmp_path: Path) -> None:
     """録音と語を送信して起こした文字を返す（正常系）。"""
     from voice_paste.shared.settings import HintVocabularyWord
+    from voice_paste.shared.types import Transcript, TranscriptLine
 
     # 準備
     requests: list[httpx.Request] = []
@@ -149,6 +150,8 @@ def test_transcribe_when_no_vocabulary(tmp_path: Path) -> None:
 
 def test_transcribe_when_empty_text(tmp_path: Path) -> None:
     """起こした文字が空なら空の並び（正常系）。"""
+    from voice_paste.shared.types import Transcript
+
     # 実行
     result = _transcribe(
         tmp_path, lambda _request: httpx.Response(200, json={"text": "", "sentences": []})

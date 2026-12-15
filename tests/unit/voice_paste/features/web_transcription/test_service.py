@@ -15,7 +15,6 @@ from unittest.mock import MagicMock, call
 import pytest
 
 from tests.support.mocks import mock_of
-from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,19 +25,36 @@ if TYPE_CHECKING:
         WebJob,
         WebTranscriptionDeps,
     )
-    from voice_paste.shared.types import AudioProbe, TranscriptionOptions
+    from voice_paste.shared.types import (
+        AudioProbe,
+        Transcript,
+        TranscriptionOptions,
+        TranscriptLine,
+    )
 
-TRANSCRIBED = Transcript(
-    text="今日は\n晴れ",
-    lines=[
-        TranscriptLine(text="今日は", start_sec=0.0),
-        TranscriptLine(text="晴れ", start_sec=1.2),
-    ],
-)
-"""transcribe が返却する 2 行の Transcript。"""
 
-ALIGNED = [TranscriptLine(text="今日は", start_sec=0.3), TranscriptLine(text="晴れ", start_sec=1.5)]
-"""align_line_starts が返却する、始まりを合わせた行。"""
+def _transcribed() -> Transcript:
+    """transcribe が返却する 2 行の Transcript を作る。"""
+    from voice_paste.shared.types import Transcript, TranscriptLine
+
+    return Transcript(
+        text="今日は\n晴れ",
+        lines=[
+            TranscriptLine(text="今日は", start_sec=0.0),
+            TranscriptLine(text="晴れ", start_sec=1.2),
+        ],
+    )
+
+
+def _aligned() -> list[TranscriptLine]:
+    """align_line_starts が返却する、始まりを合わせた行を作る。"""
+    from voice_paste.shared.types import TranscriptLine
+
+    return [
+        TranscriptLine(text="今日は", start_sec=0.3),
+        TranscriptLine(text="晴れ", start_sec=1.5),
+    ]
+
 
 WAIT_SEC = 5.0
 """ワーカースレッドの完了を待つ上限。"""
@@ -63,18 +79,20 @@ def _transcribe_fixed(
     _audio_path: Path, _on_progress: object, _options: object = None
 ) -> Transcript:
     """決まった Transcript を返却する。"""
-    return TRANSCRIBED
+    return _transcribed()
 
 
 def _align_fixed(_audio_path: Path, _lines: list[TranscriptLine]) -> list[TranscriptLine]:
     """決まった始まりに合わせた行を返却する。"""
-    return ALIGNED
+    return _aligned()
 
 
 def _correct_marked(
     lines: list[TranscriptLine], _glossary_preset: str | None
 ) -> list[TranscriptLine]:
     """行ごとに補正したことの分かる印を付け、始まりの時刻を残して返却する。"""
+    from voice_paste.shared.types import TranscriptLine
+
     return [TranscriptLine(text=f"補正:{line.text}", start_sec=line.start_sec) for line in lines]
 
 
@@ -198,6 +216,7 @@ def test_get_when_not_found() -> None:
 def test_process() -> None:
     """起こして補正し、done で終える（正常系）。"""
     from voice_paste.features.web_transcription.types import JobState
+    from voice_paste.shared.types import TranscriptLine
 
     # 準備: transcribe は進み 0.5 を知らせ、その途中のジョブの状態を控えてから 2 行を返却する
     seen: list[WebJob] = []
@@ -207,7 +226,7 @@ def test_process() -> None:
     ) -> Transcript:
         on_progress(5.0, 10.0)
         seen.append(queue.get("job1"))
-        return TRANSCRIBED
+        return _transcribed()
 
     deps = _make_deps(transcribe=transcribe)
     queue = _make_queue(deps)
@@ -227,9 +246,9 @@ def test_process() -> None:
     assert job.text == "補正:今日は\n補正:晴れ"
     assert job.error is None
     assert mock_of(deps.align_line_starts).call_args_list == [
-        call(Path("job1.webm"), TRANSCRIBED.lines)
+        call(Path("job1.webm"), _transcribed().lines)
     ]
-    assert mock_of(deps.correct_lines).call_args_list == [call(ALIGNED, None)]
+    assert mock_of(deps.correct_lines).call_args_list == [call(_aligned(), None)]
     assert mock_of(deps.append_text).call_args.args[1] == "補正:今日は\n補正:晴れ"
     assert mock_of(deps.store_audio).call_count == 1
     assert mock_of(deps.append_text).call_count == 1
@@ -315,6 +334,7 @@ def test_process_when_over_finished_limit() -> None:
 def test_process_when_glossary_preset() -> None:
     """ジョブのプリセットで補正する（正常系）。"""
     from voice_paste.features.web_transcription.types import JobState
+    from voice_paste.shared.types import TranscriptLine
 
     # 準備: プリセット「会議」のジョブ 1 件。correct_lines は固定の 1 行を返却する
     corrected = [TranscriptLine(text="会議で補正した文字", start_sec=0.3)]
@@ -329,7 +349,7 @@ def test_process_when_glossary_preset() -> None:
     job = queue.get("job1")
     assert job.state == JobState.DONE
     assert job.lines == [TranscriptLine(text="会議で補正した文字", start_sec=0.3)]
-    assert mock_of(deps.correct_lines).call_args_list == [call(ALIGNED, "会議")]
+    assert mock_of(deps.correct_lines).call_args_list == [call(_aligned(), "会議")]
 
 
 def test_process_when_options() -> None:

@@ -26,7 +26,6 @@ from tests.unit.voice_paste.integrations.worker_fakes import (
 )
 from tests.unit.voice_paste.settings_helpers import field_as
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
-from voice_paste.shared.types import TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -281,6 +280,8 @@ def test_transcribe_when_worker_crashed_once(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
     """1 回落ちてもやり直しで結果を得る（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     fake_popen = install_popen(FakeProcess(crash_on_transcribe_worker), FakeProcess(ready_worker))
     client = make_client()
@@ -324,6 +325,8 @@ def test_transcribe(
     install_popen: Callable[..., FakePopen],
 ) -> None:
     """進みを知らせ、区間ごとの文字を返す（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     process = FakeProcess(ready_worker)
     install_popen(process)
@@ -364,6 +367,8 @@ def test_transcribe_when_hint(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
     """手がかりを hotwords に載せて送信する（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     process = FakeProcess(ready_worker)
     install_popen(process)

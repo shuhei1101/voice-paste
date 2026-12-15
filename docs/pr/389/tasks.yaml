@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T13:36:04.489830+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: 'IF-6 画面を配信する: Vite でビルドした index.html と資産の配信の経路・Content-Type・キャッシュ'
+    updated_by: planner
+    updated_at: '2026-12-15T14:48:05.014421+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを持たない変更

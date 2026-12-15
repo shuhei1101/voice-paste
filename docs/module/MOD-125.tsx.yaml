@@ -9,7 +9,7 @@ components:
     container: frontend/src/app/app.tsx
     usecase: 共通
     summary: Provider とエラーバウンダリで文字起こしの画面を包む
-    description: '`MantineProvider`（`theme`・`defaultColorScheme="auto"`）→ `QueryClientProvider`（`queryClient`）→ react-error-boundary の `ErrorBoundary`（`FallbackComponent` に `AppErrorFallback`、`onError` で `logger.create("app:error-boundary").error` に `message` を出す）→ `TranscriptionScreen` の順に包む。明暗は OS の設定に従い、切り替えの操作は持たない'
+    description: '`MantineProvider`（`theme`・`cssVariablesResolver`・`defaultColorScheme="auto"`）→ `QueryClientProvider`（`queryClient`）→ react-error-boundary の `ErrorBoundary`（`FallbackComponent` に `AppErrorFallback`、`onError` で `logger.create("app:error-boundary").error` に `message` を出す）→ `TranscriptionScreen` の順に包む。明暗は OS の設定に従い、切り替えの操作は持たない'
     unit_tests:
       - name: test_app
         case: 正常

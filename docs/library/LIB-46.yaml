@@ -42,11 +42,11 @@ catalogs:
       - name: MantineProvider
         kind: コンポーネント
         purpose: テーマと配色の方式を配下の部品へ指定する
-        description: '`theme` と `defaultColorScheme="auto"`'
+        description: '`theme`・`cssVariablesResolver`（`--mantine-color-anchor` を青に上書きする）と `defaultColorScheme="auto"`'
         verification_state: docs_only
       - name: createTheme
         kind: 関数
-        purpose: 主色（`primaryColor`・`primaryShade`・独自の 10 階調の色）と部品の既定値（`Component.extend`）を定める
+        purpose: 主色（`primaryColor`・`primaryShade`・独自の 10 階調の色）と部品の既定値（`Component.extend`）とフォーカスの枠線のクラス（`focusClassName`。既定の `mantine-focus-auto` は主の色で描く）を定める
         verification_state: docs_only
       - name: defaultCssVariablesResolver・mergeMantineTheme・convertCssVariables・DEFAULT_THEME
         kind: 関数

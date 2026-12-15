@@ -18,14 +18,14 @@ components:
         type: () => void
         required: true
         description: 再描画する
-    description: 画面設計『外の端末の文字起こしの画面』の描画のエラーの要素を、`Container size="sm"` の中の `Alert variant="light" color="red"`（見出しは `title`）と `Button variant="default"` で描く。ボタンで `resetErrorBoundary` を呼ぶ
+    description: 画面設計『外の端末の文字起こしの画面』の `render_error`・`render_error_retry` を、`Container size="sm"` の中の `Alert variant="light" color="red"`（見出しは `title`）と `Button variant="default"` で描く。ボタンで `resetErrorBoundary` を呼ぶ
     unit_tests:
       - name: test_app_error_fallback
         case: 正常
         summary: 再試行で再描画する
         condition: 再試行のボタンを押す
         mock: なし
-        expected: '`resetErrorBoundary` が 1 回呼ばれる。`error` の message は出ない'
+        expected: '`resetErrorBoundary` が 1 回呼ばれる。`render_error` の見出し `画面を表示できません` が出て、`error` の message は出ない'
 refs:
   - to: SCR-6
     type: requires

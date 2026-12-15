@@ -22,7 +22,7 @@ components:
         summary: 描画のエラーで代わりの表示を出す
         condition: '`TranscriptionScreen` が描画中に `Error("boom")` を throw する'
         mock: '`TranscriptionScreen`・`logger`'
-        expected: '`AppErrorFallback` の見出しが出て、logger の error に `message: "boom"` が指定される'
+        expected: '`render_error` の見出し `画面を表示できません` が出て、logger の error に `message: "boom"` が指定される'
 refs:
   - to: MOD-126
     type: requires

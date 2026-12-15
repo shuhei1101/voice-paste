@@ -622,6 +622,29 @@ elements:
     action_ref: IF-16#
     notes:
       部品: '`Alert variant="light" color="yellow" role="status"`'
+  - name: 描画のエラー
+    id: render_error
+    kind: label
+    position: 画面全体
+    description: 画面の描画中に想定外のエラーが起きたとき、画面の代わりに出す（role=alert）。throw された値は出さない
+    label: 画面を表示できません
+    io: output
+    visible_when: 画面の描画中にエラーが起きたとき
+    notes:
+      エラーの表示: 見出しは「画面を表示できません」。本文は「再試行で解消しない場合は、ページを再読み込みしてください。」
+      部品: '`Container size="sm"` の中の `Alert variant="light" color="red"`。見出しは `title`、`role` は Alert の既定（`alert`）のまま'
+  - name: 再試行ボタン
+    id: render_error_retry
+    kind: button
+    position: 画面全体 > 描画のエラー
+    description: 画面をもう一度描画する。端末に残した音声・結果・選択は削除しない
+    label_display: text_only
+    confirm: none
+    label: 再試行
+    visible_when: 描画のエラーを出しているとき
+    action: 画面をもう一度描画する
+    notes:
+      部品: '`Button variant="default"`'
 screen: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
 mock: docs/mock/pages/web-transcription/389/a-mantine/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。

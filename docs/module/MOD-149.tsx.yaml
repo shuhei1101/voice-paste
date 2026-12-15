@@ -1,0 +1,48 @@
+title: 外の端末の画面 / 文字起こしの画面 / file-sending-row.tsx
+lead: 選んで送信中のファイルの行（名前と大きさ・送信の状態・プリセット・進捗）を受け持ち、ファイルの送信中の表示を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/file-sending-row.test.tsx
+components:
+  - name: FileSendingRow
+    title: 送信中のファイルの行
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/file-sending-row.tsx
+    usecase: ブラウザから音声を送信する
+    summary: ストアの `fileSending` を描く（null なら描かない）
+    description: |-
+      - `file_sending_name`: `{名前}・{formatBytes(大きさ)}`（`Text size="xs" c="dimmed"`）
+      - `file_sending_state`: `StatusText tone="busy"` で `送信中 {percent}%`
+      - `file_sending_preset`: `プリセット「{presetLabel}」`（`Text size="xs" c="dimmed"`）
+      - `file_sending_progress`: `Progress size="md" radius="xl"`、`aria-label` は `送信の進捗`
+    unit_tests:
+      - name: test_file_sending_row
+        case: 正常
+        summary: 送信中のファイルを出す
+        condition: '`{ name: "a.mp3", size: 540_000, percent: 40, presetLabel: "会議" }`'
+        mock: なし
+        expected: '`a.mp3・540 KB`・`送信中 40%`・`プリセット「会議」` が出る'
+      - name: test_file_sending_row_when_none
+        case: 正常
+        summary: 送信中のファイルが無い
+        condition: '`fileSending` が null'
+        mock: なし
+        expected: 何も描かない
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | FileSendingRow | file-sending・renderFileSending | `server/web/assets/app.ts` の renderFileSending、`index.html` の `#file-sending` | app.ts・index.html から移し、部品は Mantine の `Text`・`Progress` と StatusText を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 送信中のファイルの要素を確認するとき。
+  - to: MOD-144
+    type: requires
+    when: 状態の表示を確認するとき。
+tags:
+  - name: topic:送信
+  - name: topic:ファイル
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-149

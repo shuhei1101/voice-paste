@@ -1,0 +1,184 @@
+title: 外の端末の画面 / 共通 / api-client.ts
+lead: 外の端末の画面から常駐アプリの API（用語集のプリセット・エンジンの情報・音声の送信・結果の取得）を呼ぶ処理を受け持ち、API の呼び方や応答の扱いを変えるときに参照する。
+test_files:
+  - frontend/src/shared/adapters/api-client.test.ts
+classes:
+  - name: ApiError
+    title: API の失敗
+    kind: クラス
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: 共通
+    role: 例外
+    inherits: Error
+    summary: 応答が `ok` でないことを表す。`status`（HTTP のステータス）を持つ
+constants:
+  - name: API_PATHS
+    title: API の相対パス
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: 共通
+    summary: 画面は `/web/` で開くため、`/web/` からの相対パスで呼ぶ
+    value: '{ transcriptions: "transcriptions", glossaryPresets: "glossary-presets", engine: "engine" } as const'
+functions:
+  - name: fetchGlossaryPresets
+    title: 用語集のプリセットの一覧の取得
+    kind: 関数
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    is_async: true
+    summary: '`GET /web/glossary-presets` の本文を返却する'
+    returns:
+      type: Promise<GlossaryPresets>
+      description: '`{ presets: string[]; active: string }`'
+    process: |-
+      1. `fetch(API_PATHS.glossaryPresets)` を呼ぶ（届かなければ fetch の例外のまま throw する）
+      2. `ok` でなければ `ApiError(status)` を throw する
+      3. 本文を JSON で返却する
+    exceptions:
+      - name: ApiError
+        condition: 応答が `ok` でない
+    unit_tests:
+      - name: test_fetch_glossary_presets
+        case: 正常
+        summary: 一覧を返却する
+        condition: '200 と `{"presets": ["a"], "active": "a"}`'
+        mock: '`fetch`（`vi.stubGlobal`）'
+        expected: 同じオブジェクト。呼んだ URL は `glossary-presets`
+      - name: test_fetch_glossary_presets_when_not_ok
+        case: 異常
+        summary: 失敗の応答
+        condition: '503'
+        mock: '`fetch`'
+        expected: '`ApiError`（`status` 503）'
+        exception: 応答が `ok` でない
+  - name: fetchEngine
+    title: エンジンの情報の取得
+    kind: 関数
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: エンジンの情報を取得する
+    scope: public
+    is_async: true
+    summary: '`GET /web/engine` の本文を返却する'
+    returns:
+      type: Promise<EngineInfo>
+      description: '`{ engine; model; supports_diarize; supports_line_breaks }`'
+    process: fetchGlossaryPresets と同じ手順で `API_PATHS.engine` を呼ぶ
+    exceptions:
+      - name: ApiError
+        condition: 応答が `ok` でない
+    unit_tests:
+      - name: test_fetch_engine
+        case: 正常
+        summary: エンジンの情報を返却する
+        condition: '200 と `supports_diarize: true`'
+        mock: '`fetch`'
+        expected: 同じオブジェクト。呼んだ URL は `engine`
+      - name: test_fetch_engine_when_not_ok
+        case: 異常
+        summary: 失敗の応答
+        condition: '500'
+        mock: '`fetch`'
+        expected: '`ApiError`（`status` 500）'
+        exception: 応答が `ok` でない
+  - name: fetchJobStatus
+    title: 結果の取得
+    kind: 関数
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: ブラウザで結果を受け取る
+    scope: public
+    is_async: true
+    summary: '`GET /web/transcriptions/{job_id}` を呼び、ジョブの状態か、結果が無いこと（404）を返却する'
+    args:
+      - name: jobId
+        type: string
+        required: true
+        passing: positional
+        description: ジョブの ID（`encodeURIComponent` してパスへ入れる）
+    returns:
+      type: 'Promise<{ kind: "found"; job: JobStatus } | { kind: "not_found" }>'
+      description: ジョブの状態か、結果が無いこと
+    process: |-
+      1. `fetch(`${API_PATHS.transcriptions}/${encodeURIComponent(jobId)}`)` を呼ぶ（届かなければ throw する）
+      2. 404 なら `{ kind: "not_found" }` を返却する
+      3. ほかの `ok` でない応答は `ApiError(status)` を throw する
+      4. 本文を `{ kind: "found", job }` で返却する
+    exceptions:
+      - name: ApiError
+        condition: 404 以外で応答が `ok` でない
+    unit_tests:
+      - name: test_fetch_job_status
+        case: 正常
+        summary: ジョブの状態を返却する
+        condition: '200 と `state: "done"`、job_id に `/` を含む'
+        mock: '`fetch`'
+        expected: '`kind` が `found`。呼んだ URL の job_id がエンコードされている'
+      - name: test_fetch_job_status_when_not_found
+        case: 正常
+        summary: 結果が無い
+        condition: '404'
+        mock: '`fetch`'
+        expected: '`{ kind: "not_found" }`'
+      - name: test_fetch_job_status_when_server_error
+        case: 異常
+        summary: サーバーの失敗
+        condition: '503'
+        mock: '`fetch`'
+        expected: '`ApiError`（`status` 503）'
+        exception: 404 以外で応答が `ok` でない
+  - name: uploadAudio
+    title: 音声の送信
+    kind: 関数
+    container: frontend/src/shared/adapters/api-client.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    is_async: true
+    summary: 音声を multipart の `audio`・`glossary_preset` と、オンにした `diarize`・`line_breaks` で `POST /web/transcriptions` へ送信し、ステータスと本文を返却する。送信の進捗を `onProgress` へ通知するため XMLHttpRequest で送信する
+    args:
+      - name: params
+        type: UploadParams
+        required: true
+        passing: positional
+        description: '`blob`・`filename`・`glossaryPreset`（「設定に従う」は空文字）・`options`（`{ diarize; lineBreaks }`）・`onProgress(percent)`'
+    returns:
+      type: Promise<UploadResult>
+      description: '`{ status; jobId: string | null; text }`。届かない・中断は `status` 0。`jobId` は 202 の本文の `job_id`（JSON でなければ null）、`text` は本文のまま（422 の detail の判定に使用する）'
+    process: |-
+      1. `FormData` に `audio`（`blob`・`filename`）と `glossary_preset` を入れ、`options` のオンの項目だけ `diarize`・`line_breaks` を `true` で入れる（オフの項目は入れない）
+      2. `upload.onprogress` で `lengthComputable` のとき `Math.round(loaded / total * 100)` で `onProgress` を呼ぶ
+      3. `onload` でステータスと本文を返却し、`onerror`・`onabort` で `status` 0 を返却する（reject しない）
+    unit_tests:
+      - name: test_upload_audio
+        case: 正常
+        summary: 送信して job_id を返却する
+        condition: '`diarize` オン・`lineBreaks` オフ、202 と `{"job_id": "j1"}`、進捗の 50/100'
+        mock: '`XMLHttpRequest`（送信した FormData と進捗のイベントを再現する偽物）'
+        expected: '`{ status: 202, jobId: "j1" }`。FormData に `diarize=true` があり `line_breaks` が無い。`onProgress` が 50 で呼ばれる'
+      - name: test_upload_audio_when_network_error
+        case: 異常
+        summary: 届かない
+        condition: '`onerror` を発火する'
+        mock: '`XMLHttpRequest`'
+        expected: '`{ status: 0, jobId: null, text: "" }`'
+      - name: test_upload_audio_when_not_json
+        case: 正常
+        summary: 本文が JSON でない
+        condition: 502 と HTML
+        mock: '`XMLHttpRequest`'
+        expected: '`status` 502・`jobId` null・`text` が HTML のまま'
+notes:
+  型: API の本文の型（`GlossaryPresets`・`EngineInfo`・`JobStatus`・`JobState`）と `UploadParams`・`UploadResult` を同じファイルに `type` で持つ
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | fetchGlossaryPresets・fetchEngine・fetchJobStatus・uploadAudio・ApiError | fetch・upload・送信・取得・XMLHttpRequest | `server/web/assets/app.ts` の fetchPresets・fetchEngine・fetchResult・upload・parseCreatedJob | app.ts から移す（app.ts は削除する）。取得の失敗は null を返却せず throw し、TanStack Query の `isError` で扱う |
+refs:
+  - to: IF-6
+    type: references
+    when: 画面の配信の経路を確認するとき。
+tags:
+  - name: topic:api
+  - name: topic:通信
+  - name: topic:アダプター
+  - name: topic:送信
+  - name: topic:web
+id: MOD-130

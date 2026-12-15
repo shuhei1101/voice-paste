@@ -1,0 +1,40 @@
+title: 外の端末の画面 / 起動 / app-error-fallback.tsx
+lead: 描画中のエラーの代わりに出す表示を受け持ち、描画のエラーの文言や再試行を変えるときに参照する。
+test_files:
+  - frontend/src/app/app-error-fallback.test.tsx
+components:
+  - name: AppErrorFallback
+    title: 描画のエラーの表示
+    kind: コンポーネント
+    container: frontend/src/app/app-error-fallback.tsx
+    usecase: 共通
+    summary: 汎用の文言と再試行のボタンを出す
+    props:
+      - name: error
+        type: unknown
+        required: true
+        description: throw された値。画面には出さない
+      - name: resetErrorBoundary
+        type: () => void
+        required: true
+        description: 再描画する
+    description: 画面設計『外の端末の文字起こしの画面』の描画のエラーの要素を、`Container size="sm"` の中の `Alert variant="light" color="red"`（見出しは `title`）と `Button variant="default"` で描く。ボタンで `resetErrorBoundary` を呼ぶ
+    unit_tests:
+      - name: test_app_error_fallback
+        case: 正常
+        summary: 再試行で再描画する
+        condition: 再試行のボタンを押す
+        mock: なし
+        expected: '`resetErrorBoundary` が 1 回呼ばれる。`error` の message は出ない'
+refs:
+  - to: SCR-6
+    type: requires
+    when: 描画のエラーの文言を確認するとき。
+tags:
+  - name: topic:画面
+  - name: topic:エラーバウンダリ
+  - name: topic:エラー
+  - name: tool:react
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-126

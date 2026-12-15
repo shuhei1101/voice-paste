@@ -1,0 +1,76 @@
+title: 外の端末の画面 / 文字起こしの画面 / send-options.tsx
+lead: 送信の指定（用語集のプリセット・話者分離・改行・画面を暗くしないか）と、取得失敗・一覧に無いプリセットのメッセージを出す部品を受け持ち、送信の指定の画面を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/send-options.test.tsx
+components:
+  - name: SendOptions
+    title: 送信の指定
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/send-options.tsx
+    usecase: 用語集のプリセットを選んで送信する
+    summary: ストアの選択と `useGlossaryPresetsQuery`・`useEngineQuery` の結果から、選択欄・チェック・補足・メッセージを描く
+    description: |-
+      画面設計の次の要素を描く（各要素の根に `data-element` で要素の id を付ける）。
+
+      - `preset_select`: 選択肢は先頭に「設定に従う」（値は空文字、文言は `presetLabel`）、続けて一覧の名前。値は取得に失敗していれば「設定に従う」、それ以外は `selectedPreset`。変更で `selectPreset`。録音中・一時停止中は `disabled`
+      - `preset_help`: 録音中・一時停止中だけ出す。その間、選択欄と話者分離・改行のチェックの `aria-describedby` にこの id を入れる
+      - `preset_fetch_notice`・`preset_not_found_error`: 取得の失敗・ストアの `presetNotFound` があるときだけ出し、選択欄の `aria-describedby` にも入れる。一覧に無いプリセットの本文は `presetNotFoundBody`
+      - `diarize_check`・`line_breaks_check`: エンジンが対応するものだけ出し、両方出さないときは行ごと出さない。変更で `setDiarize`・`setLineBreaks`。録音中・一時停止中は `disabled`
+      - `engine_fetch_notice`: エンジンの情報の取得に失敗したときだけ出す
+      - `keep_screen_check`・`keep_screen_unsupported`: `"wakeLock" in navigator` が偽ならチェックを `disabled` にし、補足を出して `aria-describedby` に入れる。録音中・一時停止中も `disabled`。変更で `setKeepScreenOn`
+    unit_tests:
+      - name: test_send_options
+        case: 正常
+        summary: プリセットの選択肢と選択
+        condition: 一覧が `["会議", "医療"]`・`active` が `会議`、選択欄で `医療` を選ぶ
+        mock: '`queries`（`vi.mock`）'
+        expected: 選択肢が `設定に従う（会議）`・`会議`・`医療`、`selectedPreset` が `医療`
+      - name: test_send_options_when_presets_failed
+        case: 異常
+        summary: 一覧の取得失敗
+        condition: 選択が `会議`、一覧のクエリが `isError`
+        mock: '`queries`'
+        expected: 選択欄の値が `設定に従う`、`preset_fetch_notice` が出て選択欄の `aria-describedby` に含まれる
+      - name: test_send_options_when_recording
+        case: 正常
+        summary: 録音中は変更できない
+        condition: ストアの `recording` が `recording`、エンジンが両方に対応
+        mock: '`queries`'
+        expected: 選択欄・話者分離・改行・画面を暗くしないかのチェックが `disabled`、`preset_help` が出る
+      - name: test_send_options_when_engine_supports_diarize_only
+        case: 正常
+        summary: 対応するチェックだけ出す
+        condition: '`supports_diarize: true`・`supports_line_breaks: false`、話者分離を押す'
+        mock: '`queries`'
+        expected: 改行のチェックが無く、`diarize` が true
+      - name: test_send_options_when_wake_lock_unsupported
+        case: 正常
+        summary: 画面を暗くしない機能が無い
+        condition: '`navigator.wakeLock` が無い（jsdom の既定）'
+        mock: '`queries`'
+        expected: チェックが `disabled` で `keep_screen_unsupported` が出る
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | SendOptions | preset_select・check・Select・Checkbox | `server/web/assets/app.ts` の renderPresetOptions・renderPreset・renderOptions・renderKeepScreen、Mantine の `Select`・`Checkbox`・`Alert` | app.ts の描画を移し、部品は Mantine の `Select`・`Checkbox`・`Alert` を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 送信の指定の要素と部品を確認するとき。
+  - to: MOD-136
+    type: requires
+    when: 表示文言とエラーの本文を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 選択を記録するストアを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: 一覧とエンジンの情報のクエリを確認するとき。
+tags:
+  - name: topic:プリセット
+  - name: topic:オプション
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-145

@@ -1,0 +1,22 @@
+title: 外の端末の画面 / 共通 / theme.ts
+lead: 外の端末の画面の Mantine のテーマ（色・文字・角丸・部品の既定）を 1 つだけ持ち、画面の見た目の値を変えるときに参照する。
+constants:
+  - name: theme
+    title: テーマ
+    container: frontend/src/shared/styles/theme.ts
+    usecase: 共通
+    summary: '`createTheme` で作る。主の色はデザイン方針の主（`#1f883d` を 6 番にした 10 階調の `voice`）を `primaryColor: "voice"`・`primaryShade: 6` にする。`components` は `Checkbox.extend({ defaultProps: { color: "blue" } })`（選択はリンクの色）。文字・角丸・余白は Mantine の既定の階調を使用し、値はデザイン方針の色・文字・形状の役割に従う'
+    value: 'createTheme({ primaryColor: "voice", primaryShade: 6, colors: { voice }, components: { Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }) } })'
+notes:
+  単体テスト: 値の定義だけを持つため単体テストを持たない。部品の色の割り当ては画面の結合テストで確認する
+refs:
+  - to: SCR-6
+    type: references
+    when: 部品の色の割り当てを確認するとき。
+tags:
+  - name: topic:テーマ
+  - name: topic:スタイル
+  - name: topic:色
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-128

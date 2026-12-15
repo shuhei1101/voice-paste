@@ -98,7 +98,7 @@ constants:
     title: ブラウザの本文の上限
     container: server/body_limit.py
     usecase: ブラウザから音声を送信する
-    summary: '`POST /web/transcriptions` の本文の上限（このバイト数以上を 413）。非機能要件のブラウザの本文の上限。画面の app.js も同じ値で送信前に確認する'
+    summary: '`POST /web/transcriptions` の本文の上限（このバイト数以上を 413）。非機能要件のブラウザの本文の上限。画面も同じ値（MOD-135 の `BODY_LIMIT_BYTES`）で送信前に確認する'
     value: '100_000_000'
     status: planned
 aliases:

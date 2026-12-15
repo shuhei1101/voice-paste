@@ -1,0 +1,68 @@
+title: 外の端末の画面 / 文字起こしの画面 / kept-audio-panel.tsx
+lead: 端末内の音声の行（日時・長さ・形式・大きさ・送信の状態・進捗・ダウンロードと再送信のボタン）を受け持ち、端末内の音声の表示や操作を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/kept-audio-panel.test.tsx
+components:
+  - name: KeptAudioPanel
+    title: 端末内の音声の行
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/kept-audio-panel.tsx
+    usecase: ブラウザから音声を送信する
+    summary: ストアの `kept` を描く（null なら描かない）。再送信は props の関数へつなぐ
+    props:
+      - name: onResend
+        type: () => void
+        required: true
+        description: 再送信（`useSendAudio` の `resendKept`）
+    description: |-
+      画面設計の次の要素を描く。
+
+      - `kept_meta`: `{formatDateTime(recorded_at)} 録音・{formatDuration(duration_sec)}・{formatName(mime_type)}・{formatBytes(size_bytes)}`。送信中は `・プリセット「{keptSentWith のプリセット}」{optionsSuffix(keptSentWith のオプション)}` を続ける
+      - `kept_state`: `StatusText`。送信中は busy で `送信中 {keptPercent}%`、`sent` は ok で `送信済み`、それ以外は error で `KEPT_ERROR_LABELS[state]`
+      - `kept_progress`: 送信中だけ `Progress size="md" radius="xl"`
+      - `download_button`: `Button variant="default"` と lucide-react の `Download`。`URL.createObjectURL(blob)` の `<a download={downloadName(recorded_at, mime_type)}>` を押して、すぐ `revokeObjectURL` する
+      - `resend_button`: `keptNeedsResend` が真のときだけ `Button` と lucide-react の `RotateCw`
+    unit_tests:
+      - name: test_kept_audio_panel_when_sending
+        case: 正常
+        summary: 送信中
+        condition: '`state: "sending"`・`keptPercent` 40・`keptSentWith` が `{ presetLabel: "会議", options: ["diarize"] }`'
+        mock: なし
+        expected: '`kept_meta` が `・プリセット「会議」` と`optionsSuffix` の話者分離の文言で終わり、`kept_state` が `送信中 40%`、`kept_progress` が出て `resend_button` が無い'
+      - name: test_kept_audio_panel_when_failed
+        case: 異常
+        summary: 送信失敗から再送信する
+        condition: '`state: "send_failed"` で `resend_button` を押す'
+        mock: なし
+        expected: '`kept_state` が `送信失敗`、`onResend` が 1 回呼ばれる'
+      - name: test_kept_audio_panel_download
+        case: 正常
+        summary: ダウンロード
+        condition: '`download_button` を押す'
+        mock: '`URL.createObjectURL`・`URL.revokeObjectURL`（`vi.spyOn`）'
+        expected: '`createObjectURL` が保存した Blob で、`revokeObjectURL` がその URL で呼ばれる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | KeptAudioPanel | kept・renderKept・downloadKept | `server/web/assets/app.ts` の renderKept・downloadKept、`index.html` の `#kept` | app.ts・index.html から移し、部品は Mantine の `Text`・`Progress`・`Button` と StatusText を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 端末内の音声の要素を確認するとき。
+  - to: MOD-133
+    type: requires
+    when: 日時・長さ・大きさの書式とダウンロードの名前を確認するとき。
+  - to: MOD-136
+    type: requires
+    when: 再送信が要るかの判定を確認するとき。
+  - to: MOD-144
+    type: requires
+    when: 状態の表示を確認するとき。
+tags:
+  - name: topic:端末
+  - name: topic:音声
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-150

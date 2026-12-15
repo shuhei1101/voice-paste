@@ -1,0 +1,57 @@
+visibility: internal
+title: '@testing-library/react'
+lead: React のコンポーネントを描画し、利用者から見える役割と文字で要素を探すテストのライブラリ。操作は @testing-library/user-event、一致の拡張は @testing-library/jest-dom が受け持つ。
+kind: ライブラリ
+purl: pkg:npm/%40testing-library/react
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - frontend/src/testing/
+  - frontend/src/features/web-transcription/transcription/
+upstream: testing-library/react-testing-library
+license: MIT（商用利用可）
+official_url: https://testing-library.com/docs/react-testing-library/intro/
+docs_url: https://testing-library.com/docs/react-testing-library/api
+verification:
+  state: 未確認
+  detail: 単体テスト作成の工程で画面の部品のテストで確認する
+version:
+  current: 16.3.3
+  latest: 16.3.3
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（@testing-library/react `^16.3.3`・@testing-library/user-event `^14.6.15`・@testing-library/jest-dom `^8.0.0`）
+selection:
+  decision: React の外部規約の単体テスト（役割と文字で要素を探し、user-event で操作する）
+install: |-
+  ```bash
+  npm install --save-dev @testing-library/react@^16.3.3 @testing-library/user-event@^14.6.15 @testing-library/jest-dom@^8.0.0
+  ```
+catalogs:
+  - name: API
+    version: 16.3.3
+    entries:
+      - name: render・renderHook
+        kind: 関数
+        purpose: 部品とフックを MantineProvider・QueryClientProvider で包んで描画する
+        description: '`frontend/src/testing/` の包む関数から呼ぶ'
+        verification_state: docs_only
+      - name: screen.getByRole・findByRole・queryByText
+        kind: 関数
+        purpose: 役割と文字で要素を探す
+        verification_state: docs_only
+      - name: userEvent.setup
+        kind: 関数
+        purpose: 押下・選択・キー入力・ファイルの選択（`upload`）を操作する
+        verification_state: docs_only
+      - name: toBeInTheDocument・toBeDisabled・toHaveTextContent・toHaveAttribute
+        kind: 関数
+        purpose: 要素の状態を確認する（@testing-library/jest-dom）
+        verification_state: docs_only
+tags:
+  - name: tool:testing-library
+  - name: tool:react
+  - name: topic:testing
+  - name: topic:単体テスト
+  - name: topic:web
+id: LIB-55

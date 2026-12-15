@@ -1,0 +1,59 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-wake-lock.ts
+lead: 録音中に画面が暗くならないように Screen Wake Lock を取得・解放する処理を受け持ち、画面の消灯の抑止の条件を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/use-wake-lock.browser.test.ts
+functions:
+  - name: useWakeLock
+    title: 画面の消灯の抑止
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/use-wake-lock.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: '`active` の間、画面が見えていれば Screen Wake Lock を取得し、`active` でなくなったら解放する'
+    args:
+      - name: active
+        type: boolean
+        required: true
+        passing: positional
+        description: 「録音中は画面を暗くしない」がオンで録音中・一時停止中か
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `useEffect`（外部のシステムとの同期）で、`active` かつ `"wakeLock" in navigator` のときだけ動く
+      2. `document.visibilityState` が `visible` なら `navigator.wakeLock.request("screen")` で取得する（取得済みで解放されていなければ何もしない）
+         - 拒否されたら logger の warn に出し、抑止せずに録音を続ける
+         - 取得を待つ間に後始末が動いていればすぐ解放する
+      3. `visibilitychange` で画面へ戻ったら再取得する（隠れるとブラウザーが解放する）
+      4. 後始末でリスナーを除外し、取得したロックを解放する（解放の失敗は logger の warn）
+    unit_tests:
+      - name: test_use_wake_lock
+        case: 正常
+        summary: 録音中に取得して終われば解放する
+        condition: '`active` を true にしてから false にする'
+        mock: '`navigator.wakeLock.request`（`vi.spyOn`。偽物の WakeLockSentinel を返却する）'
+        expected: '`request("screen")` が 1 回、偽物の `release` が 1 回呼ばれる'
+      - name: test_use_wake_lock_when_denied
+        case: 異常
+        summary: 拒否される
+        condition: '`request` が `NotAllowedError` で reject する'
+        mock: '`navigator.wakeLock.request`・`logger`'
+        expected: throw せず、logger の warn が 1 回呼ばれる
+      - name: test_use_wake_lock_when_inactive
+        case: 正常
+        summary: オフでは取得しない
+        condition: '`active` が false'
+        mock: '`navigator.wakeLock.request`'
+        expected: '`request` が呼ばれない'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useWakeLock | wakeLock・Wake Lock・visibilitychange | `server/web/assets/app.ts` の acquireWakeLock・releaseWakeLock・isWakeLockSupported、Mantine の `@mantine/hooks`（該当なし） | app.ts から移す（app.ts は削除する） |
+tags:
+  - name: topic:画面
+  - name: topic:消灯
+  - name: topic:録音
+  - name: topic:フック
+  - name: topic:web
+id: MOD-140

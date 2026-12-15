@@ -1,0 +1,74 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-recorder.ts
+lead: マイクの録音（開始・一時停止・再開・停止・破棄・上限での停止）を受け持ち、録音の操作や録った時間の数え方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/use-recorder.browser.test.ts
+functions:
+  - name: useRecorder
+    title: 録音
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/use-recorder.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: MediaRecorder と経過のタイマーを ref で持ち、録音の状態と録った秒数をストアの `recording` へ入れる。止まった音声は `onFinished` へ指定する
+    args:
+      - name: params
+        type: '{ onFinished: (recorded: { blob: Blob; mimeType: string; durationSec: number }) => void; onDiscarded: () => void }'
+        required: true
+        passing: positional
+        description: 止まった音声の受け取りと、破棄した後の処理（録音開始ボタンへフォーカスを戻す）
+    returns:
+      type: '{ start: () => Promise<void>; togglePause: () => void; stop: () => void; discard: () => void }'
+      description: 録音の操作
+    process: |-
+      1. `start`: `sendError`・`presetNotFound` を null にし、`getUserMedia({ audio: true })` でマイクを開く
+         - 開けなければ `setSendError({ title: "マイク使用不可", body: "ブラウザのマイクの許可を確認" })` で終える
+      2. `MIME_CANDIDATES` のうち対応する最初の形式と `AUDIO_BITS_PER_SECOND` で MediaRecorder を作り、`ondataavailable` で空でない塊を集める
+      3. 1 秒ごとのタイマーで録った秒数（一時停止の間を含まず `RECORDING_LIMIT_SEC` で頭打ち）を `recording.elapsedSec` へ入れる
+         - 上限に達したら `setLimitNotice(true)` して `stop` する
+      4. `togglePause`: 録音中なら `pause()` してそこまでの時間を加え、一時停止中なら `resume()` する
+      5. `stop`・`discard`: `inactive` でなければ `stop()` する（`discard` は ref の破棄のフラグを true にする）
+      6. `onstop`: トラックを止め、タイマーを止め、`recording` を null にする。破棄なら `onDiscarded`、それ以外は塊を 1 つの Blob にして `onFinished` を呼ぶ
+      7. アンマウント時は `useEffect` の後始末でトラックとタイマーを止める（外部のシステムとの同期）
+    unit_tests:
+      - name: test_use_recorder
+        case: 正常
+        summary: 録音して止める
+        condition: '`start` の後に 1.2 秒待って `stop`'
+        mock: なし（実ブラウザー。Chromium を `--use-fake-ui-for-media-stream`・`--use-fake-device-for-media-stream` で起動する）
+        expected: '`onFinished` が大きさ 0 より大きい Blob と `durationSec` 1 で呼ばれ、`recording` が null'
+      - name: test_use_recorder_when_paused
+        case: 正常
+        summary: 一時停止の間は数えない
+        condition: 1.2 秒録音し、`togglePause` で 1.5 秒止めて `stop`
+        mock: なし（実ブラウザー）
+        expected: '`durationSec` が 1'
+      - name: test_use_recorder_when_discarded
+        case: 正常
+        summary: 破棄する
+        condition: '`start` の後に `discard`'
+        mock: なし（実ブラウザー）
+        expected: '`onDiscarded` が呼ばれ、`onFinished` は呼ばれない'
+      - name: test_use_recorder_when_mic_denied
+        case: 異常
+        summary: マイクを開けない
+        condition: '`getUserMedia` が `NotAllowedError` で reject する'
+        mock: '`navigator.mediaDevices.getUserMedia`（`vi.spyOn`）'
+        expected: '`sendError` の見出しが `マイク使用不可`、`recording` は null'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useRecorder | MediaRecorder・getUserMedia・recording | `server/web/assets/app.ts` の startRecording・recordedSec・tickRecording・pauseRecording・resumeRecording・stopRecording・confirmDiscard・finishRecording | app.ts から移す（app.ts は削除する）。端末への保存と送信は `onFinished` の先（useSendAudio）へ分ける |
+refs:
+  - to: MOD-135
+    type: requires
+    when: 録音の上限と形式の候補を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 録音中の状態を入れるストアを確認するとき。
+tags:
+  - name: topic:録音
+  - name: topic:マイク
+  - name: topic:フック
+  - name: topic:web
+id: MOD-139

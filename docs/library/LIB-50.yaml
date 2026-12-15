@@ -1,0 +1,63 @@
+visibility: internal
+title: '@tanstack/react-query'
+lead: サーバーから取得するデータの取得・キャッシュ・再取得・更新を受け持つ React のライブラリ。
+kind: ライブラリ
+purl: pkg:npm/%40tanstack/react-query
+adoption: 採用
+dependency_scope: 必須
+used_in:
+  - frontend/src/app/query-client.ts
+  - frontend/src/features/web-transcription/transcription/queries.ts
+  - frontend/src/features/web-transcription/transcription/use-send-audio.ts
+  - frontend/src/features/web-transcription/transcription/use-result-polling.ts
+upstream: TanStack/query
+license: MIT（商用利用可）
+official_url: https://tanstack.com/query/latest
+docs_url: https://tanstack.com/query/latest/docs/framework/react/reference/useQuery
+verification:
+  state: 未確認
+  detail: 実装の工程で画面の単体テスト（一覧・エンジンの情報の取得、結果の取得の間隔、送信後の無効化）で確認する
+version:
+  current: 5.108.7
+  latest: 5.108.7
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（`^5.108.7`）
+selection:
+  candidates: SWR・自前の fetch と useEffect
+  decision: React の外部規約のデータ取得（サーバーのデータは TanStack Query で持つ）
+  consequences: 音声の送信は進捗が要るため `mutationFn` の中で XMLHttpRequest を使用する
+install: |-
+  ```bash
+  npm install @tanstack/react-query@^5.108.7
+  ```
+catalogs:
+  - name: API
+    version: 5.108.7
+    entries:
+      - name: QueryClient・QueryClientProvider
+        kind: クラス
+        purpose: キャッシュを持ち、配下の部品へ指定する
+        description: '`defaultOptions.queries` に `staleTime: 60_000`・`refetchOnWindowFocus: false`・`retry: false`'
+        verification_state: docs_only
+      - name: useQuery
+        kind: フック
+        purpose: 一覧・エンジンの情報・端末内の音声の復元・結果の取得を実行する
+        description: '`queryKey`・`queryFn`・`enabled`・`staleTime`・`gcTime`・`refetchInterval`・`initialData`'
+        verification_state: docs_only
+      - name: useMutation
+        kind: フック
+        purpose: 音声を送信する
+        description: '`mutationFn` と `mutateAsync`'
+        verification_state: docs_only
+      - name: useQueryClient・invalidateQueries
+        kind: メソッド
+        purpose: 送信の結果で一覧・エンジンの情報を再取得する
+        verification_state: docs_only
+tags:
+  - name: tool:tanstack-query
+  - name: tool:react
+  - name: topic:データ
+  - name: topic:取得
+  - name: topic:web
+id: LIB-50

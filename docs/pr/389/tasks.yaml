@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T14:56:14.456139+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: React の画面のモジュール（新規）と MOD-21 web_page.py
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:19.959694+00:00'
   - process: ドキュメント修正
     status: todo
     note: requirements.yaml の docs の行

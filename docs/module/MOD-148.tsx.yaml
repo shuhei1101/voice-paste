@@ -1,0 +1,81 @@
+title: 外の端末の画面 / 文字起こしの画面 / recorder-panel.tsx
+lead: 録音中・一時停止中の表示（状態・経過時間・上限までのバー・残り時間・停止と一時停止と破棄のボタン）を受け持ち、録音中の画面を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/recorder-panel.test.tsx
+components:
+  - name: RecorderPanel
+    title: 録音中の表示
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/recorder-panel.tsx
+    usecase: ブラウザから音声を送信する
+    summary: ストアの `recording` を描き、操作を props の関数へつなぐ。破棄の確認もここで開く
+    props:
+      - name: onStop
+        type: () => void
+        required: true
+        description: 録音停止・送信
+      - name: onTogglePause
+        type: () => void
+        required: true
+        description: 一時停止・再開
+      - name: onDiscard
+        type: () => void
+        required: true
+        description: 破棄の確認で「破棄」を押した
+    state:
+      - name: discardOpened
+        type: boolean
+        initial: 'false'
+        description: 破棄の確認を開いているか。上限で止まりこの部品が消えると確認も閉じる
+    description: |-
+      画面設計の次の要素を描く。
+
+      - `recording_state`: `Badge variant="light"`。録音中は `color="red"` と丸の点、一時停止中は `color="yellow"` と四角のマーカー（`leftSection`）
+      - `recording_elapsed`: `formatClock(elapsedSec)`。`role="timer"`、`aria-label` は `経過時間 {分} 分 {秒} 秒`。大きさは CSS Modules の `rem(26)`・`font-weight: 500`・`font-variant-numeric: tabular-nums`
+      - `recording_progress`: `Progress size="md" radius="xl"`、値は `elapsedSec / RECORDING_LIMIT_SEC * 100`
+      - `recording_remaining`: `残り {formatDuration(残り)}`。残りが `LOW_REMAINING_SEC` 未満は `c="red" fw={700}` と `（上限で自動送信）`
+      - `stop_button`・`pause_button`・`discard_button`: `Group` で並べる。`pause_button` の文言とアイコンは一時停止中なら `再開` と `Play`、それ以外は `一時停止` と `Pause`
+      - `discard_button` で `DiscardRecordingDialog` を開き、破棄せずに閉じたら `discard_button` へフォーカスを戻す（Mantine の Modal の `returnFocus`）
+    unit_tests:
+      - name: test_recorder_panel
+        case: 正常
+        summary: 経過時間と残り時間
+        condition: '`{ status: "recording", elapsedSec: 65 }`'
+        mock: なし
+        expected: '`recording_elapsed` が `01:05`、`aria-label` が `経過時間 1 分 5 秒`、`recording_remaining` が `残り 28:55`'
+      - name: test_recorder_panel_when_low_remaining
+        case: 正常
+        summary: 残り 60 秒未満
+        condition: '`elapsedSec: 1750`'
+        mock: なし
+        expected: '`recording_remaining` が `残り 0:50（上限で自動送信）`'
+      - name: test_recorder_panel_when_paused
+        case: 正常
+        summary: 一時停止中
+        condition: '`status: "paused"` で `pause_button` を押す'
+        mock: なし
+        expected: '`recording_state` が `一時停止中`、`pause_button` が `再開`、`onTogglePause` が 1 回呼ばれる'
+      - name: test_recorder_panel_discard
+        case: 正常
+        summary: 破棄を確定する
+        condition: '`discard_button` の後に `discard_confirm` を押す'
+        mock: なし
+        expected: '`onDiscard` が 1 回呼ばれる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | RecorderPanel | recorder・renderRecording・renderPause | `server/web/assets/app.ts` の renderRecording・renderPause・openDiscardDialog、`index.html` の `#recorder` | app.ts・index.html から移し、部品は Mantine の `Badge`・`Progress`・`Button` を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 録音中の要素と部品を確認するとき。
+  - to: MOD-154
+    type: requires
+    when: 破棄の確認を確認するとき。
+tags:
+  - name: topic:録音
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-148

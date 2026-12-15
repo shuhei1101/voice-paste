@@ -1,0 +1,60 @@
+title: 外の端末の画面 / 文字起こしの画面 / transcription-screen.tsx
+lead: 外の端末の文字起こしの画面の根で、画面の頭と音声送信・結果の区画を並べ、起動時の復元・結果の取得・画面の消灯の抑止を始める。画面の構成を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx
+components:
+  - name: TranscriptionScreen
+    title: 外の端末の文字起こしの画面
+    kind: 画面
+    container: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
+    usecase: 外の端末のブラウザから音声を送信して文字で受け取る
+    summary: '`Container size="sm"` の中に `page_title`・`SendSection`・`ResultsSection` を縦に並べる'
+    description: |-
+      1. `useKeptAudioRestore`・`useResultPolling` を呼ぶ
+      2. ストアの `keepScreenOn` と `recording` から `useWakeLock(keepScreenOn && recording !== null)` を呼ぶ
+      3. `page_title` は `Title order={1}` と `Text c="dimmed"`（文言は画面設計のとおり）
+      4. 区画の間は `Stack gap="md"`。余白はテーマの段階だけを使用し、独自の値は CSS Modules（`transcription-screen.module.css`）に配置する
+    unit_tests:
+      - name: test_transcription_screen
+        case: 正常
+        summary: 画面の頭と 2 つの区画を出す
+        condition: 描画する
+        mock: '`api-client`・`kept-audio-db`（`vi.mock`。一覧・エンジンの情報・空の端末内の音声を返却する）'
+        expected: 見出し `音声送信`・`結果` と `page_title` が出る
+      - name: test_transcription_screen_restores_kept_audio
+        case: 正常
+        summary: 端末内の音声を復元する
+        condition: 保存した音声が `send_failed`
+        mock: '`api-client`・`kept-audio-db`'
+        expected: '`kept_state` に `送信失敗`、`resend_button` が出る'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | TranscriptionScreen | screen・index.html・init | `server/web/index.html`・`server/web/assets/app.ts` の init・render | index.html・app.ts を移す（どちらも削除する。index.html は Vite のビルドの出力になる） |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 画面の要素と並びを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: 起動時の復元を確認するとき。
+  - to: MOD-140
+    type: requires
+    when: 画面の消灯の抑止を確認するとき。
+  - to: MOD-143
+    type: requires
+    when: 結果の取得を確認するとき。
+  - to: MOD-147
+    type: requires
+    when: 音声送信の区画を確認するとき。
+  - to: MOD-151
+    type: requires
+    when: 結果の区画を確認するとき。
+tags:
+  - name: topic:画面
+  - name: topic:文字起こし
+  - name: tool:react
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-146

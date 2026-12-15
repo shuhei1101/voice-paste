@@ -1,0 +1,80 @@
+title: 外の端末の画面 / 共通 / browser-storage.ts
+lead: 画面の選択と結果の一覧を localStorage に記録・取得する処理を受け持ち、端末に記録する値の扱いを変えるときに参照する。
+test_files:
+  - frontend/src/shared/adapters/browser-storage.test.ts
+functions:
+  - name: readStorage
+    title: 記録した値の取得
+    kind: 関数
+    container: frontend/src/shared/adapters/browser-storage.ts
+    usecase: 共通
+    scope: public
+    summary: キーの文字列を返却する。無い・ブラウザが localStorage を使用させない（例外）ときは null
+    args:
+      - name: key
+        type: string
+        required: true
+        passing: positional
+        description: localStorage のキー
+    returns:
+      type: string | null
+      description: 記録した文字列
+    unit_tests:
+      - name: test_read_storage_when_throws
+        case: 異常
+        summary: 使用できない localStorage
+        condition: '`getItem` が `SecurityError` を throw する'
+        mock: '`localStorage`（`vi.spyOn`）'
+        expected: 'null'
+  - name: writeStorage
+    title: 値の記録
+    kind: 関数
+    container: frontend/src/shared/adapters/browser-storage.ts
+    usecase: 共通
+    scope: public
+    summary: キーへ文字列を記録する。例外は logger の warn に出して続ける（記録できなくても画面は動かす）
+    args:
+      - name: key
+        type: string
+        required: true
+        passing: positional
+        description: localStorage のキー
+      - name: value
+        type: string
+        required: true
+        passing: positional
+        description: 記録する文字列
+    returns:
+      type: void
+      description: なし
+    unit_tests:
+      - name: test_write_storage
+        case: 正常
+        summary: 記録した値を取得できる
+        condition: '`writeStorage("k", "1")` の後に `readStorage("k")`'
+        mock: なし（jsdom の localStorage）
+        expected: '`"1"`'
+      - name: test_write_storage_when_quota_exceeded
+        case: 異常
+        summary: 容量の超過
+        condition: '`setItem` が `QuotaExceededError` を throw する'
+        mock: '`localStorage`・`logger`'
+        expected: throw せず、logger の warn が 1 回呼ばれる
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | readStorage・writeStorage | localStorage・getItem・setItem | `server/web/assets/app.ts` の loadStored*・saveStored*（キーごとに `localStorage` を直接呼ぶ） | 新規作成する。キーごとの値の形式（`1`・`0`・名前・JSON）はストア（store.ts）が持ち、ここは localStorage の例外の扱いだけを持つ |
+refs:
+  - to: ER-1
+    type: references
+    when: 端末に記録するキーを確認するとき。
+  - to: MOD-134
+    type: requires
+    when: 記録できなかったときのログを確認するとき。
+tags:
+  - name: topic:localstorage
+  - name: topic:保存
+  - name: topic:アダプター
+  - name: topic:web
+id: MOD-132

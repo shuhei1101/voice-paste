@@ -1,0 +1,69 @@
+visibility: internal
+title: react
+lead: コンポーネントとフックで画面を組み立てる UI ライブラリ。DOM への描画は react-dom が受け持つ。
+kind: ライブラリ
+purl: pkg:npm/react
+adoption: 採用
+dependency_scope: 必須
+used_in:
+  - frontend/src/main.tsx
+  - frontend/src/app/app.tsx
+  - frontend/src/features/web-transcription/transcription/
+upstream: facebook/react
+license: MIT（商用利用可）
+official_url: https://react.dev/
+docs_url: https://react.dev/reference/react
+verification:
+  state: 未確認
+  detail: 実装の工程で `npm install` し、画面の単体テストと結合テストで確認する
+version:
+  current: 19.3.1
+  latest: 19.3.1
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（`^19.3.1`）で指定し、react と react-dom は同じバージョンにする
+selection:
+  candidates: Preact・Solid・Vue。Mantine が React 専用のため候補にしない
+  decision: Issue の要件（画面を React にし、UI 部品を Mantine で作る）
+  consequences: React Compiler でメモ化するため、`useMemo`・`useCallback` を使用しない
+install: |-
+  ```bash
+  npm install react@^19.3.1 react-dom@^19.3.1
+  npm install --save-dev @types/react @types/react-dom
+  ```
+catalogs:
+  - name: API
+    version: 19.3.1
+    entries:
+      - name: createRoot
+        kind: 関数
+        purpose: '`#root` に画面を描く'
+        description: '`react-dom/client` から import し、`createRoot(element).render(<StrictMode>…</StrictMode>)`'
+        verification_state: docs_only
+      - name: StrictMode
+        kind: コンポーネント
+        purpose: 開発時に副作用の二重実行で不具合を検出する
+        verification_state: docs_only
+      - name: useState
+        kind: フック
+        purpose: 確認モーダルの開閉など部品内の状態を持つ
+        verification_state: docs_only
+      - name: useRef
+        kind: フック
+        purpose: MediaRecorder・タイマー・フォーカスを戻す要素を描画をまたいで持つ
+        verification_state: docs_only
+      - name: useEffect
+        kind: フック
+        purpose: 外部のシステム（Wake Lock・CloseWatcher・マイク）と同期し、後始末で解放する
+        description: そのほかの用途（値の導出・イベントの処理）には使用しない
+        verification_state: docs_only
+      - name: useEffectEvent
+        kind: フック
+        purpose: エフェクトから呼ぶ関数を、依存に含めずに最新の props で呼ぶ
+        verification_state: docs_only
+tags:
+  - name: tool:react
+  - name: topic:ui
+  - name: topic:画面
+  - name: topic:web
+id: LIB-45

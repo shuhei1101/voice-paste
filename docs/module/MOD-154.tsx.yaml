@@ -1,0 +1,65 @@
+title: 外の端末の画面 / 文字起こしの画面 / discard-recording-dialog.tsx
+lead: 録音の破棄の確認モーダルを受け持ち、破棄の確認の文言や閉じ方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/discard-recording-dialog.test.tsx
+components:
+  - name: DiscardRecordingDialog
+    title: 破棄の確認
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/discard-recording-dialog.tsx
+    usecase: ブラウザから音声を送信する
+    summary: Mantine の `Modal` で破棄の確認を出す
+    props:
+      - name: opened
+        type: boolean
+        required: true
+        description: 開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じる（キャンセル・Esc・戻る操作）
+      - name: onConfirm
+        type: () => void
+        required: true
+        description: 破棄を押した
+      - name: elapsedSec
+        type: number
+        required: true
+        description: 録った秒数
+    description: |-
+      - `Modal centered` の `title` は `discard_title`、本文 `discard_body` は `録った音声（{formatDuration(elapsedSec)}）は送信せず削除（復元不可）。端末内の前の音声は保持`
+      - ボタンは `discard_cancel`（`variant="default"`、`data-autofocus`）と `discard_confirm`（`color="red"`）
+      - 外側の押下では閉じない（`closeOnClickOutside={false}`。録音中の誤操作で閉じないため）
+      - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`
+    unit_tests:
+      - name: test_discard_recording_dialog
+        case: 正常
+        summary: 破棄する
+        condition: '`elapsedSec` 65 で `discard_confirm` を押す'
+        mock: なし
+        expected: 本文が `録った音声（1:05）は…`、`onConfirm` が 1 回呼ばれる
+      - name: test_discard_recording_dialog_click_outside
+        case: 正常
+        summary: 外側の押下では閉じない
+        condition: オーバーレイを押す
+        mock: なし
+        expected: '`onClose` が呼ばれない'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | DiscardRecordingDialog | discard-dialog・Modal | `index.html` の `#discard-dialog`（`closedby="closerequest"`）・`app.ts` の openDiscardDialog、Mantine の `Modal` | index.html・app.ts から移し、部品は Mantine の `Modal` を使用する |
+refs:
+  - to: SCR-4
+    type: requires
+    when: 破棄の確認の要素と閉じ方を確認するとき。
+  - to: MOD-141
+    type: requires
+    when: 戻る操作で閉じる処理を確認するとき。
+tags:
+  - name: topic:モーダル
+  - name: topic:録音
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-154

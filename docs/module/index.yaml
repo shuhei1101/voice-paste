@@ -246,3 +246,67 @@ items:
     summary: 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。
   - page: MOD-98.yaml
     summary: WSL の中で Haas-ja-v1.0 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。
+  - page: MOD-124.tsx.yaml
+    summary: 外の端末の画面 / 起動 / main.tsx
+  - page: MOD-125.tsx.yaml
+    summary: 外の端末の画面 / 起動 / app.tsx
+  - page: MOD-126.tsx.yaml
+    summary: 外の端末の画面 / 起動 / app-error-fallback.tsx
+  - page: MOD-127.ts.yaml
+    summary: 外の端末の画面 / 起動 / query-client.ts
+  - page: MOD-128.ts.yaml
+    summary: 外の端末の画面 / 共通 / theme.ts
+  - page: MOD-129.ts.yaml
+    summary: 外の端末の画面 / 共通 / write-theme-css.ts
+  - page: MOD-130.ts.yaml
+    summary: 外の端末の画面 / 共通 / api-client.ts
+  - page: MOD-131.ts.yaml
+    summary: 外の端末の画面 / 共通 / kept-audio-db.ts
+  - page: MOD-132.ts.yaml
+    summary: 外の端末の画面 / 共通 / browser-storage.ts
+  - page: MOD-133.ts.yaml
+    summary: 外の端末の画面 / 共通 / format.ts
+  - page: MOD-134.ts.yaml
+    summary: 外の端末の画面 / 共通 / logger.ts
+  - page: MOD-135.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / constants.ts
+  - page: MOD-136.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / send-rules.ts
+  - page: MOD-137.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / store.ts
+  - page: MOD-138.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / queries.ts
+  - page: MOD-139.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-recorder.ts
+  - page: MOD-140.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-wake-lock.ts
+  - page: MOD-141.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-close-watcher.ts
+  - page: MOD-142.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-send-audio.ts
+  - page: MOD-143.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-result-polling.ts
+  - page: MOD-144.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / status-text.tsx
+  - page: MOD-145.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / send-options.tsx
+  - page: MOD-146.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / transcription-screen.tsx
+  - page: MOD-147.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / send-section.tsx
+  - page: MOD-148.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / recorder-panel.tsx
+  - page: MOD-149.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / file-sending-row.tsx
+  - page: MOD-150.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / kept-audio-panel.tsx
+  - page: MOD-151.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / results-section.tsx
+  - page: MOD-152.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / result-item.tsx
+  - page: MOD-153.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / delete-result-dialog.tsx
+  - page: MOD-154.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / discard-recording-dialog.tsx
+  - page: MOD-155.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / replace-kept-dialog.tsx

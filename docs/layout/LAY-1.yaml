@@ -116,12 +116,12 @@ entries:
       - tool_config
   - type: file
     name: eslint.config.mjs
-    contents: 外の端末の画面のスクリプトの ESLint の設定
+    contents: 外の端末の画面（`frontend/`）の ESLint の設定
     content_types:
       - tool_config
   - type: file
     name: package.json
-    contents: 外の端末の画面のスクリプトを生成・検査する Node.js の開発用の依存とコマンド
+    contents: 外の端末の画面（`frontend/`）の依存と、ビルド・検査・テストのコマンド
     content_types:
       - manifest
   - type: file
@@ -141,12 +141,12 @@ entries:
       - manifest
   - type: file
     name: tsconfig.json
-    contents: 外の端末の画面のスクリプトの型検査の設定
+    contents: 外の端末の画面（`frontend/`）と Vite・ESLint・Stylelint の設定の型検査の設定
     content_types:
       - tool_config
   - type: file
-    name: tsconfig.build.json
-    contents: 外の端末の画面のスクリプトから JavaScript を生成するときの設定
+    name: vite.config.ts
+    contents: 外の端末の画面の Vite のビルド（`frontend/` から `src/voice_paste/server/web/` へ出力）と Vitest の設定
     content_types:
       - tool_config
   - type: file
@@ -332,7 +332,7 @@ entries:
             children:
               - type: folder
                 name: web
-                contents: 外の端末の画面
+                contents: 外の端末の画面を `frontend/` から Vite でビルドした出力
                 content_types:
                   - source
                   - web_transcription
@@ -345,32 +345,17 @@ entries:
                       - web_transcription
                   - type: folder
                     name: assets
-                    contents: 外の端末の画面のスクリプトとスタイル
+                    contents: 外の端末の画面のスクリプトとスタイル（名前に中身のハッシュを付ける）
                     content_types:
                       - source
                       - web_transcription
-                    children:
-                      - type: file
-                        name: app.ts
-                        contents: 外の端末の画面のスクリプトの原本
-                        content_types:
-                          - source
-                          - web_transcription
-                      - type: file
-                        name: app.js
-                        contents: app.ts から tsc で生成したスクリプト。Node.js の無い端末でも配信できるよう Git で管理する
-                        content_types:
-                          - source
-                          - web_transcription
-                        generated_from:
-                          path: src/voice_paste/server/web/assets/app.ts
-                          command: CMD-1#categories[ビルド・生成]
-                      - type: file
-                        name: style.css
-                        contents: 外の端末の画面のスタイル
-                        content_types:
-                          - source
-                          - web_transcription
+                    naming:
+                      - index-{hash}.js
+                      - index-{hash}.css
+                generated_from:
+                  path: frontend/
+                  command: CMD-1#categories[ビルド・生成]
+                  tracked: 常駐アプリの Python のパッケージに含め、Node.js の無い端末でも配信できるようにするため
               - type: file
                 name: app.py
                 contents: build_fastapi（route の集約・middleware・例外ハンドラ）
@@ -1225,6 +1210,35 @@ entries:
       - type_stub
     naming:
       - '{module}.pyi'
+  - type: file
+    name: stylelint.config.mjs
+    contents: 外の端末の画面の CSS Modules の Stylelint の設定
+    content_types:
+      - tool_config
+  - type: file
+    name: postcss.config.cjs
+    contents: 外の端末の画面の CSS Modules を変換する PostCSS の設定
+    content_types:
+      - tool_config
+  - type: folder
+    name: frontend
+    contents: 外の端末の画面の React のコードと単体テスト（Vite の root）
+    content_types:
+      - source
+      - test
+      - web_transcription
+    convention: react-core-folder-structure
+    children:
+      - type: file
+        name: theme.gen.css
+        contents: Mantine のテーマの CSS 変数の一覧。Stylelint が未知の変数の検出で参照する
+        content_types:
+          - design_token
+          - web_transcription
+        generated_from:
+          path: frontend/src/shared/styles/theme.ts
+          command: CMD-1#categories[ビルド・生成]
+          tracked: Stylelint をテーマの生成なしで実行し、テーマを変えた差分をレビューで確認できるようにするため
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

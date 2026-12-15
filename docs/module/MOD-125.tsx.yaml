@@ -1,0 +1,47 @@
+title: 外の端末の画面 / 起動 / app.tsx
+lead: 外の端末の画面の Provider（Mantine のテーマ・QueryClient）とエラーバウンダリを組み、Provider やエラーの受け方を変えるときに参照する。
+test_files:
+  - frontend/src/app/app.test.tsx
+components:
+  - name: App
+    title: アプリ
+    kind: コンポーネント
+    container: frontend/src/app/app.tsx
+    usecase: 共通
+    summary: Provider とエラーバウンダリで文字起こしの画面を包む
+    description: '`MantineProvider`（`theme`・`defaultColorScheme="auto"`）→ `QueryClientProvider`（`queryClient`）→ react-error-boundary の `ErrorBoundary`（`FallbackComponent` に `AppErrorFallback`、`onError` で `logger.create("app:error-boundary").error` に `message` を出す）→ `TranscriptionScreen` の順に包む。明暗は OS の設定に従い、切り替えの操作は持たない'
+    unit_tests:
+      - name: test_app
+        case: 正常
+        summary: 文字起こしの画面を描く
+        condition: 描画する
+        mock: '`TranscriptionScreen`（見出しだけを返却する部品に差し替える）'
+        expected: 差し替えた見出しが出る
+      - name: test_app_when_render_error
+        case: 異常
+        summary: 描画のエラーで代わりの表示を出す
+        condition: '`TranscriptionScreen` が描画中に `Error("boom")` を throw する'
+        mock: '`TranscriptionScreen`・`logger`'
+        expected: '`AppErrorFallback` の見出しが出て、logger の error に `message: "boom"` が指定される'
+refs:
+  - to: MOD-126
+    type: requires
+    when: エラーの代わりの表示を確認するとき。
+  - to: MOD-127
+    type: requires
+    when: QueryClient の既定を確認するとき。
+  - to: MOD-128
+    type: requires
+    when: テーマを確認するとき。
+  - to: MOD-146
+    type: requires
+    when: 描画する画面を確認するとき。
+tags:
+  - name: topic:画面
+  - name: topic:プロバイダー
+  - name: topic:エラーバウンダリ
+  - name: tool:react
+  - name: tool:mantine
+  - name: tool:tanstack-query
+  - name: topic:web
+id: MOD-125

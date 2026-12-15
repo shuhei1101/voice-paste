@@ -1,0 +1,98 @@
+title: 外の端末の画面 / 共通 / kept-audio-db.ts
+lead: 画面で録った直近 1 件の音声を IndexedDB に保存・取得・削除する処理を受け持ち、端末内の音声の保存の仕方を変えるときに参照する。
+test_files:
+  - frontend/src/shared/adapters/kept-audio-db.browser.test.ts
+constants:
+  - name: KEPT_AUDIO_DB
+    title: 端末内の音声の保存先
+    container: frontend/src/shared/adapters/kept-audio-db.ts
+    usecase: ブラウザから音声を送信する
+    summary: データベース・ストア・キーの名前（ER図『ブラウザの端末のデータ』の `kept_audio`）
+    value: '{ name: "voice-paste", version: 1, store: "kept_audio", key: "latest" } as const'
+functions:
+  - name: loadKeptAudio
+    title: 端末内の音声の取得
+    kind: 関数
+    container: frontend/src/shared/adapters/kept-audio-db.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    is_async: true
+    summary: 保存した音声を返却する。無ければ null
+    returns:
+      type: Promise<KeptAudio | null>
+      description: '`{ blob; mime_type; recorded_at; duration_sec; size_bytes; state; job_id }`'
+    process: |-
+      1. データベースを開く（無ければ `onupgradeneeded` でストアを作る）
+      2. `readonly` のトランザクションでキーの値を取得して返却する
+      3. データベースを閉じる
+    unit_tests:
+      - name: test_load_kept_audio_when_empty
+        case: 正常
+        summary: 保存が無い
+        condition: 空のデータベース
+        mock: なし（実ブラウザーの IndexedDB。各テストの前に `indexedDB.deleteDatabase`）
+        expected: 'null'
+  - name: saveKeptAudio
+    title: 端末内の音声の保存
+    kind: 関数
+    container: frontend/src/shared/adapters/kept-audio-db.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    is_async: true
+    summary: 音声を同じキーへ保存し、前の 1 件を置き換える
+    args:
+      - name: kept
+        type: KeptAudio
+        required: true
+        passing: positional
+        description: 保存する音声
+    returns:
+      type: Promise<void>
+      description: なし
+    process: '`readwrite` のトランザクションで `put(kept, key)` し、トランザクションの完了を待つ'
+    exceptions:
+      - name: DOMException
+        condition: IndexedDB を開けない・書き込めない
+    unit_tests:
+      - name: test_save_kept_audio
+        case: 正常
+        summary: 保存した音声を取得できる
+        condition: 2 件を順に保存して取得する
+        mock: なし（実ブラウザーの IndexedDB）
+        expected: 後に保存した 1 件
+  - name: deleteKeptAudio
+    title: 端末内の音声の削除
+    kind: 関数
+    container: frontend/src/shared/adapters/kept-audio-db.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    is_async: true
+    summary: 保存した音声を削除する
+    returns:
+      type: Promise<void>
+      description: なし
+    process: '`readwrite` のトランザクションで `delete(key)` し、完了を待つ'
+    unit_tests:
+      - name: test_delete_kept_audio
+        case: 正常
+        summary: 削除した後は取得できない
+        condition: 保存して削除する
+        mock: なし（実ブラウザーの IndexedDB）
+        expected: '`loadKeptAudio` が null'
+notes:
+  型: '`KeptAudio`・`KeptAudioState`（`sending`・`sent`・`send_failed`・`preset_not_found`・`option_unsupported`・`not_transcribed`）を同じファイルに `type` で持つ'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | loadKeptAudio・saveKeptAudio・deleteKeptAudio | IndexedDB・kept_audio・openDb | `server/web/assets/app.ts` の openDb・withStore・loadKept・saveKept・deleteKept | app.ts から移す（app.ts は削除する） |
+refs:
+  - to: ER-1
+    type: references
+    when: 端末内の音声の列を確認するとき。
+tags:
+  - name: topic:indexeddb
+  - name: topic:保存
+  - name: topic:音声
+  - name: topic:アダプター
+  - name: topic:web
+id: MOD-131

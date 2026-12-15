@@ -1,0 +1,19 @@
+title: 外の端末の画面 / 起動 / main.tsx
+lead: 外の端末の画面の起点で、Mantine のスタイルを読み込んでアプリを描画し、画面の起動の順序を変えるときに参照する。
+notes:
+  処理: |-
+    1. `@mantine/core/styles.layer.css` を読み込む（CSS Modules を `@layer mantine` より優先させる）
+    2. `document.getElementById("root")` が無ければ `Error` を throw する
+    3. `createRoot` で `<StrictMode><App /></StrictMode>` を描画する
+  単体テスト: 起動の配線だけを持つため単体テストを持たない。描画は app.test.tsx、起動は画面の結合テストで確認する
+refs:
+  - to: MOD-125
+    type: requires
+    when: 描画するアプリの構成を確認するとき。
+tags:
+  - name: topic:画面
+  - name: topic:起動
+  - name: tool:react
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-124

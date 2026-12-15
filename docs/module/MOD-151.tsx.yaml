@@ -1,0 +1,64 @@
+title: 外の端末の画面 / 文字起こしの画面 / results-section.tsx
+lead: 結果の区画（見出し・件数・結果なしの表示・結果の一覧）と結果の削除の確認を受け持ち、結果の一覧の並びや削除の流れを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/results-section.test.tsx
+components:
+  - name: ResultsSection
+    title: 結果の区画
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/results-section.tsx
+    usecase: ブラウザで結果を受け取る
+    summary: '`Paper withBorder p="md" radius="md"` の中にストアの `results` を新しい順に `ResultItem` で並べる'
+    state:
+      - name: deleting
+        type: ResultEntry | null
+        initial: 'null'
+        description: 削除の確認を開いている結果
+    description: |-
+      - `results_heading`（`Title order={2} size="h3"`）と `results_meta`（`Text size="xs" c="dimmed"`）を `Group justify="space-between"` で並べる。件数は 0 件なら `最大 10 件・保存 7 日`、それ以外は `{件数} 件・最大 10 件・保存 7 日`
+      - 0 件は `results_empty`（`結果 0 件`）、1 件以上は `results_list`（`Stack component="ul" gap="sm" aria-live="polite"`）
+      - `ResultItem` の削除で `deleting` を入れて `DeleteResultDialog` を開き、確定で `removeResult(jobId)` して閉じる
+    unit_tests:
+      - name: test_results_section_when_empty
+        case: 正常
+        summary: 結果が無い
+        condition: '`results` が空'
+        mock: なし
+        expected: '`結果 0 件` と `最大 10 件・保存 7 日` が出て、一覧が無い'
+      - name: test_results_section
+        case: 正常
+        summary: 結果を並べる
+        condition: '`results` が 2 件'
+        mock: なし
+        expected: '`2 件・最大 10 件・保存 7 日`、`listitem` が 2 つ'
+      - name: test_results_section_delete
+        case: 正常
+        summary: 結果を削除する
+        condition: 1 件目の `delete_button` の後に `delete_confirm` を押す
+        mock: なし
+        expected: '`results` が 1 件になり、確認が閉じる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ResultsSection | results・renderResults・confirmDelete | `server/web/assets/app.ts` の renderResults・openDeleteDialog・confirmDelete、`index.html` の結果の区画 | app.ts・index.html から移し、部品は Mantine の `Paper`・`Title`・`Text`・`Stack` を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 結果の区画の要素を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 結果の一覧を持つストアを確認するとき。
+  - to: MOD-152
+    type: requires
+    when: 結果 1 件の表示を確認するとき。
+  - to: MOD-153
+    type: requires
+    when: 削除の確認を確認するとき。
+tags:
+  - name: topic:結果
+  - name: topic:一覧
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-151

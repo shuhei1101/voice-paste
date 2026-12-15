@@ -1,0 +1,52 @@
+visibility: internal
+title: stylelint
+lead: CSS の規則の違反を検査する lint。標準の規則の組み合わせは stylelint-config-standard が持つ。
+kind: CLI
+purl: pkg:npm/stylelint
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - stylelint.config.mjs
+  - package.json
+upstream: stylelint/stylelint
+license: MIT（商用利用可）
+official_url: https://stylelint.io/
+docs_url: https://stylelint.io/user-guide/rules
+verification:
+  state: 未確認
+  detail: 実装の工程で CSS Modules に色の 16 進数・px を直書きすると違反になり、テーマの CSS 変数だけなら通ることを確認する
+version:
+  current: 18.2.0
+  latest: 18.2.0
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（stylelint `^18.2.0`・stylelint-config-standard `^41.1.0`）
+selection:
+  decision: Issue の要件（色の 16 進数・px の直書きを lint で検出する）
+install: |-
+  ```bash
+  npm install --save-dev stylelint@^18.2.0 stylelint-config-standard@^41.1.0
+  ```
+catalogs:
+  - name: 規則
+    version: 18.2.0
+    entries:
+      - name: color-no-hex
+        kind: 規則
+        purpose: 色の 16 進数の直書きを禁止する
+        verification_state: docs_only
+      - name: declaration-property-unit-disallowed-list
+        kind: 規則
+        purpose: 余白・大きさのプロパティで `px` を禁止する（`rem()` かテーマの変数を使用する）
+        verification_state: docs_only
+      - name: no-unknown-custom-properties
+        kind: 規則
+        purpose: テーマに無い CSS 変数を検出する
+        description: '`importFrom` にテーマから作った `frontend/theme.gen.css` を指定する'
+        verification_state: unverified
+tags:
+  - name: tool:stylelint
+  - name: topic:lint
+  - name: topic:css
+  - name: topic:web
+id: LIB-49

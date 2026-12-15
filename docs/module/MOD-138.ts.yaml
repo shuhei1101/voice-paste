@@ -1,0 +1,106 @@
+title: 外の端末の画面 / 文字起こしの画面 / queries.ts
+lead: 文字起こしの画面が起動時に取得するデータ（プリセットの一覧・エンジンの情報・端末内の音声）のクエリを受け持ち、取得の仕方や取得した値の取り込みを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/queries.test.tsx
+constants:
+  - name: QUERY_KEYS
+    title: クエリのキー
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: 共通
+    summary: クエリと無効化で使用するキー
+    value: '{ glossaryPresets: ["glossary-presets"], engine: ["engine"], keptAudio: ["kept-audio"], results: ["results"] } as const'
+functions:
+  - name: useGlossaryPresetsQuery
+    title: プリセットの一覧のクエリ
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: '`fetchGlossaryPresets` のクエリ。取得した一覧に選択が無ければ「設定に従う」へ戻す'
+    returns:
+      type: UseQueryResult<GlossaryPresets>
+      description: 取得の状態と一覧（失敗は `isError`）
+    process: |-
+      1. `queryFn` で `fetchGlossaryPresets` を呼ぶ
+      2. `selectedPreset` が「設定に従う」でなく一覧に無ければ `selectPreset(FOLLOW_SETTINGS)` を呼ぶ
+      3. 一覧を返却する（失敗は throw し、端末に記録した名前は変えない）
+    unit_tests:
+      - name: test_use_glossary_presets_query_when_missing
+        case: 正常
+        summary: 一覧に無い選択を戻す
+        condition: 選択が `旧会議`、一覧が `["会議"]`
+        mock: '`api-client`（`vi.mock`）'
+        expected: '`selectedPreset` が `""`、localStorage も `""`'
+      - name: test_use_glossary_presets_query_when_failed
+        case: 異常
+        summary: 取得の失敗で記録を残す
+        condition: 選択が `会議`、`fetchGlossaryPresets` が `ApiError` を throw する
+        mock: '`api-client`'
+        expected: '`isError` が true、`selectedPreset` は `会議` のまま'
+  - name: useEngineQuery
+    title: エンジンの情報のクエリ
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: エンジンの情報を取得する
+    scope: public
+    summary: '`fetchEngine` のクエリ。取得しても端末に記録した話者分離・改行の選択は変えない'
+    returns:
+      type: UseQueryResult<EngineInfo>
+      description: 取得の状態とエンジンの情報
+    unit_tests:
+      - name: test_use_engine_query
+        case: 正常
+        summary: エンジンの情報を返却する
+        condition: '`fetchEngine` が `supports_diarize: true` を返却する'
+        mock: '`api-client`'
+        expected: '`data.supports_diarize` が true'
+  - name: useKeptAudioRestore
+    title: 端末内の音声の復元
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 起動時に IndexedDB の音声を 1 回だけ取得してストアへ入れる（`staleTime`・`gcTime` は `Infinity`）
+    returns:
+      type: UseQueryResult<KeptAudio | null>
+      description: 復元の状態
+    process: |-
+      1. `loadKeptAudio` を呼ぶ
+      2. 録った日時が保存の期間を過ぎていれば `deleteKeptAudio` を呼び null を返却する
+      3. `sending`（送信の途中で画面を閉じた）なら `send_failed` にして保存する
+      4. ストアの `kept` へ入れて返却する
+    unit_tests:
+      - name: test_use_kept_audio_restore_when_sending
+        case: 正常
+        summary: 送信の途中で閉じた音声
+        condition: 保存した音声が `sending`
+        mock: '`kept-audio-db`'
+        expected: ストアの `kept.state` が `send_failed`、`saveKeptAudio` が呼ばれる
+      - name: test_use_kept_audio_restore_when_expired
+        case: 正常
+        summary: 期間を過ぎた音声
+        condition: 8 日前に録った音声
+        mock: '`kept-audio-db`'
+        expected: '`deleteKeptAudio` が呼ばれ、ストアの `kept` は null'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useGlossaryPresetsQuery・useEngineQuery・useKeptAudioRestore | presets・engine・init・loadKept | `server/web/assets/app.ts` の applyPresets・applyEngine・init | app.ts から移す（app.ts は削除する）。取得と取り込みを TanStack Query のクエリにする（外部規約『データ取得』） |
+refs:
+  - to: MOD-130
+    type: requires
+    when: 呼ぶ API を確認するとき。
+  - to: MOD-131
+    type: requires
+    when: 端末内の音声の取得を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 取り込むストアを確認するとき。
+tags:
+  - name: topic:クエリ
+  - name: tool:tanstack-query
+  - name: topic:プリセット
+  - name: topic:エンジン
+  - name: topic:web
+id: MOD-138

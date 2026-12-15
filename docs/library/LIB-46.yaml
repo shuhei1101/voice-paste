@@ -1,0 +1,103 @@
+visibility: internal
+title: '@mantine/core'
+lead: React の UI 部品とテーマの仕組みを持つライブラリ。フックは @mantine/hooks が受け持つ。
+kind: ライブラリ
+purl: pkg:npm/%40mantine/core
+adoption: 採用
+dependency_scope: 必須
+used_in:
+  - frontend/src/app/app.tsx
+  - frontend/src/shared/styles/theme.ts
+  - frontend/scripts/write-theme-css.ts
+  - frontend/src/features/web-transcription/transcription/
+upstream: mantinedev/mantine
+license: MIT（商用利用可）
+official_url: https://mantine.dev/
+docs_url: https://mantine.dev/core/package/
+verification:
+  state: 未確認
+  detail: 実装の工程で `npm install` し、画面の単体テストと結合テストで確認する。部品の外観はモックの案 A（`docs/mock/pages/web-transcription/389/a-mantine/`）で確認済み
+version:
+  current: 9.9.1
+  latest: 9.9.1
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（`^9.9.1`）で指定し、@mantine/core と @mantine/hooks は同じバージョンにする
+selection:
+  decision: Issue の要件（UI 部品とスタイルを Mantine で作る）
+  consequences: Mantine の Modal は `<dialog>` を使用せず戻る操作を受けないため、CloseWatcher を自前で作る
+install: |-
+  ```bash
+  npm install @mantine/core@^9.9.1 @mantine/hooks@^9.9.1
+  ```
+limitations:
+  - item: 戻る操作
+    content: '`Modal` はブラウザーの戻る操作で閉じない'
+  - item: CSS の import
+    content: '`@mantine/core/styles.layer.css` を画面の起点で 1 回 import する。無いと部品のスタイルが適用されない'
+catalogs:
+  - name: テーマ
+    version: 9.9.1
+    entries:
+      - name: MantineProvider
+        kind: コンポーネント
+        purpose: テーマと配色の方式を配下の部品へ指定する
+        description: '`theme` と `defaultColorScheme="auto"`'
+        verification_state: docs_only
+      - name: createTheme
+        kind: 関数
+        purpose: 主色（`primaryColor`・`primaryShade`・独自の 10 階調の色）と部品の既定値（`Component.extend`）を定める
+        verification_state: docs_only
+      - name: defaultCssVariablesResolver・mergeMantineTheme・convertCssVariables・DEFAULT_THEME
+        kind: 関数
+        purpose: テーマから CSS 変数の一覧を作り、Stylelint の参照ファイルに書き出す
+        verification_state: unverified
+  - name: 部品
+    version: 9.9.1
+    entries:
+      - name: Container・Stack・Group・Paper
+        kind: コンポーネント
+        purpose: 画面の幅・縦横の並び・区画のブロック
+        verification_state: docs_only
+      - name: Title・Text・Code・Blockquote
+        kind: コンポーネント
+        purpose: 見出し・本文・エラーの詳細・削除する結果の引用
+        verification_state: docs_only
+      - name: Button・ActionIcon・FileButton
+        kind: コンポーネント
+        purpose: 録音・送信・コピー・削除のボタンとファイルの選択
+        description: '`FileButton` は `accept` と `resetRef` を使用する'
+        verification_state: docs_only
+      - name: Select・Checkbox
+        kind: コンポーネント
+        purpose: 用語集のプリセットの選択と、話者分離・改行・画面を暗くしないかのチェック
+        verification_state: docs_only
+      - name: Alert・Badge・Loader・Progress
+        kind: コンポーネント
+        purpose: メッセージ・録音の状態・送信中のマーカー・進捗
+        verification_state: docs_only
+      - name: Spoiler
+        kind: コンポーネント
+        purpose: 起こした文字を 5 行で折りたたみ、続きを読む・折りたたむで切り替える
+        description: '`maxHeight`・`showLabel`・`hideLabel`'
+        verification_state: docs_only
+      - name: Modal
+        kind: コンポーネント
+        purpose: 確認モーダル
+        description: '`opened`・`onClose`・`centered`・`closeOnEscape`・`closeOnClickOutside`・`returnFocus`。初めのフォーカスは `data-autofocus` の要素'
+        verification_state: docs_only
+  - name: フック
+    version: 9.9.1
+    entries:
+      - name: useClipboard
+        kind: フック
+        purpose: 起こした文字をクリップボードへ入れ、`timeout` の間 `copied` を真にする
+        description: '@mantine/hooks から import する。失敗は `error` に入る'
+        verification_state: docs_only
+tags:
+  - name: tool:mantine
+  - name: topic:ui
+  - name: topic:部品
+  - name: topic:テーマ
+  - name: topic:web
+id: LIB-46

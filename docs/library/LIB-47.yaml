@@ -1,0 +1,68 @@
+visibility: internal
+title: vite
+lead: 開発サーバーと本番向けのビルドを持つフロントエンドのビルドツール。React の変換は @vitejs/plugin-react、React Compiler は @rolldown/plugin-babel と babel-plugin-react-compiler で加える。
+kind: CLI
+purl: pkg:npm/vite
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - vite.config.ts
+  - package.json
+upstream: vitejs/vite
+license: MIT（商用利用可）
+official_url: https://vite.dev/
+docs_url: https://vite.dev/config/
+verification:
+  state: 未確認
+  detail: 実装の工程で `npm run build` が `src/voice_paste/server/web/` へ出力し、常駐アプリが `GET /web/` で配信できることを確認する
+version:
+  current: 8.4.4
+  latest: 8.4.4
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（vite `^8.4.4`・@vitejs/plugin-react `^6.3.1`・@rolldown/plugin-babel `^0.3.2`・babel-plugin-react-compiler `^1.0.0`）
+selection:
+  decision: React の外部規約のビルドの構成（Vite と React Compiler）
+  consequences: ビルドした画面を Python のパッケージに含めるため、出力を commit し、再生成との差分を検査で確認する
+install: |-
+  ```bash
+  npm install --save-dev vite@^8.4.4 @vitejs/plugin-react@^6.3.1 @rolldown/plugin-babel@^0.3.2 babel-plugin-react-compiler@^1.0.0
+  ```
+catalogs:
+  - name: 設定
+    version: 8.4.4
+    entries:
+      - name: root
+        kind: 設定
+        purpose: '`frontend/` を起点にする（`frontend/index.html` がビルドの起点）'
+        verification_state: docs_only
+      - name: base
+        kind: 設定
+        purpose: 配信するパス `/web/` を資産の URL の頭に付ける
+        verification_state: docs_only
+      - name: build.outDir・build.emptyOutDir・build.assetsDir
+        kind: 設定
+        purpose: '`src/voice_paste/server/web/` へ出力し、前の出力を削除し、資産を `assets/` にまとめる'
+        verification_state: docs_only
+      - name: plugins
+        kind: 設定
+        purpose: '`react()` と `babel({ presets: [reactCompilerPreset()] })` を並べる'
+        description: '`reactCompilerPreset` は @vitejs/plugin-react から import する'
+        verification_state: unverified
+  - name: コマンド
+    version: 8.4.4
+    entries:
+      - name: vite build
+        kind: コマンド
+        purpose: 画面をビルドする（`npm run build`）
+        verification_state: docs_only
+      - name: vite
+        kind: コマンド
+        purpose: 開発サーバーを起動する（`npm run dev`）。API は `server.proxy` で常駐アプリへ転送する
+        verification_state: docs_only
+tags:
+  - name: tool:vite
+  - name: tool:react
+  - name: topic:ビルド
+  - name: topic:web
+id: LIB-47

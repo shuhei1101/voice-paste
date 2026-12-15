@@ -622,7 +622,7 @@ elements:
     action_ref: IF-16#
     notes:
       部品: '`Alert variant="light" color="yellow" role="status"`'
-screen: src/voice_paste/server/web/index.html
+screen: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
 mock: docs/mock/pages/web-transcription/389/a-mantine/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
 screen_type: other

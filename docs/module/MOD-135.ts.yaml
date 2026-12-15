@@ -1,0 +1,106 @@
+title: 外の端末の画面 / 文字起こしの画面 / constants.ts
+lead: 文字起こしの画面の上限・間隔・端末に記録するキー・状態の文言の定数を受け持ち、送信や録音の上限、端末に記録するキーを変えるときに参照する。
+constants:
+  - name: BODY_LIMIT_BYTES
+    title: 送信できるファイルの上限
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: この大きさ以上のファイルは送信せずに断る（インターフェース定義の本文の上限と同じ値）
+    value: '100_000_000'
+  - name: RECORDING_LIMIT_SEC
+    title: 録音の上限
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: 録った時間がこの秒数に達したら録音を止めて送信する
+    value: '1800'
+  - name: AUDIO_BITS_PER_SECOND
+    title: 録音のビットレート
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: 30 分の録音が本文の上限に収まる値
+    value: '32000'
+  - name: LOW_REMAINING_SEC
+    title: 残り時間を強調する秒数
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: 残りがこの秒数未満で残り時間を赤の太字にする
+    value: '60'
+  - name: MIME_CANDIDATES
+    title: 録音の形式の候補
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: 前から順に `MediaRecorder.isTypeSupported` が真の形式を使用する
+    value: '["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"] as const'
+  - name: POLL_INTERVAL_MS
+    title: 結果を取得する間隔
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: 終わっていない件の結果を取得する間隔
+    value: '2000'
+  - name: RETENTION_MS
+    title: 端末に保存する期間
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: 端末内の音声と結果を保存する期間（7 日）
+    value: 7 * 24 * 60 * 60 * 1000
+  - name: MAX_RESULTS
+    title: 結果の件数の上限
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: 超えたら送信日時が前の件から削除する
+    value: '10'
+  - name: COPIED_MS
+    title: コピー済みの表示の時間
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: '`useClipboard` の `timeout`'
+    value: '2000'
+  - name: FOLLOW_SETTINGS
+    title: 「設定に従う」の値
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: 用語集のプリセットを選んで送信する
+    summary: 送信の `glossary_preset` に空文字を指定すると、PC の設定で選択中のプリセットで補正する
+    value: '""'
+  - name: RECORDED_SOURCE
+    title: 画面で録った音声の元の名前
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: 結果の元の音声に出す文言
+    value: '"画面録音"'
+  - name: STORAGE_KEYS
+    title: 端末に記録するキー
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: 共通
+    summary: ER図『ブラウザの端末のデータ』の localStorage のキー。チェックの値はオンが `1`、オフが `0`
+    value: '{ glossaryPreset: "voice-paste.glossary_preset", diarize: "voice-paste.diarize", lineBreaks: "voice-paste.line_breaks", keepScreenOn: "voice-paste.keep_screen_on", results: "voice-paste.results" } as const'
+  - name: KEPT_ERROR_LABELS
+    title: 端末内の音声の失敗の状態の文言
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザから音声を送信する
+    summary: 端末内の音声の状態に出す文言
+    value: '{ send_failed: "送信失敗", preset_not_found: "未送信", option_unsupported: "未送信", not_transcribed: "文字起こし前" } as const'
+  - name: COPY_FAILED_TEXT
+    title: コピーの失敗の文言
+    container: frontend/src/features/web-transcription/transcription/constants.ts
+    usecase: ブラウザで結果を受け取る
+    summary: クリップボードへ書き込めなかったときに結果の下へ出す文言
+    value: '"コピーできませんでした。ブラウザがクリップボードへの書き込みを許可していません。"'
+notes:
+  単体テスト: 値の定義だけを持つため単体テストを持たない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 上限・間隔・キー・文言の定数 | LIMIT・STORAGE_KEY・INTERVAL | `server/web/assets/app.ts` の同じ値の定数 | app.ts から移す（app.ts は削除する）。localStorage のキーは `STORAGE_KEYS` にまとめる |
+refs:
+  - to: ER-1
+    type: references
+    when: 端末に記録するキーと保存の期間を確認するとき。
+  - to: SCR-6
+    type: references
+    when: 画面に出す文言を確認するとき。
+tags:
+  - name: topic:定数
+  - name: topic:上限
+  - name: topic:録音
+  - name: topic:web
+id: MOD-135

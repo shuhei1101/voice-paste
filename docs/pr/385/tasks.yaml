@@ -1,0 +1,80 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの項目の追加のため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: PoC 検証
+    status: todo
+    note: ローカルの Whisper・OpenAI API・Haas のそれぞれで区間の始まりの時刻を得られるか（OpenAI API はモデルごとの verbose_json の区間、Haas は haas_asr の区間の時刻）と、得られないエンジンで区切った音声の始まりの位置を時刻にしたときの文字・所要時間の差。要件の未確定の論点を決める
+  - process: 複合ユースケース設計
+    status: todo
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため（ジョブの結果はメモリの上だけで持つ）
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを変えないため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さないため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力を評価しないため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えないため
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えないため（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-15T09:17:23.409136+00:00'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

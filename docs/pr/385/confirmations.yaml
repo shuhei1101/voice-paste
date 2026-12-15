@@ -1,0 +1,7 @@
+confirmations:
+  - topic: PoC 検証の不成立（OpenAI の既定のモデル gpt-transcribe が区間の時刻を返却しない）を受けた要件の見直し
+    decision: '案 A: OpenAI API のときは（話者分離・改行を指定しない依頼で）時刻を null にし、行の文字だけを返却する。OpenAI API はほとんど使用しないため無理に対応しない。ローカルの Whisper・Haas はエンジンの区間の時刻を話し声の始まりへ合わせて使用する'
+    decided_by: 返信
+    approver: shuhei1101
+    commit: 8668cdb
+    thread: https://github.com/shuhei1101/voice-paste/pull/385#discussion_r4927512224

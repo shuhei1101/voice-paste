@@ -5,14 +5,18 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
+from voice_paste.features.transcription.types import EngineOutput
 from voice_paste.integrations.openai.credentials import read_openai_api_key
 from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.integrations.openai.transcriber import OpenAITranscriber
+from voice_paste.shared.types import TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from voice_paste.features.transcription.types import EngineDeps, EngineFn
+    from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +36,18 @@ def start_openai(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
 
     # 3. 止めるものは無いため、何もしない関数を引き渡す
     deps.on_engine_created(_stop_nothing)
-    return transcriber.transcribe, _stop_nothing
+
+    def transcribe(
+        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+    ) -> EngineOutput:
+        """区間の文字を、始まりを持たない行にもした EngineOutput にする（OpenAI API は時刻を返却しない）。"""
+        segments = transcriber.transcribe(audio_path, on_progress=on_progress, hint=hint)
+        return EngineOutput(
+            segments=segments,
+            timed=[TranscriptLine(text=text, start_sec=None) for text in segments],
+        )
+
+    return transcribe, _stop_nothing
 
 
 def _stop_nothing() -> None:

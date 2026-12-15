@@ -12,7 +12,27 @@ if TYPE_CHECKING:
     from voice_paste.shared.constants import AppPaths
     from voice_paste.shared.os_kind import OsKind
     from voice_paste.shared.settings import EngineSettingsBase, HintVocabularyWord, Settings
-    from voice_paste.shared.types import ProgressFn, SpeakerTurn, TranscriptionOptions
+    from voice_paste.shared.types import (
+        ProgressFn,
+        SpeakerTurn,
+        TranscriptionOptions,
+        TranscriptLine,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EngineOutput:
+    """1 つのエンジンが起こした区間ごとの文字と、行にする時刻つきの文字。"""
+
+    segments: list[str]
+    """区間ごとの文字（Haas はサーバーの text を 1 つ。空なら空の配列）。transcribe が Transcript.text を組み立てる。"""
+
+    timed: list[TranscriptLine]
+    """行にする文字と、音声の先頭からの始まりの時刻。transcribe が Transcript.lines を組み立てる。
+
+    ローカルの Whisper は segments と同じ区間に faster-whisper の区間の始まりを添える。
+    Haas はサーバーの文（sentences）。OpenAI API は segments の文字に始まりを None にしたもの。
+    """
 
 
 class EngineFn(Protocol):
@@ -20,8 +40,8 @@ class EngineFn(Protocol):
 
     def __call__(
         self, audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
-    ) -> list[str]:
-        """録音の WAV を起こして区間ごとの文字を返す。hint は文字起こしの手がかりで、None なら渡さずに起こす。"""
+    ) -> EngineOutput:
+        """録音の WAV を起こして区間ごとの文字と時刻つきの文字を返却する。hint は文字起こしの手がかりで、None なら渡さずに起こす。"""
         ...
 
 
@@ -108,6 +128,9 @@ class AudioPiece:
 
     starts_line: bool
     """この音声の文字を行を改めて始めるか（前の音声との間の無音が改行する長さ以上か、話者が変わった）。最初の音声は偽。"""
+
+    start_sec: float
+    """区切った音声の、元の音声の先頭からの始まり（秒。区切りの範囲の始まり）。行の始まりの時刻に使用する。"""
 
 
 type SplitAudioFn = Callable[[Path, TranscriptionOptions, Path], list[AudioPiece]]

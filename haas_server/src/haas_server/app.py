@@ -15,6 +15,7 @@ from fastapi import BackgroundTasks, FastAPI, Form, Request, Response, UploadFil
 from fastapi.responses import JSONResponse
 
 from haas_server.audio import SAMPLE_RATE, AudioDecodeError, decode_audio
+from haas_server.sentences import CharTimes, Sentence, list_sentences
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -59,13 +60,29 @@ class TranscribeOptions:
     separator: str = ""
 
 
-class TranscribeFn(Protocol):
-    """16 kHz モノラルの音声を起こす関数（haas_asr の transcribe・transcribe_longform）。"""
+class TranscribeChunksFn(Protocol):
+    """区切りごとの音声を Vocabulary・guard でまとめて起こす関数（haas_asr の transcribe）。"""
 
     def __call__(
-        self, samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
-    ) -> str:
-        """音声と Vocabulary（無ければ None）と調整の値を受け、起こした文字を返す。"""
+        self, chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
+    ) -> list[str]:
+        """区切りごとの音声と Vocabulary（無ければ None）と調整の値を受け、区切りごとの文字を同じ順で返却する。"""
+        ...
+
+
+class SplitAudioFn(Protocol):
+    """音声を静かな箇所で、隙間なく区切る関数（haas_asr の split_at_quiet_points）。"""
+
+    def __call__(self, samples: np.ndarray, options: TranscribeOptions) -> list[tuple[int, int]]:
+        """音声と調整の値（chunk_sec・search_sec・window_sec）を受け、区切りごとの始まりと終わりのサンプルの位置を返却する。"""
+        ...
+
+
+class TimeChunksFn(Protocol):
+    """区切りごとの音声を Vocabulary 無しで起こし、文字と文字ごとの始まりの時刻を返却する関数。"""
+
+    def __call__(self, chunks: list[np.ndarray], options: TranscribeOptions) -> list[CharTimes]:
+        """区切りごとの音声と調整の値（batch_size）を受け、区切りごとの文字と時刻を同じ順で返却する。"""
         ...
 
 
@@ -97,9 +114,13 @@ class HaasEngine:
     model_name: str
     dtype: str
     device: str
-    transcribe: TranscribeFn
-    transcribe_longform: TranscribeFn
+    split_audio: SplitAudioFn
+    """上限の長さを超える音声を静かな箇所で区切る。"""
+    transcribe_chunks: TranscribeChunksFn
+    """区切りごとの音声を Vocabulary・guard で起こす。"""
     build_vocabulary: BuildVocabularyFn
+    time_chunks: TimeChunksFn
+    """区切りごとの音声の文字ごとの時刻を求める。"""
 
 
 def problem_response(status: HTTPStatus, detail: str) -> JSONResponse:
@@ -221,6 +242,36 @@ def parse_tuning(fields: Mapping[str, str | None]) -> TranscribeOptions:
     )
 
 
+def _transcribe_with_sentences(
+    engine: HaasEngine,
+    samples: np.ndarray,
+    words: dict[str, list[str]],
+    options: TranscribeOptions,
+) -> tuple[str, list[Sentence]]:
+    """音声を区切って Vocabulary で起こし、区切りの文字をつないだ text と、区切りの始まりを加算した文の並びを返却する。"""
+    # 1. 上限の長さ以下なら音声全体を 1 つの区切りに、超えるなら静かな箇所で区切る
+    if len(samples) / SAMPLE_RATE <= options.short_audio_limit_sec:
+        bounds = [(0, len(samples))]
+    else:
+        bounds = engine.split_audio(samples, options)
+    chunks = [samples[start:end] for start, end in bounds]
+
+    # 2. 区切りを Vocabulary で起こす（単語があるときだけ Vocabulary を作る）
+    built = engine.build_vocabulary(words, options.alpha) if words else None
+    texts = engine.transcribe_chunks(chunks, built, options)
+
+    # 3. 同じ区切りを Vocabulary 無しで、文字ごとの時刻つきで起こす
+    times = engine.time_chunks(chunks, options)
+
+    # 4. 区切りの文字をつなぎ、区切りごとに文に区切って始まりを加算する
+    sentences = [
+        sentence
+        for (start, _end), chunk_text, chunk_times in zip(bounds, texts, times, strict=True)
+        for sentence in list_sentences(chunk_text, chunk_times, start / SAMPLE_RATE)
+    ]
+    return options.separator.join(texts), sentences
+
+
 def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], None]) -> FastAPI:
     """3 つの API と Host・Origin の守りを持つ FastAPI の app を作る。"""
     app = FastAPI()
@@ -266,8 +317,8 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
         search_sec: Annotated[str | None, Form()] = None,
         window_sec: Annotated[str | None, Form()] = None,
         separator: Annotated[str | None, Form()] = None,
-    ) -> Response | dict[str, str]:
-        """受けた音声を起こして返す。1 件ずつ起こす。"""
+    ) -> Response | dict[str, object]:
+        """受けた音声を起こし、文字と文ごとの始まりの時刻を返却する。1 件ずつ起こす。"""
         # 1. 手がかりを読む
         try:
             words = parse_vocabulary(vocabulary)
@@ -300,24 +351,23 @@ def create_app(engine: HaasEngine, *, port: int, request_shutdown: Callable[[], 
             logger.warning("音声を復号できない（%s）", error)
             return problem_response(HTTPStatus.BAD_REQUEST, str(error))
 
-        # 4. 長さで起こし方を選んで起こす
+        # 4. 区切って起こし、文ごとの始まりの時刻を求める
         seconds = len(samples) / SAMPLE_RATE
-        transcribe = (
-            engine.transcribe
-            if seconds <= options.short_audio_limit_sec
-            else engine.transcribe_longform
-        )
         started = time.perf_counter()
         try:
             with model_lock:
-                built = engine.build_vocabulary(words, options.alpha) if words else None
-                text = transcribe(samples, built, options)
+                text, sentences = _transcribe_with_sentences(engine, samples, words, options)
         except Exception as error:  # モデルの例外の種類を定めず、500 の理由にして次の要求を受ける
             logger.exception("文字起こしに失敗した")
             return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
 
-        # 5. 起こした文字を返す
+        # 5. 起こした文字と文を返却する
         logger.info("起こした（音声 %.1f 秒・%.2f 秒）", seconds, time.perf_counter() - started)
-        return {"text": text}
+        return {
+            "text": text,
+            "sentences": [
+                {"text": sentence.text, "start_sec": sentence.start_sec} for sentence in sentences
+            ],
+        }
 
     return app

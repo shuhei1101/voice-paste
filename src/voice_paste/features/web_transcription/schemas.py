@@ -24,6 +24,16 @@ class WebGlossaryPresetsResponse(BaseModel):
     """設定で選んでいるプリセットの名前。"""
 
 
+class TranscriptLineResponse(BaseModel):
+    """WebTranscriptionStatus の lines の 1 行。"""
+
+    text: str
+    """補正した行の文字。"""
+
+    start_sec: float | None
+    """音声の先頭からの、行の発話の始まり（秒）。エンジンが時刻を返却しない行は null。"""
+
+
 class WebTranscriptionStatus(BaseModel):
     """GET /web/transcriptions/{job_id} の 200 の body。"""
 
@@ -41,6 +51,9 @@ class WebTranscriptionStatus(BaseModel):
 
     text: str | None
     """done のときの補正した文字。"""
+
+    lines: list[TranscriptLineResponse] | None
+    """done のときの行ごとの文字と始まりの時刻（話し声が無ければ空の配列）。それ以外は null。"""
 
     error: str | None
     """failed のときの失敗の理由。"""

@@ -56,12 +56,13 @@ functions:
         description: 起動時の設定・今の設定・表記と読みの組を集める関数・通知
     returns:
       type: tuple[EngineFn, Callable[[], None]]
-      description: HaasTranscriber の transcribe と HaasServer.stop
+      description: HaasTranscriber の transcribe を包む関数と HaasServer.stop
     process: |-
       1. get_engine_settings(deps.settings, "haas", HaasSettings) で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
       2. ensure_started を呼ぶ（EngineError はそのまま送出し、build_engine が切り戻しを通知して EngineSpec.fallback のエンジンを起動する）
       3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
-      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作り、transcribe と HaasServer.stop を返却する
+      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作る
+      5. transcribe が返却した Transcript の text を segments（空なら空の配列）、lines を timed にした EngineOutput を返却する関数と HaasServer.stop を返却する
     exceptions:
       - name: EngineError
         condition: サーバーへ接続できない
@@ -71,7 +72,7 @@ functions:
         summary: サーバーが応答すれば Haas で起こす
         condition: HaasServer.ensure_started が空のタプルを返却する
         mock: HaasServer・HaasTranscriber・notify
-        expected: 返却値が (HaasTranscriber.transcribe, HaasServer.stop)、notify が呼ばれない
+        expected: 返却値の 2 つ目が HaasServer.stop、notify が呼ばれない
       - name: test_start_haas_when_unavailable
         case: 異常
         summary: サーバーへ接続できなければ EngineError を送出する
@@ -85,6 +86,18 @@ functions:
         condition: ensure_started が ("dtype", "device") を返却する
         mock: HaasServer・HaasTranscriber・notify
         expected: notify に engine_settings_mismatch と「計算の精度・装置」が渡り、返却値の 2 つ目が HaasServer.stop
+      - name: test_start_haas_engine_output
+        case: 正常
+        summary: サーバーの text と文を EngineOutput にする
+        condition: HaasTranscriber.transcribe が text="今日は晴れ。帰ろう。"、lines=[("今日は晴れ。", 0.4), ("帰ろう。", 2.1)] を返却する
+        mock: HaasServer・HaasTranscriber・notify
+        expected: 返却値の 1 つ目が segments=["今日は晴れ。帰ろう。"]、timed が同じ 2 行の EngineOutput を返却する
+      - name: test_start_haas_engine_output_when_empty
+        case: 正常
+        summary: サーバーの text が空なら区間を持たない
+        condition: HaasTranscriber.transcribe が text=""、lines=[] を返却する
+        mock: HaasServer・HaasTranscriber・notify
+        expected: 返却値の 1 つ目が segments=[]、timed=[] の EngineOutput を返却する
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

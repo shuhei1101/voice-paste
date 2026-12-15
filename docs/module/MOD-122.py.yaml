@@ -1,0 +1,175 @@
+id: MOD-122
+visibility: internal
+title: 常駐アプリ / 文字起こし / line_start.py
+lead: 起こした行の始まりの時刻を、音声の話し声の始まりへ合わせる処理を受け持ち、行の始まりの時刻の求め方を変えるときに参照する。
+constants:
+  - name: LINE_START_SPEECH_TAIL_SEC
+    title: 合わせる話し声の末尾の長さ
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    value: '0.5'
+    summary: 話し声の範囲の末尾のこの秒の中で始まる行も、無音の中で始まる行と同じく次の話し声の始まりへ合わせる。PoC で、ローカルの Whisper・Haas・区切った位置の全ての行が 1.0 秒以内に入った値
+  - name: LINE_START_SNAP_LIMIT_SEC
+    title: 合わせる先を探す幅
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    value: '2.0'
+    summary: 行の始まりからこの秒以内に始まる話し声だけを合わせる先にする（遠い話し声へは合わせない）。PoC で全ての行が 1.0 秒以内に入った値
+functions:
+  - name: align_line_starts
+    title: 行の始まりの合わせ
+    kind: 関数
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    role: サービス
+    scope: public
+    inherits: AlignLineStartsFn
+    summary: 音声の話し声の範囲を求め、無音の中か話し声の末尾で始まる行の始まりの時刻を、次の話し声の始まりへ合わせる
+    args:
+      - name: audio_path
+        type: Path
+        required: true
+        passing: positional
+        description: 起こした音声
+      - name: lines
+        type: list[TranscriptLine]
+        required: true
+        passing: positional
+        description: transcribe が返却した行（Transcript.lines）
+      - name: load_audio
+        type: Callable[[Path], numpy.ndarray]
+        required: true
+        passing: injected
+        description: 音声を 16 kHz・モノラルの float32 にする（main.py が load_mono_16k を引き渡す）
+      - name: create_speech_detector
+        type: Callable[[], Callable[[numpy.ndarray], float]]
+        required: true
+        passing: injected
+        description: 窓ごとの話し声の確率を返却する関数を新規に作る（main.py が共有の VAD のセッションで StreamingVad を作る関数を引き渡す）
+    returns:
+      type: list[TranscriptLine]
+      description: 始まりの時刻を合わせた行（行の数と文字は lines のまま）
+    process: |-
+      1. 始まりの時刻を持つ行が無い場合（OpenAI API で話者分離・改行を指定しない）、音声を読み込まずに lines をそのまま返却する
+      2. load_audio で音声を読み込み、create_speech_detector で作った関数に VAD_WINDOW ごとの窓を順に引き渡して確率を並べる
+      3. list_speech_spans で話し声の範囲を求め、snap_line_starts で合わせた行を返却する
+         - `[INFO]` 行の始まりを話し声の始まりへ合わせた（行の数・合わせた行の数・話し声の範囲の数・かかった秒）
+    unit_tests:
+      - name: test_align_line_starts
+        case: 正常
+        summary: 無音の中で始まる行だけを話し声の始まりへ合わせる
+        condition: 5 秒の音声。話し声の関数が 1.5–2.5 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。lines の始まりが 1.0・3.5
+        mock: load_audio・create_speech_detector
+        expected: 始まりが約 1.5・3.5（窓の長さの誤差の範囲）の行が返り、文字は lines のまま
+      - name: test_align_line_starts_when_no_time
+        case: 正常
+        summary: 始まりの時刻が無ければ音声を読み込まない
+        condition: lines の始まりが全て None
+        mock: load_audio・create_speech_detector
+        expected: lines がそのまま返り、load_audio も create_speech_detector も呼ばれない
+  - name: list_speech_spans
+    title: 話し声の範囲の検出
+    kind: 関数
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 窓ごとの話し声の確率から、話し声の範囲を求める。入出力を持たない
+    args:
+      - name: probabilities
+        type: list[float]
+        required: true
+        passing: positional
+        description: VAD_WINDOW ごとの話し声の確率（先頭からの順）
+    returns:
+      type: list[tuple[float, float]]
+      description: 話し声の（始まり, 終了）の秒。時刻の順。窓の長さは VAD_WINDOW / 16000 秒
+    process: |-
+      1. 確率が SPEECH_THRESHOLD 以上の窓が続く間を 1 つの話し声にし、最初の窓の始まりから最後の窓の終わりまでを範囲にする
+      2. 最後の窓まで話し声が続く場合、最後の窓の終わりで範囲を閉じる
+    unit_tests:
+      - name: test_list_speech_spans
+        case: 正常
+        summary: 閾値以上の窓の続きを話し声の範囲にする
+        condition: 0.0–1.0 秒が 0.1、1.0–2.0 秒が 0.9、2.0–3.0 秒が 0.1、3.0–4.0 秒が 0.6
+        mock: なし
+        expected: 約 (1.0, 2.0)・(3.0, 4.0) の 2 つ（窓の長さの誤差の範囲）
+      - name: test_list_speech_spans_when_silent
+        case: 正常
+        summary: 話し声が無ければ空
+        condition: 全ての窓が 0.4（SPEECH_THRESHOLD 未満）
+        mock: なし
+        expected: '[]'
+  - name: snap_line_starts
+    title: 行の始まりを話し声へ合わせる
+    kind: 関数
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 無音の中か話し声の末尾で始まる行の始まりを、決めた幅の中の次の話し声の始まりへ合わせる。入出力を持たない
+    args:
+      - name: lines
+        type: list[TranscriptLine]
+        required: true
+        passing: positional
+        description: 始まりの時刻を合わせる行
+      - name: spans
+        type: list[tuple[float, float]]
+        required: true
+        passing: positional
+        description: 話し声の（始まり, 終了）の秒（list_speech_spans の結果）
+    returns:
+      type: list[TranscriptLine]
+      description: 始まりの時刻だけを差し替えた行
+    process: |-
+      1. 始まりが None の行はそのままにする
+      2. 始まりが話し声の範囲の中（範囲の始まりから、終了の LINE_START_SPEECH_TAIL_SEC 前まで）にある行はそのままにする
+      3. それ以外の行は、始まりから LINE_START_SNAP_LIMIT_SEC 以内に始まる最初の話し声の始まりを始まりにする
+         - 幅の中に話し声が始まらなければそのままにする
+    unit_tests:
+      - name: test_snap_line_starts_when_silence
+        case: 正常
+        summary: 無音の中で始まる行を次の話し声の始まりへ合わせる
+        condition: spans が (2.0, 4.0)。行の始まりが 0.5
+        mock: なし
+        expected: 始まりが 2.0
+      - name: test_snap_line_starts_when_in_speech
+        case: 正常
+        summary: 話し声の中で始まる行は合わせない
+        condition: spans が (2.0, 4.0)・(5.0, 6.0)。行の始まりが 3.0
+        mock: なし
+        expected: 始まりが 3.0 のまま
+      - name: test_snap_line_starts_when_speech_tail
+        case: 正常
+        summary: 話し声の末尾で始まる行を次の話し声の始まりへ合わせる
+        condition: spans が (2.0, 4.0)・(5.0, 6.0)。行の始まりが 3.7（終了の 0.3 秒前）
+        mock: なし
+        expected: 始まりが 5.0
+      - name: test_snap_line_starts_when_far
+        case: 正常
+        summary: 幅の外の話し声へは合わせない
+        condition: spans が (5.0, 6.0)。行の始まりが 1.0（次の話し声まで 4.0 秒）
+        mock: なし
+        expected: 始まりが 1.0 のまま
+      - name: test_snap_line_starts_when_none
+        case: 正常
+        summary: 始まりが無い行はそのまま
+        condition: spans が (2.0, 4.0)。行の始まりが None
+        mock: なし
+        expected: 始まりが None のまま
+notes:
+  合わせた後の順: 合わせる先は行の始まり以後の最初の話し声の始まりで、話し声の中で始まる後ろの行より前になるため、合わせた後も行の始まりは行の順に減らない。
+  所要時間: 音声全体の話し声の確率を求める時間は、音声 223 秒で 0.54–0.69 秒、670 秒で 1.90–2.36 秒（音声の長さの約 0.3%）。ブラウザの文字起こしだけが呼び、ホットキー・トレイ・API の録音は呼ばない。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | list_speech_spans | speech・話し声・範囲・VAD・span | splitter.py の find_silences（話し声に挟まれた長い無音を求める） | 別に新規作成する。find_silences は改行する長さ以上の無音を NEG_THRESHOLD のヒステリシスで求め、話し声の範囲とは出力の意味が違う。話し声の範囲は PoC で測った SPEECH_THRESHOLD 以上の窓の続きにする |
+    | snap_line_starts・LINE_START_SPEECH_TAIL_SEC・LINE_START_SNAP_LIMIT_SEC | snap・合わせる・始まり・start | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | align_line_starts | align・時刻・行 | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+tags:
+  - name: topic:時刻
+  - name: topic:話し声
+  - name: topic:文字起こし
+  - name: topic:行
+  - name: tool:silero-vad
+test_files:
+  - tests/unit/voice_paste/features/transcription/test_line_start.py

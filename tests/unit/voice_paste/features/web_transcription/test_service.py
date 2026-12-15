@@ -25,10 +25,36 @@ if TYPE_CHECKING:
         WebJob,
         WebTranscriptionDeps,
     )
-    from voice_paste.shared.types import AudioProbe, TranscriptionOptions
+    from voice_paste.shared.types import (
+        AudioProbe,
+        Transcript,
+        TranscriptionOptions,
+        TranscriptLine,
+    )
 
-TRANSCRIBED = "起こした文字"
-"""transcribe が返す文字。"""
+
+def _transcribed() -> Transcript:
+    """transcribe が返却する 2 行の Transcript を作る。"""
+    from voice_paste.shared.types import Transcript, TranscriptLine
+
+    return Transcript(
+        text="今日は\n晴れ",
+        lines=[
+            TranscriptLine(text="今日は", start_sec=0.0),
+            TranscriptLine(text="晴れ", start_sec=1.2),
+        ],
+    )
+
+
+def _aligned() -> list[TranscriptLine]:
+    """align_line_starts が返却する、始まりを合わせた行を作る。"""
+    from voice_paste.shared.types import TranscriptLine
+
+    return [
+        TranscriptLine(text="今日は", start_sec=0.3),
+        TranscriptLine(text="晴れ", start_sec=1.5),
+    ]
+
 
 WAIT_SEC = 5.0
 """ワーカースレッドの完了を待つ上限。"""
@@ -49,30 +75,42 @@ def _store_in_place(_job_id: str, source: Path) -> Path:
     return source
 
 
-def _transcribe_fixed(_audio_path: Path, _on_progress: object, _options: object = None) -> str:
-    """決まった文字を返す。"""
-    return TRANSCRIBED
+def _transcribe_fixed(
+    _audio_path: Path, _on_progress: object, _options: object = None
+) -> Transcript:
+    """決まった Transcript を返却する。"""
+    return _transcribed()
 
 
-def _correct_marked(text: str, _glossary_preset: str | None) -> str:
-    """補正したことの分かる印を付けて返す。"""
-    return f"補正:{text}"
+def _align_fixed(_audio_path: Path, _lines: list[TranscriptLine]) -> list[TranscriptLine]:
+    """決まった始まりに合わせた行を返却する。"""
+    return _aligned()
+
+
+def _correct_marked(
+    lines: list[TranscriptLine], _glossary_preset: str | None
+) -> list[TranscriptLine]:
+    """行ごとに補正したことの分かる印を付け、始まりの時刻を残して返却する。"""
+    from voice_paste.shared.types import TranscriptLine
+
+    return [TranscriptLine(text=f"補正:{line.text}", start_sec=line.start_sec) for line in lines]
 
 
 def _make_deps(
     *,
-    transcribe: Callable[..., str] | None = None,
-    correct: Callable[[str, str | None], str] | None = None,
+    transcribe: Callable[..., Transcript] | None = None,
+    correct_lines: Callable[[list[TranscriptLine], str | None], list[TranscriptLine]] | None = None,
 ) -> WebTranscriptionDeps:
-    """呼び出しを覚える Mock の WebTranscriptionDeps を作る。transcribe・correct は差し替えられる。"""
+    """呼び出しを覚える Mock の WebTranscriptionDeps を作る。transcribe・correct_lines は差し替えられる。"""
     from voice_paste.features.web_transcription.types import WebTranscriptionDeps
 
     return WebTranscriptionDeps(
         store_audio=MagicMock(side_effect=_store_in_place),
         transcribe=MagicMock(side_effect=transcribe or _transcribe_fixed),
-        correct=MagicMock(side_effect=correct or _correct_marked),
+        correct_lines=MagicMock(side_effect=correct_lines or _correct_marked),
         append_text=MagicMock(),
         discard_temporary=MagicMock(),
+        align_line_starts=MagicMock(side_effect=_align_fixed),
     )
 
 
@@ -178,16 +216,17 @@ def test_get_when_not_found() -> None:
 def test_process() -> None:
     """起こして補正し、done で終える（正常系）。"""
     from voice_paste.features.web_transcription.types import JobState
+    from voice_paste.shared.types import TranscriptLine
 
-    # 準備: transcribe は進み 0.5 を知らせ、その途中のジョブの状態を控えてから文を返す
+    # 準備: transcribe は進み 0.5 を知らせ、その途中のジョブの状態を控えてから 2 行を返却する
     seen: list[WebJob] = []
 
     def transcribe(
         audio_path: Path, on_progress: Callable[[float, float], None], options: object = None
-    ) -> str:
+    ) -> Transcript:
         on_progress(5.0, 10.0)
         seen.append(queue.get("job1"))
-        return TRANSCRIBED
+        return _transcribed()
 
     deps = _make_deps(transcribe=transcribe)
     queue = _make_queue(deps)
@@ -200,9 +239,17 @@ def test_process() -> None:
     job = queue.get("job1")
     assert job.state == JobState.DONE
     assert job.progress == 1.0
-    assert job.text == f"補正:{TRANSCRIBED}"
+    assert job.lines == [
+        TranscriptLine(text="補正:今日は", start_sec=0.3),
+        TranscriptLine(text="補正:晴れ", start_sec=1.5),
+    ]
+    assert job.text == "補正:今日は\n補正:晴れ"
     assert job.error is None
-    assert mock_of(deps.correct).call_args_list == [call(TRANSCRIBED, None)]
+    assert mock_of(deps.align_line_starts).call_args_list == [
+        call(Path("job1.webm"), _transcribed().lines)
+    ]
+    assert mock_of(deps.correct_lines).call_args_list == [call(_aligned(), None)]
+    assert mock_of(deps.append_text).call_args.args[1] == "補正:今日は\n補正:晴れ"
     assert mock_of(deps.store_audio).call_count == 1
     assert mock_of(deps.append_text).call_count == 1
     assert mock_of(deps.discard_temporary).call_count == 1
@@ -218,7 +265,7 @@ def test_process_when_transcription_failed() -> None:
     # 準備
     def transcribe(
         audio_path: Path, on_progress: Callable[[float, float], None], options: object = None
-    ) -> str:
+    ) -> Transcript:
         msg = "文字起こしワーカー無応答"
         raise TranscriptionError(msg)
 
@@ -235,6 +282,7 @@ def test_process_when_transcription_failed() -> None:
     assert job.error is not None
     assert "文字起こしワーカー無応答" in job.error
     assert job.text is None
+    assert job.lines is None
     assert mock_of(deps.discard_temporary).call_count == 1
     assert mock_of(deps.append_text).call_count == 0
 
@@ -243,12 +291,14 @@ def test_process_when_unexpected_error() -> None:
     """想定していない例外も failed で終える（異常系）。"""
     from voice_paste.features.web_transcription.types import JobState
 
-    # 準備: correct が ValueError を送出する
-    def correct(text: str, glossary_preset: str | None) -> str:
+    # 準備: correct_lines が ValueError を送出する
+    def correct_lines(
+        lines: list[TranscriptLine], glossary_preset: str | None
+    ) -> list[TranscriptLine]:
         msg = "内部の詳細"
         raise ValueError(msg)
 
-    queue = _make_queue(_make_deps(correct=correct))
+    queue = _make_queue(_make_deps(correct_lines=correct_lines))
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset=None)
 
     # 実行
@@ -284,9 +334,11 @@ def test_process_when_over_finished_limit() -> None:
 def test_process_when_glossary_preset() -> None:
     """ジョブのプリセットで補正する（正常系）。"""
     from voice_paste.features.web_transcription.types import JobState
+    from voice_paste.shared.types import TranscriptLine
 
-    # 準備: プリセット「会議」のジョブ 1 件。correct は固定の文字を返す
-    deps = _make_deps(correct=lambda text, glossary_preset: "会議で補正した文字")
+    # 準備: プリセット「会議」のジョブ 1 件。correct_lines は固定の 1 行を返却する
+    corrected = [TranscriptLine(text="会議で補正した文字", start_sec=0.3)]
+    deps = _make_deps(correct_lines=lambda lines, glossary_preset: corrected)
     queue = _make_queue(deps)
     queue.submit("job1", Path("job1.webm"), _audio(), glossary_preset="会議")
 
@@ -296,8 +348,8 @@ def test_process_when_glossary_preset() -> None:
     # 検証
     job = queue.get("job1")
     assert job.state == JobState.DONE
-    assert job.text == "会議で補正した文字"
-    assert mock_of(deps.correct).call_args_list == [call(TRANSCRIBED, "会議")]
+    assert job.lines == [TranscriptLine(text="会議で補正した文字", start_sec=0.3)]
+    assert mock_of(deps.correct_lines).call_args_list == [call(_aligned(), "会議")]
 
 
 def test_process_when_options() -> None:

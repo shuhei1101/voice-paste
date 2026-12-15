@@ -94,7 +94,7 @@ functions:
          - EngineError はそのまま送出する（transcribe が TranscriptionError にする）
       3. options.line_breaks が真の場合、create_speech_detector で作った関数に VAD_WINDOW ごとの窓を順に引き渡して確率を並べ、find_silences で get_min_silence_sec() 以上の無音を求める（無音の検出）
       4. plan_pieces で区切りを決める（区切りの計画）
-      5. 区切りごとに音を out_dir の `piece_{連番 3 桁}.wav`（16 kHz・モノラル・16 bit。標準ライブラリの wave）へ書き込み、AudioPiece の並びを返却する
+      5. 区切りごとに音を out_dir の `piece_{連番 3 桁}.wav`（16 kHz・モノラル・16 bit。標準ライブラリの wave）へ書き込み、区切りの範囲の始まりを start_sec に持たせた AudioPiece の並びを返却する
          - `[INFO]` 音声を区切った（区切りの数・話者の数・無音の数・かかった秒）
     unit_tests:
       - name: test_split_audio_when_diarize
@@ -102,7 +102,7 @@ functions:
         summary: 話者の変わり目で区切る
         condition: options が diarize だけ真。3 秒の音声で、diarize が (0.0–1.5, 0)・(1.5–3.0, 1) を返却する
         mock: load_audio・create_speech_detector・diarize
-        expected: AudioPiece が 2 つで、speaker が 0・1、starts_line が偽・真、WAV がそれぞれ 1.5 秒。create_speech_detector が呼ばれない
+        expected: AudioPiece が 2 つで、speaker が 0・1、starts_line が偽・真、start_sec が 0.0・1.5、WAV がそれぞれ 1.5 秒。create_speech_detector が呼ばれない
       - name: test_split_audio_when_line_breaks
         case: 正常
         summary: 無音の位置で区切る

@@ -581,13 +581,16 @@ entries:
                   - type: file
                     name: splitter.py
                     contents: split_audio・plan_pieces・find_silences（音声を話者の変わり目と無音の位置で区切る）
+                  - type: file
+                    name: line_start.py
+                    contents: align_line_starts・list_speech_spans・snap_line_starts（行の始まりの時刻を話し声の始まりへ合わせる）
               - type: folder
                 name: correction
                 contents: 未記載
                 children:
                   - type: file
                     name: __init__.py
-                    contents: load_glossary・read_glossary_rows・save_glossary・apply_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases の公開
+                    contents: load_glossary・read_glossary_rows・save_glossary・apply_glossary・apply_glossary_lines・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・strip_edge_phrase_lines の公開
                   - type: file
                     name: service.py
                     contents: 用語集の一覧の解決、CSV の読み書き、置き換え、文頭・文末の文言の削除
@@ -848,6 +851,11 @@ entries:
               - type: file
                 name: audio.py
                 contents: 受信した音声の読み込み
+                content_types:
+                  - source
+              - type: file
+                name: sentences.py
+                contents: 起こした文字の文ごとの区切りと、文の始まりの時刻
                 content_types:
                   - source
   - type: folder

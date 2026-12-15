@@ -118,8 +118,7 @@ classes:
         title: 文字起こし
         kind: メソッド
         scope: public
-        inherits: EngineFn
-        summary: 録音を子プロセスへ送信し、区間ごとの文字を受け取る
+        summary: 録音を子プロセスへ送信し、区間ごとの文字と始まりの時刻を受け取る（start_local_whisper が包んで文字起こしの EngineFn にする）
         args:
           - name: audio_path
             type: Path
@@ -139,10 +138,10 @@ classes:
             passing: keyword
             description: 文字起こしの手がかり。None なら transcribe の行に hotwords を記載しない
         returns:
-          type: list[str]
-          description: 区間ごとの文字
+          type: list[TranscriptLine]
+          description: 区間ごとの文字と、音声の先頭からの始まりの時刻
         process: |-
-          1. 録音と設定を 1 行の JSON で送信し、区間の進みと結果を読み込む。hint が None でなければ hotwords に記載する（立て直して再送するときも同じ手がかりを記載する）
+          1. 録音と設定を 1 行の JSON で送信し、区間の進みと結果を読み込む。結果の segments の区間ごとに text と start を TranscriptLine にして返却する。hint が None でなければ hotwords に記載する（立て直して再送するときも同じ手がかりを記載する）
              - 子プロセスが応答の途中で終わった場合、_stopping が立っていれば立て直さずに EngineError を送出する（常駐の終了で止めた）
              - それ以外で子プロセスが応答の途中で終わった場合、子プロセスを start(ready_timeout_sec=_ready_timeout_sec) で起動し直して同じ録音をもう一度送信する（やり直しは 1 回だけ）
                - `[WARNING]` 文字起こしワーカーが落ちたので立て直す（終了コード）
@@ -171,9 +170,9 @@ classes:
           - name: test_transcribe
             case: 正常
             summary: 進みを通知し、区間ごとの文字を返却する
-            condition: 子プロセスが progress（end=1.0, duration=2.0）・result（["今日は", "晴れ"]）を返却する
+            condition: '子プロセスが progress（end=1.0, duration=2.0）・result（[{"text": "今日は", "start": 0.0}, {"text": "晴れ", "start": 1.2}]）を返却する'
             mock: subprocess.Popen
-            expected: '["今日は", "晴れ"] が返り、on_progress が (1.0, 2.0) で 1 回呼ばれ、送信した transcribe に設定の言語・ビーム幅・温度・VAD が入る'
+            expected: '("今日は", 0.0)・("晴れ", 1.2) の TranscriptLine が返り、on_progress が (1.0, 2.0) で 1 回呼ばれ、送信した transcribe に設定の言語・ビーム幅・温度・VAD が入る'
           - name: test_transcribe_when_worker_error
             case: 異常
             summary: ワーカーが error を返却したら起動し直さずに EngineError
@@ -191,7 +190,7 @@ classes:
           - name: test_transcribe_when_hint
             case: 正常
             summary: 手がかりを hotwords に記載して送信する
-            condition: hint="voice-paste、Whisper" で transcribe を呼ぶ。子プロセスは result（["今日は"]）を返却する
+            condition: 'hint="voice-paste、Whisper" で transcribe を呼ぶ。子プロセスは result（[{"text": "今日は", "start": 0.0}]）を返却する'
             mock: subprocess.Popen
             expected: 送信した transcribe の payload の hotwords が "voice-paste、Whisper"
           - name: test_transcribe_when_no_hint

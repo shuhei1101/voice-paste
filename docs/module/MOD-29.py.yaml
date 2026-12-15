@@ -68,7 +68,7 @@ functions:
       description: 200 の本文
     process: |-
       1. queue.get でジョブを取得する（無ければ WebJobNotFoundError を例外ハンドラが 404 にする）
-      2. job_id・state・progress・text・error と、deps.reports_progress を返却する
+      2. job_id・state・progress・text・error、ジョブの lines を TranscriptLineResponse にした並び（lines が None なら None）と、deps.reports_progress を返却する
     status: planned
   - name: get_web_api_deps
     title: ブラウザの API の依存の取得

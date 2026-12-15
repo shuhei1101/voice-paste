@@ -197,15 +197,22 @@ class WebJobQueue:
             audio_path = deps.store_audio(job_id, self.get(job_id).audio_path)
             self._update(job_id, audio_path=audio_path)
 
-            # 2. ジョブの話者分離・改行の指定で起こし、ジョブの用語集のプリセット（None は設定で選んでいるプリセット）で補正し、履歴に追記する
+            # 2. ジョブの話者分離・改行の指定で起こす
             job = self.get(job_id)
-            text = deps.correct(
-                deps.transcribe(audio_path, report_progress, job.options), job.glossary_preset
-            )
+            transcript = deps.transcribe(audio_path, report_progress, job.options)
+
+            # 3. 行の始まりの時刻を話し声の始まりへ合わせる
+            aligned = deps.align_line_starts(audio_path, transcript.lines)
+
+            # 4. ジョブの用語集のプリセット（None は設定で選んでいるプリセット）で行ごとに補正し、行の文字を改行でつなぐ
+            lines = deps.correct_lines(aligned, job.glossary_preset)
+            text = "\n".join(line.text for line in lines)
+
+            # 5. 履歴に追記する
             deps.append_text(audio_path, text)
 
-            # 3. 起こし終えた
-            self._update(job_id, state=JobState.DONE, progress=1.0, text=text)
+            # 6. 起こし終えた
+            self._update(job_id, state=JobState.DONE, progress=1.0, text=text, lines=lines)
             logger.info(
                 "起こし終えた（%s・%s・%s 文字）",
                 job_id,

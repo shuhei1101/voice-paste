@@ -31,7 +31,7 @@ classes:
     usecase: 録音を文字に起こす
     role: アダプタ
     kind: クラス
-    summary: 録音を Haas の文字起こしのサーバー（POST /transcriptions）へ httpx の multipart で送信し、起こした文字を返却する
+    summary: 録音を Haas の文字起こしのサーバー（POST /transcriptions）へ httpx の multipart で送信し、起こした文字と文ごとの始まりの時刻を返却する
     properties:
       - name: _port
         type: int
@@ -54,9 +54,8 @@ classes:
       - name: transcribe
         title: 文字起こし
         kind: メソッド
-        inherits: 文字起こしの EngineFn
         scope: public
-        summary: 録音を送信し、起こした文字を 1 区間の並びで返却する
+        summary: 録音を送信し、起こした文字と文ごとの始まりの時刻を返却する（start_haas が包んで文字起こしの EngineFn にする）
         args:
           - name: audio_path
             type: Path
@@ -76,27 +75,29 @@ classes:
             passing: keyword
             description: 受けるが使用しない（読みを持たないため、_get_vocabulary の組を送信する）
         returns:
-          type: list[str]
-          description: 起こした文字の 1 要素の並び。起こした文字が空なら空の並び
+          type: Transcript
+          description: 起こした文字と、文ごとの行と始まりの時刻。起こした文字が空なら空文字と空の配列
         exceptions:
           - name: EngineError
-            condition: 接続できない・タイムアウト・200 以外の応答
+            condition: 接続できない・タイムアウト・200 以外の応答・200 の応答の text か sentences が無いか型が違う
         process: |-
           1. _get_vocabulary を呼び、空でなければ `[{"written", "reading"}]` の JSON にする
           2. _get_settings を呼び、要求ごとの調整の値（short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）を multipart の項目の文字列にする（guard は `true` / `false`）。単語が無くても全て送信する
           3. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する。本文は multipart の audio・調整の値と、単語があれば vocabulary
           4. 応答を確認する
-             - 200 の場合、text の前後の空白を除き、空でなければ [text]、空なら [] を返却する
+             - 200 の場合、text の前後の空白を除いた文字と、sentences の文ごとに text の前後の空白を除き空の文を除いた TranscriptLine（start_sec は文の start_sec）の並びを Transcript にして返却する
                - `[INFO]` Haas で起こした（音声のバイト数・かかった秒）
+             - 200 で、text が文字列でない・sentences が配列でない・文の text が文字列でないか start_sec が数でない場合、EngineError を送出する（理由は応答の構造が違うこと。起動の前から動いていた更新前のサーバーの応答を含む）
+               - `[ERROR]` Haas の応答の構造が違う（足りない・型が違う項目）
              - それ以外の応答か httpx.HTTPError の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類）
                - `[ERROR]` Haas の文字起こしに失敗した（ステータスか例外の種類・detail）
         unit_tests:
           - name: test_transcribe
             case: 正常
             summary: 録音と単語を送信して起こした文字を返却する
-            condition: 'サーバーが 200 と {"text": " 今日は晴れ "} を返却する。単語は 突合（とつごう）と voice-paste（読み None）'
+            condition: 'サーバーが 200 と {"text": " 今日は晴れ。帰ろう。 ", "sentences": [{"text": "今日は晴れ。", "start_sec": 0.4}, {"text": "帰ろう。", "start_sec": 2.1}]} を返却する。単語は 突合（とつごう）と voice-paste（読み None）'
             mock: httpx.MockTransport
-            expected: '["今日は晴れ"] が返り、multipart に audio と vocabulary（written・reading の配列）が届いている'
+            expected: 'text が "今日は晴れ。帰ろう。"、lines が ("今日は晴れ。", 0.4)・("帰ろう。", 2.1) の Transcript が返り、multipart に audio と vocabulary（written・reading の配列）が届いている'
           - name: test_transcribe_when_no_vocabulary
             case: 正常
             summary: 単語が無ければ vocabulary を送信しない
@@ -106,9 +107,9 @@ classes:
           - name: test_transcribe_when_empty_text
             case: 正常
             summary: 起こした文字が空なら空の並び
-            condition: 'サーバーが 200 と {"text": ""} を返却する'
+            condition: 'サーバーが 200 と {"text": "", "sentences": []} を返却する'
             mock: httpx.MockTransport
-            expected: '[] が返る'
+            expected: 'text が空文字、lines が [] の Transcript が返る'
           - name: test_transcribe_when_server_error
             case: 異常
             summary: サーバーが失敗を返却する
@@ -130,6 +131,13 @@ classes:
             mock: httpx.MockTransport
             expected: EngineError
             exception: タイムアウト
+          - name: test_transcribe_when_invalid_body
+            case: 異常
+            summary: 応答の構造が違う
+            condition: 'サーバーが 200 と {"text": "今日は晴れ。"}（sentences が無い）を返却する'
+            mock: httpx.MockTransport
+            expected: EngineError。文に sentences が入っている
+            exception: 200 の応答の text か sentences が無いか型が違う
           - name: test_transcribe_when_tuning
             case: 正常
             summary: 調整の値を送信する

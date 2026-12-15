@@ -1113,6 +1113,166 @@ scenarios:
     test: test_normal_when_line_breaks_only
     notes:
       改行だけの指定: 改行だけを指定したときは、話者分離ワーカーを起動せず、無音の位置だけで区切る。
+  - name: 正常シナリオ（ブラウザから受けた音声の行ごとの時刻を求める）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で音声を送信する。文字起こしのエンジンを、決めた区間の文字と始まりの時刻を返却するテスト用のエンジンに差し替える
+        notes: '区間は 5 つ。1 つ目は文頭の文言だけ（例: 「えー、」）の区間、2 つ目は文 1 の話し声の始まりの 1.5 秒前（無音の中）から、3 つ目は文 2 の話し声の始まりから 1.0 秒後（話し声の中）から、4 つ目は前後に空白を持つ文 3 の話し声の始まりから、5 つ目は空白だけの区間'
+      - name: 音声ファイル
+        description: SAPI で書き出した 3 つの文の間に 2 秒の無音を挟んだ WAV。書き出すときに文ごとの話し声の始まりの時刻を記録する
+      - name: 文頭・文末の文言
+        description: 1 つ目の区間の文字（文言だけ）を、文頭から削除する行を 1 つ入れる
+      - name: 用語集
+        description: 4 つ目の区間の文字を丸ごと誤変換にして、正しい表記を空にしたオンの行（削除する行）を 1 つ入れる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（ブラウザから受けた音声の行ごとの時刻を求める）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant EN as 文字起こしのエンジン
+        participant VAD as 話し声の検出
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>EN: 音声のパスと設定を送信する
+        EN-->>SVC: 区間ごとの文字と始まりの時刻
+        SVC->>SVC: 空白だけの区間を除き、残りの区間を 1 行ずつにする
+        SVC->>VAD: 音声の話し声の範囲を求める
+        VAD-->>SVC: 話し声の始まりと終了の時刻
+        SVC->>SVC: 無音の中か話し声の末尾で始まる行の時刻を、次の話し声の始まりへ合わせる
+        SVC->>SVC: 文頭の文言は最初の行、文末の文言は最後の行に適用し、用語集は行ごとに適用する。文言の削除で空になった最初の行を時刻ごと除く
+        SVC->>SVC: ジョブを終える（state: done・text・行ごとの文字と始まりの時刻）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、`text` は区間の文字の前後の空白を除いて空白だけの区間を除き、改行でつないでから文頭の文言を削除して用語集で補正した文字（今と同じ組み立て）と一致する'
+      - 文頭の文言だけの 1 つ目の区間の行は時刻ごと除かれ、行ごとの文字は 3 行で、改行でつなぐと `text` と一致する
+      - 1 行目の始まりの時刻と文 1 の話し声の始まりの時刻との差が 1.0 秒以内である
+      - 2 行目の始まりの時刻は、テスト用のエンジンが返却した 3 つ目の区間の始まりの時刻のままである
+      - 3 行目の文字は空で、始まりの時刻と文 3 の話し声の始まりの時刻との差が 1.0 秒以内である
+    test: test_normal_when_browser_audio_line_start_times
+    notes:
+      話し声の始まりへの合わせ: 行の始まりが無音の中か、前の話し声の末尾の中にあるときだけ、決めた幅の中の次の話し声の始まりへ合わせる。話し声の中で始まる行は合わせない。末尾の長さと合わせる幅は定数で決める（PoC では末尾 0.5 秒・幅 2.0 秒）。
+      補正で空になった行: |-
+        用語集の補正で文字が空になった行は、行の並びに残して始まりの時刻を持たせる（`text` も今と同じく空の行を持つ）。
+        文頭・文末の文言の削除で空になった最初・最後の行は、`text` と同じく時刻ごと行の並びから除き、話者のラベルも `text` と同じく次の行へ引き継ぐ。
+        どちらも、行の文字を改行でつなぐと `text` と一致する。
+      ローカルの Whisper: ローカルの Whisper は faster-whisper の区間の始まりを、文字起こしワーカーから区間の文字と一緒に受け取る。
+      ほかの入口: ホットキー・トレイ・API から始めた録音と連続録音の区間・トレイから指定した音声ファイルは、行ごとの時刻を求めても届ける文字は `text` と同じ文字だけで、出力を変えない。
+  - name: 正常シナリオ（話者分離と改行を指定した音声の行ごとの時刻を求める）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす） と同じ
+      - name: 文字起こしのエンジン
+        description: ローカルの Whisper を使用する設定にする
+      - name: 2 人の会話の音声
+        description: 正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす） と同じ WAV。書き出すときに発話ごとの話し声の始まりの時刻を記録する
+        notes: 同じ話者の文の間に改行の無音の長さより短い無音を挟み、2 つの区切った音声を 1 行につなぐ発話を 1 つ入れる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（話者分離と改行を指定した音声の行ごとの時刻を求める）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant WK as 文字起こしワーカー（子プロセス）
+        participant VAD as 話し声の検出
+
+        Note over SVC: 話者の変わり目と無音の位置で音声を区切るまでは 正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす） と同じ
+        loop 区切った音声ごと
+          SVC->>WK: 区切った音声と設定を送信する
+          WK-->>SVC: 区切った音声の文字
+        end
+        SVC->>SVC: 話者のラベルと改行で行を組み、行の始まりの時刻を行の最初の区切った音声の始まりの位置にする
+        SVC->>VAD: 音声の話し声の範囲を求める
+        VAD-->>SVC: 話し声の始まりと終了の時刻
+        SVC->>SVC: 行の始まりの時刻を、その後の話し声の始まりへ合わせる
+        SVC->>SVC: 行の並びを保ったまま、文頭・文末の文言と用語集を適用する
+        SVC->>SVC: ジョブを終える（state: done・text・行ごとの文字と始まりの時刻）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、行ごとの文字は `text` を改行で分けた行（話者のラベルを含む）と同じである'
+      - 各行の始まりの時刻と、その行の最初の発話の話し声の始まりの時刻との差が 1.0 秒以内である
+      - 2 つの区切った音声をつないだ行の始まりの時刻は、1 つ目の区切った音声の発話の始まりに合っている（差が 1.0 秒以内）
+    test: test_normal_when_diarize_line_start_times
+    notes:
+      ほかのエンジン: OpenAI API・Haas でも、区切った音声の始まりの位置から行の始まりの時刻を求める（OpenAI API も時刻を返却する）。
+      改行だけの指定: 改行だけを指定したときも同じく、無音の位置で区切った音声の始まりの位置から行の始まりの時刻を求める。
+  - name: 正常シナリオ（Haas の文ごとの時刻で行の時刻を求める）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で音声を送信する。Haas の文字起こしのサーバーは、設定の接続先を 127.0.0.1 で待ち受けるテスト用のエンドポイントに向け、決めた `text` と文ごとの文字と始まりの時刻を返却する
+        notes: 文は 2 つ。1 つ目は文 1 の話し声の始まりの 1.5 秒前（無音の中）から、2 つ目は文 2 の話し声の始まりから
+      - name: 文字起こしのエンジン
+        description: Haas を使用する設定にする
+        notes: '`transcription.engine: haas`'
+      - name: 音声ファイル
+        description: SAPI で書き出した 2 つの文の間に 2 秒の無音を挟んだ WAV。書き出すときに文ごとの話し声の始まりの時刻を記録する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（Haas の文ごとの時刻で行の時刻を求める）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant HS as Haas の文字起こしのサーバー（WSL）
+        participant VAD as 話し声の検出
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>HS: 音声と手がかりと調整の値を送信する
+        HS-->>SVC: text と文ごとの文字と始まりの時刻
+        SVC->>SVC: 文を 1 行ずつにする
+        SVC->>VAD: 音声の話し声の範囲を求める
+        VAD-->>SVC: 話し声の始まりと終了の時刻
+        SVC->>SVC: 無音の中か話し声の末尾で始まる行の時刻を、次の話し声の始まりへ合わせる
+        SVC->>SVC: 行の並びを保ったまま、文頭・文末の文言と用語集を適用する
+        SVC->>SVC: ジョブを終える（state: done・text・行ごとの文字と始まりの時刻）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、行ごとの文字はテスト用のエンドポイントが返却した 2 つの文で、改行でつなぐと `text` と一致する'
+      - 1 行目の始まりの時刻と文 1 の話し声の始まりの時刻との差が 1.0 秒以内である
+      - 2 行目の始まりの時刻は、テスト用のエンドポイントが返却した 2 つ目の文の始まりの時刻のままである
+    test: test_normal_when_haas_line_start_times
+    notes:
+      Haas の文: Haas の文字起こしのサーバーは、文字ごとの時刻を「。？！」で区切った文ごとに、文の文字と始まりの時刻を返却する（形式は Haas の文字起こしのサーバーのインターフェース定義で決める）。
+      Haas の改行: ファイルの文字起こしの結果では、Haas の文を 1 行ずつにして `text` も文ごとに改行する（設定の `transcription.haas.separator` は使用しない）。ホットキー・トレイ・API から始めた録音は、今のとおりサーバーの `text`（区切りを `separator` でつないだ文字）を届ける。
+  - name: 正常シナリオ（OpenAI API で起こした行の時刻が null）
+    setup:
+      - name: Mock
+        description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で話者分離・改行を指定せずに音声を送信する。OpenAI API は、設定のベース URL を 127.0.0.1 で待ち受けるテスト用のエンドポイントに向け、決めた文字を返却する
+        notes: 返却する文字は 2 つの文
+      - name: 文字起こしのエンジン
+        description: OpenAI API を使用する設定にし、API キーを環境変数 `OPENAI_API_KEY` で引き渡す。モデルは既定のまま
+        notes: '`transcription.engine: openai`'
+      - name: 音声ファイル
+        description: SAPI で書き出した文の WAV
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（OpenAI API で起こした行の時刻が null）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SVC as 常駐サービス
+        participant OAI as OpenAI API
+
+        SVC->>SVC: 受け付けたジョブを 1 件取り出す（state: running）
+        SVC->>OAI: 音声と設定のモデル・言語・手がかりを送信する（response_format: json）
+        OAI-->>SVC: 起こした文字
+        SVC->>SVC: 起こした文字を 1 行にし、始まりの時刻を null にする
+        SVC->>SVC: 文頭・文末の文言と用語集を適用する
+        SVC->>SVC: ジョブを終える（state: done・text・行ごとの文字と始まりの時刻）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`GET /web/transcriptions/{job_id}` が `done` を返却し、行ごとの文字を改行でつなぐと `text` と一致する'
+      - どの行も始まりの時刻が null である
+      - テスト用のエンドポイントが受けた要求の `response_format` が `json` である
+    test: test_normal_when_openai_line_start_times_null
+    notes:
+      OpenAI API の時刻: 既定のモデル `gpt-transcribe` は区間の時刻を返却しない（`verbose_json` を断る）ため、話者分離・改行を指定しない依頼では時刻を求めない。
 lead: 確定した録音を設定のエンジンで文字に起こし、文頭・文末の決まった文言を削除して用語集で補正するまでの単一ユースケース。
 primary_actor: 音声入力を使用するユーザー
 trigger: 録音する で録音を確定する
@@ -1135,3 +1295,4 @@ tags:
   - name: action:変換
   - name: action:補正
   - name: topic:時刻
+  - name: topic:話し声

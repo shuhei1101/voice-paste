@@ -29,14 +29,14 @@ request:
     required: false
     default: '30.0'
     location: body
-    description: 一度に起こす音声の長さの上限（秒。multipart の項目）。これ以下は transcribe で一度に、超えるものは transcribe_longform で区切って起こす
+    description: 一度に起こす音声の長さの上限（秒。multipart の項目）。これ以下は区切らず一度に、超えるものは split_at_quiet_points で区切って起こす
     constraints: 1.0 以上 60.0 以下
   - name: batch_size
     type: int
     required: false
     default: '64'
     location: body
-    description: まとめて起こす区切りの数（multipart の項目）。transcribe と transcribe_longform の batch_size に指定する
+    description: まとめて起こす区切りの数（multipart の項目）。Vocabulary で起こす transcribe と、時刻を求める ASRModel.transcribe の batch_size に指定する
     constraints: 1 以上 256 以下
   - name: alpha
     type: float
@@ -50,7 +50,7 @@ request:
     required: false
     default: 'true'
     location: body
-    description: 手がかりの採否の守り（multipart の項目。`true` / `false`）。transcribe と transcribe_longform の guard に指定する
+    description: 手がかりの採否の守り（multipart の項目。`true` / `false`）。transcribe の guard に指定する
     constraints: '`true` か `false`'
   - name: chunk_sec
     type: float
@@ -78,17 +78,34 @@ request:
     required: false
     default: 空文字
     location: body
-    description: 区切って起こした文字をつなぐ文字（multipart の項目）。transcribe_longform の separator に指定する
+    description: 区切って起こした文字をつなぐ文字（multipart の項目）。区切りごとの文字を text へつなぐ
     constraints: 16 文字以下
 response:
   - name: text
     type: str
     description: 起こした文字
     notes: 話し声が無ければ空文字。用語集と文頭・文末の文言の補正は常駐アプリが行い、サーバーは行わない
+  - name: sentences
+    type: list[Sentence]
+    description: 起こした文字の文ごとの文字と始まりの時刻
+    notes: Vocabulary で起こした文字を「。？！」と区切りの境目で区切る。話し声が無ければ空の配列。文の文字を順につなぐと、separator を空文字にしたときの text と一致する
+  - name: sentences[].text
+    type: str
+    description: 文の文字
+    constraints: 空でない文字列。文末の「。？！」を含む（最後の文と区切りの境目の文は持たないことがある）
+  - name: sentences[].start_sec
+    type: float
+    description: 音声の先頭からの、文の最初の文字の始まりの時刻（秒）
+    constraints: 0.0 以上。文の順に増える
+    notes: 文の最初の文字を Vocabulary 無しで起こした文字へ対応付け、その文字の時刻にする。区切って起こした音声は、区切りの中の時刻に区切りの始まりの時刻を加算する。話し声の始まりへの合わせは常駐アプリが行い、サーバーは行わない
 response_example: |-
   ```json
   {
-    "text": "請求データと入金データを月末に突合します。"
+    "text": "請求データと入金データを月末に突合します。差額は翌月に調べます。",
+    "sentences": [
+      {"text": "請求データと入金データを月末に突合します。", "start_sec": 0.48},
+      {"text": "差額は翌月に調べます。", "start_sec": 4.16}
+    ]
   }
   ```
 status_codes:
@@ -109,7 +126,7 @@ constraints:
     constraint: トークンを求めない。Host が `127.0.0.1:{ポート}` か `localhost:{ポート}` で、Origin が付いていないこと
     notes: ブラウザも同じ端末のプロセスで、mirrored のモードでは Windows のブラウザのページから届く。ほかのサイトのページからの要求（Origin が付く）と DNS rebinding（Host が合わない）を断る。常駐アプリの API の Host・Origin の守りと同じ
   - item: 音声の長さ
-    constraint: short_audio_limit_sec 以下は一度に（transcribe）、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、まとめて（transcribe_longform）起こす
+    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて Vocabulary で起こす。text は区切りごとの文字を separator でつないだもの（haas_asr の transcribe_longform と同じ文字）
     notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒
   - item: 音声の大きさ
     constraint: 制限なし
@@ -125,7 +142,7 @@ flows:
     summary: 短い WAV を、読みのある単語と読みの無い単語の手がかりつきで起こす
     setup:
       - name: Mock
-        description: Haas のモデルを、決まった文字を返却する関数に差し替え、受けた音声の長さと Vocabulary を記録する
+        description: Haas のモデルを、決まった 2 つの文の文字と文字ごとの時刻を返却する関数に差し替え、受けた音声の長さと Vocabulary を記録する
         notes: GPU を使用しない
       - name: 音声
         description: 約 3 秒の 16 bit・モノラル・48 kHz の WAV
@@ -146,7 +163,11 @@ flows:
         IF->>IF: 表記と読みの組から Vocabulary を作る
         IF->>M: 音声と Vocabulary で起こす（transcribe）
         M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>M: 同じ音声を Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
+        M-->>IF: Vocabulary 無しの文字と文字ごとの時刻
+        IF->>IF: 時刻の設定を戻す（時刻つきの呼び出しが例外を送出しても戻す）
+        IF->>IF: 起こした文字を「。？！」で区切り、文の最初の文字に対応する Vocabulary 無しの文字の時刻を文の始まりにする
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
@@ -154,10 +175,12 @@ flows:
       - 200 で text が決まった文字
       - モデルが受けた音声が 16 kHz のモノラルで、長さが約 3 秒
       - モデルが受けた Vocabulary が「突合」に読み込み「とつごう」を持ち、「voice-paste」が読みを持たない
-      - 30 秒を超える音声の起こし方（transcribe_longform）が呼ばれていない
+      - sentences が 2 つの文で、文の文字をつなぐと text と一致し、start_sec がそれぞれの文の最初の文字の時刻
+      - Vocabulary で表記が変わった文の start_sec が、Vocabulary 無しの文字の対応する文字の時刻
+      - 時刻つきで起こした後の次の要求も、Vocabulary つきで 200 を返却する
     test: test_normal
   - name: 正常系（30 秒を超える音声）
-    summary: 30 秒を超える音声を静かな箇所で区切って起こす
+    summary: 30 秒を超える音声を静かな箇所で区切って起こし、区切りの始まりを加算した文の時刻を返却する
     setup:
       - name: Mock
         description: 正常系と同じ
@@ -174,15 +197,22 @@ flows:
         participant M as Haas-ja-v1.0
 
         C->>IF: audio（WAV）
-        IF->>M: 音声を静かな箇所で区切ってまとめて起こす（transcribe_longform）
-        M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>IF: 音声を静かな箇所で区切る
+        IF->>M: 区切りをまとめて Vocabulary で起こす（transcribe）
+        M-->>IF: 区切りごとの文字
+        IF->>M: 同じ区切りを Vocabulary 無しで文字ごとの時刻つきで起こす（timestamps=True）
+        M-->>IF: 区切りごとの Vocabulary 無しの文字と文字ごとの時刻
+        IF->>IF: 時刻の設定を戻す（時刻つきの呼び出しが例外を送出しても戻す）
+        IF->>IF: 区切りの文字を separator でつないで text にし、文の始まりに区切りの始まりの時刻を加算する
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
     expected:
       - 200 で text が決まった文字
-      - transcribe_longform が 1 回呼ばれ、transcribe が呼ばれていない
+      - モデルが 2 つ以上の区切りをまとめて受け、どの区切りも short_audio_limit_sec 以下である
+      - 2 つ目の区切りの文の start_sec が、モデルが返却した文字の時刻に 2 つ目の区切りの始まりの時刻を加算した値
+      - 区切りをまたぐ文が無く、区切りの境目で文が分かれている
     test: test_normal_when_longer_than_30_seconds
   - name: 正常系（手がかりが無い）
     summary: vocabulary を付けない要求は、手がかりを指定せずに起こす
@@ -377,17 +407,19 @@ flows:
         C->>IF: audio・vocabulary・調整の値
         IF->>IF: 調整の値を検証する
         IF->>IF: alpha で Vocabulary を作る
-        IF->>M: 上限（20 秒）を超えるため、区切りの値・batch_size・guard・separator で区切って起こす（transcribe_longform）
-        M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>IF: 上限（20 秒）を超えるため、区切りの値で区切る
+        IF->>M: batch_size・guard で区切りをまとめて起こす
+        M-->>IF: 区切りごとの文字
+        IF->>IF: 区切りの文字を separator でつなぐ
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
     expected:
-      - 200 で text が決まった文字
-      - transcribe_longform が 1 回呼ばれ、batch_size が 8、guard が false、chunk_seconds が 15、search_seconds が 1、window_seconds が 0.05、separator が「。」
+      - 200 で text が区切りごとの決まった文字を「。」でつないだ文字
+      - 区切る関数が 1 回呼ばれ、chunk_sec が 15、search_sec が 1、window_sec が 0.05。モデルが 2 つ以上の区切りをまとめて受け、batch_size が 8、guard が false
       - Vocabulary の alpha が 3.0
-      - transcribe が呼ばれていない
+      - 音声全体を 1 つの区切りとして起こしていない
     test: test_normal_when_tuning_values
   - name: 異常系（調整の値が範囲の外・400）
     summary: 範囲の外か型の合わない調整の値を持つ要求を、起こさずに断る
@@ -416,6 +448,43 @@ flows:
       - どちらの要求にも 400 の problem+json が返り、detail に合わない項目の名前が入っている
       - モデルが呼ばれていない
     test: test_error_when_tuning_value_invalid
+  - name: 異常系（時刻つきの呼び出しに失敗・500）
+    summary: Vocabulary 無しの時刻つきの呼び出しが例外を送出したら 500 を返却し、時刻の設定を戻して次の Vocabulary つきの要求を受け付ける
+    setup:
+      - name: Mock
+        description: Haas のモデルを、1 回目の時刻つきの呼び出しで例外を送出し、時刻の設定が残ったまま Vocabulary つきで呼ばれると例外を送出する関数に差し替える
+      - name: 音声
+        description: 約 3 秒の WAV と vocabulary を 2 回送信する
+    flow: |-
+      <!-- map: {"title": "異常系（時刻つきの呼び出しに失敗・500）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.0
+        participant LOG as ログ
+
+        C->>IF: audio・vocabulary
+        IF->>M: Vocabulary で起こす
+        M-->>IF: 起こした文字
+        IF->>M: Vocabulary 無しで文字ごとの時刻つきで起こす
+        M--xIF: 例外
+        IF->>IF: 時刻の設定を戻す
+        IF->>LOG: [ERROR] 例外（スタックトレースつき）を書き込む
+        IF-->>C: 500（problem+json）
+        C->>IF: audio・vocabulary
+        IF->>M: Vocabulary で起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目は 500 の problem+json が返り、detail に失敗した理由が入っている
+      - 1 回目の後に時刻の設定が戻っている
+      - 2 回目は 200 で text と sentences が返る
+    test: test_error_when_timestamp_transcription_failed
 id: IF-12
 visibility: internal
 aliases:
@@ -426,3 +495,4 @@ tags:
   - name: topic:サーバー
   - name: tool:haas-asr
   - name: action:変換
+  - name: topic:時刻

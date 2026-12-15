@@ -20,12 +20,12 @@ functions:
         description: 起動時の設定・配置先・環境変数・止める関数を受け取る関数
     returns:
       type: tuple[EngineFn, Callable[[], None]]
-      description: OpenAITranscriber の transcribe と、何もしない関数
+      description: OpenAITranscriber の transcribe を包む関数と、何もしない関数
     process: |-
       1. read_openai_api_key（deps.paths.openai_api_key_file・deps.environ）で API キーを参照する（StartupError はそのまま送出する）
       2. get_engine_settings(deps.settings, "openai", OpenAISettings) と API キーで OpenAITranscriber を作る
          - `[INFO]` 文字起こしのエンジンは OpenAI API（モデル）
-      3. deps.on_engine_created に何もしない関数を引き渡し、transcribe と何もしない関数を返却する
+      3. deps.on_engine_created に何もしない関数を引き渡し、transcribe が返却した区間の文字を segments、始まりを None にした行を timed にした EngineOutput を返却する関数と、何もしない関数を返却する
     exceptions:
       - name: StartupError
         condition: API キーが無い
@@ -35,7 +35,7 @@ functions:
         summary: API キーで文字起こしを作る
         condition: OPENAI_API_KEY を持つ environ の deps で start_openai を呼ぶ
         mock: OpenAITranscriber・on_engine_created
-        expected: OpenAITranscriber が設定の transcription.openai と API キーで作られ、返却値の 1 つ目がその transcribe、on_engine_created に 2 つ目と同じ関数が渡る
+        expected: OpenAITranscriber が設定の transcription.openai と API キーで作られ、返却値の 1 つ目が transcribe の ["今日は晴れ"] を segments=["今日は晴れ"]、timed=[("今日は晴れ", None)] の EngineOutput にして返却し、on_engine_created に 2 つ目と同じ関数が渡る
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

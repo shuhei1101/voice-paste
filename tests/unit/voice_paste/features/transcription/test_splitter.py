@@ -63,7 +63,6 @@ def _wav_seconds(path: Path) -> float:
 def test_split_audio_when_diarize(tmp_path: Path) -> None:
     """話者の変わり目で区切る（正常系）。"""
     from voice_paste.features.transcription.splitter import split_audio
-
     from voice_paste.shared.types import SpeakerTurn, TranscriptionOptions
 
     # 準備
@@ -91,6 +90,7 @@ def test_split_audio_when_diarize(tmp_path: Path) -> None:
     # 検証
     assert [piece.speaker for piece in pieces] == [0, 1]
     assert [piece.starts_line for piece in pieces] == [False, True]
+    assert [piece.start_sec for piece in pieces] == [0.0, 1.5]
     assert [_wav_seconds(piece.path) for piece in pieces] == [1.5, 1.5]
     create_speech_detector.assert_not_called()
 
@@ -98,7 +98,6 @@ def test_split_audio_when_diarize(tmp_path: Path) -> None:
 def test_split_audio_when_line_breaks(tmp_path: Path) -> None:
     """無音の位置で区切る（正常系）。"""
     from voice_paste.features.transcription.splitter import split_audio
-
     from voice_paste.shared.types import TranscriptionOptions
 
     # 準備
@@ -126,7 +125,6 @@ def test_split_audio_when_line_breaks(tmp_path: Path) -> None:
 def test_split_audio_when_short_silence(tmp_path: Path) -> None:
     """改行する長さに満たない無音では区切らない（正常系）。"""
     from voice_paste.features.transcription.splitter import split_audio
-
     from voice_paste.shared.types import TranscriptionOptions
 
     # 準備
@@ -151,7 +149,6 @@ def test_split_audio_when_short_silence(tmp_path: Path) -> None:
 def test_split_audio_when_diarize_failed(tmp_path: Path) -> None:
     """話者分離の失敗をそのまま送出する（異常系）。"""
     from voice_paste.features.transcription.splitter import split_audio
-
     from voice_paste.shared.errors import EngineError
     from voice_paste.shared.types import TranscriptionOptions
 
@@ -180,7 +177,6 @@ def test_split_audio_when_diarize_failed(tmp_path: Path) -> None:
 def test_plan_pieces_when_overlap() -> None:
     """重なった時間は後に始まった話者にする（正常系）。"""
     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
-
     from voice_paste.shared.types import SpeakerTurn
 
     # 準備
@@ -199,7 +195,6 @@ def test_plan_pieces_when_overlap() -> None:
 def test_plan_pieces_when_gap() -> None:
     """話者のいない時間は前の話者にする（正常系）。"""
     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
-
     from voice_paste.shared.types import SpeakerTurn
 
     # 準備
@@ -218,7 +213,6 @@ def test_plan_pieces_when_gap() -> None:
 def test_plan_pieces_when_short_turn() -> None:
     """MIN_PIECE_SEC より短い区切りを前へまとめ、MIN_PIECE_SEC 以上の相づちは残す（正常系）。"""
     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
-
     from voice_paste.shared.types import SpeakerTurn
 
     # 準備
@@ -244,7 +238,6 @@ def test_plan_pieces_when_short_turn() -> None:
 def test_plan_pieces_when_silence() -> None:
     """無音の中点で切り、同じ話者のまま行を改める（正常系）。"""
     from voice_paste.features.transcription.splitter import PiecePlan, plan_pieces
-
     from voice_paste.shared.types import SpeakerTurn
 
     # 準備

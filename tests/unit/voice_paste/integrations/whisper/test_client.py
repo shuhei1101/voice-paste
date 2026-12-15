@@ -48,7 +48,10 @@ def ready_worker(process: FakeProcess, message: dict[str, JsonValue]) -> None:
         process.reply("ready")
     elif message["type"] == "transcribe":
         process.reply("progress", end=1.0, duration=2.0)
-        process.reply("result", segments=["今日は", "晴れ"])
+        process.reply(
+            "result",
+            segments=[{"text": "今日は", "start": 0.0}, {"text": "晴れ", "start": 1.2}],
+        )
 
 
 def crash_on_transcribe_worker(process: FakeProcess, message: dict[str, JsonValue]) -> None:
@@ -277,6 +280,8 @@ def test_transcribe_when_worker_crashed_once(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
     """1 回落ちてもやり直しで結果を得る（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     fake_popen = install_popen(FakeProcess(crash_on_transcribe_worker), FakeProcess(ready_worker))
     client = make_client()
@@ -286,7 +291,10 @@ def test_transcribe_when_worker_crashed_once(
     segments = client.transcribe(AUDIO_PATH)
 
     # 検証
-    assert segments == ["今日は", "晴れ"]
+    assert segments == [
+        TranscriptLine(text="今日は", start_sec=0.0),
+        TranscriptLine(text="晴れ", start_sec=1.2),
+    ]
     assert len(fake_popen.calls) == 2
 
 
@@ -317,6 +325,8 @@ def test_transcribe(
     install_popen: Callable[..., FakePopen],
 ) -> None:
     """進みを知らせ、区間ごとの文字を返す（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     process = FakeProcess(ready_worker)
     install_popen(process)
@@ -330,7 +340,10 @@ def test_transcribe(
     )
 
     # 検証
-    assert segments == ["今日は", "晴れ"]
+    assert segments == [
+        TranscriptLine(text="今日は", start_sec=0.0),
+        TranscriptLine(text="晴れ", start_sec=1.2),
+    ]
     assert progress_calls == [(1.0, 2.0)]
     assert process.received[-1] == {
         "type": "transcribe",
@@ -354,6 +367,8 @@ def test_transcribe_when_hint(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
     """手がかりを hotwords に載せて送信する（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
     # 準備
     process = FakeProcess(ready_worker)
     install_popen(process)
@@ -364,7 +379,10 @@ def test_transcribe_when_hint(
     segments = client.transcribe(AUDIO_PATH, hint="voice-paste、Whisper")
 
     # 検証
-    assert segments == ["今日は", "晴れ"]
+    assert segments == [
+        TranscriptLine(text="今日は", start_sec=0.0),
+        TranscriptLine(text="晴れ", start_sec=1.2),
+    ]
     assert at(process.received[-1], "payload", "hotwords") == "voice-paste、Whisper"
 
 

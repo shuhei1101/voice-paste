@@ -95,7 +95,14 @@ def split_audio(
     for index, plan in enumerate(plans):
         path = out_dir / f"piece_{index:03d}.wav"
         _write_wav(path, samples[round(plan.start * SAMPLE_RATE) : round(plan.end * SAMPLE_RATE)])
-        pieces.append(AudioPiece(path=path, speaker=plan.speaker, starts_line=plan.starts_line))
+        pieces.append(
+            AudioPiece(
+                path=path,
+                speaker=plan.speaker,
+                starts_line=plan.starts_line,
+                start_sec=plan.start,
+            )
+        )
 
     logger.info(
         "音声を区切った（区切り %s・話者 %s・無音 %s・%.1f 秒）",

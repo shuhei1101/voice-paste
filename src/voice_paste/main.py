@@ -20,7 +20,7 @@ from PySide6.QtCore import QMetaObject, QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from voice_paste.features.correction import (
-    apply_glossary,
+    apply_glossary_lines,
     list_preset_glossaries,
     load_glossary,
     next_glossary_path,
@@ -29,7 +29,7 @@ from voice_paste.features.correction import (
     resolve_glossaries,
     resolve_glossary_presets,
     save_glossary,
-    strip_edge_phrases,
+    strip_edge_phrase_lines,
 )
 from voice_paste.features.history import (
     append_text,
@@ -59,6 +59,7 @@ from voice_paste.features.session import (
 )
 from voice_paste.features.session.types import NotifyFn, SessionState
 from voice_paste.features.transcription import EngineDeps, EngineFn, EngineSpec
+from voice_paste.features.transcription.line_start import align_line_starts
 from voice_paste.features.transcription.registry import (
     ENGINES,
     check_options,
@@ -138,6 +139,7 @@ from voice_paste.shared.types import (
     SendEnterFn,
     TranscriptionOptions,
     TranscriptionOutcome,
+    TranscriptLine,
 )
 from voice_paste.ui.bridge import (
     UiBridge,
@@ -166,6 +168,11 @@ if TYPE_CHECKING:
         LowerVolumeFn,
         ReleaseDisplayFn,
         RestoreVolumeFn,
+    )
+    from voice_paste.features.web_transcription.types import (
+        AlignLineStartsFn,
+        CorrectLinesFn,
+        TranscribeFn,
     )
     from voice_paste.runtime.hotkey_gnome import GnomeShortcutListener
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
@@ -496,12 +503,16 @@ def _jitter(upper: float) -> float:
     return random.uniform(0, upper)  # noqa: S311 暗号用途ではない
 
 
-def _correct(
-    text: str, glossary_preset: str | None, *, settings: Settings, settings_dir: Path
-) -> str:
-    """文字起こしのたびに、補正に使う用語集のプリセットを引き、その用語集を全て読み直して補正する。"""
+def _correct_lines(
+    lines: list[TranscriptLine],
+    glossary_preset: str | None,
+    *,
+    settings: Settings,
+    settings_dir: Path,
+) -> list[TranscriptLine]:
+    """文字起こしのたびに、補正に使う用語集のプリセットを引き、その用語集を全て読み直して行ごとに補正する。"""
     # 文頭・文末の文言を削除してから、用語集で置き換える（用語集の置き換えで文言の形式が変わる前に当てる）
-    stripped = strip_edge_phrases(text, settings.edge_phrases)
+    stripped = strip_edge_phrase_lines(lines, settings.edge_phrases)
     preset = pick_glossary_preset(settings, settings_dir, requested=glossary_preset)
     glossaries = list_preset_glossaries(preset, resolve_glossaries(settings, settings_dir))
     # プリセットに並べた用語集の順に読み、1 本の並びにつなぐ（読めない CSV は load_glossary が空を返すので飛ばされる）
@@ -509,7 +520,7 @@ def _correct(
     entries = [entry for _name, rows in loaded for entry in rows]
     counts = "・".join(f"{name} {len(rows)} 行" for name, rows in loaded)
     logger.info("用語集で補正する（%s・補正に使う %s）", preset.name, counts or "用語集なし")
-    return apply_glossary(stripped, entries)
+    return apply_glossary_lines(stripped, entries)
 
 
 def _current_hint(store: SettingsStore) -> str | None:
@@ -641,7 +652,7 @@ def build_handlers(
         idle_stop_sec=settings.diarization.idle_stop_minutes * SECONDS_PER_MINUTE,
         creationflags=adapters.worker_creationflags,
     )
-    transcribe_with_options = partial(
+    transcribe_lines = partial(
         transcribe,
         engine=engine,
         get_hint=partial(_current_hint, store),
@@ -653,6 +664,19 @@ def build_handlers(
             get_min_silence_sec=lambda: store.get().line_breaks.min_silence_sec,
         ),
     )
+    align_lines = partial(
+        align_line_starts,
+        load_audio=load_mono_16k,
+        create_speech_detector=partial(StreamingVad, vad_session),
+    )
+
+    def transcribe_text(
+        audio_path: Path,
+        on_progress: ProgressFn | None = None,
+        options: TranscriptionOptions | None = None,
+    ) -> str:
+        """録音セッションへ引き渡す、起こした文字だけを返却する文字起こし。"""
+        return transcribe_lines(audio_path, on_progress, options).text
 
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
     # 音量を下げる機能を使えない OS か
@@ -703,14 +727,21 @@ def build_handlers(
         )
 
     # 6. 用語集を文字起こしのたびに読み直す補正を作る（読む場所もそのたびに設定から決める）
-    def correct(text: str, glossary_preset: str | None) -> str:
-        """今の設定で、指定した用語集のプリセット（None は設定で選んでいるプリセット）の用語集で補正する。"""
-        return _correct(
-            text,
+    def correct_lines(
+        lines: list[TranscriptLine], glossary_preset: str | None
+    ) -> list[TranscriptLine]:
+        """今の設定で、指定した用語集のプリセット（None は設定で選んでいるプリセット）の用語集で行ごとに補正する。"""
+        return _correct_lines(
+            lines,
             glossary_preset,
             settings=store.get(),
             settings_dir=paths.settings_file.parent,
         )
+
+    def correct(text: str, glossary_preset: str | None) -> str:
+        """録音セッションが使用する、文字を行に分けて補正し、改行でつなぎ直す補正。"""
+        lines = [TranscriptLine(text=line, start_sec=None) for line in text.split("\n")]
+        return "\n".join(line.text for line in correct_lines(lines, glossary_preset))
 
     def glossary_preset_exists(name: str) -> bool:
         """今の設定の用語集のプリセットの一覧に、その名前があるか。"""
@@ -730,7 +761,7 @@ def build_handlers(
             paths=paths,
             now=_local_now,
         ),
-        transcribe=transcribe_with_options,
+        transcribe=transcribe_text,
         correct=correct,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
@@ -777,8 +808,9 @@ def build_handlers(
         else _wire_web_api(
             store,
             paths,
-            transcribe_fn=transcribe_with_options,
-            correct=correct,
+            transcribe_fn=transcribe_lines,
+            correct_lines=correct_lines,
+            align_line_starts=align_lines,
             glossary_preset_exists=glossary_preset_exists,
             check_options_fn=check_options_now,
             active_engine=active_engine,
@@ -805,8 +837,9 @@ def _wire_web_api(
     store: SettingsStore,
     paths: AppPaths,
     *,
-    transcribe_fn: Callable[[Path, ProgressFn, TranscriptionOptions | None], str],
-    correct: Callable[[str, str | None], str],
+    transcribe_fn: TranscribeFn,
+    correct_lines: CorrectLinesFn,
+    align_line_starts: AlignLineStartsFn,
     glossary_preset_exists: Callable[[str], bool],
     check_options_fn: Callable[[TranscriptionOptions], None],
     active_engine: str,
@@ -836,9 +869,10 @@ def _wire_web_api(
         WebTranscriptionDeps(
             store_audio=store_web_audio_now,
             transcribe=transcribe_fn,
-            correct=correct,
+            correct_lines=correct_lines,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
+            align_line_starts=align_line_starts,
         )
     )
     return WebApiDeps(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib
 import logging
 import sys
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, cast
 import uvicorn
 
 from haas_server.app import HaasEngine, TranscribeOptions, create_app
+from haas_server.sentences import CharTimes
 
 if TYPE_CHECKING:
     import numpy as np
@@ -54,41 +56,70 @@ class _VocabularyFactory(Protocol):
         ...
 
 
+class _DecodingConfig(Protocol):
+    """モデルの復号の設定のうち、時刻を求めるかの項目。"""
+
+    compute_timestamps: bool
+
+
+class _ModelConfig(Protocol):
+    """モデルの設定のうち、復号の設定。"""
+
+    decoding: _DecodingConfig
+
+
+class _Hypothesis(Protocol):
+    """時刻つきで起こした区切り 1 つの結果。timestamp["char"] に文字ごとの char（文字のリスト）と start（秒）を持つ。"""
+
+    timestamp: dict[str, list[dict[str, object]]]
+
+
+class _AsrModel(Protocol):
+    """load_model が返却する NeMo の ASRModel のうち、時刻つきの文字起こしに使用するもの。"""
+
+    cfg: _ModelConfig
+
+    def transcribe(
+        self, chunks: list[np.ndarray], *, batch_size: int, verbose: bool, timestamps: bool
+    ) -> list[_Hypothesis]:
+        """区切りごとの音声を起こし、区切りごとの仮説を返却する。"""
+        ...
+
+    def change_decoding_strategy(self, decoding: object, *, verbose: bool) -> None:
+        """復号の設定を反映する。"""
+        ...
+
+
 class _HaasAsr(Protocol):
     """load_engine が呼ぶ haas_asr の関数。haas_asr は lint とテストの環境に無いため、この型で受ける。"""
 
     Vocabulary: _VocabularyFactory
 
-    def load_model(self, name: str, *, device: str, dtype: object) -> object:
+    def load_model(self, name: str, *, device: str, dtype: object) -> _AsrModel:
         """モデルを読み込む。"""
+        ...
+
+    def split_at_quiet_points(
+        self,
+        samples: np.ndarray,
+        *,
+        chunk_seconds: float,
+        search_seconds: float,
+        window_seconds: float,
+    ) -> list[tuple[int, int]]:
+        """音声を静かな箇所で、隙間なく区切る。"""
         ...
 
     def transcribe(
         self,
-        model: object,
+        model: _AsrModel,
         samples: list[np.ndarray],
         *,
         batch_size: int,
         vocabulary: object | None,
         guard: bool,
     ) -> list[str]:
-        """上限の長さ以下の音声を一度に起こす。"""
-        ...
-
-    def transcribe_longform(
-        self,
-        model: object,
-        samples: np.ndarray,
-        *,
-        batch_size: int,
-        separator: str,
-        vocabulary: object | None,
-        guard: bool,
-        chunk_seconds: float,
-        search_seconds: float,
-        window_seconds: float,
-    ) -> str:
-        """上限の長さを超える音声を静かな箇所で区切って起こす。"""
+        """区切りごとの音声をまとめて起こす。"""
         ...
 
 
@@ -136,33 +167,39 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         time.perf_counter() - started,
     )
 
-    def transcribe(
-        samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
-    ) -> str:
-        """上限の長さ以下の音声を一度に起こす。"""
-        return haas_asr.transcribe(
-            model,
-            [samples],
-            batch_size=options.batch_size,
-            vocabulary=vocabulary,
-            guard=options.guard,
-        )[0]
-
-    def transcribe_longform(
-        samples: np.ndarray, vocabulary: object | None, options: TranscribeOptions
-    ) -> str:
-        """上限の長さを超える音声を静かな箇所で区切って起こす。"""
-        return haas_asr.transcribe_longform(
-            model,
+    def split_audio(samples: np.ndarray, options: TranscribeOptions) -> list[tuple[int, int]]:
+        """上限の長さを超える音声を静かな箇所で区切る。"""
+        return haas_asr.split_at_quiet_points(
             samples,
-            batch_size=options.batch_size,
-            separator=options.separator,
-            vocabulary=vocabulary,
-            guard=options.guard,
             chunk_seconds=options.chunk_sec,
             search_seconds=options.search_sec,
             window_seconds=options.window_sec,
         )
+
+    def transcribe_chunks(
+        chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
+    ) -> list[str]:
+        """区切りごとの音声を Vocabulary・guard でまとめて起こす。"""
+        return haas_asr.transcribe(
+            model,
+            chunks,
+            batch_size=options.batch_size,
+            vocabulary=vocabulary,
+            guard=options.guard,
+        )
+
+    def time_chunks(chunks: list[np.ndarray], options: TranscribeOptions) -> list[CharTimes]:
+        """区切りごとの音声を Vocabulary 無しで起こし、文字と文字ごとの始まりの時刻を返却する。"""
+        try:
+            hypotheses = model.transcribe(
+                chunks, batch_size=options.batch_size, verbose=False, timestamps=True
+            )
+        finally:
+            # timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため戻す
+            decoding = copy.deepcopy(model.cfg.decoding)
+            decoding.compute_timestamps = False
+            model.change_decoding_strategy(decoding, verbose=False)
+        return [_char_times(hypothesis) for hypothesis in hypotheses]
 
     def build_vocabulary(words: dict[str, list[str]], alpha: float) -> object:
         """手がかりの強さを付けて Vocabulary を作る。"""
@@ -172,10 +209,24 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         model_name=args.model,
         dtype=args.dtype,
         device=args.device,
-        transcribe=transcribe,
-        transcribe_longform=transcribe_longform,
+        split_audio=split_audio,
+        transcribe_chunks=transcribe_chunks,
         build_vocabulary=build_vocabulary,
+        time_chunks=time_chunks,
     )
+
+
+def _char_times(hypothesis: _Hypothesis) -> CharTimes:
+    """時刻つきの仮説の timestamp["char"] から、文字と 1 文字ごとの始まりの時刻を組む。"""
+    text: list[str] = []
+    starts: list[float] = []
+    for item in hypothesis.timestamp["char"]:
+        # char は文字のリスト、start は秒の数。要素の char が複数の文字なら、どの文字もその要素の start にする
+        start = float(cast("float", item["start"]))
+        for char in "".join(cast("list[str]", item["char"])):
+            text.append(char)
+            starts.append(start)
+    return CharTimes(text="".join(text), starts=starts)
 
 
 def _setup_logging() -> None:

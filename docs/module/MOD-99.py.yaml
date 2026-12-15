@@ -2,15 +2,15 @@ title: Haas の文字起こしのサーバー / サーバー / app.py
 test_files:
   - tests/unit/haas_server/test_app.py
 function_types:
-  - name: TranscribeFn
-    title: 音声の文字起こし
+  - name: TranscribeChunksFn
+    title: 区切りの文字起こし
     container: haas_server/src/haas_server/app.py
     usecase: 録音を文字に起こす
-    summary: 音声を起こす（haas_asr の transcribe・transcribe_longform）
+    summary: 区切りごとの音声を Vocabulary・guard でまとめて起こす（haas_asr の transcribe）
     args:
-      - name: samples
-        type: numpy.ndarray
-        description: 16 kHz モノラルの音声
+      - name: chunks
+        type: list[numpy.ndarray]
+        description: 16 kHz モノラルの区切りごとの音声（どれも short_audio_limit_sec 以下）
       - name: vocabulary
         type: object | None
         description: haas_asr.Vocabulary か None
@@ -18,8 +18,8 @@ function_types:
         type: TranscribeOptions
         description: 要求の調整の値
     returns:
-      type: str
-      description: 起こした文字
+      type: list[str]
+      description: 区切りごとの起こした文字（chunks と同じ順・同じ数）
     status: planned
   - name: BuildVocabularyFn
     title: Vocabulary の組み立て
@@ -37,6 +37,36 @@ function_types:
       type: object
       description: Vocabulary
     status: planned
+  - name: SplitAudioFn
+    title: 音声の区切り
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 音声を静かな箇所で、隙間なく区切る（haas_asr の split_at_quiet_points）
+    args:
+      - name: samples
+        type: numpy.ndarray
+        description: 16 kHz モノラルの音声
+      - name: options
+        type: TranscribeOptions
+        description: 要求の調整の値（chunk_sec・search_sec・window_sec）
+    returns:
+      type: list[tuple[int, int]]
+      description: 区切りごとの始まりと終わりのサンプルの位置
+  - name: TimeChunksFn
+    title: 区切りの文字の時刻
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 区切りごとの音声を Vocabulary 無しで起こし、文字と文字ごとの始まりの時刻を返却する（NeMo の transcribe の timestamps=True）
+    args:
+      - name: chunks
+        type: list[numpy.ndarray]
+        description: TranscribeChunksFn へ引き渡したのと同じ区切りごとの音声
+      - name: options
+        type: TranscribeOptions
+        description: 要求の調整の値（batch_size）
+    returns:
+      type: list[CharTimes]
+      description: 区切りごとの文字と文字ごとの時刻（chunks と同じ順・同じ数）
 data_models:
   - name: HaasEngine
     title: Haas のモデルの関数の束
@@ -54,15 +84,18 @@ data_models:
       - name: device
         type: str
         description: 起動の引数で受けた装置
-      - name: transcribe
-        type: TranscribeFn
-        description: 上限の長さ以下の音声を一度に起こす関数
-      - name: transcribe_longform
-        type: TranscribeFn
-        description: 上限の長さを超える音声を静かな箇所で区切って起こす関数
+      - name: split_audio
+        type: SplitAudioFn
+        description: 上限の長さを超える音声を静かな箇所で区切る関数
+      - name: transcribe_chunks
+        type: TranscribeChunksFn
+        description: 区切りごとの音声を Vocabulary・guard で起こす関数
       - name: build_vocabulary
         type: BuildVocabularyFn
         description: Vocabulary を作る関数
+      - name: time_chunks
+        type: TimeChunksFn
+        description: 区切りごとの音声の文字ごとの時刻を求める関数
     status: planned
   - name: TranscribeOptions
     title: 要求の調整の値
@@ -75,11 +108,11 @@ data_models:
       - name: short_audio_limit_sec
         type: float
         default: '30.0'
-        description: これ以下の長さは transcribe、超えるものは transcribe_longform で起こす
+        description: これ以下の長さは区切らず 1 つの区切りで、超えるものは split_audio で区切って起こす
       - name: batch_size
         type: int
         default: '64'
-        description: transcribe・transcribe_longform の batch_size
+        description: transcribe_chunks・time_chunks の batch_size
       - name: alpha
         type: float
         default: '2.0'
@@ -87,7 +120,7 @@ data_models:
       - name: guard
         type: bool
         default: 'True'
-        description: transcribe・transcribe_longform の guard
+        description: transcribe_chunks の guard
       - name: chunk_sec
         type: float
         default: '30.0'
@@ -103,7 +136,7 @@ data_models:
       - name: separator
         type: str
         default: '""'
-        description: transcribe_longform の separator
+        description: 区切りごとの文字を text へつなぐ文字
     refs:
       - to: IF-12
         item: "request[short_audio_limit_sec]"
@@ -279,10 +312,14 @@ functions:
          3. audio を decode_audio で復号する
             - AudioDecodeError の場合、400 の problem+json を返却する
               - `[WARNING]` 音声を復号できない（理由）
-         4. threading.Lock を取り、長さが options.short_audio_limit_sec 以下なら engine.transcribe、超えるなら engine.transcribe_longform に音声・Vocabulary・options を引き渡して起こす（Vocabulary は単語があるときだけ engine.build_vocabulary(words, options.alpha) で作る）。FastAPI のスレッドプールで動かす
+         4. threading.Lock を取り、FastAPI のスレッドプールで次を動かす
+            1. 長さが options.short_audio_limit_sec 以下なら音声全体を 1 つの区切りにし、超えるなら engine.split_audio で区切る
+            2. 区切りごとの音声を engine.transcribe_chunks で起こす（Vocabulary は単語があるときだけ engine.build_vocabulary(words, options.alpha) で作る）
+            3. 同じ区切りを engine.time_chunks で文字ごとの時刻つきで起こす
+            4. 区切りごとの文字を options.separator でつないで text にし、区切りごとに list_sentences（区切りの文字・文字ごとの時刻・区切りの始まりのサンプルの位置を SAMPLE_RATE で秒にした値）で文にしてつなぐ
             - 例外の場合、500 の problem+json（detail に例外の文）を返却する
               - `[ERROR]` 文字起こしに失敗した（スタックトレースつき）
-         5. text を返却する
+         5. text と sentences（文ごとの text・start_sec）を返却する
             - `[INFO]` 起こした（音声の秒・かかった秒）
     unit_tests:
       - name: test_create_app_when_host_not_allowed
@@ -291,6 +328,18 @@ functions:
         condition: 'Host: evil.example:47824 で GET /health'
         mock: なし（TestClient）
         expected: 403 の problem+json
+      - name: test_create_app_when_long_audio
+        case: 正常
+        summary: 長い音声は区切って起こし、区切りの始まりを加算した文の時刻を返却する
+        condition: 40 秒の無音の WAV を POST /transcriptions。split_audio が [(0, 320000), (320000, 640000)]、transcribe_chunks が ["晴れ。", "雨。"]、time_chunks がそれぞれ同じ文字で始まり 0.5 秒の CharTimes を返却する engine
+        mock: HaasEngine の関数（TestClient）
+        expected: 200 で text が「晴れ。雨。」、sentences が「晴れ。」0.5・「雨。」20.5。transcribe_chunks と time_chunks が 2 つの区切りをまとめて 1 回ずつ受ける
+      - name: test_create_app_when_short_audio
+        case: 正常
+        summary: 短い音声は区切らず 1 つの区切りで起こす
+        condition: 1 秒の無音の WAV を POST /transcriptions
+        mock: HaasEngine の関数（TestClient）
+        expected: split_audio が呼ばれず、transcribe_chunks が音声全体の 1 つの区切りを受ける
     status: planned
 refs:
   - to: IF-12

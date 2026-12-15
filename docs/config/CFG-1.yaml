@@ -808,7 +808,7 @@ settings:
     file: settings.yaml
     type: float
     default: '30.0'
-    description: これ以下の長さの音声は一度に（transcribe）、超える音声は静かな箇所で区切って（transcribe_longform）起こす。Haas-ja-v1.0 が学習した発話は約 30 秒まで。文字起こしのたびに要求で引き渡す。
+    description: これ以下の長さの音声は区切らず一度に、超える音声は静かな箇所で区切って（split_at_quiet_points）起こす。Haas-ja-v1.0 が学習した発話は約 30 秒まで。文字起こしのたびに要求で引き渡す。
     reload: immediate
     allowed: 1.0〜60.0
     status: planned
@@ -870,7 +870,7 @@ settings:
     file: settings.yaml
     type: string
     default: "''"
-    description: 区切って起こした文字をつなぐ文字（transcribe_longform の separator）。日本語は単語の間を空けないため既定は空。
+    description: 区切って起こした文字をつなぐ文字（区切りごとの文字の間に入れる）。日本語は単語の間を空けないため既定は空。
     reload: immediate
     allowed: 16 文字以下
     status: planned

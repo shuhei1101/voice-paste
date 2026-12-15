@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Form, Request, UploadFile
 
 from voice_paste.features.web_transcription.schemas import (
     CreateWebTranscriptionResponse,
+    TranscriptLineResponse,
     WebEngineResponse,
     WebGlossaryPresetsResponse,
     WebTranscriptionStatus,
@@ -68,6 +69,11 @@ def get_web_transcription_route(
         progress=job.progress,
         reports_progress=deps.reports_progress,
         text=job.text,
+        lines=None
+        if job.lines is None
+        else [
+            TranscriptLineResponse(text=line.text, start_sec=line.start_sec) for line in job.lines
+        ],
         error=job.error,
     )
 

@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import httpx
 
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -54,8 +55,8 @@ class HaasTranscriber:
         *,
         on_progress: ProgressFn | None = None,
         hint: str | None = None,
-    ) -> list[str]:
-        """録音を送信し、起こした文字を 1 区間の並びで返す。起こした文字が空なら空の並びを返す。
+    ) -> Transcript:
+        """録音を送信し、起こした文字と文ごとの始まりの時刻を返却する。起こした文字が空なら空文字と空の配列。
 
         on_progress は受けるが呼ばない（サーバーは途中の進みを返さない）。
         hint は受けるが使わない（読みを持たないため、_get_vocabulary の組を送信する）。
@@ -85,17 +86,54 @@ class HaasTranscriber:
             msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
             raise EngineError(msg) from error
 
-        # 3. 成功なら起こした文字を返す。それ以外はステータスと detail を理由にする
+        # 3. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
         if response.status_code != HTTP_OK:
             reason = _describe_failure(response)
             logger.error("Haas の文字起こしに失敗した（%s）", reason)
             msg = f"Haas の文字起こしに失敗した（{reason}）"
             raise EngineError(msg)
-        text = str(response.json()["text"]).strip()
+        transcript = _read_transcript(response.json())
         logger.info(
             "Haas で起こした（%s バイト・%.2f 秒）", len(audio), time.perf_counter() - started
         )
-        return [text] if text else []
+        return transcript
+
+
+def _read_transcript(body: object) -> Transcript:
+    """200 の応答の text と sentences から Transcript を組む。構造が違えば EngineError を送出する。"""
+    # 起動の前から動いていた更新前のサーバーは sentences を返却しない
+    fields = _as_object(body, "本文")
+    text = fields.get("text")
+    sentences = fields.get("sentences")
+    if not isinstance(text, str):
+        _raise_invalid_body("text")
+    if not isinstance(sentences, list):
+        _raise_invalid_body("sentences")
+    lines: list[TranscriptLine] = []
+    for sentence in cast("list[object]", sentences):
+        item = _as_object(sentence, "sentences の要素")
+        sentence_text = item.get("text")
+        start_sec = item.get("start_sec")
+        if not isinstance(sentence_text, str) or not isinstance(start_sec, int | float):
+            _raise_invalid_body("sentences の text・start_sec")
+        # 空の文は行にしない
+        if sentence_text.strip():
+            lines.append(TranscriptLine(text=sentence_text.strip(), start_sec=float(start_sec)))
+    return Transcript(text=text.strip(), lines=lines)
+
+
+def _as_object(value: object, item: str) -> dict[str, object]:
+    """JSON のオブジェクトなら辞書として返却し、違えば EngineError を送出する。"""
+    if not isinstance(value, dict):
+        _raise_invalid_body(item)
+    return cast("dict[str, object]", value)
+
+
+def _raise_invalid_body(item: str) -> NoReturn:
+    """応答の構造が違うことを理由にした EngineError を送出する。"""
+    logger.error("Haas の応答の構造が違う（%s）", item)
+    msg = f"Haas の応答の構造が違う（{item} が無いか型が違う）"
+    raise EngineError(msg)
 
 
 def _tuning_form(settings: HaasSettings) -> dict[str, str]:

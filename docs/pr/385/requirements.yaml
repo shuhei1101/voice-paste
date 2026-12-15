@@ -1,0 +1,60 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: changed
+    detail: ファイルの文字起こしの結果で、起こした文字の行ごとに発話の始まりの時刻を受け取れるようにする
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字は今と同じ文字のまま届く
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: ほかのシステムが受け取る起こした文字は今と同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとの文字と時刻は今と同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: トレイから指定した音声ファイルの起こした文字は今と同じ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: changed
+    detail: 起こした文字を行に分け、行ごとに発話の始まりの時刻を求めて補正する
+    depends_on:
+      - docs/scenario/SC-13.yaml
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: following
+    detail: 結果に行ごとの発話の始まりの時刻が加わる
+    depends_on:
+      - docs/scenario/SC-9.yaml
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 届ける文字の中身と届け方は変わらない
+    depends_on: []
+docs:
+  - page: docs/guide/API.md
+    new: false
+    change: 文字起こしの結果を取得するの応答に、行ごとの文字と発話の始まりの時刻の欄と例を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T12:10:53.541093+00:00'
+scope_out:
+  - item: 外の端末の文字起こしの画面の結果に時刻を表示すること
+    reason: 要望は依頼元のシステムが受け取る結果の項目で、画面の変更を含まない。今回の応答を前提にする後続のため to_file
+    plan: '#388'
+  - item: API から始める録音（連続録音を含む）のコールバックに行ごとの時刻を追加すること
+    reason: 'Issue の対象はファイルの文字起こしの経路。連続録音の区間の時刻は #344 で追加済み'
+    plan: none
+  - item: 単語ごとの時刻を返却すること
+    reason: 要望は行（区間）ごとの発話の始まりの時刻
+    plan: none

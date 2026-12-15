@@ -34,6 +34,8 @@ class WhisperSegment(Protocol):
     """WhisperModel.transcribe が返す区間のうち、ワーカーが参照する項目だけを持つ型。faster-whisper の Segment が満たす。"""
 
     text: str
+    start: float
+    """区間の始まりの秒（音声の先頭から）。"""
     end: float
 
 
@@ -156,15 +158,17 @@ def _transcribe(model: WhisperModel, request: dict[str, JsonValue], stdout: Text
         hotwords=_optional_str(request.get("hotwords"), "hotwords"),
     )
 
-    texts: list[str] = []
+    results: list[JsonValue] = []
+    chars = 0
     for segment in segments:
         text = segment.text.strip()
         # 空の区間は result に含めない（progress は区間ごとに返す）
         if text:
-            texts.append(text)
+            results.append({"text": text, "start": segment.start})
+            chars += len(text)
         _send(stdout, "progress", end=segment.end, duration=info.duration)
-    _send(stdout, "result", segments=[*texts])
-    logger.info("文字に起こした（区間 %s・%s 文字）", len(texts), sum(len(text) for text in texts))
+    _send(stdout, "result", segments=results)
+    logger.info("文字に起こした（区間 %s・%s 文字）", len(results), chars)
 
 
 def _read_config(stdin: TextIO) -> dict[str, JsonValue]:

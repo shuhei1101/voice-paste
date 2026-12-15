@@ -1,0 +1,129 @@
+visibility: internal
+title: Haas の文字起こしのサーバー / サーバー / sentences.py
+lead: 区切りごとに起こした文字を文に区切り、Vocabulary 無しで起こした文字の時刻から文の始まりの時刻を求める処理を受け持ち、文の区切り方や始まりの時刻の求め方を変えるときに参照する。
+data_models:
+  - name: CharTimes
+    title: 文字ごとの時刻
+    container: haas_server/src/haas_server/sentences.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 区切り 1 つを Vocabulary 無しで起こした文字と、1 文字ごとの始まりの時刻
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: text
+        type: str
+        description: Vocabulary 無しで起こした文字
+      - name: starts
+        type: list[float]
+        description: text の 1 文字ごとの、区切りの先頭からの始まりの時刻（秒）。長さは text と同じ
+  - name: Sentence
+    title: 文
+    container: haas_server/src/haas_server/sentences.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 応答の sentences の 1 つの文の文字と始まりの時刻
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: text
+        type: str
+        description: 文の文字
+      - name: start_sec
+        type: float
+        description: 音声の先頭からの、文の最初の文字の始まりの時刻（秒）
+    refs:
+      - to: IF-12
+        item: response[sentences]
+        type: requires
+        when: 『音声を文字に起こす』の応答「sentences」と突き合わせるとき。
+constants:
+  - name: SENTENCE_ENDS
+    title: 文末の文字
+    container: haas_server/src/haas_server/sentences.py
+    usecase: 録音を文字に起こす
+    summary: この文字の後ろで文を区切る
+    value: ("。", "?", "？", "!", "！")
+functions:
+  - name: list_sentences
+    title: 文の区切り
+    kind: 関数
+    container: haas_server/src/haas_server/sentences.py
+    usecase: 録音を文字に起こす
+    role: サービス
+    scope: public
+    summary: 区切り 1 つの Vocabulary で起こした文字を文に区切り、文の最初の文字に対応する Vocabulary 無しの文字の時刻に区切りの始まりを加算して文の始まりにする
+    args:
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 区切りを Vocabulary・guard で起こした文字
+      - name: times
+        type: CharTimes
+        required: true
+        passing: positional
+        description: 同じ区切りを Vocabulary 無しで起こした文字と文字ごとの時刻
+      - name: offset_sec
+        type: float
+        required: true
+        passing: positional
+        description: 音声の先頭からの区切りの始まり（秒）
+    returns:
+      type: list[Sentence]
+      description: 文の並び。文の文字を順につなぐと text と一致する（空白だけの文は除く）。text が空白だけなら空の配列
+    process: |-
+      1. difflib.SequenceMatcher（autojunk=False）で times.text と text を突き合わせ、text の文字ごとに times.text の文字の位置を決める
+         - 一致した範囲は同じ位置の文字、置き換え・挿入された範囲は times.text の置き換わった範囲の先頭の文字にする（先頭が times.text の末尾より後ろなら位置を持たない）
+      2. text の先頭から、SENTENCE_ENDS の文字か末尾の文字までを 1 文にする（空白だけの文は除く）
+      3. 文の最初の空白でない文字の位置の times.starts に offset_sec を加算して、文の start_sec にする
+         - 位置を持たない場合、times.starts の最後の値を使用する
+         - times.starts が空の場合、offset_sec を start_sec にする
+    unit_tests:
+      - name: test_list_sentences
+        case: 正常
+        summary: 文末の文字で区切り、区切りの始まりを加算する
+        condition: text と times.text がどちらも「晴れ。雨。」、times.starts が [0.4, 0.6, 0.8, 2.0, 2.2, 2.4]、offset_sec が 30.0
+        mock: なし
+        expected: Sentence("晴れ。", 30.4)・Sentence("雨。", 32.0)
+      - name: test_list_sentences_when_vocabulary_changed
+        case: 正常
+        summary: Vocabulary で置き換わった文字で始まる文は、置き換わった範囲の先頭の文字の時刻にする
+        condition: text が「待つ。入口で。」、times.text が「待つ。入り口で。」、times.starts が [0.1, 0.3, 0.5, 1.0, 1.2, 1.4, 1.6, 1.8]、offset_sec が 0.0
+        mock: なし
+        expected: Sentence("待つ。", 0.1)・Sentence("入口で。", 1.0)
+      - name: test_list_sentences_when_no_sentence_end
+        case: 正常
+        summary: 文末の文字が無ければ末尾までを 1 文にする
+        condition: text と times.text がどちらも「こんにちは」、times.starts が 0.2 から 0.1 ずつ増える 5 つ、offset_sec が 0.0
+        mock: なし
+        expected: Sentence("こんにちは", 0.2) だけ
+      - name: test_list_sentences_when_times_empty
+        case: 正常
+        summary: Vocabulary 無しの文字が空なら区切りの始まりにする
+        condition: text が「Haas。」、times.text が空、times.starts が空、offset_sec が 12.0
+        mock: なし
+        expected: Sentence("Haas。", 12.0) だけ
+      - name: test_list_sentences_when_blank
+        case: 正常
+        summary: 空白だけの文字は文を持たない
+        condition: text が空白 1 文字、times.text が空、offset_sec が 0.0
+        mock: なし
+        expected: 空の配列
+    refs:
+      - to: IF-12
+        type: requires
+        when: 『音声を文字に起こす』の入出力とフローと突き合わせるとき。
+notes:
+  時刻を Vocabulary 無しの文字から求める理由: Vocabulary を適用した復号は文字の時刻を作れない（compute_timestamps を有効にすると NeMo が TypeError を送出する）。そのため、同じ区切りを Vocabulary 無しで起こした文字の時刻を、difflib で文字を対応付けて使用する。PoC で、文をつないだ文字は今の文字と全て一致し、正解の発話の始まりと 1.0 秒以内に 155 / 156 件が入った
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | list_sentences | sentence・文・句点・difflib・timestamp | 常駐アプリの align_line_starts（行の始まりを話し声へ合わせる） | 別のパッケージ（voice_paste）で、文の区切りと文字の対応付けを持たない。Haas のサーバーは voice_paste を import しないので新規に作る |
+tags:
+  - name: topic:時刻
+  - name: topic:文字起こし
+  - name: topic:サーバー
+  - name: tool:haas-asr
+  - name: action:分割
+id: MOD-123
+test_files:
+  - tests/unit/haas_server/test_sentences.py

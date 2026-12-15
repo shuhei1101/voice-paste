@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import (
+    SAMPLE_RATE,
     FakeDiarizer,
     Stack,
     build_diarization_client,
@@ -21,6 +22,7 @@ from tests.integration.helpers import (
     windows,
 )
 from tests.support.settings import make_settings
+from voice_paste.integrations.vad.adapter import VAD_WINDOW
 from voice_paste.shared.settings import GlossaryPresetSettings
 from voice_paste.shared.types import GlossaryEntry
 
@@ -34,6 +36,15 @@ HISTORY_DATE = "20261001"
 """偽の時計（2026-10-01 12:00）の日付のフォルダ。"""
 
 
+LINE_AUDIO_SECONDS = 3.0
+SILENT_WINDOWS = 9
+SPEECH_START_SEC = SILENT_WINDOWS * VAD_WINDOW / SAMPLE_RATE
+"""行の始まりを合わせる話し声の始まり（無音の窓の数 × 窓の秒）。"""
+FIRST_LINE_START_SEC = 0.1
+SECOND_LINE_START_SEC = 0.6
+SILENCE_START_SEC = 1.5
+SILENCE_END_SEC = 2.7
+PIECE_START_TOLERANCE_SEC = 0.05
 THREE_TURNS = [(0.0, 1 / 3, 0), (1 / 3, 2 / 3, 1), (2 / 3, 1.0, 0)]
 """12 秒の音声で A（0〜4 秒）・B（4〜8 秒）・A（8〜12 秒）になる話者の範囲（音声の長さに対する割合）。"""
 
@@ -72,8 +83,12 @@ def _history_files(stack: Stack) -> list[Path]:
 def test_normal(stack: Stack, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """ジョブを 1 件起こし、補正した文字を履歴とジョブに残す（正常系）。"""
     # 準備: 文字を 2 区間にして区間ごとに進みを返し、起こしている間のジョブの進みを控える
+    # 1 つ目の区間は無音の中、2 つ目の区間は話し声の中で始まる
     caplog.set_level(logging.INFO)
     stack.engine.segments = ["今日は晴れ", "です"]
+    stack.engine.starts = [FIRST_LINE_START_SEC, SECOND_LINE_START_SEC]
+    stack.line_vad.phases = ((0.0, SILENT_WINDOWS),)
+    stack.line_vad.tail = 1.0
     stack.web.glossary = [GlossaryEntry(wrong="晴れ", right="快晴")]
     progress_seen: list[float] = []
 
@@ -82,7 +97,7 @@ def test_normal(stack: Stack, tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         progress_seen.append(stack.web_queue.get(_job_id_of(audio_path)).progress)
 
     stack.engine.hook = hook
-    job_id = stack.submit_audio(make_audio("webm", tmp_path))
+    job_id = stack.submit_audio(make_audio("webm", tmp_path, seconds=LINE_AUDIO_SECONDS))
 
     # 実行
     assert stack.wait_for_job(job_id, "done")
@@ -91,6 +106,11 @@ def test_normal(stack: Stack, tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     body = stack.get_job(job_id).json()
     assert body["progress"] == 1.0
     assert body["text"] == "今日は快晴\nです"
+    # 無音の中で始まる行は次の話し声の始まりへ合わせ、話し声の中で始まる行は区間の始まりのまま
+    assert "\n".join(line["text"] for line in body["lines"]) == body["text"]
+    assert [line["start_sec"] for line in body["lines"]] == pytest.approx(
+        [SPEECH_START_SEC, SECOND_LINE_START_SEC]
+    )
     assert progress_seen == [pytest.approx(0.5)]
     audio_files = [path for path in _history_files(stack) if path.suffix == ".webm"]
     assert len(audio_files) == 1
@@ -164,6 +184,7 @@ def test_error_when_transcription_failed(
     first = stack.get_job(first_id).json()
     assert "文字起こしに失敗した" in first["error"]
     assert first["text"] is None
+    assert first["lines"] is None
     assert stack.get_job(second_id).json()["text"] == "二件目の文"
     history_audio = [path for path in _history_files(stack) if path.suffix == ".webm"]
     assert first_id in [_job_id_of(path) for path in history_audio]
@@ -204,10 +225,13 @@ def test_normal_when_glossary_preset(web_stack: Callable[..., Stack], tmp_path: 
 def test_normal_when_diarize_and_line_breaks(stack: Stack, tmp_path: Path) -> None:
     """話者の変わり目と無音の位置で音声を区切ってから起こし、話者のラベルと改行を付けて補正する（正常系）。"""
     # 準備: 話者は A・B・A、無音は 1.5〜2.7 秒、区切った音声ごとに文を返し、用語集は文の言葉とラベルの言葉を置き換える行を持つ
+    # 行の始まりを合わせる話し声は SPEECH_START_SEC から最後まで続く
     diarizer = FakeDiarizer([THREE_TURNS])
     stack.diarization.diarize = diarizer
     stack.split_vad.phases = SILENCE_AT_1_5_SEC
     stack.split_vad.tail = 1.0
+    stack.line_vad.phases = ((0.0, SILENT_WINDOWS),)
+    stack.line_vad.tail = 1.0
     stack.engine.responses = [["今日は晴れ"], ["です"], ["話者の発言"], ["ありがとう"]]
     stack.web.glossary = [
         GlossaryEntry(wrong="晴れ", right="快晴"),
@@ -236,6 +260,12 @@ def test_normal_when_diarize_and_line_breaks(stack: Stack, tmp_path: Path) -> No
     assert [path.exists() for path in [*diarizer.audio_paths, *stack.engine.audio_paths]] == [
         False
     ] * 5
+    # 行の始まりは行の最初の区切った音声の始まり。音声の先頭で始まる 1 行目だけが無音の中にあり、話し声の始まりへ合わせる
+    starts = [line["start_sec"] for line in body["lines"]]
+    assert [line["text"] for line in body["lines"]] == body["text"].split("\n")
+    assert starts[0] == pytest.approx(SPEECH_START_SEC)
+    assert SILENCE_START_SEC <= starts[1] <= SILENCE_END_SEC
+    assert starts[2:] == pytest.approx([4.0, 8.0], abs=PIECE_START_TOLERANCE_SEC)
 
 
 def test_normal_when_line_breaks_only(stack: Stack, tmp_path: Path) -> None:

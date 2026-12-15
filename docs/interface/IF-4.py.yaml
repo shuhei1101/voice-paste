@@ -11,7 +11,7 @@ flows:
       - name: Mock
         description: ブラウザの音声のジョブの一覧に、ジョブを直接入れる
       - name: 終わったジョブ
-        description: state が done、text が補正した文のジョブ
+        description: state が done、text が補正した 2 行の文、lines が 2 行の文字と始まりの時刻のジョブ
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -22,12 +22,12 @@ flows:
 
         C->>IF: job_id（Origin 無し）
         IF->>IF: Host・Origin を確認し、ジョブを取得する
-        IF-->>C: 200・state=done・progress=1.0・text
+        IF-->>C: 200・state=done・progress=1.0・text・lines
       ```
 
       <!-- /map -->
     expected:
-      - 200 で state が done、progress が 1.0、text が補正した文、error が null
+      - 200 で state が done、progress が 1.0、text が補正した文、lines がジョブの 2 行の文字と始まりの時刻、error が null
       - もう一度取りに来ても同じ内容が返る
     test: test_normal
   - name: 正常系（文字起こし中）
@@ -51,8 +51,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - queued のジョブは 200 で progress が 0.0、text と error が null
-      - running のジョブは 200 で progress が 0.42、text と error が null
+      - queued のジョブは 200 で progress が 0.0、text・lines・error が null
+      - running のジョブは 200 で progress が 0.42、text・lines・error が null
       - どちらも reports_progress が true
     test: test_normal_when_in_progress
   - name: 正常系（文字起こし失敗）
@@ -76,7 +76,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 200 で state が failed、error が失敗の理由、text が null
+      - 200 で state が failed、error が失敗の理由、text と lines が null
     test: test_normal_when_failed
   - name: 正常系（進みを返さないエンジン）
     summary: 設定のエンジンが進みを返却しないとき、文字起こし中のジョブに進みを返却しないことを添えて返却する
@@ -99,7 +99,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 200 で state が running、progress が 0.0、reports_progress が false、text と error が null
+      - 200 で state が running、progress が 0.0、reports_progress が false、text・lines・error が null
     test: test_normal_when_engine_reports_no_progress
   - name: 異常系（許されていない Origin・403）
     summary: 許す Origin に無い Origin が付いた要求を断る
@@ -229,14 +229,31 @@ response:
     type: str | None
     description: 文字起こしに失敗した理由
     notes: '`failed` のときだけ文字列。それ以外は null。音声の配置先や例外のスタックを含めない'
+  - name: lines
+    type: list[TranscriptLine] | None
+    description: 起こした文字の行ごとの文字と、音声の先頭からの発話の始まりの時刻
+    notes: '`done` のときだけ配列（話し声が無ければ空の配列）。それ以外は null。行の文字を改行でつなぐと `text` と一致する'
+  - name: lines[].text
+    type: str
+    description: 行の文字（用語集と文頭・文末の文言で補正した後。話者分離を指定した依頼は話者のラベルを含む）
+    notes: 用語集の補正で空になった行は空文字。文頭・文末の文言の削除で空になった最初・最後の行は、`text` と同じく行ごと除く
+  - name: lines[].start_sec
+    type: float | None
+    description: 音声の先頭からの、行の発話の始まりの時刻（秒）
+    constraints: 0.0 以上。行の順に増える
+    notes: エンジンの区間の始まり（話者分離・改行を指定した依頼は区切った音声の始まりの位置）を話し声の始まりへ合わせた値。設定のエンジンが `openai` で話者分離・改行を指定しない依頼は全ての行が null
 response_example: |-
   ```json
   {
     "job_id": "q3Vb8sXk2mJf0tLw9eRzAg",
-    "state": "running",
-    "progress": 0.42,
+    "state": "done",
+    "progress": 1.0,
     "reports_progress": true,
-    "text": null,
+    "text": "請求データと入金データを月末に突合します。\n差額は翌月に調べます。",
+    "lines": [
+      {"text": "請求データと入金データを月末に突合します。", "start_sec": 0.52},
+      {"text": "差額は翌月に調べます。", "start_sec": 4.2}
+    ],
     "error": null
   }
   ```
@@ -277,3 +294,4 @@ tags:
   - name: topic:結果
   - name: action:取得
   - name: action:返却
+  - name: topic:時刻

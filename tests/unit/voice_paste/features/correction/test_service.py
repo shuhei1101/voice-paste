@@ -1,4 +1,4 @@
-"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases）の単体テスト。"""
+"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・apply_glossary_lines・strip_edge_phrase_lines）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -212,6 +212,48 @@ def test_apply_glossary_when_speaker_label() -> None:
 
     # 検証
     assert text == "話者A: 発言者の発言\n話者B: 返事"
+
+
+# === apply_glossary_lines ===
+
+
+def test_apply_glossary_lines() -> None:
+    """行ごとに置き換え、始まりの時刻を残す（正常系）。"""
+    from voice_paste.features.correction.service import apply_glossary_lines
+    from voice_paste.shared.types import GlossaryEntry, TranscriptLine
+
+    # 準備
+    entries = [GlossaryEntry(wrong="くろーどこーど", right="Claude Code")]
+    lines = [
+        TranscriptLine(text="くろーどこーどを使う", start_sec=0.4),
+        TranscriptLine(text="今日は晴れ", start_sec=2.1),
+    ]
+
+    # 実行
+    result = apply_glossary_lines(lines, entries)
+
+    # 検証
+    assert result == [
+        TranscriptLine(text="Claude Codeを使う", start_sec=0.4),
+        TranscriptLine(text="今日は晴れ", start_sec=2.1),
+    ]
+
+
+def test_apply_glossary_lines_when_speaker_label() -> None:
+    """行の頭の話者のラベルは置き換えない（正常系）。"""
+    from voice_paste.features.correction.service import apply_glossary_lines
+    from voice_paste.shared.types import GlossaryEntry, TranscriptLine
+
+    # 準備
+    entries = [GlossaryEntry(wrong="話者", right="発言者")]
+
+    # 実行
+    result = apply_glossary_lines(
+        [TranscriptLine(text="話者A: 話者の発言", start_sec=0.0)], entries
+    )
+
+    # 検証
+    assert result == [TranscriptLine(text="話者A: 発言者の発言", start_sec=0.0)]
 
 
 # === read_glossary_rows ===
@@ -897,3 +939,53 @@ def test_strip_edge_phrases_when_empty_list() -> None:
 
     # 検証
     assert result == "ご視聴ありがとうございました"
+
+
+# === strip_edge_phrase_lines ===
+
+
+def test_strip_edge_phrase_lines() -> None:
+    """空になった行を除き、残った行の始まりの時刻を残す（正常系）。"""
+    from voice_paste.features.correction.service import strip_edge_phrase_lines
+    from voice_paste.shared.settings import EdgePhraseSettings
+    from voice_paste.shared.types import TranscriptLine
+
+    # 準備（「えーと」が文頭、「ご視聴ありがとうございました」が文末）
+    phrases = [
+        EdgePhraseSettings(text="えーと", position="start"),
+        EdgePhraseSettings(text="ご視聴ありがとうございました", position="end"),
+    ]
+    lines = [
+        TranscriptLine(text="えーと", start_sec=0.2),
+        TranscriptLine(text="本題です。", start_sec=1.5),
+        TranscriptLine(text="以上です。ご視聴ありがとうございました。", start_sec=4.0),
+    ]
+
+    # 実行
+    result = strip_edge_phrase_lines(lines, phrases)
+
+    # 検証
+    assert result == [
+        TranscriptLine(text="本題です。", start_sec=1.5),
+        TranscriptLine(text="以上です。", start_sec=4.0),
+    ]
+
+
+def test_strip_edge_phrase_lines_when_labeled_line_emptied() -> None:
+    """話者のラベルを持つ 1 行目が空になったら、次の行がラベルを引き継ぎ、自分の始まりの時刻を残す（正常系）。"""
+    from voice_paste.features.correction.service import strip_edge_phrase_lines
+    from voice_paste.shared.settings import EdgePhraseSettings
+    from voice_paste.shared.types import TranscriptLine
+
+    # 準備（「えーと」が文頭）
+    phrases = [EdgePhraseSettings(text="えーと", position="start")]
+    lines = [
+        TranscriptLine(text="話者A: えーと", start_sec=0.2),
+        TranscriptLine(text="本題です。", start_sec=1.5),
+    ]
+
+    # 実行
+    result = strip_edge_phrase_lines(lines, phrases)
+
+    # 検証
+    assert result == [TranscriptLine(text="話者A: 本題です。", start_sec=1.5)]

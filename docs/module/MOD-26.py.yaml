@@ -41,6 +41,10 @@ data_models:
         type: TranscriptionOptions | None
         default: None
         description: 受け付けの時点で指定された話者分離・改行。None はどちらも指定しない
+      - name: lines
+        type: list[TranscriptLine] | None
+        default: None
+        description: done のときの補正した行ごとの文字と、話し声の始まりへ合わせた始まりの時刻。行の文字を改行でつなぐと text と一致する
     status: planned
   - name: WebTranscriptionDeps
     title: ブラウザの文字起こしの依存
@@ -55,15 +59,18 @@ data_models:
       - name: transcribe
         type: TranscribeFn
         description: 音声を起こす（録音セッションと同じ文字起こしワーカーを、今のロックで順番に使用する）
-      - name: correct
-        type: CorrectFn
-        description: 用語集のプリセットの名前（None は設定で選んでいるプリセット）の用語集と、文頭・文末の文言で補正する
+      - name: correct_lines
+        type: CorrectLinesFn
+        description: 用語集のプリセットの名前（None は設定で選んでいるプリセット）の用語集と、文頭・文末の文言で行ごとに補正する
       - name: append_text
         type: AppendTextFn
         description: 履歴の音声と同じ名前の .txt に書き込む
       - name: discard_temporary
         type: DiscardTemporaryFn
         description: 一時のファイルなら削除する
+      - name: align_line_starts
+        type: AlignLineStartsFn
+        description: 行の始まりの時刻を、音声の話し声の始まりへ合わせる
     status: planned
   - name: WebApiDeps
     title: ブラウザの API の依存
@@ -147,23 +154,23 @@ function_types:
     title: 文字起こし
     container: features/web_transcription/types.py
     usecase: 共通
-    summary: 音声のファイル・進みを通知する関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返却する。失敗は TranscriptionError
+    summary: 音声のファイル・進みを通知する関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字と行ごとの始まりの時刻を返却する。失敗は TranscriptionError
     returns:
-      type: str
-      description: 区間を改行でつないだ文字
+      type: Transcript
+      description: 区間を改行でつないだ文字と、行ごとの文字と始まりの時刻
     implementations:
       - target: 文字起こしの transcribe
     status: planned
-  - name: CorrectFn
-    title: 補正
+  - name: CorrectLinesFn
+    title: 行の補正
     container: features/web_transcription/types.py
     usecase: 共通
-    summary: 起こした文字と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で補正して返却する。設定から消えた名前は設定で選んでいるプリセットで補正する
+    summary: 起こした行と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で行ごとに補正し、始まりの時刻をそのまま残して返却する（文頭・文末の文言で空になった行は除く）。設定から消えた名前は設定で選んでいるプリセットで補正する
     returns:
-      type: str
-      description: 補正した文字
+      type: list[TranscriptLine]
+      description: 補正した行
     implementations:
-      - target: main.py の build_handlers の correct（録音セッションと同じ）
+      - target: main.py の build_handlers の correct_lines（録音セッションの correct が包む関数）
     status: planned
   - name: AppendTextFn
     title: 起こした文字の追記
@@ -220,6 +227,16 @@ function_types:
     implementations:
       - target: main.py の build_handlers の list_glossary_preset_choices
     status: planned
+  - name: AlignLineStartsFn
+    title: 行の始まりの合わせ
+    container: features/web_transcription/types.py
+    usecase: 共通
+    summary: 音声のファイルと起こした行を受け、無音の中か話し声の末尾で始まる行の始まりを次の話し声の始まりへ合わせた行を返却する
+    returns:
+      type: list[TranscriptLine]
+      description: 始まりの時刻を合わせた行
+    implementations:
+      - target: 文字起こしの align_line_starts
 lead: ブラウザの音声のジョブの状態と、ジョブの処理が呼ぶ関数型の型を受け持ち、ジョブの状態や配線する関数を変えるときに参照する。
 tags:
   - name: topic:ブラウザ

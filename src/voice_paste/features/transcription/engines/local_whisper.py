@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from voice_paste.features.transcription.types import EngineOutput
 from voice_paste.integrations.whisper.client import (
     WhisperWorkerClient,
     ensure_local_whisper_installed,
@@ -12,8 +13,10 @@ from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from voice_paste.features.transcription.types import EngineDeps, EngineFn
+    from voice_paste.shared.types import ProgressFn
 
 WORKER_READY_TIMEOUT_SEC: float = 27.0
 """文字起こしワーカーの立て直しで ready を待つ上限。非機能要件の文字起こしワーカーの立て直しの時間の決定値。"""
@@ -44,4 +47,12 @@ def start_local_whisper(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]
 
     # 4. 起動する（ready にならなければ EngineError のまま送出する）
     worker.start()
-    return worker.transcribe, worker.stop
+
+    def transcribe(
+        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+    ) -> EngineOutput:
+        """ワーカーが返却した区間の文字と始まりを EngineOutput にする。"""
+        lines = worker.transcribe(audio_path, on_progress=on_progress, hint=hint)
+        return EngineOutput(segments=[line.text for line in lines], timed=lines)
+
+    return transcribe, worker.stop

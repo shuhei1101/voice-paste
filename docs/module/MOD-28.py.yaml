@@ -192,33 +192,34 @@ classes:
           1. ジョブを running にする
           2. 受けた音声を保存する（store_audio。履歴を残す設定なら履歴へ移し、audio_path を差し替える）
           3. 起こす（transcribe。ジョブの options を引き渡し、進みは progress に書き込む）
-          4. ジョブの glossary_preset で補正する（correct。None なら補正の時点で設定で選んでいるプリセット）
-          5. 起こした文字を履歴に追記する（append_text）
-          6. ジョブを done・progress 1.0・text で終える
+          4. 行の始まりの時刻を話し声の始まりへ合わせる（align_line_starts。音声は 2 で差し替えた audio_path）
+          5. ジョブの glossary_preset で行ごとに補正する（correct_lines。None なら補正の時点で設定で選んでいるプリセット）。補正した行の文字を改行でつないで text にする
+          6. text を履歴に追記する（append_text）
+          7. ジョブを done・progress 1.0・text・lines（補正した行）で終える
              - `[INFO]` 起こし終えた（job_id・秒数・文字数。起こした文字は書き込まない）
-             - 2〜5 で TranscriptionError・OSError の場合、ジョブを failed・error で終える
+             - 2〜6 で TranscriptionError・OSError の場合、ジョブを failed・error で終える
                - `[ERROR]` 文字起こしに失敗した（job_id・理由）
              - それ以外の例外の場合も failed・「想定していない問題」で終える
                - `[ERROR]` 想定していない例外（job_id。スタックをログに書き込み、error には含めない）
-          7. 一時のファイルなら削除する（discard_temporary。失敗しても通る）
-          8. 終わったジョブの一覧に追加し、_max_finished を超えたらいちばん古い件を _jobs から捨てる
+          8. 一時のファイルなら削除する（discard_temporary。失敗しても通る）
+          9. 終わったジョブの一覧に追加し、_max_finished を超えたらいちばん古い件を _jobs から捨てる
         unit_tests:
           - name: test_process
             case: 正常
             summary: 起こして補正し、done で終える
-            condition: queued のジョブ 1 件。transcribe が進み 0.5 を通知して文を返却する
+            condition: queued のジョブ 1 件。transcribe が進み 0.5 を通知して 2 行の Transcript を返却し、align_line_starts が始まりを合わせた 2 行、correct_lines が補正した 2 行を返却する
             mock: WebTranscriptionDeps の全関数
-            expected: ジョブが done・progress 1.0・text は correct の戻り値で、correct が起こした文字と None で呼ばれ、store_audio・append_text・discard_temporary が 1 回ずつ呼ばれる。transcribe の途中に get すると running・progress 0.5
+            expected: ジョブが done・progress 1.0、lines が correct_lines の戻り値、text がその行の文字を改行でつないだ文字で、align_line_starts が履歴の音声のパスと transcribe の行で、correct_lines が align_line_starts の戻り値と None で呼ばれ、append_text に text が渡り、store_audio・append_text・discard_temporary が 1 回ずつ呼ばれる。transcribe の途中に get すると running・progress 0.5
           - name: test_process_when_transcription_failed
             case: 異常
             summary: 失敗は failed で終えて次へ進む
             condition: transcribe が TranscriptionError を送出する
             mock: WebTranscriptionDeps の全関数
-            expected: ジョブが failed・error に理由、text は None で、discard_temporary が呼ばれ、append_text は呼ばれない
+            expected: ジョブが failed・error に理由、text と lines は None で、discard_temporary が呼ばれ、append_text は呼ばれない
           - name: test_process_when_unexpected_error
             case: 異常
             summary: 想定していない例外も failed で終える
-            condition: correct が ValueError を送出する
+            condition: correct_lines が ValueError を送出する
             mock: WebTranscriptionDeps の全関数
             expected: ジョブが failed で、error に例外の中身が含まれない
           - name: test_process_when_over_finished_limit
@@ -232,7 +233,7 @@ classes:
             summary: ジョブのプリセットで補正する
             condition: glossary_preset が「会議」の queued のジョブ 1 件
             mock: WebTranscriptionDeps の全関数
-            expected: correct が起こした文字と「会議」で呼ばれ、ジョブが done・text は correct の戻り値
+            expected: correct_lines が align_line_starts の戻り値と「会議」で呼ばれ、ジョブが done・lines は correct_lines の戻り値
           - name: test_process_when_options
             case: 正常
             summary: ジョブの話者分離・改行の指定で起こす

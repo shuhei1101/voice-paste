@@ -471,6 +471,24 @@ Content-Disposition: form-data; name="glossary_preset"
   "progress": 0.42,
   "reports_progress": true,
   "text": null,
+  "lines": null,
+  "error": null
+}
+```
+
+`done` のときの例:
+
+```json
+{
+  "job_id": "q3Vb8sXk2mJf0tLw9eRzAg",
+  "state": "done",
+  "progress": 1.0,
+  "reports_progress": true,
+  "text": "請求データと入金データを月末に突合します。\n差額は翌月に調べます。",
+  "lines": [
+    {"text": "請求データと入金データを月末に突合します。", "start_sec": 0.52},
+    {"text": "差額は翌月に調べます。", "start_sec": 4.2}
+  ],
   "error": null
 }
 ```
@@ -483,7 +501,10 @@ Content-Disposition: form-data; name="glossary_preset"
 | `state` | str | `queued`（文字起こし待ち）・`running`（文字起こし中）・`done`（完了）・`failed`（失敗） |
 | `progress` | float | 進み具合（0.0〜1.0）。`queued` は 0.0、`running` は起こし終えた区間の終わりの時刻 ÷ 音声の秒数、`done` は 1.0、`failed` は失敗した時点の値。`reports_progress` が `false` のときは `running` の間も 0.0 |
 | `reports_progress` | bool | 設定の文字起こしのエンジンが途中の進みを返却するか。`local_whisper` は `true`、`openai`・`haas` は `false` |
-| `text` | str または null | `done` のときだけ文字列。文頭・文末の文言を削除した後に、用語集で補正した文字（話し声が無ければ空文字）。それ以外は `null` |
+| `text` | str または null | `done` のときだけ文字列。文頭・文末の文言を削除した後に、用語集で補正した文字（話し声が無ければ空文字）。エンジンが `haas` のときは文ごとに改行する。それ以外は `null` |
+| `lines` | list または null | `done` のときだけ配列。起こした文字の行ごとの文字と発話の始まりの時刻（話し声が無ければ空の配列）。行の文字を改行でつなぐと `text` と一致する。それ以外は `null` |
+| `lines[].text` | str | 行の文字。`text` と同じく補正した後の文字で、話者分離を指定した依頼は話者のラベルを含む。Haas は文ごとに 1 行 |
+| `lines[].start_sec` | float または null | 音声の先頭からの、行の発話の始まりの時刻（秒）。エンジンが `openai` で話者分離・改行を指定しない依頼は全ての行が `null` |
 | `error` | str または null | `failed` のときだけ文字列。失敗の理由。それ以外は `null` |
 
 <!-- /table -->

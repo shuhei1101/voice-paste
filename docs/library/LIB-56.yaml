@@ -1,0 +1,56 @@
+visibility: internal
+title: eslint-plugin-boundaries
+lead: フォルダを要素の種類に分け、要素の間の import の向きを検査する ESLint のプラグイン。
+kind: ライブラリ
+purl: pkg:npm/eslint-plugin-boundaries
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - eslint.config.mjs
+  - package.json
+upstream: javierbrea/eslint-plugin-boundaries
+license: MIT（商用利用可）
+official_url: https://www.jsboundaries.dev/
+docs_url: https://www.jsboundaries.dev/docs/rules/
+verification:
+  state: 未確認
+  detail: 実装の工程で `shared` から `features` を import すると違反になり、`features` から `shared` の import は通ることを確認する
+version:
+  current: 7.4.5
+  latest: 7.4.5
+  checked_on: '2026-12-16'
+  source: npm view
+  pinning: キャレット（eslint-plugin-boundaries `^7.4.5`・eslint-import-resolver-typescript `^4.4.6`）
+selection:
+  decision: React の外部規約『フォルダ構成』の `import-01`（eslint-plugin-boundaries v7 で `app・routes → features → shared` の向きだけを許可する）
+  consequences: tsconfig の `@/*` の別名を解決するため、`settings` の `import/resolver` に eslint-import-resolver-typescript を指定する
+install: |-
+  ```bash
+  npm install --save-dev eslint-plugin-boundaries@^7.4.5 eslint-import-resolver-typescript@^4.4.6
+  ```
+catalogs:
+  - name: 設定
+    version: 7.4.5
+    entries:
+      - name: boundaries/elements
+        kind: 設定
+        purpose: '`frontend/src/main.tsx`（`entry`）・`frontend/src/app/**`（`app`）・`frontend/src/features/**`（`features`）・`frontend/src/shared/**`（`shared`）・`frontend/src/testing/**`（`testing`）を要素の種類にする'
+        verification_state: docs_only
+      - name: import/resolver
+        kind: 設定
+        purpose: '`typescript: { project: "tsconfig.json" }` で `@/*` と `.ts`・`.tsx` を解決する'
+        verification_state: unverified
+  - name: 規則
+    version: 7.4.5
+    entries:
+      - name: boundaries/dependencies
+        kind: 規則
+        purpose: '`default: "disallow"` にし、`entry → app`・`app → features・shared`・`features → shared`・`shared → shared`・`features → features`（同じ画面の中）だけを許可し、テストのファイルには加えて `testing` を許可する'
+        verification_state: docs_only
+tags:
+  - name: tool:eslint
+  - name: tool:eslint-plugin-boundaries
+  - name: topic:lint
+  - name: topic:インポート
+  - name: topic:web
+id: LIB-56

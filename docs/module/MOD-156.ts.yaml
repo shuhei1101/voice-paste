@@ -1,0 +1,50 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-glossary-presets.ts
+lead: プリセットの一覧を取得し、一覧に無い選択を「設定に従う」へ戻す処理を受け持ち、プリセットの選択の取り込みを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx
+functions:
+  - name: useGlossaryPresets
+    title: プリセットの一覧
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: '`useQuery(glossaryPresetsQueryOptions())` で一覧を取得し、取得した一覧に選択が無ければ「設定に従う」へ戻す'
+    returns:
+      type: UseQueryResult<GlossaryPresets>
+      description: 取得の状態と一覧（失敗は `isError`）
+    process: |-
+      1. `useQuery(glossaryPresetsQueryOptions())` を呼ぶ
+      2. `useEffect`（取得した一覧とストアの同期）で、`data` があり `selectedPreset` が「設定に従う」でなく一覧に無ければ `selectPreset(FOLLOW_SETTINGS)` を呼ぶ
+      3. 1. の結果を返却する（失敗のときは端末に記録した名前を変えない）
+    unit_tests:
+      - name: test_use_glossary_presets_when_missing
+        case: 正常
+        summary: 一覧に無い選択を戻す
+        condition: 選択が `旧会議`、一覧が `["会議"]`
+        mock: '`api-client`（`vi.mock`）'
+        expected: '`selectedPreset` が `""`、localStorage も `""`'
+      - name: test_use_glossary_presets_when_failed
+        case: 異常
+        summary: 取得の失敗で記録を残す
+        condition: 選択が `会議`、`fetchGlossaryPresets` が `ApiError` を throw する
+        mock: '`api-client`'
+        expected: '`isError` が true、`selectedPreset` は `会議` のまま'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useGlossaryPresets | presets・applyPresets・selectPreset | `server/web/assets/app.ts` の applyPresets、MOD-138 の glossaryPresetsQueryOptions | app.ts の applyPresets を移す（app.ts は削除する）。取得の指定は MOD-138 を使用する |
+refs:
+  - to: MOD-137
+    type: requires
+    when: 選択を戻すストアを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: 一覧のクエリの指定を確認するとき。
+tags:
+  - name: topic:プリセット
+  - name: topic:フック
+  - name: tool:tanstack-query
+  - name: topic:web
+id: MOD-156

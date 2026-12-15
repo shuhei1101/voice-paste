@@ -36,9 +36,6 @@ refs:
   - to: SCR-6
     type: requires
     when: 画面の要素と並びを確認するとき。
-  - to: MOD-138
-    type: requires
-    when: 起動時の復元を確認するとき。
   - to: MOD-140
     type: requires
     when: 画面の消灯の抑止を確認するとき。
@@ -51,6 +48,9 @@ refs:
   - to: MOD-151
     type: requires
     when: 結果の区画を確認するとき。
+  - to: MOD-157
+    type: requires
+    when: 起動時の端末内の音声の復元を確認するとき。
 tags:
   - name: topic:画面
   - name: topic:文字起こし

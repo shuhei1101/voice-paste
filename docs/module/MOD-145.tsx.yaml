@@ -1,14 +1,14 @@
 title: 外の端末の画面 / 文字起こしの画面 / send-options.tsx
 lead: 送信の指定（用語集のプリセット・話者分離・改行・画面を暗くしないか）と、取得失敗・一覧に無いプリセットのメッセージを出す部品を受け持ち、送信の指定の画面を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/send-options.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/send-options.test.tsx
 components:
   - name: SendOptions
     title: 送信の指定
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/send-options.tsx
+    container: frontend/src/features/web-transcription/transcription/components/send-options.tsx
     usecase: 用語集のプリセットを選んで送信する
-    summary: ストアの選択と `useGlossaryPresetsQuery`・`useEngineQuery` の結果から、選択欄・チェック・補足・メッセージを描く
+    summary: ストアの選択と `useGlossaryPresets()`・`useQuery(engineQueryOptions())` の結果から、選択欄・チェック・補足・メッセージを描く
     description: |-
       画面設計の次の要素を描く（各要素の根に `data-element` で要素の id を付ける）。
 
@@ -67,6 +67,9 @@ refs:
   - to: MOD-138
     type: requires
     when: 一覧とエンジンの情報のクエリを確認するとき。
+  - to: MOD-156
+    type: requires
+    when: プリセットの一覧の取得を確認するとき。
 tags:
   - name: topic:プリセット
   - name: topic:オプション

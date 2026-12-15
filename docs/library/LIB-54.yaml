@@ -54,6 +54,11 @@ catalogs:
         kind: 関数
         purpose: アダプター・ブラウザーの API・時刻を差し替える
         verification_state: docs_only
+      - name: userEvent（vitest/browser）
+        kind: 関数
+        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する（`import { userEvent } from "vitest/browser"`）
+        description: CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する
+        verification_state: unverified
   - name: コマンド
     version: 5.1.2
     entries:

@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / send-section.tsx
 lead: 音声送信の区画（送信の指定・録音開始とファイル送信のボタン・録音中の表示・送信中のファイル・メッセージ・端末内の音声）を受け持ち、送信の操作の並びや出し分けを変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/send-section.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/send-section.test.tsx
 components:
   - name: SendSection
     title: 音声送信の区画
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/send-section.tsx
+    container: frontend/src/features/web-transcription/transcription/components/send-section.tsx
     usecase: ブラウザから音声を送信する
     summary: '`Paper withBorder p="md" radius="md"` の中に送信の部品を並べ、`useRecorder`・`useSendAudio` を部品の操作へつなぐ'
     state:

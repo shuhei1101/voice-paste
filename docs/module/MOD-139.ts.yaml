@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / use-recorder.ts
 lead: マイクの録音（開始・一時停止・再開・停止・破棄・上限での停止）を受け持ち、録音の操作や録った時間の数え方を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/use-recorder.browser.test.ts
+  - frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts
 functions:
   - name: useRecorder
     title: 録音
     kind: フック
-    container: frontend/src/features/web-transcription/transcription/use-recorder.ts
+    container: frontend/src/features/web-transcription/transcription/hooks/use-recorder.ts
     usecase: ブラウザから音声を送信する
     scope: public
     summary: MediaRecorder と経過のタイマーを ref で持ち、録音の状態と録った秒数をストアの `recording` へ入れる。止まった音声は `onFinished` へ指定する

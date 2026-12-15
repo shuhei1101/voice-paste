@@ -310,3 +310,7 @@ items:
     summary: 外の端末の画面 / 文字起こしの画面 / discard-recording-dialog.tsx
   - page: MOD-155.tsx.yaml
     summary: 外の端末の画面 / 文字起こしの画面 / replace-kept-dialog.tsx
+  - page: MOD-156.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-glossary-presets.ts
+  - page: MOD-157.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / use-kept-audio-restore.ts

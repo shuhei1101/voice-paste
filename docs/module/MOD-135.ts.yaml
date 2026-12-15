@@ -91,6 +91,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 上限・間隔・キー・文言の定数 | LIMIT・STORAGE_KEY・INTERVAL | `server/web/assets/app.ts` の同じ値の定数 | app.ts から移す（app.ts は削除する）。localStorage のキーは `STORAGE_KEYS` にまとめる |
+  設定値の置き場所: 判定フローチャート『設定値の置き場所』で決めた。このファイルの定数は秘匿値・環境ごとの値でなく、画面の複数の TypeScript のファイルで使用するため定数モジュールにする。`BODY_LIMIT_BYTES` だけは Python（MOD-17 の `WEB_BODY_LIMIT_BYTES`）と同じ値で、判定の結果は「コミットする定数の YAML」になる。ただし値の原本はインターフェース定義の本文の上限で、画面の値は送信前に断るための複製であり、サーバーが 413 で断るため、今の `app.ts` と同じく定数モジュールに配置する。
 refs:
   - to: ER-1
     type: references

@@ -1,0 +1,56 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-kept-audio-restore.ts
+lead: 起動時に IndexedDB の端末内の音声を取得して状態を整え、ストアへ入れる処理を受け持ち、端末内の音声の復元を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx
+functions:
+  - name: useKeptAudioRestore
+    title: 端末内の音声の復元
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: '`useQuery(keptAudioQueryOptions())` で取得した音声を 1 回だけ整えてストアの `kept` へ入れる'
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `useQuery(keptAudioQueryOptions())` を呼ぶ
+      2. `useEffect`（IndexedDB とストアの同期）で、`data` が届いた最初の 1 回だけ次を実行する
+         - 録った日時が `RETENTION_MS` を過ぎていれば `deleteKeptAudio` を呼び、ストアへ入れない
+         - `sending`（送信の途中で画面を閉じた）なら `send_failed` にして `setKept` する（保存もする）
+         - それ以外はストアの `kept` へ入れる
+    unit_tests:
+      - name: test_use_kept_audio_restore_when_sending
+        case: 正常
+        summary: 送信の途中で閉じた音声
+        condition: 保存した音声が `sending`
+        mock: '`kept-audio-db`（`vi.mock`）'
+        expected: ストアの `kept.state` が `send_failed`、`saveKeptAudio` が呼ばれる
+      - name: test_use_kept_audio_restore_when_expired
+        case: 正常
+        summary: 期間を過ぎた音声
+        condition: 8 日前に録った音声
+        mock: '`kept-audio-db`'
+        expected: '`deleteKeptAudio` が呼ばれ、ストアの `kept` は null'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useKeptAudioRestore | restore・loadKept・init | `server/web/assets/app.ts` の init、MOD-138 の keptAudioQueryOptions | app.ts の init の復元を移す（app.ts は削除する）。取得の指定は MOD-138 を使用する |
+refs:
+  - to: MOD-131
+    type: requires
+    when: 端末内の音声の削除を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 入れるストアを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: 端末内の音声のクエリの指定を確認するとき。
+tags:
+  - name: topic:復元
+  - name: topic:音声
+  - name: topic:フック
+  - name: tool:tanstack-query
+  - name: topic:web
+id: MOD-157

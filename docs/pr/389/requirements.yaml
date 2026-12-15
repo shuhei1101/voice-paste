@@ -118,6 +118,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-56.yaml
+    new: true
+    change: eslint-plugin-boundaries・eslint-import-resolver-typescript の import の向きの検査を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:54:37.427458+00:00'
 scope_out:
   - item: Qt の画面（SCR-1・SCR-2・SCR-3・SCR-5・SCR-7・SCR-8・SCR-9・SCR-10）の部品の Mantine への置き換え
     reason: PySide6 の Qt のウィジェットで描く画面で、React の部品のライブラリの Mantine を使用できない。要件の「置き換えられなかった部品」の一覧に載せ、最後にユーザーへ確認する

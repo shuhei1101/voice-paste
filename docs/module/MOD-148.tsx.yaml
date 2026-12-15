@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / recorder-panel.tsx
 lead: 録音中・一時停止中の表示（状態・経過時間・上限までのバー・残り時間・停止と一時停止と破棄のボタン）を受け持ち、録音中の画面を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/recorder-panel.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx
 components:
   - name: RecorderPanel
     title: 録音中の表示
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/recorder-panel.tsx
+    container: frontend/src/features/web-transcription/transcription/components/recorder-panel.tsx
     usecase: ブラウザから音声を送信する
     summary: ストアの `recording` を描き、操作を props の関数へつなぐ。破棄の確認もここで開く
     props:

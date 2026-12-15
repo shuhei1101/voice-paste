@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / status-text.tsx
 lead: 送信中・失敗・済みの状態を色つきの文字とマーカーで出す部品を受け持ち、画面内の状態の表示を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/status-text.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/status-text.test.tsx
 components:
   - name: StatusText
     title: 状態の表示
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/status-text.tsx
+    container: frontend/src/features/web-transcription/transcription/components/status-text.tsx
     usecase: 共通
     summary: '`Text size="xs" fw={700}` と状態のマーカーを `Group gap={4}` で並べる'
     props:

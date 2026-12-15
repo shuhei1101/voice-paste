@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / delete-result-dialog.tsx
 lead: 結果の削除の確認モーダルを受け持ち、削除の確認の文言や閉じ方を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/delete-result-dialog.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx
 components:
   - name: DeleteResultDialog
     title: 削除の確認
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/delete-result-dialog.tsx
+    container: frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx
     usecase: ブラウザで結果を受け取る
     summary: Mantine の `Modal` で削除の確認を出す
     props:

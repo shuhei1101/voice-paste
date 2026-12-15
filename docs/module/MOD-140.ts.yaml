@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / use-wake-lock.ts
 lead: 録音中に画面が暗くならないように Screen Wake Lock を取得・解放する処理を受け持ち、画面の消灯の抑止の条件を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/use-wake-lock.browser.test.ts
+  - frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts
 functions:
   - name: useWakeLock
     title: 画面の消灯の抑止
     kind: フック
-    container: frontend/src/features/web-transcription/transcription/use-wake-lock.ts
+    container: frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.ts
     usecase: ブラウザから音声を送信する
     scope: public
     summary: '`active` の間、画面が見えていれば Screen Wake Lock を取得し、`active` でなくなったら解放する'

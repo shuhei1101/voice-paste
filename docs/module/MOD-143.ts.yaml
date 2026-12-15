@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / use-result-polling.ts
 lead: 終わっていない結果を一定の間隔で取得して反映する処理を受け持ち、結果の取得の間隔や取得の失敗の扱いを変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/use-result-polling.test.tsx
+  - frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx
 functions:
   - name: useResultPolling
     title: 結果の取得
     kind: フック
-    container: frontend/src/features/web-transcription/transcription/use-result-polling.ts
+    container: frontend/src/features/web-transcription/transcription/hooks/use-result-polling.ts
     usecase: ブラウザで結果を受け取る
     scope: public
     summary: '`queued`・`running` の件がある間、`POLL_INTERVAL_MS` ごとにその件の結果を順に取得して `applyJobStatus` で反映する'
@@ -15,7 +15,7 @@ functions:
       description: なし
     process: |-
       1. ストアの `results` から終わっていない件があるかをセレクタで参照する
-      2. `useQuery`（キー `QUERY_KEYS.results`、`enabled` は 1.、`refetchInterval` と `staleTime` は `POLL_INTERVAL_MS`、`initialData` は null）で、送信してから間隔を置いて取得する
+      2. `useQuery`（キー `QUERY_KEYS.results`、`enabled` は 1.、`refetchInterval` は `POLL_INTERVAL_MS`、`initialData` は null、`staleTime` は `Infinity`）で、送信してから間隔を空けて取得する。`staleTime` を `Infinity` にして、`enabled` が真になった時点では取得せず、取得は `refetchInterval` だけにする
       3. `queryFn` は取得する時点の終わっていない件を 1 件ずつ `fetchJobStatus` して `applyJobStatus` する
          - 届かない・5xx の件は logger の debug に出して飛ばし、次の間隔で取得する
       4. null を返却する（結果はストアが持つ）

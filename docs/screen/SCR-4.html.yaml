@@ -201,6 +201,6 @@ tags:
   - name: tool:mantine
   - name: topic:ダイアログ
 impl_files:
-  - frontend/src/features/web-transcription/transcription/delete-result-dialog.tsx
-  - frontend/src/features/web-transcription/transcription/replace-kept-dialog.tsx
-  - frontend/src/features/web-transcription/transcription/discard-recording-dialog.tsx
+  - frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx
+  - frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx
+  - frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.tsx

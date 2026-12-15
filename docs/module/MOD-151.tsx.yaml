@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / results-section.tsx
 lead: 結果の区画（見出し・件数・結果なしの表示・結果の一覧）と結果の削除の確認を受け持ち、結果の一覧の並びや削除の流れを変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/results-section.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/results-section.test.tsx
 components:
   - name: ResultsSection
     title: 結果の区画
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/results-section.tsx
+    container: frontend/src/features/web-transcription/transcription/components/results-section.tsx
     usecase: ブラウザで結果を受け取る
     summary: '`Paper withBorder p="md" radius="md"` の中にストアの `results` を新しい順に `ResultItem` で並べる'
     state:

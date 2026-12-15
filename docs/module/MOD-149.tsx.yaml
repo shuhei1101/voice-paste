@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / file-sending-row.tsx
 lead: 選んで送信中のファイルの行（名前と大きさ・送信の状態・プリセット・進捗）を受け持ち、ファイルの送信中の表示を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/file-sending-row.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx
 components:
   - name: FileSendingRow
     title: 送信中のファイルの行
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/file-sending-row.tsx
+    container: frontend/src/features/web-transcription/transcription/components/file-sending-row.tsx
     usecase: ブラウザから音声を送信する
     summary: ストアの `fileSending` を描く（null なら描かない）
     description: |-

@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / replace-kept-dialog.tsx
 lead: 文字起こし前の端末内の音声を置き換えて録音するかの確認モーダルを受け持ち、置換の確認の文言や閉じ方を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/replace-kept-dialog.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx
 components:
   - name: ReplaceKeptDialog
     title: 置換の確認
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/replace-kept-dialog.tsx
+    container: frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx
     usecase: ブラウザから音声を送信する
     summary: Mantine の `Modal` で置換の確認を出す
     props:

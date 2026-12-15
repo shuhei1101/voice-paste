@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / kept-audio-panel.tsx
 lead: 端末内の音声の行（日時・長さ・形式・大きさ・送信の状態・進捗・ダウンロードと再送信のボタン）を受け持ち、端末内の音声の表示や操作を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/kept-audio-panel.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx
 components:
   - name: KeptAudioPanel
     title: 端末内の音声の行
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/kept-audio-panel.tsx
+    container: frontend/src/features/web-transcription/transcription/components/kept-audio-panel.tsx
     usecase: ブラウザから音声を送信する
     summary: ストアの `kept` を描く（null なら描かない）。再送信は props の関数へつなぐ
     props:
@@ -26,9 +26,9 @@ components:
       - name: test_kept_audio_panel_when_sending
         case: 正常
         summary: 送信中
-        condition: '`state: "sending"`・`keptPercent` 40・`keptSentWith` が `{ presetLabel: "会議", options: ["diarize"] }`'
+        condition: '`state: "sending"`・`keptPercent` 40・`keptSentWith` が `{ presetLabel: "会議", options: { diarize: true, lineBreaks: false } }`'
         mock: なし
-        expected: '`kept_meta` が `・プリセット「会議」` と`optionsSuffix` の話者分離の文言で終わり、`kept_state` が `送信中 40%`、`kept_progress` が出て `resend_button` が無い'
+        expected: '`kept_meta` が `・プリセット「会議」・話者分離` で終わり、`kept_state` が `送信中 40%`、`kept_progress` が出て `resend_button` が無い'
       - name: test_kept_audio_panel_when_failed
         case: 異常
         summary: 送信失敗から再送信する

@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / use-close-watcher.ts
 lead: 確認モーダルを開いている間だけ CloseWatcher で戻る操作を受けて閉じる処理を受け持ち、確認モーダルの閉じ方を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/use-close-watcher.browser.test.ts
+  - frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts
 functions:
   - name: useCloseWatcher
     title: 戻る操作で閉じる
     kind: フック
-    container: frontend/src/features/web-transcription/transcription/use-close-watcher.ts
+    container: frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.ts
     usecase: ブラウザで結果を受け取る
     scope: public
     summary: '`opened` の間だけ CloseWatcher を作り、戻る操作と Esc で `onClose` を呼ぶ。CloseWatcher を持つかを返却する'
@@ -33,13 +33,13 @@ functions:
         case: 正常
         summary: 戻る操作で閉じる
         condition: '`opened` が true のとき Esc を押す'
-        mock: なし（実ブラウザーの CloseWatcher。`userEvent.keyboard("{Escape}")`）
+        mock: なし（実ブラウザーの CloseWatcher。`vitest/browser` の `userEvent.keyboard("{Escape}")` で Playwright の実際のキー入力を送信する。`@testing-library/user-event` の合成したイベントでは close request が起きない）
         expected: '`onClose` が 1 回呼ばれ、戻り値が true'
       - name: test_use_close_watcher_when_closed
         case: 正常
         summary: 閉じている間は受けない
         condition: '`opened` が false のとき Esc を押す'
-        mock: なし（実ブラウザー）
+        mock: なし（実ブラウザー。`vitest/browser` の `userEvent.keyboard("{Escape}")`）
         expected: '`onClose` が呼ばれない'
 notes:
   再利用と新規作成の判定: |-

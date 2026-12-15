@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / result-item.tsx
 lead: 結果 1 件（日時・元の音声・状態・進捗・起こした文字・続きを読む・失敗の詳細・コピーと削除のボタン）を受け持ち、結果の表示やコピーの振る舞いを変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/result-item.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/result-item.test.tsx
 components:
   - name: ResultItem
     title: 結果 1 件
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/result-item.tsx
+    container: frontend/src/features/web-transcription/transcription/components/result-item.tsx
     usecase: ブラウザで結果を受け取る
     summary: '`Paper component="li" withBorder p="sm"` に結果 1 件を状態ごとに描く'
     props:
@@ -18,16 +18,11 @@ components:
         type: () => void
         required: true
         description: 削除ボタンを押した
-    state:
-      - name: copyFailed
-        type: boolean
-        initial: 'false'
-        description: 直前のコピーが失敗したか。押すたびに false に戻す
     description: |-
       - 頭の行: `result_time`（`formatDateTime(sentAt)`）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）
       - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="sm"`）を出す
       - `done`: `result_text` を `Spoiler maxHeight` 5 行分（`showLabel` は `続きを読む`、`hideLabel` は `折りたたむ`、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`ActionIcon variant="subtle" color="red"`、`aria-label` は `この結果を削除`）
-        - `copy_button`: Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check` にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。失敗したら `copyFailed` を true にして `copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）を出し、logger の error に出す
+        - `copy_button`: Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check` にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
       - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail` に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
     unit_tests:
       - name: test_result_item_when_running

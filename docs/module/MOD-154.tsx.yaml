@@ -1,12 +1,12 @@
 title: 外の端末の画面 / 文字起こしの画面 / discard-recording-dialog.tsx
 lead: 録音の破棄の確認モーダルを受け持ち、破棄の確認の文言や閉じ方を変えるときに参照する。
 test_files:
-  - frontend/src/features/web-transcription/transcription/discard-recording-dialog.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx
 components:
   - name: DiscardRecordingDialog
     title: 破棄の確認
     kind: コンポーネント
-    container: frontend/src/features/web-transcription/transcription/discard-recording-dialog.tsx
+    container: frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.tsx
     usecase: ブラウザから音声を送信する
     summary: Mantine の `Modal` で破棄の確認を出す
     props:

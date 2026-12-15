@@ -21,13 +21,13 @@ version:
   latest: 5.1.2
   checked_on: '2026-12-16'
   source: package-lock.json
-  pinning: キャレット（vitest `^5.1.2`・@vitest/browser-playwright `^5.1.2`・jsdom `^31.3.0`）。vitest と @vitest/browser-playwright は同じバージョンにする
+  pinning: キャレット（vitest `^5.1.2`・@vitest/browser-playwright `^5.1.2`・jsdom `^31.3.0`・playwright `^1.66.0`）。vitest と @vitest/browser-playwright は同じバージョンにする
 selection:
   decision: React の外部規約の単体テスト（Vitest、ブラウザーの API を呼ぶモジュールは `*.browser.test.ts` を実ブラウザーで実行する）
-  consequences: ブラウザーのプロジェクトは Playwright の Chromium を別に入れる（`npx playwright install chromium`）
+  consequences: ブラウザーのプロジェクトは Playwright の Chromium を別に入れる（`npx playwright install chromium`。Chromium のバージョンを固定するため playwright を devDependencies に明記する）
 install: |-
   ```bash
-  npm install --save-dev vitest@^5.1.2 @vitest/browser-playwright@^5.1.2 jsdom@^31.3.0
+  npm install --save-dev vitest@^5.1.2 @vitest/browser-playwright@^5.1.2 jsdom@^31.3.0 playwright@^1.66.0
   npx playwright install chromium
   ```
 catalogs:

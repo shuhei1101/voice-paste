@@ -35,12 +35,13 @@ functions:
         description: 起動時の設定・配置先・ワーカーのフラグ・止める関数を受け取る関数
     returns:
       type: tuple[EngineFn, Callable[[], None]]
-      description: WhisperWorkerClient の transcribe と stop
+      description: WhisperWorkerClient の transcribe を包む関数と stop
     process: |-
       1. ensure_local_whisper_installed で依存を確認する（StartupError はそのまま送出する）
       2. get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings)・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags で WhisperWorkerClient を作る
       3. ready を待つ間に止められるよう、起動する前に deps.on_engine_created へ stop を引き渡す
       4. start で起動する（EngineError はそのまま送出し、build_engine が StartupError にする）
+      5. WhisperWorkerClient.transcribe が返却した行を timed、行の文字を segments にした EngineOutput を返却する関数と stop を返却する
     exceptions:
       - name: StartupError
         condition: ローカルの Whisper の依存が入っていない
@@ -52,7 +53,7 @@ functions:
         summary: 止める関数を引き渡してからワーカーを起動する
         condition: start_local_whisper(deps)
         mock: ensure_local_whisper_installed・WhisperWorkerClient・on_engine_created
-        expected: on_engine_created に WhisperWorkerClient.stop が start より先に渡り、返却値が (transcribe, stop)
+        expected: on_engine_created に WhisperWorkerClient.stop が start より先に渡り、返却値の 2 つ目が stop
       - name: test_start_local_whisper_when_worker_failed
         case: 異常
         summary: ワーカーが立たなければ EngineError を送出する
@@ -60,6 +61,12 @@ functions:
         mock: ensure_local_whisper_installed・WhisperWorkerClient
         expected: EngineError
         exception: ワーカーが立たない
+      - name: test_start_local_whisper_engine_output
+        case: 正常
+        summary: ワーカーの行を EngineOutput にする
+        condition: WhisperWorkerClient.transcribe が [("今日は", 0.0), ("晴れ", 1.2)] の行を返却する
+        mock: ensure_local_whisper_installed・WhisperWorkerClient・on_engine_created
+        expected: 返却値の 1 つ目が segments=["今日は", "晴れ"]、timed が同じ 2 行の EngineOutput を返却し、on_progress・hint をそのまま WhisperWorkerClient.transcribe へ引き渡す
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン

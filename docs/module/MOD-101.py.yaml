@@ -106,22 +106,36 @@ functions:
 
          | 関数 | 呼ぶ処理 |
          | --- | --- |
-         | transcribe | haas_asr.transcribe(model, [samples], batch_size=options.batch_size, vocabulary=vocabulary, guard=options.guard)[0] |
-         | transcribe_longform | haas_asr.transcribe_longform(model, samples, batch_size=options.batch_size, separator=options.separator, vocabulary=vocabulary, guard=options.guard, chunk_seconds=options.chunk_sec, search_seconds=options.search_sec, window_seconds=options.window_sec) |
+         | split_audio | haas_asr.split_at_quiet_points(samples, chunk_seconds=options.chunk_sec, search_seconds=options.search_sec, window_seconds=options.window_sec) |
+         | transcribe_chunks | haas_asr.transcribe(model, chunks, batch_size=options.batch_size, vocabulary=vocabulary, guard=options.guard) |
+         | time_chunks | model.transcribe(chunks, batch_size=options.batch_size, verbose=False, timestamps=True) の区切りごとの timestamp["char"] の文字をつないだ文字と、文字ごとの start を CharTimes にする。要素の char が複数の文字なら、どの文字もその要素の start にする。終了した後（例外の場合も）、モデルの復号の設定の compute_timestamps を偽へ戻して change_decoding_strategy で反映する（timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため） |
          | build_vocabulary | haas_asr.Vocabulary(words, alpha=alpha) |
     unit_tests:
       - name: test_load_engine
         case: 正常
         summary: 引数と調整の値を haas_asr に引き渡す
-        condition: ServerArgs(model="x/model", dtype="float32", device="cpu")。作った transcribe_longform を batch_size=8・chunk_sec=15 の TranscribeOptions で呼ぶ
+        condition: ServerArgs(model="x/model", dtype="float32", device="cpu")。作った split_audio・transcribe_chunks を batch_size=8・chunk_sec=15 の TranscribeOptions で呼ぶ
         mock: haas_asr（sys.modules に差し替える）・torch
-        expected: load_model に x/model・device=cpu・dtype=torch.float32 が渡る。transcribe_longform に batch_size=8・chunk_seconds=15 が渡る。HaasEngine の dtype が "float32"
+        expected: load_model に x/model・device=cpu・dtype=torch.float32 が渡る。split_at_quiet_points に chunk_seconds=15、transcribe に batch_size=8 が渡る。HaasEngine の dtype が "float32"
       - name: test_load_engine_when_auto
         case: 正常
         summary: auto はそのまま引き渡す
         condition: ServerArgs(dtype="auto")
         mock: haas_asr・torch
         expected: load_model に dtype="auto" が渡る
+      - name: test_load_engine_time_chunks
+        case: 正常
+        summary: 文字ごとの時刻を組み、復号の設定を戻す
+        condition: 'model.transcribe が timestamp["char"] に {char: ["晴"], start: 0.4}・{char: ["れ。"], start: 0.6} を持つ仮説を 1 つ返却する。作った time_chunks を区切り 1 つで呼ぶ'
+        mock: haas_asr・torch・model（transcribe・cfg・change_decoding_strategy）
+        expected: CharTimes(text="晴れ。", starts=[0.4, 0.6, 0.6]) だけ。model.transcribe に timestamps=True が渡り、change_decoding_strategy が compute_timestamps が偽の設定で呼ばれる
+      - name: test_load_engine_time_chunks_when_failed
+        case: 異常
+        summary: 時刻つきの復号が失敗しても復号の設定を戻す
+        condition: model.transcribe が RuntimeError を送出する
+        mock: haas_asr・torch・model
+        expected: RuntimeError がそのまま送出され、change_decoding_strategy が compute_timestamps が偽の設定で呼ばれる
+        exception: 時刻つきの復号が失敗する
     status: planned
   - name: main
     title: サーバーの入口

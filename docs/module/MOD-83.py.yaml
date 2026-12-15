@@ -12,7 +12,7 @@ functions:
     role: サービス
     scope: public
     inherits: TranscribeFn
-    summary: 設定のエンジンで録音を起こし、区間を改行でつなぐ。話者分離・改行を指定されたら、音声を区切ってから起こし、話者のラベルと無音の位置の改行でつなぐ
+    summary: 設定のエンジンで録音を起こし、区間を改行でつなぎ、行ごとの始まりの時刻を添える。話者分離・改行を指定されたら、音声を区切ってから起こし、話者のラベルと無音の位置の改行でつなぐ
     args:
       - name: audio_path
         type: Path
@@ -47,19 +47,21 @@ functions:
         passing: injected
         description: 音声を話者の変わり目と無音の位置で区切る（main.py が話者分離ワーカー・話し声の判定を指定した split_audio を partial で引き渡す）
     returns:
-      type: str
-      description: 区間ごとの文字を改行でつないだもの。無音なら空文字
+      type: Transcript
+      description: 区間ごとの文字を改行でつないだ文字と、行ごとの文字と始まりの時刻。無音なら空文字と空の配列
     process: |-
       1. get_hint で今の設定の手がかりを取得する
          - 手がかりがある場合、`[INFO]` 手がかりを引き渡す（UTF-8 のバイト数）
-      2. options が None か、diarize・line_breaks がどちらも偽の場合、エンジンに録音と手がかりを引き渡して起こし（エンジン）、区間ごとに前後の空白を除き、空になった区間を除いて改行でつなぐ
+      2. options が None か、diarize・line_breaks がどちらも偽の場合、エンジンに録音と手がかりを引き渡して起こし（エンジン）、EngineOutput の segments の区間ごとに前後の空白を除き、空になった区間を除いて改行でつないで text にする
+         - EngineOutput の timed の行ごとに前後の空白を除き、空になった行を除いて lines にする
          - EngineError の場合、理由を持たせた TranscriptionError を送出する
       3. それ以外の場合、一時のフォルダを作って split_audio で音声を区切る
          - EngineError（話者分離に失敗した）の場合、理由を持たせた TranscriptionError を送出する
          - 区切った音声ごとにエンジンで起こし、区間の文字の前後の空白を除いて間を空けずにつなぐ。区切った音声を 1 つ起こし終えるたびに on_progress を（起こし終えた数, 区切った音声の数）で呼ぶ
            - EngineError の場合、理由を持たせた TranscriptionError を送出する
          - 文字が空の区切った音声を除き、starts_line が真の音声から行を改める。diarize が真なら、話者の番号が前の行と変わった行（最初の行を含む）の頭に、番号が出た順に A・B・C … を振った `話者{記号}: ` を付ける
-         - 行を改行でつなぎ、一時のフォルダを削除する
+         - 行を改行でつないで text にし、行ごとの文字（話者のラベルを含む）と、行の最初の区切った音声の start_sec を lines にする
+         - 一時のフォルダを削除する
       4. `[INFO]` 文字に起こした（区間の数・文字数・かかった秒）
     exceptions:
       - name: TranscriptionError
@@ -68,9 +70,9 @@ functions:
       - name: test_transcribe
         case: 正常
         summary: 区間を改行でつなぐ
-        condition: engine が ["今日は", "晴れ"] を返却する
+        condition: engine が segments=["今日は", "晴れ"]、timed=[("今日は", 0.0), ("晴れ", 1.2)] を返却する
         mock: engine
-        expected: '"今日は\n晴れ" が返る'
+        expected: 'text が "今日は\n晴れ"、lines が ("今日は", 0.0)・("晴れ", 1.2) の Transcript が返る'
       - name: test_transcribe_when_empty
         case: 正常
         summary: 区間が無ければ空文字
@@ -87,9 +89,9 @@ functions:
       - name: test_transcribe_when_blank_segment
         case: 正常
         summary: 区間の前後の空白と空白だけの区間を除く
-        condition: engine が [" 今日は ", "  ", "晴れ"] を返却する
+        condition: engine が segments・timed とも [" 今日は ", "  ", "晴れ"] を返却する
         mock: engine
-        expected: '"今日は\n晴れ" が返る'
+        expected: 'text が "今日は\n晴れ"、lines が "今日は"・"晴れ" の 2 行'
       - name: test_transcribe_when_hint
         case: 正常
         summary: 今の手がかりをエンジンに引き渡す
@@ -107,7 +109,7 @@ functions:
         summary: 話者のラベルと無音の位置の改行でつなぐ
         condition: options が diarize・line_breaks とも真。split_audio が (speaker=1, starts_line=False)・(speaker=1, starts_line=True)・(speaker=0, starts_line=True) の 3 つを返却し、engine が順に ["今日は", "晴れ"]・["帰ろう"]・["はい"] を返却する
         mock: engine・split_audio
-        expected: '"話者A: 今日は晴れ\n帰ろう\n話者B: はい" が返り、engine が区切った音声の path で 3 回呼ばれる'
+        expected: 'text が "話者A: 今日は晴れ\n帰ろう\n話者B: はい"、lines の始まりが各行の最初の区切った音声の start_sec で、engine が区切った音声の path で 3 回呼ばれる'
       - name: test_transcribe_when_line_breaks_only
         case: 正常
         summary: 改行だけならラベルを付けない

@@ -40,6 +40,9 @@ data_models:
       - name: error
         type: str | None
         description: failed のときの失敗の理由
+      - name: lines
+        type: list[TranscriptLineResponse] | None
+        description: done のときの行ごとの文字と始まりの時刻（話し声が無ければ空の配列）。それ以外は null
     status: planned
   - name: WebGlossaryPresetsResponse
     title: 用語集のプリセットの一覧のレスポンス
@@ -80,6 +83,25 @@ data_models:
       - to: IF-16
         type: requires
         when: 『エンジンの情報を返す』の応答の項目と突き合わせるとき。
+  - name: TranscriptLineResponse
+    title: 行のレスポンス
+    container: features/web_transcription/schemas.py
+    usecase: ブラウザで結果を受け取る
+    role: スキーマ
+    summary: WebTranscriptionStatus の lines の 1 行
+    inherits: pydantic.BaseModel
+    properties:
+      - name: text
+        type: str
+        description: 補正した行の文字
+      - name: start_sec
+        type: float | None
+        description: 音声の先頭からの、行の発話の始まり（秒）。エンジンが時刻を返却しない行は null
+    refs:
+      - to: IF-4
+        type: requires
+        when: 『文字起こしの結果を返す』の応答の項目と突き合わせるとき。
+    status: planned
 lead: ブラウザの文字起こしの API の応答の本文の型を受け持ち、`/web/` の下の API の応答を変えるときに参照する。
 tags:
   - name: topic:dto

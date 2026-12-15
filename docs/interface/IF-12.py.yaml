@@ -29,14 +29,14 @@ request:
     required: false
     default: '30.0'
     location: body
-    description: 一度に起こす音声の長さの上限（秒。multipart の項目）。これ以下は transcribe で一度に、超えるものは transcribe_longform で区切って起こす
+    description: 一度に起こす音声の長さの上限（秒。multipart の項目）。これ以下は区切らず一度に、超えるものは split_at_quiet_points で区切って起こす
     constraints: 1.0 以上 60.0 以下
   - name: batch_size
     type: int
     required: false
     default: '64'
     location: body
-    description: まとめて起こす区切りの数（multipart の項目）。transcribe と transcribe_longform の batch_size に指定する
+    description: まとめて起こす区切りの数（multipart の項目）。Vocabulary で起こす transcribe と、時刻を求める ASRModel.transcribe の batch_size に指定する
     constraints: 1 以上 256 以下
   - name: alpha
     type: float
@@ -50,7 +50,7 @@ request:
     required: false
     default: 'true'
     location: body
-    description: 手がかりの採否の守り（multipart の項目。`true` / `false`）。transcribe と transcribe_longform の guard に指定する
+    description: 手がかりの採否の守り（multipart の項目。`true` / `false`）。transcribe の guard に指定する
     constraints: '`true` か `false`'
   - name: chunk_sec
     type: float
@@ -78,7 +78,7 @@ request:
     required: false
     default: 空文字
     location: body
-    description: 区切って起こした文字をつなぐ文字（multipart の項目）。transcribe_longform の separator に指定する
+    description: 区切って起こした文字をつなぐ文字（multipart の項目）。区切りごとの文字を text へつなぐ
     constraints: 16 文字以下
 response:
   - name: text
@@ -126,7 +126,7 @@ constraints:
     constraint: トークンを求めない。Host が `127.0.0.1:{ポート}` か `localhost:{ポート}` で、Origin が付いていないこと
     notes: ブラウザも同じ端末のプロセスで、mirrored のモードでは Windows のブラウザのページから届く。ほかのサイトのページからの要求（Origin が付く）と DNS rebinding（Host が合わない）を断る。常駐アプリの API の Host・Origin の守りと同じ
   - item: 音声の長さ
-    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて Vocabulary で起こす。text は区切りごとの文字を separator でつないだもの（transcribe_longform と同じ文字）
+    constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて Vocabulary で起こす。text は区切りごとの文字を separator でつないだもの（haas_asr の transcribe_longform と同じ文字）
     notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒
   - item: 音声の大きさ
     constraint: 制限なし
@@ -407,17 +407,19 @@ flows:
         C->>IF: audio・vocabulary・調整の値
         IF->>IF: 調整の値を検証する
         IF->>IF: alpha で Vocabulary を作る
-        IF->>M: 上限（20 秒）を超えるため、区切りの値・batch_size・guard・separator で区切って起こす（transcribe_longform）
-        M-->>IF: 起こした文字
-        IF-->>C: 200・text
+        IF->>IF: 上限（20 秒）を超えるため、区切りの値で区切る
+        IF->>M: batch_size・guard で区切りをまとめて起こす
+        M-->>IF: 区切りごとの文字
+        IF->>IF: 区切りの文字を separator でつなぐ
+        IF-->>C: 200・text・sentences
       ```
 
       <!-- /map -->
     expected:
-      - 200 で text が決まった文字
-      - transcribe_longform が 1 回呼ばれ、batch_size が 8、guard が false、chunk_seconds が 15、search_seconds が 1、window_seconds が 0.05、separator が「。」
+      - 200 で text が区切りごとの決まった文字を「。」でつないだ文字
+      - 区切る関数が 1 回呼ばれ、chunk_sec が 15、search_sec が 1、window_sec が 0.05。モデルが 2 つ以上の区切りをまとめて受け、batch_size が 8、guard が false
       - Vocabulary の alpha が 3.0
-      - transcribe が呼ばれていない
+      - 音声全体を 1 つの区切りとして起こしていない
     test: test_normal_when_tuning_values
   - name: 異常系（調整の値が範囲の外・400）
     summary: 範囲の外か型の合わない調整の値を持つ要求を、起こさずに断る

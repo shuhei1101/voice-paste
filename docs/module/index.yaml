@@ -62,6 +62,8 @@ items:
     summary: 常駐アプリ / 文字起こし / types.py
   - page: MOD-121.py.yaml
     summary: 常駐アプリ / 文字起こし / splitter.py
+  - page: MOD-122.py.yaml
+    summary: 常駐アプリ / 文字起こし / line_start.py
   - page: MOD-29.py.yaml
     summary: 常駐アプリ / ブラウザの文字起こし / route.py
   - page: MOD-27.py.yaml
@@ -76,6 +78,8 @@ items:
     summary: Haas の文字起こしのサーバー / サーバー / audio.py
   - page: MOD-101.py.yaml
     summary: Haas の文字起こしのサーバー / サーバー / main.py
+  - page: MOD-123.py.yaml
+    summary: Haas の文字起こしのサーバー / サーバー / sentences.py
   - page: MOD-79.py.yaml
     summary: 常駐アプリ / 外部連携 / probe.py
   - page: MOD-113.py.yaml

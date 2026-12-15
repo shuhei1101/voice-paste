@@ -148,10 +148,8 @@ functions:
       特性テスト: 置き換えの結果は、[#15 今のコードを voice_paste_legacy へ移し、刷新前の値を測って特性テストを固める](https://github.com/shuhei1101/voice-paste/issues/15) で固める特性テスト（今の実装の入出力）と一致させる（品質シナリオ 2）。
     status: implemented
     process: |-
-      1. 文字を改行で行に分け、行の頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除いた行を改行でつなぎ直して置き換えの対象にする
-      2. 用語集の行の順に、誤変換を含むなら全て正しい表記へ置き換える（正しい表記が空の行は空文字へ置き換えて削除する）
-         - `[INFO]` 用語集で置き換えた（置き換えた誤変換 → 正しい表記の並び。削除した行は「{誤変換}→（削除）」）
-      3. 置き換えた文字を改行で行に分け、行ごとに頭へ 1 で除いた話者のラベルを戻して改行でつなぐ（用語集の行は改行を含まないので、行の数は変わらない）
+      1. 文字を改行で行に分け、始まりを None にした TranscriptLine の並びにして apply_glossary_lines で補正する
+      2. 補正した行の文字を改行でつないで返却する
   - name: read_glossary_rows
     title: 用語集の行の読み込み
     kind: 関数
@@ -428,12 +426,8 @@ functions:
       type: str
       description: 文頭・文末の文言を削除した文字。全て消えたら空文字
     process: |-
-      1. 文字を改行で行に分け、行の頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除く（文頭は話者のラベルの後ろから数える）
-      2. 一覧の行を上から順に、前の行で削除した結果へ適用する
-         - 位置が start か both の場合、1 行目の先頭に文言が一致する間、一致した文字を削除する。1 行目が空になったらその行を除き、次の行を 1 行目として続ける（次の行が話者のラベルを持たない同じ話者の続きなら、除いた行のラベルを引き継ぐ）
-         - 位置が end か both の場合、最後の行の末尾に文言が一致する間、一致した文字を削除する。最後の行が空になったらその行を除き、前の行を最後の行として続ける
-      3. 行ごとに頭へ話者のラベルを戻し、改行でつないで返却する
-         - `[INFO]` 文頭・文末の文言を削除した（「文頭: {消した文字}」「文末: {消した文字}」の並び。削除したものが無ければ出さない）
+      1. 文字を改行で行に分け、始まりを None にした TranscriptLine の並びにして strip_edge_phrase_lines で削除する
+      2. 残った行の文字を改行でつないで返却する
     unit_tests:
       - name: test_strip_edge_phrases
         case: 正常
@@ -675,6 +669,89 @@ functions:
         mock: なし
         expected: '[] が返る'
     status: planned
+  - name: apply_glossary_lines
+    title: 用語集での行の補正
+    kind: 関数
+    container: features/correction/service.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 行ごとの文字の誤変換を正しい表記へ置き換え、行の始まりの時刻をそのまま残す（置き換えの決まりは apply_glossary と同じ）
+    args:
+      - name: lines
+        type: list[TranscriptLine]
+        required: true
+        passing: positional
+        description: 起こした行
+      - name: entries
+        type: list[GlossaryEntry]
+        required: true
+        passing: positional
+        description: 用語集の行
+    returns:
+      type: list[TranscriptLine]
+      description: 補正した行（行の数と始まりの時刻は lines のまま）
+    process: |-
+      1. 行ごとに、頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除いた文字を置き換えの対象にする
+      2. 用語集の行の順に、全ての行で誤変換を含むなら全て正しい表記へ置き換える（正しい表記が空の行は空文字へ置き換えて削除する）
+         - `[INFO]` 用語集で置き換えた（置き換えた誤変換 → 正しい表記の並び。削除した行は「{誤変換}→（削除）」）
+      3. 行ごとに頭へ 1 で除いた話者のラベルを戻し、始まりの時刻をそのままにした TranscriptLine の並びを返却する
+    unit_tests:
+      - name: test_apply_glossary_lines
+        case: 正常
+        summary: 行ごとに置き換え、始まりの時刻を残す
+        condition: 「くろーどこーど」→「Claude Code」の行と、行 ("くろーどこーどを使う", 0.4)・("今日は晴れ", 2.1)
+        mock: なし
+        expected: ("Claude Codeを使う", 0.4)・("今日は晴れ", 2.1) が返る
+      - name: test_apply_glossary_lines_when_speaker_label
+        case: 正常
+        summary: 行の頭の話者のラベルは置き換えない
+        condition: '「話者」→「発言者」の行と、行 ("話者A: 話者の発言", 0.0)'
+        mock: なし
+        expected: '("話者A: 発言者の発言", 0.0) が返る'
+    status: planned
+  - name: strip_edge_phrase_lines
+    title: 文頭・文末の文言の行からの削除
+    kind: 関数
+    container: features/correction/service.py
+    usecase: 録音を文字に起こす
+    scope: public
+    side_effects: なし（ログだけ）
+    summary: 一覧の行を上から順に当て、最初の行の先頭・最後の行の末尾に一致した文言だけを削除し、残った行の始まりの時刻をそのまま残す（文言の一致の決まりは strip_edge_phrases の description と同じ）
+    args:
+      - name: lines
+        type: list[TranscriptLine]
+        required: true
+        passing: positional
+        description: 起こした行
+      - name: phrases
+        type: Sequence[EdgePhraseSettings]
+        required: true
+        passing: positional
+        description: 設定の edge_phrases（適用する順）
+    returns:
+      type: list[TranscriptLine]
+      description: 文頭・文末の文言を削除した行。全て削除したら空の配列
+    process: |-
+      1. 行ごとに、頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除く（文頭は話者のラベルの後ろから数える）
+      2. 一覧の行を上から順に、前の行で削除した結果へ適用する
+         - 位置が start か both の場合、1 行目の先頭に文言が一致する間、一致した文字を削除する。1 行目が空になったらその行を除き、次の行を 1 行目として続ける（次の行が話者のラベルを持たない同じ話者の続きなら、除いた行のラベルを引き継ぐ。始まりの時刻は次の行のまま）
+         - 位置が end か both の場合、最後の行の末尾に文言が一致する間、一致した文字を削除する。最後の行が空になったらその行を除き、前の行を最後の行として続ける
+      3. 行ごとに頭へ話者のラベルを戻し、残った行を始まりの時刻とともに返却する
+         - `[INFO]` 文頭・文末の文言を削除した（「文頭: {削除した文字}」「文末: {削除した文字}」の並び。削除したものが無ければ出さない）
+    unit_tests:
+      - name: test_strip_edge_phrase_lines
+        case: 正常
+        summary: 空になった行を除き、残った行の始まりの時刻を残す
+        condition: 「えーと」（start）・「ご視聴ありがとうございました」（end）の 2 行と、行 ("えーと", 0.2)・("本題です。", 1.5)・("以上です。ご視聴ありがとうございました。", 4.0)
+        mock: なし
+        expected: ("本題です。", 1.5)・("以上です。", 4.0) が返る
+      - name: test_strip_edge_phrase_lines_when_labeled_line_emptied
+        case: 正常
+        summary: 話者のラベルを持つ 1 行目が空になったら、次の行がラベルを引き継ぎ、自分の始まりの時刻を残す
+        condition: '「えーと」（start）の 1 行と、行 ("話者A: えーと", 0.2)・("本題です。", 1.5)'
+        mock: なし
+        expected: '("話者A: 本題です。", 1.5) が返る'
+    status: planned
 tags:
   - name: topic:補正
     main: true
@@ -683,3 +760,9 @@ tags:
   - name: topic:ハルシネーション
   - name: tool:csv
   - name: action:変換
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | apply_glossary_lines | glossary・用語集・置き換え・line | apply_glossary（文字の用語集の補正） | 同じ役割の既存（apply_glossary）を広げる。行を受ける関数に置き換えの決まりを移し、apply_glossary はその関数を包む |
+    | strip_edge_phrase_lines | edge・phrase・文頭・文末・line | strip_edge_phrases（文字の文頭・文末の文言の削除） | 同じ役割の既存（strip_edge_phrases）を広げる。行を受ける関数に削除の決まりを移し、strip_edge_phrases はその関数を包む |

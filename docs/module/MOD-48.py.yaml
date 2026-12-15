@@ -174,6 +174,38 @@ data_models:
       - name: speaker
         type: int
         description: 話者の番号（0 から。モデルが返却する番号で、出た順とは限らない）
+  - name: TranscriptLine
+    title: 行の文字と始まりの時刻
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 起こした文字の 1 行の文字と、音声の先頭からの発話の始まりの時刻
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。文字起こしの外部連携が作り、文字起こし・ブラウザの文字起こし・補正が受け渡す。'
+    properties:
+      - name: text
+        type: str
+        description: 行の文字
+      - name: start_sec
+        type: float | None
+        description: 音声の先頭からの、行の発話の始まり（秒）。エンジンが時刻を返却しない行は None
+        example: '4.2'
+    status: planned
+  - name: Transcript
+    title: 起こした文字と行
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    role: DTO
+    summary: 録音を起こした文字と、行ごとの文字と始まりの時刻（どちらも補正の前）
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。文字起こしの transcribe が返却し、録音セッションは text、ブラウザの文字起こしは lines を使用する。'
+    properties:
+      - name: text
+        type: str
+        description: 区間を改行でつないだ文字（話者分離・改行を指定したら、話者のラベルと無音の位置の改行でつないだ文字）。無音なら空文字
+      - name: lines
+        type: list[TranscriptLine]
+        description: 行ごとの文字と、エンジンが返却した始まりの時刻（話し声の始まりへ合わせる前）。無音なら空の配列
+        notes: 行の文字を改行でつなぐと text と一致する。例外は Haas で話者分離・改行を指定しないときで、lines はサーバーの文ごとの行、text はサーバーの text（区切りを separator でつないだ文字）
+    status: planned
 enums:
   - name: Entry
     title: 入口
@@ -284,3 +316,9 @@ tags:
   - name: topic:録音
   - name: topic:出力先
   - name: topic:時刻
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | TranscriptLine | 行・時刻・start_sec・Line・Sentence | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | Transcript | 起こした文字・結果・Transcript | TranscriptionOutcome（出力先へ渡す結果の種類・補正した文字・連続録音の区間） | 別に新規作成する（TranscriptionOutcome は補正の後の届ける結果で、補正の前の行を持たない。意味が違う） |

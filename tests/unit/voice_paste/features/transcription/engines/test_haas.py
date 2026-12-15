@@ -42,11 +42,63 @@ def test_start_haas(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     engine, stop = start_haas(deps)
 
     # 検証
-    assert engine == transcriber_class.return_value.transcribe
+    assert callable(engine)
     assert stop == server_class.return_value.stop
     assert transcriber_class.call_args.kwargs["port"] == 47824
     deps.on_engine_created.assert_called_once_with(server_class.return_value.stop)  # type: ignore[attr-defined] Mock の関数
     notify.assert_not_called()
+
+
+def test_start_haas_engine_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """サーバーの text と文を EngineOutput にする（正常系）。"""
+    from voice_paste.features.transcription.engines.haas import start_haas
+    from voice_paste.features.transcription.types import EngineOutput
+    from voice_paste.shared.types import Transcript, TranscriptLine
+
+    # 準備
+    server_class, transcriber_class = _install_haas(monkeypatch)
+    server_class.return_value.ensure_started.return_value = ()
+    transcriber_class.return_value.transcribe.return_value = Transcript(
+        text="今日は晴れ。帰ろう。",
+        lines=[
+            TranscriptLine(text="今日は晴れ。", start_sec=0.4),
+            TranscriptLine(text="帰ろう。", start_sec=2.1),
+        ],
+    )
+    engine, _stop = start_haas(make_engine_deps(tmp_path, notify=MagicMock()))
+
+    # 実行
+    result = engine(tmp_path / "recording.wav")
+
+    # 検証
+    assert result == EngineOutput(
+        segments=["今日は晴れ。帰ろう。"],
+        timed=[
+            TranscriptLine(text="今日は晴れ。", start_sec=0.4),
+            TranscriptLine(text="帰ろう。", start_sec=2.1),
+        ],
+    )
+
+
+def test_start_haas_engine_output_when_empty(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """サーバーの text が空なら区間を持たない（正常系）。"""
+    from voice_paste.features.transcription.engines.haas import start_haas
+    from voice_paste.features.transcription.types import EngineOutput
+    from voice_paste.shared.types import Transcript
+
+    # 準備
+    server_class, transcriber_class = _install_haas(monkeypatch)
+    server_class.return_value.ensure_started.return_value = ()
+    transcriber_class.return_value.transcribe.return_value = Transcript(text="", lines=[])
+    engine, _stop = start_haas(make_engine_deps(tmp_path, notify=MagicMock()))
+
+    # 実行
+    result = engine(tmp_path / "recording.wav")
+
+    # 検証
+    assert result == EngineOutput(segments=[], timed=[])
 
 
 def test_start_haas_when_unavailable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

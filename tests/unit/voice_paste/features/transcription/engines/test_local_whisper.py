@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -15,8 +15,7 @@ from tests.unit.voice_paste.settings_helpers import field_as
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.errors import EngineError
 
-if TYPE_CHECKING:
-    from pathlib import Path
+AUDIO_PATH = Path("recording.wav")
 
 
 def _install_worker(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
@@ -50,8 +49,40 @@ def test_start_local_whisper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         deps.settings.transcription, "local_whisper", LocalWhisperSettings
     )
     assert parent.worker_class.call_args.kwargs["log_dir"] == deps.paths.log_dir
-    assert engine == worker.transcribe
+    assert callable(engine)
     assert stop == worker.stop
+
+
+def test_start_local_whisper_engine_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """ワーカーの行を EngineOutput にする（正常系）。"""
+    from voice_paste.features.transcription.engines.local_whisper import start_local_whisper
+    from voice_paste.features.transcription.types import EngineOutput
+    from voice_paste.shared.types import TranscriptLine
+
+    # 準備
+    parent = _install_worker(monkeypatch)
+    worker = parent.worker_class.return_value
+    worker.transcribe.return_value = [
+        TranscriptLine(text="今日は", start_sec=0.0),
+        TranscriptLine(text="晴れ", start_sec=1.2),
+    ]
+    on_progress = MagicMock()
+    engine, _stop = start_local_whisper(make_engine_deps(tmp_path))
+
+    # 実行
+    result = engine(AUDIO_PATH, on_progress=on_progress, hint="voice-paste")
+
+    # 検証
+    assert result == EngineOutput(
+        segments=["今日は", "晴れ"],
+        timed=[
+            TranscriptLine(text="今日は", start_sec=0.0),
+            TranscriptLine(text="晴れ", start_sec=1.2),
+        ],
+    )
+    worker.transcribe.assert_called_once_with(
+        AUDIO_PATH, on_progress=on_progress, hint="voice-paste"
+    )
 
 
 def test_start_local_whisper_when_worker_failed(

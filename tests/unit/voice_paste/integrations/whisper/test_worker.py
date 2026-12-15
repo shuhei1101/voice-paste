@@ -68,9 +68,9 @@ def _message_line(message_type: str, payload: dict[str, object]) -> str:
     return json.dumps({"type": message_type, "payload": payload}, ensure_ascii=False) + "\n"
 
 
-def _segment(text: str, end: float) -> SimpleNamespace:
-    """faster-whisper の区間（文字と終わりの時刻）を作る。"""
-    return SimpleNamespace(text=text, end=end)
+def _segment(text: str, end: float, start: float = 0.0) -> SimpleNamespace:
+    """faster-whisper の区間（文字と始まり・終わりの時刻）を作る。"""
+    return SimpleNamespace(text=text, start=start, end=end)
 
 
 def _model_returning(*results: list[SimpleNamespace] | Exception) -> MagicMock:
@@ -144,7 +144,7 @@ def test_run_worker_when_transcribe_failed(tmp_path: Path) -> None:
 def test_run_worker_when_blank_segment(tmp_path: Path) -> None:
     """区間の空白を除き、空の区間を result に含めない（正常系）。"""
     # 準備
-    model = _model_returning([_segment(" 今日は ", 1.0), _segment(" ", 2.0)])
+    model = _model_returning([_segment(" 今日は ", 1.0, start=0.4), _segment(" ", 2.5, start=2.0)])
     load_model = MagicMock(return_value=model)
 
     # 実行
@@ -153,7 +153,7 @@ def test_run_worker_when_blank_segment(tmp_path: Path) -> None:
     # 検証
     assert [message["type"] for message in messages].count("progress") == 2
     assert messages[-1]["type"] == "result"
-    assert at(messages[-1], "payload", "segments") == ["今日は"]
+    assert at(messages[-1], "payload", "segments") == [{"text": "今日は", "start": 0.4}]
 
 
 def test_run_worker_when_vad_disabled(tmp_path: Path) -> None:

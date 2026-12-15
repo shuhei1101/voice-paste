@@ -129,3 +129,5 @@ tags:
   - name: tool:haas-asr
   - name: action:分割
 id: MOD-123
+test_files:
+  - tests/unit/haas_server/test_sentences.py

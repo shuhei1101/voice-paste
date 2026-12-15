@@ -174,3 +174,5 @@ tags:
   - name: topic:文字起こし
   - name: topic:行
   - name: tool:silero-vad
+test_files:
+  - tests/unit/voice_paste/features/transcription/test_line_start.py

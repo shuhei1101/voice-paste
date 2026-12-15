@@ -91,6 +91,7 @@ def test_split_audio_when_diarize(tmp_path: Path) -> None:
     # 検証
     assert [piece.speaker for piece in pieces] == [0, 1]
     assert [piece.starts_line for piece in pieces] == [False, True]
+    assert [piece.start_sec for piece in pieces] == [0.0, 1.5]
     assert [_wav_seconds(piece.path) for piece in pieces] == [1.5, 1.5]
     create_speech_detector.assert_not_called()
 

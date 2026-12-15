@@ -2,12 +2,29 @@
 
 from __future__ import annotations
 
+import io
+import wave
 from unittest.mock import MagicMock
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 PORT = 47824
+SOURCE_RATE = 48000
+"""送信する WAV のサンプリングレート（サーバーが 16 kHz へ変換する）。"""
+
+
+def _wav(seconds: float) -> bytes:
+    """16 bit・モノラル・48 kHz の無音の WAV のバイト列を作る。"""
+    frames = np.zeros(int(SOURCE_RATE * seconds), dtype=np.int16)
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(SOURCE_RATE)
+        writer.writeframes(frames.tobytes())
+    return buffer.getvalue()
 
 
 def test_create_app_when_host_not_allowed() -> None:
@@ -19,9 +36,10 @@ def test_create_app_when_host_not_allowed() -> None:
         model_name="m",
         dtype="auto",
         device="cuda",
-        transcribe=MagicMock(return_value="文字"),
-        transcribe_longform=MagicMock(return_value="文字"),
+        split_audio=MagicMock(return_value=[]),
+        transcribe_chunks=MagicMock(return_value=[]),
         build_vocabulary=MagicMock(),
+        time_chunks=MagicMock(return_value=[]),
     )
     client = TestClient(create_app(engine, port=PORT, request_shutdown=MagicMock()))
 
@@ -31,6 +49,85 @@ def test_create_app_when_host_not_allowed() -> None:
     # 検証
     assert response.status_code == 403
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+def test_create_app_when_long_audio() -> None:
+    """長い音声は区切って起こし、区切りの始まりを加算した文の時刻を返却する（正常系）。"""
+    from haas_server.app import HaasEngine, create_app
+    from haas_server.sentences import CharTimes
+
+    # 準備（40 秒の音声を 20 秒ずつの 2 つの区切りにする engine）
+    split_audio = MagicMock(return_value=[(0, 320000), (320000, 640000)])
+    transcribe_chunks = MagicMock(return_value=["晴れ。", "雨。"])
+    time_chunks = MagicMock(
+        return_value=[
+            CharTimes(text="晴れ。", starts=[0.5, 0.5, 0.5]),
+            CharTimes(text="雨。", starts=[0.5, 0.5]),
+        ]
+    )
+    engine = HaasEngine(
+        model_name="m",
+        dtype="auto",
+        device="cuda",
+        split_audio=split_audio,
+        transcribe_chunks=transcribe_chunks,
+        build_vocabulary=MagicMock(),
+        time_chunks=time_chunks,
+    )
+    client = TestClient(
+        create_app(engine, port=PORT, request_shutdown=MagicMock()),
+        base_url=f"http://127.0.0.1:{PORT}",
+    )
+
+    # 実行
+    response = client.post("/transcriptions", files={"audio": ("audio.wav", _wav(40.0))})
+
+    # 検証
+    assert response.status_code == 200
+    body = response.json()
+    assert body["text"] == "晴れ。雨。"
+    assert [sentence["text"] for sentence in body["sentences"]] == ["晴れ。", "雨。"]
+    assert body["sentences"][0]["start_sec"] == pytest.approx(0.5)
+    assert body["sentences"][1]["start_sec"] == pytest.approx(20.5)
+    split_audio.assert_called_once()
+    transcribe_chunks.assert_called_once()
+    assert len(transcribe_chunks.call_args.args[0]) == 2
+    time_chunks.assert_called_once()
+    assert len(time_chunks.call_args.args[0]) == 2
+
+
+def test_create_app_when_short_audio() -> None:
+    """短い音声は区切らず 1 つの区切りで起こす（正常系）。"""
+    from haas_server.app import HaasEngine, create_app
+    from haas_server.sentences import CharTimes
+
+    # 準備
+    split_audio = MagicMock()
+    transcribe_chunks = MagicMock(return_value=["晴れ。"])
+    engine = HaasEngine(
+        model_name="m",
+        dtype="auto",
+        device="cuda",
+        split_audio=split_audio,
+        transcribe_chunks=transcribe_chunks,
+        build_vocabulary=MagicMock(),
+        time_chunks=MagicMock(return_value=[CharTimes(text="晴れ。", starts=[0.1, 0.2, 0.3])]),
+    )
+    client = TestClient(
+        create_app(engine, port=PORT, request_shutdown=MagicMock()),
+        base_url=f"http://127.0.0.1:{PORT}",
+    )
+
+    # 実行
+    response = client.post("/transcriptions", files={"audio": ("audio.wav", _wav(1.0))})
+
+    # 検証
+    assert response.status_code == 200
+    split_audio.assert_not_called()
+    transcribe_chunks.assert_called_once()
+    chunks = transcribe_chunks.call_args.args[0]
+    assert len(chunks) == 1
+    assert chunks[0].size == pytest.approx(16000, abs=1600)
 
 
 def test_parse_tuning() -> None:

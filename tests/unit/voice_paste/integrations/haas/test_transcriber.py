@@ -13,6 +13,7 @@ import httpx
 import pytest
 
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -65,7 +66,7 @@ def _transcribe(
     handler: Callable[[httpx.Request], httpx.Response],
     vocabulary: list[HintVocabularyWord] | None = None,
     settings: HaasSettings | None = None,
-) -> list[str]:
+) -> Transcript:
     """録音のファイルを作り、差し替えた送信先で transcribe を呼ぶ。"""
     from voice_paste.integrations.haas.transcriber import HaasTranscriber
 
@@ -92,7 +93,16 @@ def test_transcribe(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         """要求を覚えて、起こした文字を返す。"""
         requests.append(request)
-        return httpx.Response(200, json={"text": " 今日は晴れ "})
+        return httpx.Response(
+            200,
+            json={
+                "text": " 今日は晴れ。帰ろう。 ",
+                "sentences": [
+                    {"text": "今日は晴れ。", "start_sec": 0.4},
+                    {"text": "帰ろう。", "start_sec": 2.1},
+                ],
+            },
+        )
 
     # 実行
     result = _transcribe(
@@ -102,7 +112,13 @@ def test_transcribe(tmp_path: Path) -> None:
     )
 
     # 検証
-    assert result == ["今日は晴れ"]
+    assert result == Transcript(
+        text="今日は晴れ。帰ろう。",
+        lines=[
+            TranscriptLine(text="今日は晴れ。", start_sec=0.4),
+            TranscriptLine(text="帰ろう。", start_sec=2.1),
+        ],
+    )
     assert str(requests[0].url) == TRANSCRIPTIONS_URL
     fields = _form_fields(requests[0])
     assert fields["audio"] == WAV_BYTES
@@ -120,7 +136,9 @@ def test_transcribe_when_no_vocabulary(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         """要求を覚えて、起こした文字を返す。"""
         requests.append(request)
-        return httpx.Response(200, json={"text": "文字"})
+        return httpx.Response(
+            200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+        )
 
     # 実行
     _transcribe(tmp_path, handler)
@@ -130,12 +148,14 @@ def test_transcribe_when_no_vocabulary(tmp_path: Path) -> None:
 
 
 def test_transcribe_when_empty_text(tmp_path: Path) -> None:
-    """起こした文字が空なら空の並びを返す（正常系）。"""
+    """起こした文字が空なら空の並び（正常系）。"""
     # 実行
-    result = _transcribe(tmp_path, lambda _request: httpx.Response(200, json={"text": ""}))
+    result = _transcribe(
+        tmp_path, lambda _request: httpx.Response(200, json={"text": "", "sentences": []})
+    )
 
     # 検証
-    assert result == []
+    assert result == Transcript(text="", lines=[])
 
 
 def test_transcribe_when_server_error(tmp_path: Path) -> None:
@@ -184,7 +204,9 @@ def test_transcribe_when_tuning(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         """要求を覚えて、起こした文字を返す。"""
         requests.append(request)
-        return httpx.Response(200, json={"text": "文字"})
+        return httpx.Response(
+            200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+        )
 
     settings = _haas_settings(
         short_audio_limit_sec=20.0,

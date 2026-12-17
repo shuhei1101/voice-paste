@@ -35,11 +35,15 @@ docs:
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 画面のビルド・生成のコマンドを tsc から Vite に替え、追加する依存を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: 画面の検査を Vite のビルドの再生成の確認・tsc の型検査・ESLint・Stylelint に替え、画面の単体テストを追加する場合はその実行コマンドを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
   - page: docs/library/LIB-45.yaml
     new: true
     change: react・react-dom の使用する部分を記載する
@@ -72,12 +76,16 @@ docs:
     updated_at: '2026-12-15T15:37:07.296455+00:00'
   - page: files.yml
     new: false
-    change: Vite・Stylelint の設定の行を追加し、`tsconfig.build.json` の行を削除する
-    status: todo
+    change: Vite・Stylelint・PostCSS の設定と `frontend/` のファイルの行を追加し、`tsconfig.build.json` の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
   - page: src/files.yml
     new: false
-    change: '`voice_paste/server/web/` の行をビルドした画面の行に替え、React の画面のファイルの行を追加する'
-    status: todo
+    change: '`voice_paste/server/web/` の素の TypeScript と CSS・HTML の行を削除する（ビルドした画面は名前にハッシュを持つため、`project-index.yaml` の `files_src` の `exclude` で配信の対象から除外する）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
   - page: docs/mock/files.yml
     new: false
     change: 作り直す SCR-4・SCR-6 のモックの案の行を追加する

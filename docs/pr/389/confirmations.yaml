@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: a99bf9b
     thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4932816393
+  - topic: 開発ドキュメントのタブの外の端末の画面のグループ
+    decision: 設計書のモジュール構成・外部ライブラリとコードのタブに「外の端末の画面」のグループを追加し、Vite のビルドの出力を配信の対象から除外する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: '2327538'
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4964326503

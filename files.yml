@@ -819,6 +819,16 @@ files:
     related:
       - to: MOD-134
         type: implements
+  - path: "frontend/src/shared/styles/global.css"
+    name: "外の端末の画面のページの地の色"
+    description: "ページの地（body）の背景の色を、面（Paper）の色と分けて受け持ち、ページの地の色を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:色
+      - topic:web
+    related:
+      - to: MOD-128
+        type: implements
   - path: "frontend/src/shared/styles/theme.module.css"
     name: "外の端末の画面のテーマの CSS Modules"
     description: "外の端末の画面のテーマのうち Mantine の部品の props で表せない見た目を受け持ち、外の端末の画面のテーマの見た目を変えるときに参照する。"

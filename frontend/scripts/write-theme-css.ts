@@ -14,8 +14,16 @@ registerHooks({
 
 /** テーマから作った CSS 変数を `frontend/theme.gen.css` に書き出す */
 export const writeThemeCss = async (): Promise<void> => {
-  const { theme } = await import("../src/shared/styles/theme.ts");
-  const resolved = defaultCssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, theme));
+  const { cssVariablesResolver, theme } = await import("../src/shared/styles/theme.ts");
+  const merged = mergeMantineTheme(DEFAULT_THEME, theme);
+  // MantineProvider と同じく、既定の CSS 変数にテーマの上書きを重ねる
+  const base = defaultCssVariablesResolver(merged);
+  const override = cssVariablesResolver(merged);
+  const resolved = {
+    variables: { ...base.variables, ...override.variables },
+    light: { ...base.light, ...override.light },
+    dark: { ...base.dark, ...override.dark },
+  };
   const css = [
     "/* 生成物: npm run theme:css で frontend/src/shared/styles/theme.ts から作る */",
     convertCssVariables(resolved, ":root"),

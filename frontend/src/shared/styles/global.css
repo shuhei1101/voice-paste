@@ -1,0 +1,4 @@
+/* ページの地。面（Paper）は --mantine-color-body で、地と分ける */
+body {
+  background-color: var(--app-color-page);
+}

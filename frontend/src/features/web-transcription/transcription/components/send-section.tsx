@@ -46,10 +46,11 @@ export const SendSection = () => {
         <SendOptions />
         {!recording && (
           <>
-            <Group grow data-element="send_actions">
+            <Group grow preventGrowOverflow={false} data-element="send_actions">
               <Button
                 ref={recordButtonRef}
                 size="md"
+                px="sm"
                 variant={needsResend ? "default" : "filled"}
                 leftSection={<Circle size={ICON_SIZE} fill="currentColor" aria-hidden />}
                 disabled={sending}
@@ -80,6 +81,7 @@ export const SendSection = () => {
                   <Button
                     {...props}
                     size="md"
+                    px="sm"
                     variant="default"
                     leftSection={<FileAudio size={ICON_SIZE} aria-hidden />}
                     disabled={sending}

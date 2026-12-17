@@ -16,7 +16,7 @@ export const TranscriptionScreen = () => {
   useWakeLock(keepScreenOn && recording);
 
   return (
-    <Container size="sm" py="md">
+    <Container component="main" size="sm" py="md">
       <Stack gap="md">
         <Group component="header" gap="xs" align="baseline" data-element="page_title">
           <Title order={1} size="h2">

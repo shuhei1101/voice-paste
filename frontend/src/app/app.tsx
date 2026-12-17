@@ -4,6 +4,7 @@ import { ErrorBoundary } from "react-error-boundary";
 
 import { TranscriptionScreen } from "@/features/web-transcription/transcription/transcription-screen";
 import { logger } from "@/shared/lib/logger";
+import "@/shared/styles/global.css";
 import { cssVariablesResolver, theme } from "@/shared/styles/theme";
 
 import { AppErrorFallback } from "./app-error-fallback";

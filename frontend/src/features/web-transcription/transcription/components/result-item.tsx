@@ -109,7 +109,7 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
       <Stack gap="xs">
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap" miw={0}>
-            <Text size="xs" c="dimmed" data-element="result_time">
+            <Text size="xs" c="dimmed" className={classes.time} data-element="result_time">
               {formatDateTime(entry.sentAt)}
             </Text>
             <Text size="xs" c="dimmed" truncate title={sourceLabel(entry)} data-element="result_source">

@@ -47,6 +47,8 @@ export default defineConfig({
         test: {
           name: "browser",
           include: ["src/**/*.browser.test.ts"],
+          // キー入力は表示中のテストの frame へ送るため、ファイルを並べて開かない
+          fileParallelism: false,
           browser: {
             enabled: true,
             headless: true,

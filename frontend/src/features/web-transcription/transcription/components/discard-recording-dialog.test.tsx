@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "@/testing/render";
@@ -17,6 +17,7 @@ test("test_discard_recording_dialog", async () => {
 
   const dialog = await screen.findByRole("dialog", { name: "録音を破棄しますか" });
   expect(dialog).toHaveTextContent("録った音声（1:05）は");
+  expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["キャンセル", "破棄"]);
   await user.click(screen.getByRole("button", { name: "破棄" }));
 
   expect(props.onConfirm).toHaveBeenCalledTimes(1);

@@ -21,6 +21,22 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: "assets",
   },
+  // ブラウザーの層のテストの途中で依存の事前変換をやり直すと、ページが再読み込みされて React が 2 つになるため、先に変換する
+  optimizeDeps: {
+    include: [
+      "react",
+      "react/jsx-dev-runtime",
+      "react-dom",
+      "react-dom/client",
+      "@mantine/core",
+      "@mantine/hooks",
+      "@tanstack/react-query",
+      "zustand",
+      "lucide-react",
+      "@testing-library/react",
+      "@testing-library/jest-dom/vitest",
+    ],
+  },
   server: {
     proxy: {
       "/web/transcriptions": RESIDENT_API,
@@ -38,7 +54,7 @@ export default defineConfig({
           name: "jsdom",
           environment: "jsdom",
           include: ["src/**/*.test.{ts,tsx}"],
-          exclude: ["src/**/*.browser.test.ts"],
+          exclude: ["src/**/*.browser.test.{ts,tsx}"],
           setupFiles: ["src/testing/setup-tests.ts"],
         },
       },
@@ -46,7 +62,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "browser",
-          include: ["src/**/*.browser.test.ts"],
+          include: ["src/**/*.browser.test.{ts,tsx}"],
           // キー入力は表示中のテストの frame へ送るため、ファイルを並べて開かない
           fileParallelism: false,
           browser: {

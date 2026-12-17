@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { KeptAudio } from "@/shared/adapters/kept-audio-db";
@@ -28,6 +28,7 @@ test("test_replace_kept_dialog", async () => {
 
   const dialog = await screen.findByRole("dialog", { name: "文字起こし前の音声を置換しますか" });
   expect(dialog).toHaveTextContent("（03/02 00:04・2:14）");
+  expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["キャンセル", "置換して録音"]);
   await user.click(screen.getByRole("button", { name: "置換して録音" }));
 
   expect(props.onConfirm).toHaveBeenCalledTimes(1);

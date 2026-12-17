@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "@/testing/render";
@@ -58,4 +58,23 @@ test("test_recorder_panel_discard", async () => {
   await user.click(within(dialog).getByRole("button", { name: "破棄" }));
 
   expect(props.onDiscard).toHaveBeenCalledTimes(1);
+});
+
+test("test_recorder_panel_when_stopped_with_discard_opened", async () => {
+  useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1799 } });
+  const user = userEvent.setup();
+  renderPanel();
+  await user.click(screen.getByRole("button", { name: "破棄" }));
+  await screen.findByRole("dialog", { name: "録音を破棄しますか" });
+
+  act(() => {
+    useTranscriptionStore.setState({ recording: null });
+  });
+  act(() => {
+    useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
+  });
+
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

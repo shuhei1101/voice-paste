@@ -69,6 +69,7 @@ voice_paste = [
     "server/web/index.html",
     "server/web/assets/*.js",
     "server/web/assets/*.css",
+    "server/web/assets/*.svg",
     "integrations/vad/assets/*.onnx",
     "integrations/vad/assets/LICENSE.*",
 ]

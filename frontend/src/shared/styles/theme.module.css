@@ -1,0 +1,4 @@
+.focus:focus-visible {
+  outline: rem(2) solid var(--mantine-color-blue-filled);
+  outline-offset: rem(2);
+}

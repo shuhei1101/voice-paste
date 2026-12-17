@@ -5,14 +5,14 @@ constants:
     title: テーマ
     container: frontend/src/shared/styles/theme.ts
     usecase: 共通
-    summary: '`createTheme` で作る。主の色はデザイン方針の主（`#1f883d` を 6 番にした 10 階調の `voice`）を `primaryColor: "voice"`・`primaryShade: 6` にする。`components` は `Checkbox.extend({ defaultProps: { color: "blue" } })`（選択はリンクの色）。Mantine はフォーカスの枠線を既定で主の色にするため、`focusClassName` に同じフォルダの `theme.module.css` の `focus`（`:focus-visible` の `outline` が `2px solid var(--mantine-color-blue-filled)`、`outline-offset` が `rem(2)`）を指定し、デザイン方針のリンク・選択の青にする。文字・角丸・余白は Mantine の既定の階調を使用し、値はデザイン方針の色・文字・形状の役割に従う'
-    value: 'createTheme({ primaryColor: "voice", primaryShade: 6, colors: { voice }, focusClassName: classes.focus, components: { Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }) } })'
+    summary: '`createTheme` で作る。主の色はデザイン方針の主（`#1f883d` を 6 番にした 10 階調の `voice`）を `primaryColor: "voice"`・`primaryShade: { light: 6, dark: 8 }` にする。文字の書体は `fontFamily`・`fontFamilyMonospace` でモックの案 A と同じにする。`components` は `Checkbox.extend({ defaultProps: { color: "blue" } })`（選択はリンクの色）。Mantine はフォーカスの枠線を既定で主の色にするため、`focusClassName` に同じフォルダの `theme.module.css` の `focus`（`:focus-visible` の `outline` が `2px solid var(--mantine-color-blue-filled)`、`outline-offset` が `rem(2)`）を指定し、デザイン方針のリンク・選択の青にする。文字の大きさ・角丸・余白は Mantine の既定の階調を使用し、値はデザイン方針の色・文字・形状の役割に従う'
+    value: 'createTheme({ primaryColor: "voice", fontFamily, fontFamilyMonospace, primaryShade: { light: 6, dark: 8 }, colors: { voice }, focusClassName: classes.focus, components: { Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }) } })'
   - name: cssVariablesResolver
     title: CSS 変数の上書き
     container: frontend/src/shared/styles/theme.ts
     usecase: 共通
-    summary: Mantine はリンクの文字（`--mantine-color-anchor`）を既定で主の色にするため、明るい配色は `var(--mantine-color-blue-6)`、暗い配色は `var(--mantine-color-blue-4)` に上書きし、デザイン方針のリンク・選択の青にする。`MantineProvider` の `cssVariablesResolver` に指定する
-    value: '() => ({ variables: {}, light: { "--mantine-color-anchor": "var(--mantine-color-blue-6)" }, dark: { "--mantine-color-anchor": "var(--mantine-color-blue-4)" } })'
+    summary: デザイン方針の色の役割（ページの背景色・面・文字・補足・境界・リンクと選択の青・危険の赤・注意の黄）の CSS 変数を、モックの案 A（`docs/mock/refs/389/assets/style.css`）と同じ値に明るい配色・暗い配色ごとに上書きする。Mantine の既定の補足の文字（gray-6）・青（blue-6）・赤（red-6）は白地とのコントラストが 4.5:1 に届かない。Mantine は面（Paper・Modal）とページの背景色を同じ `--mantine-color-body` で描くため、`--mantine-color-body` を面の色にし、ページの背景色は `--app-color-page` に入れて同じフォルダの `global.css` が `body` に適用する（`global.css` は `app.tsx` が import する）。`MantineProvider` の `cssVariablesResolver` に指定する
+    value: '() => ({ variables: { "--mantine-color-blue-6", "--mantine-color-red-6", "--mantine-color-yellow-8" }, light: { 背景色・面・文字・補足・境界・青・赤・黄の変数 }, dark: { 同じ変数の暗い配色の値 } })'
 notes:
   単体テスト: 値の定義だけを持つため単体テストを持たない。部品の色の割り当ては画面の結合テストで確認する
 refs:

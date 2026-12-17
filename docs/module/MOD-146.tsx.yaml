@@ -8,7 +8,7 @@ components:
     kind: 画面
     container: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
     usecase: 外の端末のブラウザから音声を送信して文字で受け取る
-    summary: '`Container size="sm"` の中に `page_title`・`SendSection`・`ResultsSection` を縦に並べる'
+    summary: '`Container component="main" size="sm"` の中に `page_title`・`SendSection`・`ResultsSection` を縦に並べる'
     description: |-
       1. `useKeptAudioRestore`・`useResultPolling` を呼ぶ
       2. ストアの `keepScreenOn` と `recording` から `useWakeLock(keepScreenOn && recording !== null)` を呼ぶ

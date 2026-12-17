@@ -9,7 +9,7 @@ functions:
     scope: public
     summary: '`theme` から作った CSS 変数を `frontend/theme.gen.css` に書き出す（`npm run theme:css`。Node.js の型の除去で `.ts` を直接実行する）'
     process: |-
-      1. `defaultCssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, theme))` の `variables`・`light`・`dark` を `convertCssVariables` で CSS にする
+      1. `defaultCssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, theme))` の `variables`・`light`・`dark` に、`cssVariablesResolver` の同じキーを重ね（MantineProvider と同じ順）、`convertCssVariables` で CSS にする
       2. 先頭に生成物である旨の 1 行のコメントを付けて `frontend/theme.gen.css` に書き出す
     returns:
       type: void

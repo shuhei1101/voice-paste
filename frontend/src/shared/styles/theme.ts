@@ -32,7 +32,7 @@ export const theme = createTheme({
 });
 
 /**
- * デザイン方針の色の役割（ページの地・面・文字・補足・境界・リンクと選択の青・危険の赤・注意の黄）に CSS 変数を合わせる。
+ * デザイン方針の色の役割（ページの背景色・面・文字・補足・境界・リンクと選択の青・危険の赤・注意の黄）に CSS 変数を合わせる。
  * Mantine の既定の補足の文字（gray-6）・青（blue-6）・赤（red-6）は白地とのコントラストが 4.5:1 に届かないため上書きする
  */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
@@ -42,7 +42,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     "--mantine-color-yellow-8": "#9a6700",
   },
   light: {
-    // 面（Paper・Modal・入力欄）の色。ページの地は --app-color-page
+    // 面（Paper・Modal・入力欄）の色。ページの背景色は --app-color-page
     "--mantine-color-body": "#ffffff",
     "--app-color-page": "#f6f8fa",
     "--mantine-color-text": "#1f2328",

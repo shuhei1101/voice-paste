@@ -19,7 +19,7 @@ components:
         required: true
         description: 削除ボタンを押した
     description: |-
-      - 頭の行: `result_time`（`formatDateTime(sentAt)`）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）
+      - 頭の行: `result_time`（`formatDateTime(sentAt)`。元の音声の名前が長くても折り返さない）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）
       - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="sm"`）を出す
       - `done`: `result_text` を `Spoiler maxHeight` 5 行分（`showLabel` は `続きを読む`、`hideLabel` は `折りたたむ`、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`ActionIcon variant="subtle" color="red"`、`aria-label` は `この結果を削除`）
         - `copy_button`: Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check` にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す

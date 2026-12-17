@@ -16,7 +16,7 @@ components:
         description: 置換の確認を開いているか
     description: |-
       1. `send_heading`（`Title order={2} size="h3"`）と `SendOptions` を並べる
-      2. 録音していないとき: `record_button` と `file_input`（`FileButton accept="audio/*"`）を `Group grow` で並べ、`send_hint` を出す。送信中（ファイル・端末内の音声）は両方 `disabled`。`keptNeedsResend` が真のとき `record_button` は `variant="default"`
+      2. 録音していないとき: `record_button` と `file_input`（`FileButton accept="audio/*"`）を `Group grow preventGrowOverflow={false}`（文言の長さで幅を分け、360px の画面幅でも文言を省かない）で並べ、ボタンは `size="md"`・`px="sm"` にし、`send_hint` を出す。送信中（ファイル・端末内の音声）は両方 `disabled`。`keptNeedsResend` が真のとき `record_button` は `variant="default"`
          - `record_button`: `keptNeedsResend` が真なら置換の確認を開き、偽なら `recorder.start()`
          - `file_input`: 選んだファイルを `sendFile` する（同じファイルを再び選べるよう `resetRef` で選択を戻す）
       3. 録音中・一時停止中: `RecorderPanel` を出す

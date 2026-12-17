@@ -820,8 +820,8 @@ files:
       - to: MOD-134
         type: implements
   - path: "frontend/src/shared/styles/global.css"
-    name: "外の端末の画面のページの地の色"
-    description: "ページの地（body）の背景の色を、面（Paper）の色と分けて受け持ち、ページの地の色を変えるときに参照する。"
+    name: "外の端末の画面のページの背景色"
+    description: "ページ（body）の背景色を、面（Paper）の色と分けて受け持ち、ページの背景色を変えるときに参照する。"
     tags:
       - topic:スタイル
       - topic:色

@@ -18,14 +18,20 @@ export function createTestQueryClient(): QueryClient {
 function providers(queryClient: QueryClient) {
   return function Providers({ children }: { children: ReactNode }) {
     return (
-      <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} env="test">
+      <MantineProvider
+        theme={theme}
+        cssVariablesResolver={cssVariablesResolver}
+        env="test"
+        withCssVariables={false}
+        withGlobalClasses={false}
+      >
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       </MantineProvider>
     );
   };
 }
 
-/** 部品を MantineProvider・QueryClientProvider で包んで描画する */
+/** 部品を MantineProvider・QueryClientProvider で包んで描画する（CSS 変数の style は描画先に入れない） */
 export function renderWithProviders(ui: ReactElement, queryClient = createTestQueryClient()) {
   return { queryClient, ...render(ui, { wrapper: providers(queryClient) }) };
 }

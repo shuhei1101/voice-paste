@@ -6,15 +6,17 @@ const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), er
 vi.mock("@/shared/lib/logger", () => ({ logger: { ...log, create: () => log } }));
 
 function fakeSentinel() {
-  return {
+  const release = vi.fn().mockResolvedValue(undefined);
+  const sentinel = {
     released: false,
     type: "screen",
-    release: vi.fn().mockResolvedValue(undefined),
+    release,
     onrelease: null,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-  } as unknown as WakeLockSentinel & { release: ReturnType<typeof vi.fn> };
+  } as unknown as WakeLockSentinel;
+  return { sentinel, release };
 }
 
 afterEach(() => {
@@ -23,7 +25,7 @@ afterEach(() => {
 });
 
 test("test_use_wake_lock", async () => {
-  const sentinel = fakeSentinel();
+  const { sentinel, release } = fakeSentinel();
   const request = vi.spyOn(navigator.wakeLock, "request").mockResolvedValue(sentinel);
   const { rerender } = renderHook(({ active }) => {
     useWakeLock(active);
@@ -35,7 +37,7 @@ test("test_use_wake_lock", async () => {
   rerender({ active: false });
 
   await vi.waitFor(() => {
-    expect(sentinel.release).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
   });
   expect(request).toHaveBeenCalledWith("screen");
 });

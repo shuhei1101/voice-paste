@@ -9,11 +9,18 @@ import mimetypes
 from typing import TYPE_CHECKING
 
 from tests.unit.voice_paste.server.helpers import make_web_client
+from voice_paste.server.web_page import WEB_ASSETS_DIR_NAME, WEB_DIR
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
+
+def built_asset_url(pattern: str) -> str:
+    """Vite がビルドした `server/web/assets/` の、名前にハッシュを持つ素材の URL を返却する。"""
+    [asset] = (WEB_DIR / WEB_ASSETS_DIR_NAME).glob(pattern)
+    return f"/web/assets/{asset.name}"
 
 
 def test_serve_web_page(tmp_path: Path) -> None:
@@ -39,7 +46,7 @@ def test_mount_web_assets(tmp_path: Path) -> None:
     client, _queue, _probe_audio = make_web_client(tmp_path)
 
     # 実行
-    asset = client.get("/web/assets/app.js")
+    asset = client.get(built_asset_url("index-*.js"))
     outside = client.get("/web/assets/..%2F..%2Fapp.py")
 
     # 検証
@@ -66,8 +73,8 @@ def test_file_response_when_registry_differs(
     client, _queue, _probe_audio = make_web_client(tmp_path)
 
     # 実行
-    script = client.get("/web/assets/app.js")
-    style = client.get("/web/assets/style.css")
+    script = client.get(built_asset_url("index-*.js"))
+    style = client.get(built_asset_url("index-*.css"))
 
     # 検証
     assert script.status_code == 200

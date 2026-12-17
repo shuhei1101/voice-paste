@@ -37,7 +37,7 @@ afterEach(() => {
 test("test_send_options", async () => {
   const user = userEvent.setup();
   renderWithProviders(<SendOptions />);
-  const select = screen.getByLabelText("用語集のプリセット");
+  const select = screen.getByRole("combobox", { name: "用語集のプリセット" });
 
   await user.click(select);
 
@@ -58,7 +58,7 @@ test("test_send_options_when_presets_failed", async () => {
     return found as HTMLElement;
   });
 
-  const select = screen.getByLabelText("用語集のプリセット");
+  const select = screen.getByRole("combobox", { name: "用語集のプリセット" });
   expect(select).toHaveValue("設定に従う");
   expect(notice.id).not.toBe("");
   expect(select.getAttribute("aria-describedby")?.split(" ")).toContain(notice.id);
@@ -70,7 +70,7 @@ test("test_send_options_when_recording", async () => {
 
   await screen.findByRole("checkbox", { name: "話者分離" });
 
-  expect(screen.getByLabelText("用語集のプリセット")).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "用語集のプリセット" })).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: "話者分離" })).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: "改行" })).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: "録音中は画面を暗くしない" })).toBeDisabled();

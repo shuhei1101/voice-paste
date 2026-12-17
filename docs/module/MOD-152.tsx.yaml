@@ -23,7 +23,7 @@ components:
       - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="md" radius="xl"`）を出す
       - `done`: `result_text` を `Spoiler maxHeight` 5 行分（`showLabel` は `続きを読む` と lucide-react の `ChevronDown`、`hideLabel` は `折りたたむ` と `ChevronUp`、`transitionDuration={0}`（開閉に動きを付けない）、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`Tooltip` と `ActionIcon variant="light" color="red" size="input-sm"`、`aria-label` は `この結果を削除`）
         - `copy_button`: `Tooltip` と、`useMediaQuery("(min-width: 48em)")` が真なら `Button variant="default"`（文言 `コピー`）、偽なら `ActionIcon variant="default" size="input-sm"`（`aria-label` は `コピー`）。Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check`（色は `--mantine-color-green-text`）にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
-      - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail`（`Alert variant="light" color="red"`）に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
+      - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail`（`Alert variant="light" color="red" role="status"`。結果の一覧の `aria-live="polite"` の中で即時に読み上げない）に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
     unit_tests:
       - name: test_result_item_when_running
         case: 正常

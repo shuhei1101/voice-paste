@@ -36,7 +36,7 @@ elements:
     action_ref: SCR-4#
     notes:
       エラーの表示: マイクを開けないときは、音声送信のエラーに「マイク使用不可」「ブラウザのマイクの許可を確認」を出す
-      部品: '`Button size="md"`。主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。アイコンは lucide-react の `Circle` を `leftSection` に配置する。録音開始ボタンとファイル送信ボタンは `Group grow` で並べ、狭い幅では縦に並べる'
+      部品: '`Button size="md"`。主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。アイコンは lucide-react の `Circle` を `leftSection` に配置する。録音開始ボタンとファイル送信ボタンは `SimpleGrid cols={{ base: 1, xs: 2 }}` で並べ（ボタンは `fullWidth`）、狭い幅では縦に並べる'
   - name: ファイル送信ボタン
     id: file_input
     kind: input

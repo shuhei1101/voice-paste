@@ -12,8 +12,9 @@ license: MIT
 official_url: https://github.com/actions/setup-node
 docs_url: https://github.com/actions/setup-node#readme
 verification:
-  state: 未確認
-  detail: 単体テスト（フロント）の層を workflow test.yml で回すときに、step「Node.js を入れる」が success になり、`npm ci` が通ることを確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の workflow test.yml の frontend-unit の実行（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で、step「Node.js を入れる」と `npm ci` が success になることを確認した
+  date: '2026-12-17'
 version:
   current: v7.2.0
   latest: v7.2.0

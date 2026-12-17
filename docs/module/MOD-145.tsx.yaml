@@ -54,6 +54,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | SendOptions | preset_select・check・Select・Checkbox | `server/web/assets/app.ts` の renderPresetOptions・renderPreset・renderOptions・renderKeepScreen、Mantine の `Select`・`Checkbox`・`Alert` | app.ts の描画を移し、部品は Mantine の `Select`・`Checkbox`・`Alert` を使用する |
+    | describeInput（選択欄の `aria-describedby` を付ける ref） | aria-describedby・describedBy | Mantine の Input の `description`・`error`（props の `aria-describedby` を自分の id で上書きし、別の要素の id を入れられない） | 新規作成する。`preset_help`・`preset_fetch_notice`・`preset_not_found_error` は選択欄の外の要素のため、描画の後に ref で入力欄へ付ける。チェックは Mantine の Checkbox が props の値をまとめるため props で付ける |
 refs:
   - to: SCR-6
     type: requires

@@ -11,8 +11,9 @@ upstream: mantinedev/postcss-preset-mantine
 license: MIT（商用利用可）
 official_url: https://mantine.dev/styles/postcss-preset/
 verification:
-  state: 未確認
-  detail: 実装の工程で CSS Modules の `rem()` がビルドで展開されることを確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、CSS Modules の `rem(26)` がビルドした CSS で `calc(1.625rem * var(--mantine-scale))` に展開されることを確認した
+  date: '2026-12-17'
 version:
   current: 1.18.0
   latest: 1.18.0

@@ -12,8 +12,9 @@ license: ISC（商用利用可）
 official_url: https://lucide.dev/
 docs_url: https://lucide.dev/guide/packages/lucide-react
 verification:
-  state: 未確認
-  detail: 実装の工程で画面の単体テストと結合テストで確認する。アイコンの外観はモックの案 A で確認済み
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、アイコンを使用する部品の単体テストが pass し、ビルドが通ることを確認した
+  date: '2026-12-17'
 version:
   current: 1.92.0
   latest: 1.92.0

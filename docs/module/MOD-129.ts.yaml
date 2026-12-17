@@ -16,6 +16,7 @@ functions:
       description: なし
 notes:
   単体テスト: 開発のときだけ実行する生成の処理のため単体テストを持たない。書き出した CSS は Stylelint の `referenceFiles` に指定し、検査（TP-1）で、再度書き出した CSS が commit した CSS と同じかを確認する
+  テーマの読み込み: テーマ（`theme.ts`）は CSS Modules を import し、Node.js は `.css` を import できないため、`node:module` の `registerHooks` で `.css` を空のオブジェクトにしてからテーマを `import()` する。CSS Modules のクラス名（`focusClassName`）は CSS 変数に出ない
 refs:
   - to: MOD-128
     type: requires

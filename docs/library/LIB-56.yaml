@@ -13,8 +13,9 @@ license: MIT（商用利用可）
 official_url: https://www.jsboundaries.dev/
 docs_url: https://www.jsboundaries.dev/docs/rules/
 verification:
-  state: 未確認
-  detail: 実装の工程で `shared` から `features` を import すると違反になり、`features` から `shared` の import は通ることを確認する
+  state: 済
+  detail: 'PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、`shared` のファイルから `@/features/...`・`@/app/...` を import すると `boundaries/dependencies` が違反を出し、`frontend/` 全体（`features` から `shared` の import を含む）の `npm run lint` は通ることを確認した。要素を `frontend/src`（`partialMatch: false`）で定めると配下のファイルも `entry` に分類されるため、`main.tsx` はファイルの分類にした'
+  date: '2026-12-17'
 version:
   current: 7.4.5
   latest: 7.4.5
@@ -34,7 +35,7 @@ catalogs:
     entries:
       - name: boundaries/elements
         kind: 設定
-        purpose: '`frontend/src/main.tsx`（`entry`）・`frontend/src/app/**`（`app`）・`frontend/src/features/**`（`features`）・`frontend/src/shared/**`（`shared`）・`frontend/src/testing/**`（`testing`）を要素の種類にする'
+        purpose: '`frontend/src/app`（`app`）・`frontend/src/features`（`features`）・`frontend/src/shared`（`shared`）・`frontend/src/testing`（`testing`）のフォルダを要素の種類にする。要素はフォルダに該当するため、`frontend/src/main.tsx` は `boundaries/files` で `entry`、`*.test.ts(x)` を `test` に分類する'
         verification_state: docs_only
       - name: import/resolver
         kind: 設定
@@ -45,7 +46,7 @@ catalogs:
     entries:
       - name: boundaries/dependencies
         kind: 規則
-        purpose: '`default: "disallow"` にし、`entry → app`・`app → features・shared`・`features → shared`・`shared → shared`・`features → features`（同じ画面の中）だけを許可し、テストのファイルには加えて `testing` を許可する'
+        purpose: '`default: "disallow"` にし、`entry`（ファイルの分類）`→ app`・`app → features・shared`・`features → shared`・`shared → shared`・`features → features`（同じ画面の中）・`testing → testing・shared` だけを許可し、テストのファイル（ファイルの分類 `test`）には加えて `testing` を許可する'
         verification_state: docs_only
 tags:
   - name: tool:eslint

@@ -173,7 +173,6 @@ request:
     location: header
     description: 待ち受けのホスト。ゲートウェイは `localhost:{ポート}` に書き換えて引き渡す
     constraints: '`127.0.0.1:{ポート}` か `localhost:{ポート}`'
-    status: planned
   - name: Origin
     type: str
     required: false
@@ -181,7 +180,6 @@ request:
     location: header
     description: ブラウザが付ける要求元。画面を開くときと同じオリジンの GET には付かない
     constraints: 付いていれば設定の許す Origin（api.allowed_web_origins）にあること
-    status: planned
   - name: path
     type: str
     required: false
@@ -189,7 +187,6 @@ request:
     location: path
     description: '`/web/` の下の画面の素材のパス（`/web/assets/{ファイル}`）'
     constraints: 常駐アプリに同梱した、ビルドした画面のファイルだけ。`..` で配置先の外を指せない
-    status: planned
 response:
   - name: '-'
     type: bytes

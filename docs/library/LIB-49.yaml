@@ -13,8 +13,9 @@ license: MIT（商用利用可）
 official_url: https://stylelint.io/
 docs_url: https://stylelint.io/user-guide/rules
 verification:
-  state: 未確認
-  detail: 実装の工程で CSS Modules に色の 16 進数・px を直書きすると違反になり、テーマの CSS 変数だけなら通ることを確認する
+  state: 済
+  detail: 'PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、CSS Modules に `color: #fff`・`margin: 4px`・`var(--mantine-color-nope-1)` を記載すると `color-no-hex`・`declaration-property-unit-disallowed-list`・`no-unknown-custom-properties` が違反を出して終了コード 2 で終わり、テーマの CSS 変数と `rem()` だけの画面の CSS は通ることを確認した'
+  date: '2026-12-17'
 version:
   current: 18.2.0
   latest: 18.2.0

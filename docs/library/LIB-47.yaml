@@ -13,8 +13,9 @@ license: MIT（商用利用可）
 official_url: https://vite.dev/
 docs_url: https://vite.dev/config/
 verification:
-  state: 未確認
-  detail: 実装の工程で `npm run build` が `src/voice_paste/server/web/` へ出力し、常駐アプリが `GET /web/` で配信できることを確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで `npm run build` が `src/voice_paste/server/web/` へ `index.html` と `assets/index-*.js`・`index-*.css`・`favicon-*.svg` を出力し（再実行しても差分が出ない）、配信の単体テスト（`tests/unit/voice_paste/server/test_web_page.py`）でビルドした `GET /web/` と資産の配信が通ることを確認した。JS が 500 kB を超える警告（514 kB）が出る
+  date: '2026-12-17'
 version:
   current: 8.4.4
   latest: 8.4.4

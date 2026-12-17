@@ -34,7 +34,6 @@ elements:
     enabled_when: 送信中でないとき
     action: 端末内の音声が「送信失敗」「未送信」「文字起こし前」なら置換の確認を開く。それ以外（音声が無い・送信済み）なら確認せずに録音を始め、録音中の表示に替える
     action_ref: SCR-4#
-    status: planned
     notes:
       エラーの表示: マイクを開けないときは、音声送信のエラーに「マイク使用不可」「ブラウザのマイクの許可を確認」を出す
       部品: '`Button size="md"`。主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。アイコンは lucide-react の `Circle` を `leftSection` に配置する。録音開始ボタンとファイル送信ボタンは `Group grow` で並べ、狭い幅では縦に並べる'
@@ -55,7 +54,6 @@ elements:
     constraints: '`accept="audio/*"`。大きさがブラウザの本文の上限以上なら送信せずにファイルサイズ超過を出す'
     target: 音声を受け付ける.audio
     action_ref: IF-11#
-    status: planned
     notes:
       部品: '`FileButton accept="audio/*"` の子に `Button size="md" variant="default"`'
   - name: 送信の補足
@@ -127,7 +125,6 @@ elements:
     visible_when: 録音中・一時停止中
     target: 音声を受け付ける.audio
     action_ref: IF-11#
-    status: planned
     notes:
       部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は `Group` で並べる'
   - name: 上限到達のメッセージ
@@ -206,7 +203,6 @@ elements:
     visible_when: 端末内の音声が「送信失敗」「未送信」「文字起こし前」のとき
     target: 音声を受け付ける.audio
     action_ref: IF-11#
-    status: planned
     notes:
       部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `RotateCw`'
   - name: 結果の見出し
@@ -256,7 +252,6 @@ elements:
     visible_when: 一覧に件があるとき
     source: 文字起こしの結果を返却する.state
     action_ref: IF-4#
-    status: planned
     notes:
       部品: '`Stack` の中に 1 件ずつ `Paper withBorder`'
   - name: 結果の日時
@@ -418,7 +413,6 @@ elements:
     target: 音声を受け付ける.glossary_preset（「設定に従う」は空文字）
     action: 選んだら、その名前を端末（localStorage voice-paste.glossary_preset）に覚える（「設定に従う」は空文字）
     action_ref: IF-5#
-    status: planned
     notes:
       部品: '`Select size="md" allowDeselect={false}`。録音中・一時停止中は `disabled`'
   - name: 録音中の選択欄の補足
@@ -428,7 +422,6 @@ elements:
     description: 選択欄と、話者分離・改行のチェックが押せない理由。選択欄とチェックの aria-describedby で読み上げにも伝える
     label: 録音中は変更不可
     visible_when: 録音中・一時停止中
-    status: planned
     notes:
       部品: '`Text size="xs" c="dimmed"`。id を選択欄とチェックの `aria-describedby` に指定する'
   - name: 画面を暗くしないかのチェック
@@ -455,7 +448,6 @@ elements:
         item: "tables[localStorage voice-paste.keep_screen_on]"
         type: references
         when: "『ER 図: ブラウザの端末のデータ』のテーブル「localStorage voice-paste.keep_screen_on」の列と制約を確認するとき。"
-    status: planned
     notes:
       部品: '`Checkbox size="sm"`。オンの色はテーマの `Checkbox.extend` で `blue` にする'
   - name: 画面を暗くしない機能に対応しないことの補足
@@ -465,7 +457,6 @@ elements:
     description: ブラウザが Screen Wake Lock に対応しないため、チェックを押せないこと。チェックの aria-describedby で読み上げにも伝える。録音中にチェックが押せない理由は、用語集のプリセットの選択欄の「録音中は変更不可」で伝わるため出さない
     label: このブラウザでは使えません。録音はできます
     visible_when: '`navigator.wakeLock` が無いとき'
-    status: planned
     notes:
       部品: '`Text size="xs" c="dimmed"`'
   - name: 一覧の取得失敗のメッセージ
@@ -476,7 +467,6 @@ elements:
     label: プリセットの一覧を取得できませんでした。送信した音声は、PC の設定で選択中のプリセットで補正します。
     visible_when: 画面を開いたときの一覧の取得が失敗したとき（届かない・403・5xx）
     source: 用語集のプリセットの一覧を返却する の応答のステータス
-    status: planned
     notes:
       部品: '`Alert variant="light" color="yellow" role="status"`'
   - name: 一覧に無いプリセットのエラー
@@ -487,7 +477,6 @@ elements:
     visible_when: 直前の送信が一覧に無いプリセットで 400 になったとき
     source: 音声を受け付ける の応答のステータス
     action_ref: IF-5#
-    status: planned
     notes:
       エラーの表示: '見出しは「選択したプリセットが見つかりません」。選んだファイル: 「「{名前}」は PC の設定から削除済みのため、{ファイル名} は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、ファイルをもう一度選択してください。」。録った音声: 「「{名前}」は PC の設定から削除済みのため、録った音声は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、再送信してください。」'
       部品: '`Alert variant="light" color="red"`。見出しは `title`'
@@ -499,7 +488,6 @@ elements:
     io: output
     visible_when: 選んだファイルを送信している間
     display_format: プリセット「{名前}」（例 プリセット「下書き」）
-    status: planned
     notes:
       部品: '`Text size="xs" c="dimmed"`'
   - name: 一時停止・再開ボタン
@@ -513,7 +501,6 @@ elements:
     label: 一時停止（一時停止中は「再開」）
     visible_when: 録音中・一時停止中
     action: 録音中なら一時停止中の表示に替え、一時停止中なら録音中の表示に戻す
-    status: planned
     notes:
       部品: '`Button size="md" variant="default"`。アイコンは lucide-react の `Pause` と `Play`'
   - name: 破棄ボタン
@@ -527,7 +514,6 @@ elements:
     label: 破棄
     visible_when: 録音中・一時停止中
     action_ref: SCR-4#
-    status: planned
     notes:
       部品: '`Button size="md" variant="light" color="red"`。アイコンは lucide-react の `Trash2`'
   - name: 続きを読む・折りたたむボタン
@@ -542,7 +528,6 @@ elements:
     label: 続きを読む（全文を出した後は「折りたたむ」）
     visible_when: state が done で、起こした文字の表示が 5 行を超えるとき
     action: 起こした文字の全文と先頭の 5 行を切り替える
-    status: planned
     notes:
       部品: 起こした文字の `Spoiler` の `showLabel`・`hideLabel`（文言と lucide-react の `ChevronDown`・`ChevronUp`）。`aria-expanded`・`aria-controls` は Spoiler の操作のボタンが持つ
   - name: 話者分離のチェック

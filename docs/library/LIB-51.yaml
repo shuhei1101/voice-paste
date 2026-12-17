@@ -12,8 +12,9 @@ license: MIT（商用利用可）
 official_url: https://zustand.docs.pmnd.rs/
 docs_url: https://zustand.docs.pmnd.rs/apis/create
 verification:
-  state: 未確認
-  detail: 実装の工程でストアの単体テストで確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、ストアの単体テスト（`store.test.ts`）が pass することを確認した
+  date: '2026-12-17'
 version:
   current: 5.1.0
   latest: 5.1.0

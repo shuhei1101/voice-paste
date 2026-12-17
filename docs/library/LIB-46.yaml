@@ -15,8 +15,9 @@ license: MIT（商用利用可）
 official_url: https://mantine.dev/
 docs_url: https://mantine.dev/core/package/
 verification:
-  state: 未確認
-  detail: 実装の工程で `npm install` し、画面の単体テストと結合テストで確認する。部品の外観はモックの案 A（`docs/mock/pages/web-transcription/389/a-mantine/`）で確認済み
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで @mantine/core 9.9.1 の部品で画面を作り、画面の単体テスト（29 ファイル・114 件）が pass することと、`defaultCssVariablesResolver`・`mergeMantineTheme`・`convertCssVariables`・`DEFAULT_THEME` で `frontend/theme.gen.css` を書き出せる（再実行しても差分が出ない）ことを確認した。Input の `aria-describedby` は props の値を説明・エラーの id で上書きする（[send-options.tsx](id:MOD-145) は ref で付ける）
+  date: '2026-12-17'
 version:
   current: 9.9.1
   latest: 9.9.1

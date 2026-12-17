@@ -14,8 +14,9 @@ license: MIT（商用利用可）
 official_url: https://react.dev/
 docs_url: https://react.dev/reference/react
 verification:
-  state: 未確認
-  detail: 実装の工程で `npm install` し、画面の単体テストと結合テストで確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで `npm install` した react 19.3.1 で画面の単体テスト（29 ファイル・114 件）が pass し、React Compiler を加えた `npm run build` が通ることを確認した。ランナーの実行は [run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)
+  date: '2026-12-17'
 version:
   current: 19.3.1
   latest: 19.3.1

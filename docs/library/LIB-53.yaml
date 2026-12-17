@@ -12,8 +12,9 @@ upstream: bvaughn/react-error-boundary
 license: MIT（商用利用可）
 official_url: https://github.com/bvaughn/react-error-boundary
 verification:
-  state: 未確認
-  detail: 実装の工程で `App` の単体テスト（描画中の例外）で確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、`App` の単体テスト（描画中の例外で代わりの画面を出し、`onError` でログを出す）が pass することを確認した
+  date: '2026-12-17'
 version:
   current: 6.1.7
   latest: 6.1.7

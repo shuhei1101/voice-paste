@@ -14,8 +14,9 @@ license: MIT（商用利用可）
 official_url: https://vitest.dev/
 docs_url: https://vitest.dev/config/
 verification:
-  state: 未確認
-  detail: 単体テスト作成の工程で jsdom とブラウザーの 2 つのプロジェクトが動くことを確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーと GitHub Actions のランナー（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で、jsdom（25 ファイル）とブラウザー（headless の Chromium・4 ファイル）の 2 つのプロジェクトが動き、29 ファイル・114 件が pass することを確認した
+  date: '2026-12-17'
 version:
   current: 5.1.2
   latest: 5.1.2

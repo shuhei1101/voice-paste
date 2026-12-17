@@ -46,6 +46,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | useCloseWatcher | CloseWatcher・戻る操作・dialog | `server/web/assets/app.ts` の `<dialog>` の `showModal`（ブラウザーが戻る操作を受ける）、Mantine の Modal（戻る操作を受けない） | 新規作成する。Mantine の Modal は `<dialog>` を使用しないため、今の戻る操作で閉じる振る舞いをこのフックで保つ（画面設計『確認モーダル』） |
+    | CloseWatcher の型の宣言（`hooks/close-watcher.d.ts`） | CloseWatcher・d.ts | TypeScript の DOM の型（`lib.dom.d.ts` に CloseWatcher が無い） | 新規作成する。このフックだけが使用するため、フックの横に配置する |
 refs:
   - to: SCR-4
     type: references

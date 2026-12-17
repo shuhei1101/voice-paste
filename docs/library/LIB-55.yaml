@@ -13,8 +13,9 @@ license: MIT（商用利用可）
 official_url: https://testing-library.com/docs/react-testing-library/intro/
 docs_url: https://testing-library.com/docs/react-testing-library/api
 verification:
-  state: 未確認
-  detail: 単体テスト作成の工程で画面の部品のテストで確認する
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、画面の部品の単体テストが pass することを確認した。`MantineProvider` の `env="test"` では Select の選択肢の一覧が開く前から同じラベルで描かれるため、選択欄は `getByRole("combobox", { name })` で取得する
+  date: '2026-12-17'
 version:
   current: 16.3.3
   latest: 16.3.3

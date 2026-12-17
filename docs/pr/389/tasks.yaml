@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T16:44:38.893294+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: frontend/ の画面・設定・ビルドの出力。単体テストのログは docs/pr/389/テスト結果/20261217233206_c72226f_単体テスト.log、lint は 20261217232740_c72226f_lint.log。撮影で見つけた色のコントラスト・狭い画面幅の崩れを修正し、MOD-128 ほかの設計書も修正した
+    updated_by: planner
+    updated_at: '2026-12-17T14:32:51.523325+00:00'
   - process: 結合テスト作成
     status: todo

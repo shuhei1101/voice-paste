@@ -3,7 +3,8 @@ import { userEvent } from "vitest/browser";
 
 import { useCloseWatcher } from "./use-close-watcher";
 
-test("test_use_close_watcher", async () => {
+// ファイルを切り替えた直後の Esc のキー入力が、前のファイルの frame の取り外しと重なって「Frame was detached」で落ちることがある（Vitest の frame の入れ替えによる）
+test("test_use_close_watcher", { retry: 2 }, async () => {
   const onClose = vi.fn();
   const { result } = renderHook(() => useCloseWatcher(true, onClose));
 

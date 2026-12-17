@@ -66,6 +66,9 @@ export default defineConfig({
           include: ["src/**/*.browser.test.{ts,tsx}"],
           // キー入力は表示中のテストの frame へ送るため、ファイルを並べて開かない
           fileParallelism: false,
+          // ファイルを切り替えた直後のキー入力が、前のファイルの frame の取り外しと重なって「Frame was detached」で落ちることがある
+          // （依存の再変換を無くした後もランナーで再現した）。テストの中身ではなく Vitest の frame の入れ替えで起きるため、ブラウザーの層だけ再試行する
+          retry: 2,
           browser: {
             enabled: true,
             headless: true,

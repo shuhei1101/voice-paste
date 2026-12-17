@@ -8,7 +8,7 @@ components:
     kind: コンポーネント
     container: frontend/src/features/web-transcription/transcription/components/recorder-panel.tsx
     usecase: ブラウザから音声を送信する
-    summary: ストアの `recording` を描き、操作を props の関数へつなぐ。破棄の確認もここで開く
+    summary: ストアの `recording` を描き（`recording` が null のときは内側の操作の部品ごと描かず、`discardOpened` を次の録音へ持ち越さない）、操作を props の関数へつなぐ。破棄の確認もここで開く
     props:
       - name: onStop
         type: () => void
@@ -61,6 +61,12 @@ components:
         condition: '`discard_button` の後に `discard_confirm` を押す'
         mock: なし
         expected: '`onDiscard` が 1 回呼ばれる'
+      - name: test_recorder_panel_when_stopped_with_discard_opened
+        case: 正常
+        summary: 破棄の確認を開いたまま録音が止まる
+        condition: '`discard_button` で確認を開き、`recording` を null にしてから録音中に戻す'
+        mock: なし
+        expected: 確認が閉じている
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

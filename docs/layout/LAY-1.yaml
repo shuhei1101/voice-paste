@@ -1290,6 +1290,8 @@ gitignore:
     reason: Claude Code の作業ブランチの worktree
   - pattern: .venv-wsl/
     reason: WSL で lint を回す Python の仮想環境
+  - pattern: frontend/.vitest/
+    reason: Vitest が書き出す失敗のスクリーンショット
 refs:
   - to: ARCH-1
     item: "subsystems"

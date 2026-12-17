@@ -289,7 +289,7 @@ notes:
     chmod +x .venv/Scripts/*.exe
     ```
 
-    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）
+    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）。画面の JS・CSS は Vite が `crossorigin` を付けて読み込むため、同じオリジンの要求も `Origin` を持つ。開くオリジンを `api.allowed_web_origins` に入れる
 
     ```bash
     W="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\vp-web"
@@ -303,6 +303,8 @@ notes:
         base_url: http://127.0.0.1:9/v1
     api:
       port: 27923
+      allowed_web_origins:
+        - http://127.0.0.1:27923
     hotkeys:
       start: <ctrl>+<alt>+<shift>+<f9>
       pause: <ctrl>+<alt>+<shift>+<f10>

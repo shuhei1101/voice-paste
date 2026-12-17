@@ -27,7 +27,7 @@ components:
         required: true
         description: 録った秒数
     description: |-
-      - `Modal centered` の `title` は `discard_title`、本文 `discard_body` は `録った音声（{formatDuration(elapsedSec)}）は送信せず削除（復元不可）。端末内の前の音声は保持`
+      - `Modal centered withCloseButton={false} radius="md" shadow="md"` の `title` は `discard_title`、本文 `discard_body` は `録った音声（{formatDuration(elapsedSec)}）は送信せず削除（復元不可）。端末内の前の音声は保持`
       - ボタンは `discard_cancel`（`variant="default"`、`data-autofocus`）と `discard_confirm`（`color="red"`）
       - 外側の押下では閉じない（`closeOnClickOutside={false}`。録音中の誤操作で閉じないため）
       - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`
@@ -37,7 +37,7 @@ components:
         summary: 破棄する
         condition: '`elapsedSec` 65 で `discard_confirm` を押す'
         mock: なし
-        expected: 本文が `録った音声（1:05）は…`、`onConfirm` が 1 回呼ばれる
+        expected: 本文が `録った音声（1:05）は…`、ダイアログのボタンが `discard_cancel`・`discard_confirm` の 2 つだけ、`onConfirm` が 1 回呼ばれる
       - name: test_discard_recording_dialog_click_outside
         case: 正常
         summary: 外側の押下では閉じない

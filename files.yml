@@ -403,6 +403,17 @@ files:
     related:
       - to: MOD-145
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx"
+    name: "音声送信の区画の単体テスト（ブラウザー）"
+    description: "実ブラウザーの偽のマイクで録音を破棄した後のフォーカスを確かめる単体テストを受け持ち、音声送信の区画と録音の部品のつながりを変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+      - tool:playwright
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/send-section.tsx
+        type: tests
   - path: "frontend/src/features/web-transcription/transcription/components/send-section.test.tsx"
     name: "音声送信の区画の単体テスト"
     description: "音声送信の区画の振る舞いを確かめる単体テストを受け持ち、音声送信の区画の振る舞いや期待値を変えるときに参照する。"

@@ -27,7 +27,7 @@ components:
         required: true
         description: 置き換える端末内の音声
     description: |-
-      - `Modal centered` の `title` は `replace_title`、本文 `replace_body` は `端末内の文字起こし前の音声（{formatDateTime(recorded_at)}・{formatDuration(duration_sec)}）を削除して録音（復元不可）。保存する場合: キャンセル後にダウンロード`
+      - `Modal centered withCloseButton={false} radius="md" shadow="md"` の `title` は `replace_title`、本文 `replace_body` は `端末内の文字起こし前の音声（{formatDateTime(recorded_at)}・{formatDuration(duration_sec)}）を削除して録音（復元不可）。保存する場合: キャンセル後にダウンロード`
       - ボタンは `replace_cancel`（`variant="default"`、`data-autofocus`）と `replace_confirm`（`color="red"`）
       - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`
     unit_tests:
@@ -36,7 +36,7 @@ components:
         summary: 置換して録音する
         condition: '`replace_confirm` を押す'
         mock: なし
-        expected: 本文に録った日時と長さが入り、`onConfirm` が 1 回呼ばれる
+        expected: 本文に録った日時と長さが入り、ダイアログのボタンが `replace_cancel`・`replace_confirm` の 2 つだけ、`onConfirm` が 1 回呼ばれる
       - name: test_replace_kept_dialog_cancel
         case: 正常
         summary: キャンセル

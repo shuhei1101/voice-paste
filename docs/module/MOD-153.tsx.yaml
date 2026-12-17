@@ -27,7 +27,7 @@ components:
         required: true
         description: 削除する結果の起こした文字
     description: |-
-      - `Modal centered` の `title` は `delete_title`、本文は `delete_body` と `delete_quote`（`Blockquote` で `lineClamp` 3 行）
+      - `Modal centered withCloseButton={false} radius="md" shadow="md"` の `title` は `delete_title`、本文は `delete_body` と `delete_quote`（`Blockquote` で `lineClamp` 3 行）
       - ボタンは `Group justify="flex-end"` に `delete_cancel`（`variant="default"`、`data-autofocus`）と `delete_confirm`（`color="red"`）
       - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`。外側の押下で閉じる（`closeOnClickOutside` は既定）
     unit_tests:
@@ -36,7 +36,7 @@ components:
         summary: 削除する
         condition: '`opened` で `delete_confirm` を押す'
         mock: なし
-        expected: 初めのフォーカスが `delete_cancel`、`onConfirm` が 1 回呼ばれる
+        expected: 初めのフォーカスが `delete_cancel`、ダイアログのボタンが `delete_cancel`・`delete_confirm` の 2 つだけ、`onConfirm` が 1 回呼ばれる
       - name: test_delete_result_dialog_cancel
         case: 正常
         summary: キャンセル

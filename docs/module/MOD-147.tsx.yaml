@@ -2,6 +2,7 @@ title: 外の端末の画面 / 文字起こしの画面 / send-section.tsx
 lead: 音声送信の区画（送信の指定・録音開始とファイル送信のボタン・録音中の表示・送信中のファイル・メッセージ・端末内の音声）を受け持ち、送信の操作の並びや出し分けを変えるときに参照する。
 test_files:
   - frontend/src/features/web-transcription/transcription/components/send-section.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx
 components:
   - name: SendSection
     title: 音声送信の区画
@@ -14,14 +15,18 @@ components:
         type: boolean
         initial: 'false'
         description: 置換の確認を開いているか
+      - name: focusRecordButton
+        type: boolean
+        initial: 'false'
+        description: 破棄した後、録音開始ボタンが描画されたらフォーカスを移すか
     description: |-
       1. `send_heading`（`Title order={2} size="h3"`）と `SendOptions` を並べる
       2. 録音していないとき: `record_button` と `file_input`（`FileButton accept="audio/*"`）を `Group grow preventGrowOverflow={false}`（文言の長さで幅を分け、360px の画面幅でも文言を省かない）で並べ、ボタンは `size="md"`・`px="sm"` にし、`send_hint` を出す。送信中（ファイル・端末内の音声）は両方 `disabled`。`keptNeedsResend` が真のとき `record_button` は `variant="default"`
          - `record_button`: `keptNeedsResend` が真なら置換の確認を開き、偽なら `recorder.start()`
          - `file_input`: 選んだファイルを `sendFile` する（同じファイルを再び選べるよう `resetRef` で選択を戻す）
-      3. 録音中・一時停止中: `RecorderPanel` を出す
+      3. 録音中・一時停止中だけ `RecorderPanel` を描画する（録音が止まるとアンマウントし、破棄の確認の開閉を次の録音へ持ち越さない）
       4. `FileSendingRow`（送信中のファイルがあるとき）、`limit_notice`（`Alert variant="light" color="yellow" role="status"`）、`send_error`（`Alert variant="light" color="red"`、見出しは `title`）、`KeptAudioPanel` を並べる
-      5. `useRecorder` の `onFinished` は `sendRecorded`、`onDiscarded` は `record_button` へフォーカスを戻す
+      5. `useRecorder` の `onFinished` は `sendRecorded`、`onDiscarded` は `focusRecordButton` を真にし、録音開始ボタンが描画された後の `useEffect`（DOM のフォーカスとの同期）で `record_button` へフォーカスを移して偽に戻す（`onDiscarded` の時点では録音開始ボタンがまだ描画されていない）
       6. `ReplaceKeptDialog` の確定で確認を閉じて `recorder.start()`
     unit_tests:
       - name: test_send_section_record_click_when_needs_resend
@@ -60,6 +65,12 @@ components:
         condition: '`sendError` が `{ title: "送信失敗", body: "…" }`'
         mock: '`use-recorder`・`use-send-audio`・`queries`'
         expected: '`role="alert"` の `send_error` に見出しと本文が出る'
+      - name: test_send_section_discard_focus
+        case: 正常
+        summary: 破棄の後に録音開始ボタンへフォーカスを戻す
+        condition: 録音開始 → 破棄 → 確認の「破棄」の順に押す
+        mock: なし（実ブラウザー。Chromium の偽のマイク。`send-section.browser.test.tsx`）
+        expected: 録音開始ボタンにフォーカスがある
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

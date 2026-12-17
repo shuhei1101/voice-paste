@@ -16,7 +16,7 @@ components:
       - `preset_help`: 録音中・一時停止中だけ出す。その間、選択欄と話者分離・改行のチェックの `aria-describedby` にこの id を入れる
       - `preset_fetch_notice`・`preset_not_found_error`: 取得の失敗・ストアの `presetNotFound` があるときだけ出し、選択欄の `aria-describedby` にも入れる。一覧に無いプリセットの本文は `presetNotFoundBody`
       - `diarize_check`・`line_breaks_check`: エンジンが対応するものだけ出し、両方出さないときは行ごと出さない。変更で `setDiarize`・`setLineBreaks`。録音中・一時停止中は `disabled`
-      - `engine_fetch_notice`: エンジンの情報の取得に失敗したときだけ出す
+      - `engine_fetch_notice`: エンジンの情報の取得に失敗したときだけ出す。`engine_fetch_notice`・`preset_fetch_notice` は `Alert variant="light" color="yellow" role="status"`
       - `keep_screen_check`・`keep_screen_unsupported`: `"wakeLock" in navigator` が偽ならチェックを `disabled` にし、補足を出して `aria-describedby` に入れる。録音中・一時停止中も `disabled`。変更で `setKeepScreenOn`
     unit_tests:
       - name: test_send_options

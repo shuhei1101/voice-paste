@@ -15,7 +15,7 @@ components:
         required: true
         description: 再送信（`useSendAudio` の `resendKept`）
     description: |-
-      画面設計の次の要素を描く。
+      画面設計の次の要素を `Paper withBorder p="sm"` の中に描く。見出しは `Text size="sm" fw={600}` の `端末内の音声`。
 
       - `kept_meta`: `{formatDateTime(recorded_at)} 録音・{formatDuration(duration_sec)}・{formatName(mime_type)}・{formatBytes(size_bytes)}`。送信中は `・プリセット「{keptSentWith のプリセット}」{optionsSuffix(keptSentWith のオプション)}` を続ける
       - `kept_state`: `StatusText`。送信中は busy で `送信中 {keptPercent}%`、`sent` は ok で `送信済み`、それ以外は error で `KEPT_ERROR_LABELS[state]`

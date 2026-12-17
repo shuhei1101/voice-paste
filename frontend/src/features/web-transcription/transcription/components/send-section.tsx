@@ -1,4 +1,4 @@
-import { Alert, Button, FileButton, Group, Paper, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, FileButton, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { Circle, CircleAlert, FileAudio, Info } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -54,11 +54,12 @@ export const SendSection = () => {
         <SendOptions />
         {!recording && (
           <>
-            <Group grow preventGrowOverflow={false} data-element="send_actions">
+            {/* 狭い幅では縦に並べる */}
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" data-element="send_actions">
               <Button
                 ref={recordButtonRef}
                 size="md"
-                px="sm"
+                fullWidth
                 variant={needsResend ? "default" : "filled"}
                 leftSection={<Circle size={ICON_SIZE} fill="currentColor" aria-hidden />}
                 disabled={sending}
@@ -89,7 +90,7 @@ export const SendSection = () => {
                   <Button
                     {...props}
                     size="md"
-                    px="sm"
+                    fullWidth
                     variant="default"
                     leftSection={<FileAudio size={ICON_SIZE} aria-hidden />}
                     disabled={sending}
@@ -98,7 +99,7 @@ export const SendSection = () => {
                   </Button>
                 )}
               </FileButton>
-            </Group>
+            </SimpleGrid>
             <Text size="xs" c="dimmed" data-element="send_hint">
               録音 最大 30 分・ファイル 100 MB 未満
             </Text>

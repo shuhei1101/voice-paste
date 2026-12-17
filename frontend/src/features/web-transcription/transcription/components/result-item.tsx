@@ -1,6 +1,19 @@
-import { ActionIcon, Button, Code, Group, Paper, Progress, Spoiler, Stack, Text, VisuallyHidden } from "@mantine/core";
-import { useClipboard } from "@mantine/hooks";
-import { Check, Copy, Trash2 } from "lucide-react";
+import {
+  ActionIcon,
+  Alert,
+  Button,
+  Code,
+  Group,
+  Paper,
+  Progress,
+  Spoiler,
+  Stack,
+  Text,
+  Tooltip,
+  VisuallyHidden,
+} from "@mantine/core";
+import { useClipboard, useMediaQuery } from "@mantine/hooks";
+import { Check, ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 
 import { formatDateTime, formatDuration } from "@/shared/lib/format";
@@ -37,7 +50,7 @@ const PendingStatus = ({ entry }: { entry: ResultEntry }) => {
         element="result_status"
       />
       {withProgress && (
-        <Progress size="sm" value={entry.progress} aria-label="文字起こしの進捗" data-element="result_progress" />
+        <Progress size="md" radius="xl" value={entry.progress} aria-label="文字起こしの進捗" data-element="result_progress" />
       )}
     </>
   );
@@ -50,7 +63,7 @@ const FailedStatus = ({ entry }: { entry: ResultEntry }) => (
       label={entry.state === "failed" ? "文字起こし失敗" : "結果消失"}
       element="result_status"
     />
-    <Text size="xs" c="dimmed" data-element="result_detail">
+    <Alert variant="light" color="red" p="xs" data-element="result_detail">
       {entry.state === "failed" ? (
         <>
           PC の voice-paste で文字起こしが停止。端末内の音声から再送信可
@@ -60,37 +73,46 @@ const FailedStatus = ({ entry }: { entry: ResultEntry }) => (
       ) : (
         "PC の voice-paste の再起動で結果が消失。端末内の音声から再送信可"
       )}
-    </Text>
+    </Alert>
   </>
 );
 
+/** 768px 以上はボタンの文言を出し、未満はアイコンだけにする */
+const WIDE_QUERY = "(min-width: 48em)";
+
 const CopyButton = ({ text }: { text: string }) => {
   const clipboard = useClipboard({ timeout: COPIED_MS });
+  const wide = useMediaQuery(WIDE_QUERY);
   const { error } = clipboard;
 
   useEffect(() => {
     if (error !== null) log.error("クリップボードへ書き込めない", { error });
   }, [error]);
 
+  const icon = clipboard.copied ? (
+    <Check size={ICON_SIZE} color="var(--mantine-color-green-text)" aria-hidden />
+  ) : (
+    <Copy size={ICON_SIZE} aria-hidden />
+  );
+  const copy = (): void => {
+    clipboard.reset();
+    clipboard.copy(text);
+  };
+
   return (
     <>
-      <Button
-        variant="default"
-        size="xs"
-        aria-label="コピー"
-        title="コピー"
-        leftSection={clipboard.copied ? <Check size={ICON_SIZE} aria-hidden /> : <Copy size={ICON_SIZE} aria-hidden />}
-        onClick={() => {
-          clipboard.reset();
-          clipboard.copy(text);
-        }}
-        data-element="copy_button"
-      >
-        <Text span inherit visibleFrom="sm" aria-hidden>
-          コピー
-        </Text>
-        <VisuallyHidden aria-live="polite">{clipboard.copied ? "コピーしました" : ""}</VisuallyHidden>
-      </Button>
+      <Tooltip label="コピー">
+        {wide === true ? (
+          <Button variant="default" leftSection={icon} onClick={copy} data-element="copy_button">
+            コピー
+          </Button>
+        ) : (
+          <ActionIcon variant="default" size="input-sm" aria-label="コピー" onClick={copy} data-element="copy_button">
+            {icon}
+          </ActionIcon>
+        )}
+      </Tooltip>
+      <VisuallyHidden aria-live="polite">{clipboard.copied ? "コピーしました" : ""}</VisuallyHidden>
       {error !== null && (
         <Text size="xs" c="red" role="alert" data-element="copy_error">
           {COPY_FAILED_TEXT}
@@ -119,16 +141,18 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
           {done && (
             <Group gap="xs" wrap="nowrap">
               <CopyButton text={text} />
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                aria-label="この結果を削除"
-                title="この結果を削除"
-                onClick={onDelete}
-                data-element="delete_button"
-              >
-                <Trash2 size={ICON_SIZE} aria-hidden />
-              </ActionIcon>
+              <Tooltip label="この結果を削除">
+                <ActionIcon
+                  variant="light"
+                  color="red"
+                  size="input-sm"
+                  aria-label="この結果を削除"
+                  onClick={onDelete}
+                  data-element="delete_button"
+                >
+                  <Trash2 size={ICON_SIZE} aria-hidden />
+                </ActionIcon>
+              </Tooltip>
             </Group>
           )}
         </Group>
@@ -137,8 +161,19 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
         {done && (
           <Spoiler
             maxHeight={COLLAPSED_HEIGHT_PX}
-            showLabel="続きを読む"
-            hideLabel="折りたたむ"
+            showLabel={
+              <Group component="span" gap={4} wrap="nowrap">
+                続きを読む
+                <ChevronDown size={ICON_SIZE} aria-hidden />
+              </Group>
+            }
+            hideLabel={
+              <Group component="span" gap={4} wrap="nowrap">
+                折りたたむ
+                <ChevronUp size={ICON_SIZE} aria-hidden />
+              </Group>
+            }
+            transitionDuration={0}
             attributes={{ control: { "data-element": "result_toggle" } }}
           >
             <Text size="sm" className={classes.text} data-element="result_text">

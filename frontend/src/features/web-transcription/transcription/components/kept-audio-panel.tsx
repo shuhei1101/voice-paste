@@ -1,4 +1,4 @@
-import { Button, Group, Progress, Stack, Text } from "@mantine/core";
+import { Button, Group, Paper, Progress, Stack, Text } from "@mantine/core";
 import { Download, RotateCw } from "lucide-react";
 
 import type { KeptAudio } from "@/shared/adapters/kept-audio-db";
@@ -51,37 +51,39 @@ export const KeptAudioPanel = ({ onResend }: KeptAudioPanelProps) => {
   if (kept === null) return null;
 
   return (
-    <Stack gap="xs" data-element="kept">
-      <Stack gap={4}>
-        <Text size="xs" fw={700} data-element="kept_label">
-          端末内の音声
-        </Text>
-        <Text size="xs" c="dimmed" data-element="kept_meta">
-          {keptMeta(kept, sentWith)}
-        </Text>
-        <KeptState kept={kept} percent={percent} />
-      </Stack>
-      <Group gap="sm">
-        <Button
-          size="md"
-          variant="default"
-          leftSection={<Download size={ICON_SIZE} aria-hidden />}
-          onClick={() => {
-            download(kept);
-          }}
-          data-element="download_button"
-        >
-          ダウンロード
-        </Button>
-        {keptNeedsResend(kept) && (
-          <Button size="md" leftSection={<RotateCw size={ICON_SIZE} aria-hidden />} onClick={onResend} data-element="resend_button">
-            再送信
+    <Paper withBorder p="sm" data-element="kept">
+      <Stack gap="xs">
+        <Stack gap={4}>
+          <Text size="sm" fw={600} data-element="kept_label">
+            端末内の音声
+          </Text>
+          <Text size="xs" c="dimmed" data-element="kept_meta">
+            {keptMeta(kept, sentWith)}
+          </Text>
+          <KeptState kept={kept} percent={percent} />
+        </Stack>
+        <Group gap="sm">
+          <Button
+            size="md"
+            variant="default"
+            leftSection={<Download size={ICON_SIZE} aria-hidden />}
+            onClick={() => {
+              download(kept);
+            }}
+            data-element="download_button"
+          >
+            ダウンロード
           </Button>
+          {keptNeedsResend(kept) && (
+            <Button size="md" leftSection={<RotateCw size={ICON_SIZE} aria-hidden />} onClick={onResend} data-element="resend_button">
+              再送信
+            </Button>
+          )}
+        </Group>
+        {kept.state === "sending" && (
+          <Progress size="md" radius="xl" value={percent} aria-label="送信の進捗" data-element="kept_progress" />
         )}
-      </Group>
-      {kept.state === "sending" && (
-        <Progress size="md" radius="xl" value={percent} aria-label="送信の進捗" data-element="kept_progress" />
-      )}
-    </Stack>
+      </Stack>
+    </Paper>
   );
 };

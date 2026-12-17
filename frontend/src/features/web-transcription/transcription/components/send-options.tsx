@@ -130,14 +130,14 @@ export const SendOptions = () => {
         )}
       </Stack>
       {engine.isError && (
-        <Alert variant="light" color="blue" role="status" icon={<Info size={ICON_SIZE} />} data-element="engine_fetch_notice">
+        <Alert variant="light" color="yellow" role="status" icon={<Info size={ICON_SIZE} />} data-element="engine_fetch_notice">
           エンジンの情報を取得できませんでした。話者分離と改行は指定せずに送信します。
         </Alert>
       )}
       {presets.isError && (
         <Alert
           variant="light"
-          color="blue"
+          color="yellow"
           role="status"
           icon={<Info size={ICON_SIZE} />}
           id={fetchNoticeId}

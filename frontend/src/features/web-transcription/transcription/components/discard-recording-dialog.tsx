@@ -21,6 +21,9 @@ export const DiscardRecordingDialog = ({ opened, onClose, onConfirm, elapsedSec 
       opened={opened}
       onClose={onClose}
       centered
+      withCloseButton={false}
+      radius="md"
+      shadow="md"
       closeOnClickOutside={false}
       closeOnEscape={!hasCloseWatcher}
       title={<span data-element="discard_title">録音を破棄しますか</span>}

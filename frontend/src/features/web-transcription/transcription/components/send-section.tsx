@@ -1,6 +1,6 @@
 import { Alert, Button, FileButton, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { Circle, CircleAlert, FileAudio, Info } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRecorder } from "../hooks/use-recorder";
 import { useSendAudio } from "../hooks/use-send-audio";
@@ -22,6 +22,7 @@ export const SendSection = () => {
   const limitNotice = useTranscriptionStore((state) => state.limitNotice);
   const sendError = useTranscriptionStore((state) => state.sendError);
   const [replaceOpened, setReplaceOpened] = useState(false);
+  const [focusRecordButton, setFocusRecordButton] = useState(false);
   const recordButtonRef = useRef<HTMLButtonElement>(null);
   const resetFileRef = useRef<() => void>(null);
 
@@ -31,9 +32,16 @@ export const SendSection = () => {
       void sendRecorded(recorded);
     },
     onDiscarded: () => {
-      recordButtonRef.current?.focus();
+      setFocusRecordButton(true);
     },
   });
+
+  // 破棄した後は、録音開始ボタンが描画されてからフォーカスを移す
+  useEffect(() => {
+    if (!focusRecordButton || recording) return;
+    recordButtonRef.current?.focus();
+    setFocusRecordButton(false);
+  }, [focusRecordButton, recording]);
 
   const needsResend = keptNeedsResend(kept);
 
@@ -96,7 +104,9 @@ export const SendSection = () => {
             </Text>
           </>
         )}
-        <RecorderPanel onStop={recorder.stop} onTogglePause={recorder.togglePause} onDiscard={recorder.discard} />
+        {recording && (
+          <RecorderPanel onStop={recorder.stop} onTogglePause={recorder.togglePause} onDiscard={recorder.discard} />
+        )}
         <FileSendingRow />
         {limitNotice && (
           <Alert variant="light" color="yellow" role="status" icon={<Info size={ICON_SIZE} />} data-element="limit_notice">

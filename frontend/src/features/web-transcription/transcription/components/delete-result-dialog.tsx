@@ -19,6 +19,9 @@ export const DeleteResultDialog = ({ opened, onClose, onConfirm, text }: DeleteR
       opened={opened}
       onClose={onClose}
       centered
+      withCloseButton={false}
+      radius="md"
+      shadow="md"
       closeOnEscape={!hasCloseWatcher}
       title={<span data-element="delete_title">結果を削除しますか</span>}
     >

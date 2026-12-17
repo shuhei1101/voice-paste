@@ -23,6 +23,9 @@ export const ReplaceKeptDialog = ({ opened, onClose, onConfirm, kept }: ReplaceK
       opened={opened}
       onClose={onClose}
       centered
+      withCloseButton={false}
+      radius="md"
+      shadow="md"
       closeOnEscape={!hasCloseWatcher}
       title={<span data-element="replace_title">文字起こし前の音声を置換しますか</span>}
     >

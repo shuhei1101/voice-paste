@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatClock, formatDuration } from "@/shared/lib/format";
 
 import { LOW_REMAINING_SEC, RECORDING_LIMIT_SEC } from "../constants";
-import { useTranscriptionStore } from "../store";
+import { type Recording, useTranscriptionStore } from "../store";
 import { DiscardRecordingDialog } from "./discard-recording-dialog";
 import classes from "./recorder-panel.module.css";
 
@@ -25,11 +25,14 @@ const elapsedLabel = (elapsedSec: number): string =>
   `経過時間 ${String(Math.floor(elapsedSec / SECONDS_PER_MINUTE))} 分 ${String(elapsedSec % SECONDS_PER_MINUTE)} 秒`;
 
 /** 録音中・一時停止中の表示と操作。録音していなければ描かない */
-export const RecorderPanel = ({ onStop, onTogglePause, onDiscard }: RecorderPanelProps) => {
+export const RecorderPanel = (props: RecorderPanelProps) => {
   const recording = useTranscriptionStore((state) => state.recording);
-  const [discardOpened, setDiscardOpened] = useState(false);
-  if (recording === null) return null;
+  // 録音が止まったら操作の部品ごと外し、破棄の確認の開閉を次の録音へ持ち越さない
+  return recording === null ? null : <RecorderControls recording={recording} {...props} />;
+};
 
+const RecorderControls = ({ recording, onStop, onTogglePause, onDiscard }: RecorderPanelProps & { recording: Recording }) => {
+  const [discardOpened, setDiscardOpened] = useState(false);
   const { status, elapsedSec } = recording;
   const paused = status === "paused";
   const remainingSec = RECORDING_LIMIT_SEC - elapsedSec;

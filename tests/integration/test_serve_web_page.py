@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections.abc import Callable
-from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 import pytest
@@ -35,6 +35,26 @@ DIARIZE_KEY = "voice-paste.diarize"
 LINE_BREAKS_KEY = "voice-paste.line_breaks"
 """端末（localStorage）に改行のチェックを覚えるキー。"""
 
+RESULTS_KEY = "voice-paste.results"
+"""端末（localStorage）に結果の一覧を覚えるキー。"""
+
+BROKEN_RESULTS = json.dumps(
+    [
+        {
+            "job_id": "broken",
+            "state": "done",
+            "source": "a.mp3",
+            "duration_sec": None,
+            "sent_at": "not-a-date",
+            "text": "x",
+        }
+    ]
+)
+"""送信日時を日時として読めない結果の一覧。画面は日時を表示するときに例外を投げ、描画のエラーを出す。"""
+
+RENDER_ERROR_LOG = "app:error-boundary"
+"""描画のエラーを書き込むロガーの部品の名前（ブラウザのコンソールの JSON の component）。"""
+
 UNSUPPORTED_DIARIZE = UploadReply(
     status=422, body={"detail": "今のエンジンは diarize に対応していません"}
 )
@@ -46,14 +66,24 @@ def _gateway_headers(stack: Stack, **extra: str) -> dict[str, str]:
     return {"Host": f"localhost:{stack.port}", **extra}
 
 
+def _asset_paths(stack: Stack) -> list[str]:
+    """配信した画面の HTML が読み込む `/web/assets/` の下のパス（Vite のビルドの出力。名前にハッシュを持つ）。"""
+    page = stack.http.get("/web/", headers=_gateway_headers(stack))
+    assert page.status_code == 200
+    return re.findall(r'(?:src|href)="(/web/assets/[^"]+)"', page.text)
+
+
+def _element(name: str) -> str:
+    """画面設計の要素の id を持つ要素の CSS セレクタ。"""
+    return f'[data-element="{name}"]'
+
+
 def test_normal(stack: Stack) -> None:
     """ゲートウェイを通した画面の要求に、画面の HTML を返す（正常系）。"""
     # 実行
     page = stack.http.get("/web/", headers=_gateway_headers(stack))
-    asset_paths = re.findall(r'(?:src|href)="(assets/[^"]+)"', page.text)
-    assets = [
-        stack.http.get(f"/web/{path}", headers=_gateway_headers(stack)) for path in asset_paths
-    ]
+    asset_paths = _asset_paths(stack)
+    assets = [stack.http.get(path, headers=_gateway_headers(stack)) for path in asset_paths]
 
     # 検証
     assert page.status_code == 200
@@ -65,9 +95,8 @@ def test_normal(stack: Stack) -> None:
 def test_normal_when_allowed_origin(stack: Stack) -> None:
     """許す Origin が付いた画面の素材の要求を通す（正常系）。"""
     # 実行
-    response = stack.http.get(
-        "/web/assets/style.css", headers=_gateway_headers(stack, Origin=WEB_ORIGIN)
-    )
+    [style_path] = [path for path in _asset_paths(stack) if path.endswith(".css")]
+    response = stack.http.get(style_path, headers=_gateway_headers(stack, Origin=WEB_ORIGIN))
 
     # 検証
     assert response.status_code == 200
@@ -101,101 +130,46 @@ def test_error_when_host_not_loopback(stack: Stack) -> None:
     assert response.headers["content-type"].startswith("application/problem+json")
 
 
-_VOID_TAGS = frozenset({"input", "img", "br", "meta", "link", "hr", "source"})
+CHECK_LABELS = [
+    pytest.param("話者分離", id="diarize_check"),
+    pytest.param("改行", id="line_breaks_check"),
+]
+"""話者分離・改行のチェックのラベル。"""
 
 
-class _ElementCollector(HTMLParser):
-    """画面の HTML から、id を持つ要素の属性と、その要素の中の文字を集める。"""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.attrs: dict[str, dict[str, str | None]] = {}
-        self.texts: dict[str, str] = {}
-        self._open: list[str | None] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attr_map = dict(attrs)
-        element_id = attr_map.get("id")
-        # id を持つ要素: 属性を覚え、中の文字を集め始める
-        if element_id is not None:
-            self.attrs[element_id] = attr_map
-            self.texts[element_id] = ""
-        # 閉じタグを持つ要素: 開いている要素の並びに追加する（id の無い要素は None で追加する）
-        if tag not in _VOID_TAGS:
-            self._open.append(element_id)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag not in _VOID_TAGS and self._open:
-            self._open.pop()
-
-    def handle_data(self, data: str) -> None:
-        # 開いている id を持つ要素の全てに、中の文字として追加する
-        for element_id in self._open:
-            if element_id is not None:
-                self.texts[element_id] += data
-
-
-def _collect_elements(stack: Stack) -> _ElementCollector:
-    """配信した画面の HTML を参照し、id を持つ要素を集める。"""
-    page = stack.http.get("/web/", headers=_gateway_headers(stack))
-    assert page.status_code == 200
-    collector = _ElementCollector()
-    collector.feed(page.text)
-    return collector
-
-
-@pytest.mark.parametrize(
-    ("label_id", "check_id", "name", "label"),
-    [
-        pytest.param("diarize-label", "diarize-check", "diarize", "話者分離", id="diarize_check"),
-        pytest.param(
-            "line-breaks-label", "line-breaks-check", "line_breaks", "改行", id="line_breaks_check"
-        ),
-    ],
-)
-def test_normal_option_check_label(
-    stack: Stack, label_id: str, check_id: str, name: str, label: str
-) -> None:
-    """話者分離・改行のチェックのラベルと、送信する項目の名前を持つ（正常系）。"""
+@pytest.mark.parametrize("label", CHECK_LABELS)
+def test_normal_option_check_label(web_page: OpenWebPage, label: str) -> None:
+    """話者分離・改行のチェックを、ラベルを名前に持つチェックボックスとして出す（正常系）。"""
     # 実行
-    elements = _collect_elements(stack)
+    opened = web_page()
 
     # 検証
-    assert elements.texts[label_id].strip() == label
-    assert elements.attrs[label_id].get("for") == check_id
-    assert elements.attrs[check_id].get("type") == "checkbox"
-    assert elements.attrs[check_id].get("name") == name
+    check = opened.page.get_by_role("checkbox", name=label, exact=True)
+    expect(check).to_be_visible()
+    expect(check).to_have_attribute("type", "checkbox")
 
 
-@pytest.mark.parametrize(
-    "check_id",
-    [
-        pytest.param("diarize-check", id="diarize_check"),
-        pytest.param("line-breaks-check", id="line_breaks_check"),
-    ],
-)
-def test_normal_option_check_initial_value(stack: Stack, check_id: str) -> None:
-    """端末に覚えた値が無いときの話者分離・改行のチェックはオフで、エンジンの情報を取得するまで出さない（正常系）。"""
+@pytest.mark.parametrize("label", CHECK_LABELS)
+def test_normal_option_check_initial_value(web_page: OpenWebPage, label: str) -> None:
+    """端末に覚えた値が無いときの話者分離・改行のチェックはオフ（正常系）。"""
     # 実行
-    elements = _collect_elements(stack)
+    opened = web_page()
 
     # 検証
-    assert "checked" not in elements.attrs[check_id]
-    assert "hidden" in elements.attrs["option-row"]
+    expect(opened.page.get_by_role("checkbox", name=label, exact=True)).not_to_be_checked()
 
 
-def test_normal_engine_fetch_notice_label(stack: Stack) -> None:
-    """エンジンの情報の取得失敗のメッセージの文言を role=status で持ち、取得に失敗するまで出さない（正常系）。"""
+def test_normal_engine_fetch_notice_label(web_page: OpenWebPage) -> None:
+    """エンジンの情報の取得失敗のメッセージを、文言と role=status で出す（正常系）。"""
     # 実行
-    elements = _collect_elements(stack)
+    opened = web_page(engine=[EngineReply(status=503)])
 
     # 検証
-    notice = elements.attrs["engine-fetch-notice"]
-    assert elements.texts["engine-fetch-notice"].strip() == (
+    notice = opened.page.locator(_element("engine_fetch_notice"))
+    expect(notice).to_have_text(
         "エンジンの情報を取得できませんでした。話者分離と改行は指定せずに送信します。"
     )
-    assert notice.get("role") == "status"
-    assert "hidden" in notice
+    expect(notice).to_have_attribute("role", "status")
 
 
 @pytest.mark.parametrize(
@@ -227,10 +201,14 @@ def test_normal_option_check_visible_when(
 
     # 検証
     page = opened.page
-    expect(page.locator("#diarize-label")).to_be_visible(visible=diarize_shown)
-    expect(page.locator("#line-breaks-label")).to_be_visible(visible=line_breaks_shown)
-    expect(page.locator("#option-row")).to_be_visible(visible=row_shown)
-    expect(page.locator("#engine-fetch-notice")).to_be_hidden()
+    expect(page.get_by_role("checkbox", name="話者分離", exact=True)).to_be_visible(
+        visible=diarize_shown
+    )
+    expect(page.get_by_role("checkbox", name="改行", exact=True)).to_be_visible(
+        visible=line_breaks_shown
+    )
+    expect(page.locator(_element("option_row"))).to_be_visible(visible=row_shown)
+    expect(page.locator(_element("engine_fetch_notice"))).to_be_hidden()
 
 
 @pytest.mark.parametrize(
@@ -247,57 +225,55 @@ def test_normal_engine_fetch_notice_visible_when(web_page: OpenWebPage, status: 
 
     # 検証
     page = opened.page
-    expect(page.locator("#engine-fetch-notice")).to_be_visible()
-    expect(page.locator("#option-row")).to_be_hidden()
+    expect(page.locator(_element("engine_fetch_notice"))).to_be_visible()
+    expect(page.locator(_element("option_row"))).to_be_hidden()
 
 
-@pytest.mark.parametrize(
-    "check_id",
-    [
-        pytest.param("diarize-check", id="diarize_check"),
-        pytest.param("line-breaks-check", id="line_breaks_check"),
-    ],
-)
-def test_normal_option_check_enabled_when(web_page: OpenWebPage, check_id: str) -> None:
+@pytest.mark.parametrize("label", CHECK_LABELS)
+def test_normal_option_check_enabled_when(web_page: OpenWebPage, label: str) -> None:
     """録音中・一時停止中は話者分離・改行のチェックを押せず、押せない理由を「録音中は変更不可」で伝える（正常系）。"""
     # 準備
     opened = web_page()
     page = opened.page
-    check = page.locator(f"#{check_id}")
+    check = page.get_by_role("checkbox", name=label, exact=True)
     expect(check).to_be_enabled()
 
     # 実行
-    page.locator("#record-button").click()
-    expect(page.locator("#recorder")).to_be_visible()
+    page.get_by_role("button", name="録音開始").click()
+    expect(page.locator(_element("recorder"))).to_be_visible()
     recording_disabled = check.is_disabled()
-    recording_described = check.get_attribute("aria-describedby")
-    page.locator("#pause-button").click()
-    expect(page.locator("#pause-label")).to_have_text("再開")
+    help_id = page.locator(_element("preset_help")).get_attribute("id")
+    recording_described = (check.get_attribute("aria-describedby") or "").split()
+    page.locator(_element("pause_button")).click()
+    expect(page.locator(_element("pause_button"))).to_have_text("再開")
 
     # 検証
     assert recording_disabled is True
-    assert recording_described == "preset-help"
+    assert help_id is not None
+    assert help_id in recording_described
+    expect(page.locator(_element("preset_help"))).to_have_text("録音中は変更不可")
     expect(check).to_be_disabled()
-    expect(check).to_have_attribute("aria-describedby", "preset-help")
+    assert help_id in (check.get_attribute("aria-describedby") or "").split()
 
 
 @pytest.mark.parametrize(
-    ("check_id", "key"),
+    ("label", "key"),
     [
-        pytest.param("diarize-check", DIARIZE_KEY, id="diarize_check"),
-        pytest.param("line-breaks-check", LINE_BREAKS_KEY, id="line_breaks_check"),
+        pytest.param("話者分離", DIARIZE_KEY, id="diarize_check"),
+        pytest.param("改行", LINE_BREAKS_KEY, id="line_breaks_check"),
     ],
 )
-def test_normal_option_check_action(web_page: OpenWebPage, check_id: str, key: str) -> None:
+def test_normal_option_check_action(web_page: OpenWebPage, label: str, key: str) -> None:
     """話者分離・改行のチェックを変えたら、その値を端末（localStorage）に覚える（正常系）。"""
     # 準備
     opened = web_page()
     page = opened.page
 
     # 実行
-    page.locator(f"#{check_id}").check()
+    check = page.get_by_role("checkbox", name=label, exact=True)
+    check.check()
     stored_on = page.evaluate(f"localStorage.getItem('{key}')")
-    page.locator(f"#{check_id}").uncheck()
+    check.uncheck()
     stored_off = page.evaluate(f"localStorage.getItem('{key}')")
 
     # 検証
@@ -306,24 +282,24 @@ def test_normal_option_check_action(web_page: OpenWebPage, check_id: str, key: s
 
 
 @pytest.mark.parametrize(
-    ("check_id", "key"),
+    ("label", "key"),
     [
-        pytest.param("diarize-check", DIARIZE_KEY, id="diarize_check"),
-        pytest.param("line-breaks-check", LINE_BREAKS_KEY, id="line_breaks_check"),
+        pytest.param("話者分離", DIARIZE_KEY, id="diarize_check"),
+        pytest.param("改行", LINE_BREAKS_KEY, id="line_breaks_check"),
     ],
 )
-def test_normal_option_check_retained_state(web_page: OpenWebPage, check_id: str, key: str) -> None:
+def test_normal_option_check_retained_state(web_page: OpenWebPage, label: str, key: str) -> None:
     """端末に覚えたチェックを、画面を開き直したときに戻す（正常系）。"""
     # 準備
     opened = web_page()
     page = opened.page
-    page.locator(f"#{check_id}").check()
+    page.get_by_role("checkbox", name=label, exact=True).check()
 
     # 実行
     opened.load(reload=True)
 
     # 検証
-    expect(page.locator(f"#{check_id}")).to_be_checked()
+    expect(page.get_by_role("checkbox", name=label, exact=True)).to_be_checked()
     assert page.evaluate(f"localStorage.getItem('{key}')") == "1"
 
 
@@ -339,7 +315,7 @@ def test_normal_option_check_retained_state_when_not_supported(web_page: OpenWeb
 
     # 検証
     page = opened.page
-    expect(page.locator("#option-row")).to_be_hidden()
+    expect(page.locator(_element("option_row"))).to_be_hidden()
     assert page.evaluate(f"localStorage.getItem('{DIARIZE_KEY}')") == "1"
     assert page.evaluate(f"localStorage.getItem('{LINE_BREAKS_KEY}')") == "1"
 
@@ -392,8 +368,8 @@ def test_normal_option_check_target(
     audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
 
     # 実行
-    opened.page.locator("#file-input").set_input_files(audio)
-    expect(opened.page.locator("#results .result")).to_have_count(1)
+    opened.page.locator("input[type=file]").set_input_files(audio)
+    expect(opened.page.locator(f"{_element('results_list')} > li")).to_have_count(1)
 
     # 検証
     assert opened.uploads == [expected]
@@ -404,12 +380,12 @@ def test_normal_option_check_target_when_recorded(web_page: OpenWebPage) -> None
     # 準備
     opened = web_page(stored={DIARIZE_KEY: "1", LINE_BREAKS_KEY: "1"})
     page = opened.page
-    page.locator("#record-button").click()
-    expect(page.locator("#recorder")).to_be_visible()
+    page.get_by_role("button", name="録音開始").click()
+    expect(page.locator(_element("recorder"))).to_be_visible()
 
     # 実行
-    page.locator("#stop-button").click()
-    expect(page.locator("#kept-state")).to_have_text("送信済み")
+    page.locator(_element("stop_button")).click()
+    expect(page.locator(_element("kept_state"))).to_have_text("送信済み")
 
     # 検証
     assert opened.uploads == [{"glossary_preset": "", "diarize": "true", "line_breaks": "true"}]
@@ -424,22 +400,26 @@ def test_error_when_option_unsupported_recorded(web_page: OpenWebPage) -> None:
         stored={DIARIZE_KEY: "1"},
     )
     page = opened.page
-    page.locator("#record-button").click()
-    expect(page.locator("#recorder")).to_be_visible()
+    page.get_by_role("button", name="録音開始").click()
+    expect(page.locator(_element("recorder"))).to_be_visible()
 
     # 実行
-    page.locator("#stop-button").click()
-    expect(page.locator("#send-error")).to_be_visible()
+    page.locator(_element("stop_button")).click()
+    expect(page.locator(_element("send_error"))).to_be_visible()
 
     # 検証
-    expect(page.locator("#send-error-title")).to_have_text("非対応のオプション")
-    expect(page.locator("#send-error-body")).to_have_text(
-        "今のエンジンは話者分離に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。"
-    )
-    expect(page.locator("#kept-state")).to_have_text("未送信")
-    expect(page.locator("#resend-button")).to_be_visible()
-    expect(page.locator("#diarize-label")).to_be_hidden()
-    expect(page.locator("#line-breaks-label")).to_be_visible()
+    send_error = page.locator(_element("send_error"))
+    expect(send_error).to_have_attribute("role", "alert")
+    expect(send_error.get_by_text("非対応のオプション", exact=True)).to_be_visible()
+    expect(
+        send_error.get_by_text(
+            "今のエンジンは話者分離に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。"
+        )
+    ).to_be_visible()
+    expect(page.locator(_element("kept_state"))).to_have_text("未送信")
+    expect(page.locator(_element("resend_button"))).to_be_visible()
+    expect(page.get_by_role("checkbox", name="話者分離", exact=True)).to_be_hidden()
+    expect(page.get_by_role("checkbox", name="改行", exact=True)).to_be_visible()
     assert opened.engine_requests == 2
     assert page.evaluate(f"localStorage.getItem('{DIARIZE_KEY}')") == "1"
 
@@ -456,16 +436,20 @@ def test_error_when_option_unsupported_file(web_page: OpenWebPage, tmp_path: Pat
     audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
 
     # 実行
-    page.locator("#file-input").set_input_files(audio)
-    expect(page.locator("#send-error")).to_be_visible()
+    page.locator("input[type=file]").set_input_files(audio)
+    expect(page.locator(_element("send_error"))).to_be_visible()
 
     # 検証
-    expect(page.locator("#send-error-title")).to_have_text("非対応のオプション")
-    expect(page.locator("#send-error-body")).to_have_text(
-        "今のエンジンは話者分離に対応していないため、sample.wav は未送信です。指定を確認して、ファイルをもう一度選択してください。"
-    )
-    expect(page.locator("#diarize-label")).to_be_hidden()
-    expect(page.locator("#results .result")).to_have_count(0)
+    send_error = page.locator(_element("send_error"))
+    expect(send_error).to_have_attribute("role", "alert")
+    expect(send_error.get_by_text("非対応のオプション", exact=True)).to_be_visible()
+    expect(
+        send_error.get_by_text(
+            "今のエンジンは話者分離に対応していないため、sample.wav は未送信です。指定を確認して、ファイルをもう一度選択してください。"
+        )
+    ).to_be_visible()
+    expect(page.get_by_role("checkbox", name="話者分離", exact=True)).to_be_hidden()
+    expect(page.locator(f"{_element('results_list')} > li")).to_have_count(0)
     assert opened.engine_requests == 2
 
 
@@ -501,3 +485,83 @@ def test_error_when_running_on_linux(linux_stack: Stack, extra: dict[str, str]) 
     # 検証
     assert response.status_code == 404
     assert response.headers["content-type"].startswith("application/problem+json")
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        pytest.param({RESULTS_KEY: BROKEN_RESULTS}, True, id="render_failed"),
+        pytest.param({}, False, id="rendered"),
+    ],
+)
+def test_normal_render_error_visible_when(
+    web_page: OpenWebPage, stored: dict[str, str], shown: bool
+) -> None:
+    """描画中にエラーが起きたときだけ、画面の代わりに描画のエラーを出す（正常系）。"""
+    # 実行
+    opened = web_page(stored=stored)
+
+    # 検証
+    page = opened.page
+    expect(page.locator(_element("render_error"))).to_be_visible(visible=shown)
+    expect(page.locator(_element("send_heading"))).to_be_visible(visible=not shown)
+
+
+def test_normal_render_error_label(web_page: OpenWebPage) -> None:
+    """描画のエラーは、見出し・本文を role=alert で出し、throw された値を出さない（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: BROKEN_RESULTS})
+
+    # 検証
+    error = opened.page.locator(_element("render_error"))
+    expect(error).to_have_attribute("role", "alert")
+    expect(error.get_by_text("画面を表示できません", exact=True)).to_be_visible()
+    expect(
+        error.get_by_text("再試行で解消しない場合は、ページを再読み込みしてください。")
+    ).to_be_visible()
+    expect(error).not_to_contain_text("Invalid time value")
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        pytest.param({RESULTS_KEY: BROKEN_RESULTS}, True, id="render_failed"),
+        pytest.param({}, False, id="rendered"),
+    ],
+)
+def test_normal_render_error_retry_visible_when(
+    web_page: OpenWebPage, stored: dict[str, str], shown: bool
+) -> None:
+    """描画のエラーを出しているときだけ、再試行ボタンを出す（正常系）。"""
+    # 実行
+    opened = web_page(stored=stored)
+
+    # 検証
+    expect(opened.page.get_by_role("button", name="再試行", exact=True)).to_be_visible(
+        visible=shown
+    )
+
+
+def test_normal_render_error_retry_label(web_page: OpenWebPage) -> None:
+    """再試行ボタンの文言は「再試行」（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: BROKEN_RESULTS})
+
+    # 検証
+    expect(opened.page.locator(_element("render_error_retry"))).to_have_text("再試行")
+
+
+def test_normal_render_error_retry_action(web_page: OpenWebPage) -> None:
+    """再試行で画面をもう一度描画し、端末に残した結果を削除しない（正常系）。"""
+    # 準備
+    opened = web_page(stored={RESULTS_KEY: BROKEN_RESULTS})
+    page = opened.page
+    expect(page.locator(_element("render_error"))).to_be_visible()
+
+    # 実行（もう一度描画すると、同じ結果の一覧で同じ描画のエラーのログが出る）
+    with page.expect_console_message(lambda message: RENDER_ERROR_LOG in message.text):
+        page.get_by_role("button", name="再試行", exact=True).click()
+
+    # 検証
+    expect(page.locator(_element("render_error"))).to_be_visible()
+    assert page.evaluate(f"localStorage.getItem('{RESULTS_KEY}')") == BROKEN_RESULTS

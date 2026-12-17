@@ -320,6 +320,8 @@ documents:
   - id: files_src
     title: 常駐アプリのコード
     paths: ["src/files.yml"]
+    # Vite のビルドの出力（名前にハッシュを持ち、ビルドのたびに変わる）
+    exclude: ["src/voice_paste/server/web/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml

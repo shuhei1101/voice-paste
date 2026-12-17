@@ -80,17 +80,801 @@ files:
       - tool:qt
       - tool:toml
   - path: "eslint.config.mjs"
-    name: "外の端末の画面のスクリプトの lint の設定"
-    description: "外の端末の画面の TypeScript を検査する ESLint の規則を受け持ち、フロントエンドの lint を変えるときに参照する。"
+    name: "外の端末の画面の lint の設定"
+    description: "外の端末の画面（frontend/）の ESLint の規則（style props・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
     tags:
       - topic:lint
       - tool:eslint
       - tool:typescript
+      - tool:eslint-plugin-boundaries
   - path: "files.yml"
     name: "リポジトリの直下の管理用の YAML"
     description: "リポジトリの直下と CI・設定の雛形・リソースのファイルのメタデータを受け持ち、それらのファイルを足す・消すときに参照する。"
     tags:
       - topic:ドキュメント
+  - path: "frontend/index.html"
+    name: "外の端末の画面の HTML の入口"
+    description: "Vite がビルドの起点にする HTML（タイトル・ファビコン・描画先）を受け持ち、画面のタイトルやファビコンを変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:web
+      - tool:vite
+  - path: "frontend/scripts/write-theme-css.ts"
+    name: "テーマの CSS 変数の書き出し"
+    description: "テーマから Mantine の CSS 変数の一覧を書き出し、Stylelint が無い CSS 変数の参照を検知できるようにする。テーマの CSS 変数の書き出しを変えるときに参照する。"
+    tags:
+      - topic:テーマ
+      - topic:css
+      - tool:mantine
+      - tool:stylelint
+      - action:生成
+      - topic:web
+    related:
+      - to: MOD-129
+        type: implements
+  - path: "frontend/src/app/app-error-fallback.test.tsx"
+    name: "描画のエラーの表示の単体テスト"
+    description: "描画のエラーの表示の振る舞いを確かめる単体テストを受け持ち、描画のエラーの表示の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/app/app-error-fallback.tsx
+        type: tests
+  - path: "frontend/src/app/app-error-fallback.tsx"
+    name: "描画のエラーの表示"
+    description: "描画中のエラーの代わりに出す表示を受け持ち、描画のエラーの文言や再試行を変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:エラーバウンダリ
+      - topic:エラー
+      - tool:react
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-126
+        type: implements
+  - path: "frontend/src/app/app.test.tsx"
+    name: "外の端末の画面のアプリの単体テスト"
+    description: "外の端末の画面のアプリの振る舞いを確かめる単体テストを受け持ち、外の端末の画面のアプリの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/app/app.tsx
+        type: tests
+  - path: "frontend/src/app/app.tsx"
+    name: "外の端末の画面のアプリ"
+    description: "外の端末の画面の Provider（Mantine のテーマ・QueryClient）とエラーバウンダリを組み、Provider やエラーの受け方を変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:プロバイダー
+      - topic:エラーバウンダリ
+      - tool:react
+      - tool:mantine
+      - tool:tanstack-query
+      - topic:web
+    related:
+      - to: MOD-125
+        type: implements
+  - path: "frontend/src/app/query-client.ts"
+    name: "外の端末の画面の QueryClient"
+    description: "外の端末の画面で 1 つだけ使用する QueryClient を受け持ち、サーバーのデータの再取得や再試行の既定を変えるときに参照する。"
+    tags:
+      - topic:クエリ
+      - tool:tanstack-query
+      - topic:設定
+      - topic:web
+    related:
+      - to: MOD-127
+        type: implements
+  - path: "frontend/src/favicon.svg"
+    name: "外の端末の画面のファビコン"
+    description: "外の端末のブラウザのタブに出すマイクのアイコンを受け持ち、ファビコンの見た目を変えるときに参照する。"
+    tags:
+      - topic:アイコン
+      - topic:web
+  - path: "frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx"
+    name: "削除の確認の単体テスト"
+    description: "削除の確認の振る舞いを確かめる単体テストを受け持ち、削除の確認の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx"
+    name: "削除の確認"
+    description: "結果の削除の確認モーダルを受け持ち、削除の確認の文言や閉じ方を変えるときに参照する。"
+    tags:
+      - topic:モーダル
+      - topic:削除
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-153
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx"
+    name: "破棄の確認の単体テスト"
+    description: "破棄の確認の振る舞いを確かめる単体テストを受け持ち、破棄の確認の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.tsx"
+    name: "破棄の確認"
+    description: "録音の破棄の確認モーダルを受け持ち、破棄の確認の文言や閉じ方を変えるときに参照する。"
+    tags:
+      - topic:モーダル
+      - topic:録音
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-154
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx"
+    name: "送信中のファイルの行の単体テスト"
+    description: "送信中のファイルの行の振る舞いを確かめる単体テストを受け持ち、送信中のファイルの行の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/file-sending-row.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.tsx"
+    name: "送信中のファイルの行"
+    description: "選んで送信中のファイルの行（名前と大きさ・送信の状態・プリセット・進捗）を受け持ち、ファイルの送信中の表示を変えるときに参照する。"
+    tags:
+      - topic:送信
+      - topic:ファイル
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-149
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx"
+    name: "端末内の音声の行の単体テスト"
+    description: "端末内の音声の行の振る舞いを確かめる単体テストを受け持ち、端末内の音声の行の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/kept-audio-panel.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.tsx"
+    name: "端末内の音声の行"
+    description: "端末内の音声の行（日時・長さ・形式・大きさ・送信の状態・進捗・ダウンロードと再送信のボタン）を受け持ち、端末内の音声の表示や操作を変えるときに参照する。"
+    tags:
+      - topic:端末
+      - topic:音声
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-150
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.module.css"
+    name: "録音中の表示の CSS Modules"
+    description: "録音中の表示のうち Mantine の部品の props で表せない見た目を受け持ち、録音中の表示の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-148
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx"
+    name: "録音中の表示の単体テスト"
+    description: "録音中の表示の振る舞いを確かめる単体テストを受け持ち、録音中の表示の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/recorder-panel.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.tsx"
+    name: "録音中の表示"
+    description: "録音中・一時停止中の表示（状態・経過時間・上限までのバー・残り時間・停止と一時停止と破棄のボタン）を受け持ち、録音中の画面を変えるときに参照する。"
+    tags:
+      - topic:録音
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-148
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx"
+    name: "置換の確認の単体テスト"
+    description: "置換の確認の振る舞いを確かめる単体テストを受け持ち、置換の確認の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx"
+    name: "置換の確認"
+    description: "文字起こし前の端末内の音声を置き換えて録音するかの確認モーダルを受け持ち、置換の確認の文言や閉じ方を変えるときに参照する。"
+    tags:
+      - topic:モーダル
+      - topic:端末
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-155
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/result-item.module.css"
+    name: "結果 1 件の CSS Modules"
+    description: "結果 1 件のうち Mantine の部品の props で表せない見た目を受け持ち、結果 1 件の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-152
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/result-item.test.tsx"
+    name: "結果 1 件の単体テスト"
+    description: "結果 1 件の振る舞いを確かめる単体テストを受け持ち、結果 1 件の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/result-item.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/result-item.tsx"
+    name: "結果 1 件"
+    description: "結果 1 件（日時・元の音声・状態・進捗・起こした文字・続きを読む・失敗の詳細・コピーと削除のボタン）を受け持ち、結果の表示やコピーの振る舞いを変えるときに参照する。"
+    tags:
+      - topic:結果
+      - topic:コピー
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-152
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/results-section.module.css"
+    name: "結果の区画の CSS Modules"
+    description: "結果の区画のうち Mantine の部品の props で表せない見た目を受け持ち、結果の区画の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-151
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/results-section.test.tsx"
+    name: "結果の区画の単体テスト"
+    description: "結果の区画の振る舞いを確かめる単体テストを受け持ち、結果の区画の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/results-section.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/results-section.tsx"
+    name: "結果の区画"
+    description: "結果の区画（見出し・件数・結果なしの表示・結果の一覧）と結果の削除の確認を受け持ち、結果の一覧の並びや削除の流れを変えるときに参照する。"
+    tags:
+      - topic:結果
+      - topic:一覧
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-151
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/send-options.test.tsx"
+    name: "送信の指定の単体テスト"
+    description: "送信の指定の振る舞いを確かめる単体テストを受け持ち、送信の指定の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/send-options.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/send-options.tsx"
+    name: "送信の指定"
+    description: "送信の指定（用語集のプリセット・話者分離・改行・画面を暗くしないか）と、取得失敗・一覧に無いプリセットのメッセージを出す部品を受け持ち、送信の指定の画面を変えるときに参照する。"
+    tags:
+      - topic:プリセット
+      - topic:オプション
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-145
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/send-section.test.tsx"
+    name: "音声送信の区画の単体テスト"
+    description: "音声送信の区画の振る舞いを確かめる単体テストを受け持ち、音声送信の区画の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/send-section.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/send-section.tsx"
+    name: "音声送信の区画"
+    description: "音声送信の区画（送信の指定・録音開始とファイル送信のボタン・録音中の表示・送信中のファイル・メッセージ・端末内の音声）を受け持ち、送信の操作の並びや出し分けを変えるときに参照する。"
+    tags:
+      - topic:送信
+      - topic:録音
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-147
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx"
+    name: "状態の表示の単体テスト"
+    description: "状態の表示の振る舞いを確かめる単体テストを受け持ち、状態の表示の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/status-text.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/status-text.tsx"
+    name: "状態の表示"
+    description: "送信中・失敗・済みの状態を色つきの文字とマーカーで出す部品を受け持ち、画面内の状態の表示を変えるときに参照する。"
+    tags:
+      - topic:状態
+      - topic:部品
+      - tool:mantine
+      - tool:lucide
+      - topic:web
+    related:
+      - to: MOD-144
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/constants.ts"
+    name: "文字起こしの画面の定数"
+    description: "文字起こしの画面の上限・間隔・端末に記録するキー・状態の文言の定数を受け持ち、送信や録音の上限、端末に記録するキーを変えるときに参照する。"
+    tags:
+      - topic:定数
+      - topic:上限
+      - topic:録音
+      - topic:web
+    related:
+      - to: MOD-135
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/close-watcher.d.ts"
+    name: "CloseWatcher の型の宣言"
+    description: "TypeScript の DOM の型に無い CloseWatcher の型を受け持ち、戻る操作で閉じる処理の型を変えるときに参照する。"
+    tags:
+      - topic:モーダル
+      - tool:typescript
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts"
+    name: "戻る操作で閉じるの単体テスト"
+    description: "戻る操作で閉じるの振る舞いを確かめる単体テストを受け持ち、戻る操作で閉じるの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.ts"
+    name: "戻る操作で閉じる"
+    description: "確認モーダルを開いている間だけ CloseWatcher で戻る操作を受けて閉じる処理を受け持ち、確認モーダルの閉じ方を変えるときに参照する。"
+    tags:
+      - topic:モーダル
+      - topic:ダイアログ
+      - topic:フック
+      - topic:web
+    related:
+      - to: MOD-141
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx"
+    name: "プリセットの一覧の単体テスト"
+    description: "プリセットの一覧の振る舞いを確かめる単体テストを受け持ち、プリセットの一覧の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.ts"
+    name: "プリセットの一覧"
+    description: "プリセットの一覧を取得し、一覧に無い選択を「設定に従う」へ戻す処理を受け持ち、プリセットの選択の取り込みを変えるときに参照する。"
+    tags:
+      - topic:プリセット
+      - topic:フック
+      - tool:tanstack-query
+      - topic:web
+    related:
+      - to: MOD-156
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx"
+    name: "端末内の音声の復元の単体テスト"
+    description: "端末内の音声の復元の振る舞いを確かめる単体テストを受け持ち、端末内の音声の復元の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.ts"
+    name: "端末内の音声の復元"
+    description: "起動時に IndexedDB の端末内の音声を取得して状態を整え、ストアへ入れる処理を受け持ち、端末内の音声の復元を変えるときに参照する。"
+    tags:
+      - topic:復元
+      - topic:音声
+      - topic:フック
+      - tool:tanstack-query
+      - topic:web
+    related:
+      - to: MOD-157
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts"
+    name: "録音の単体テスト"
+    description: "録音の振る舞いを確かめる単体テストを受け持ち、録音の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-recorder.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-recorder.ts"
+    name: "録音"
+    description: "マイクの録音（開始・一時停止・再開・停止・破棄・上限での停止）を受け持ち、録音の操作や録った時間の数え方を変えるときに参照する。"
+    tags:
+      - topic:録音
+      - topic:マイク
+      - topic:フック
+      - topic:web
+    related:
+      - to: MOD-139
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx"
+    name: "結果の取得の単体テスト"
+    description: "結果の取得の振る舞いを確かめる単体テストを受け持ち、結果の取得の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-result-polling.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.ts"
+    name: "結果の取得"
+    description: "終わっていない結果を一定の間隔で取得して反映する処理を受け持ち、結果の取得の間隔や取得の失敗の扱いを変えるときに参照する。"
+    tags:
+      - topic:ポーリング
+      - topic:結果
+      - topic:フック
+      - tool:tanstack-query
+      - topic:web
+    related:
+      - to: MOD-143
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx"
+    name: "音声の送信の単体テスト"
+    description: "音声の送信の振る舞いを確かめる単体テストを受け持ち、音声の送信の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-send-audio.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.ts"
+    name: "音声の送信"
+    description: "選んだファイルと画面で録った音声の送信と、送信の結果（受付・一覧に無いプリセット・非対応のオプション・失敗）の反映を受け持ち、送信の手順や失敗の扱いを変えるときに参照する。"
+    tags:
+      - topic:送信
+      - topic:音声
+      - topic:フック
+      - tool:tanstack-query
+      - topic:web
+    related:
+      - to: MOD-142
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts"
+    name: "画面の消灯の抑止の単体テスト"
+    description: "画面の消灯の抑止の振る舞いを確かめる単体テストを受け持ち、画面の消灯の抑止の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.ts"
+    name: "画面の消灯の抑止"
+    description: "録音中に画面が暗くならないように Screen Wake Lock を取得・解放する処理を受け持ち、画面の消灯の抑止の条件を変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:消灯
+      - topic:録音
+      - topic:フック
+      - topic:web
+    related:
+      - to: MOD-140
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/queries.test.tsx"
+    name: "文字起こしの画面のクエリの単体テスト"
+    description: "文字起こしの画面のクエリの振る舞いを確かめる単体テストを受け持ち、文字起こしの画面のクエリの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/queries.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/queries.ts"
+    name: "文字起こしの画面のクエリ"
+    description: "文字起こしの画面が取得するデータ（プリセットの一覧・エンジンの情報・端末内の音声）の queryOptions とクエリの無効化を受け持ち、取得の仕方やクエリのキーを変えるときに参照する。"
+    tags:
+      - topic:クエリ
+      - tool:tanstack-query
+      - topic:プリセット
+      - topic:エンジン
+      - topic:web
+    related:
+      - to: MOD-138
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/send-rules.test.ts"
+    name: "送信の指定とエラーの文言の規則の単体テスト"
+    description: "送信の指定とエラーの文言の規則の振る舞いを確かめる単体テストを受け持ち、送信の指定とエラーの文言の規則の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/send-rules.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/send-rules.ts"
+    name: "送信の指定とエラーの文言の規則"
+    description: "送信に付けるプリセットとオプションの決め方と、送信の失敗のエラーの文言を作る関数を受け持ち、送信の指定や失敗の文言を変えるときに参照する。"
+    tags:
+      - topic:送信
+      - topic:エラー
+      - topic:プリセット
+      - topic:オプション
+      - topic:web
+    related:
+      - to: MOD-136
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/store.test.ts"
+    name: "文字起こしの画面のストアの単体テスト"
+    description: "文字起こしの画面のストアの振る舞いを確かめる単体テストを受け持ち、文字起こしの画面のストアの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/store.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/store.ts"
+    name: "文字起こしの画面のストア"
+    description: "文字起こしの画面の部品どうしで共有する状態（送信の選択・端末内の音声・送信中・録音中・エラー・結果の一覧）と、端末への記録を受け持ち、画面の状態の持ち方や端末に残す値を変えるときに参照する。"
+    tags:
+      - topic:ストア
+      - tool:zustand
+      - topic:状態
+      - topic:保存
+      - topic:web
+    related:
+      - to: MOD-137
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx"
+    name: "外の端末の文字起こしの画面の単体テスト"
+    description: "外の端末の文字起こしの画面の振る舞いを確かめる単体テストを受け持ち、外の端末の文字起こしの画面の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/transcription-screen.tsx"
+    name: "外の端末の文字起こしの画面"
+    description: "外の端末の文字起こしの画面の根で、画面の頭と音声送信・結果の区画を並べ、起動時の復元・結果の取得・画面の消灯の抑止を始める。画面の構成を変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:文字起こし
+      - tool:react
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-146
+        type: implements
+  - path: "frontend/src/main.tsx"
+    name: "外の端末の画面の起点"
+    description: "外の端末の画面の起点で、Mantine のスタイルを読み込んでアプリを描画し、画面の起動の順序を変えるときに参照する。"
+    tags:
+      - topic:画面
+      - topic:起動
+      - tool:react
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-124
+        type: implements
+  - path: "frontend/src/shared/adapters/api-client.test.ts"
+    name: "外の端末の画面の API の呼び出しの単体テスト"
+    description: "外の端末の画面の API の呼び出しの振る舞いを確かめる単体テストを受け持ち、外の端末の画面の API の呼び出しの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/adapters/api-client.ts
+        type: tests
+  - path: "frontend/src/shared/adapters/api-client.ts"
+    name: "外の端末の画面の API の呼び出し"
+    description: "外の端末の画面から常駐アプリの API（用語集のプリセット・エンジンの情報・音声の送信・結果の取得）を呼ぶ処理を受け持ち、API の呼び方や応答の扱いを変えるときに参照する。"
+    tags:
+      - topic:api
+      - topic:通信
+      - topic:アダプター
+      - topic:送信
+      - topic:web
+    related:
+      - to: MOD-130
+        type: implements
+  - path: "frontend/src/shared/adapters/browser-storage.test.ts"
+    name: "端末の localStorage の読み書きの単体テスト"
+    description: "端末の localStorage の読み書きの振る舞いを確かめる単体テストを受け持ち、端末の localStorage の読み書きの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/adapters/browser-storage.ts
+        type: tests
+  - path: "frontend/src/shared/adapters/browser-storage.ts"
+    name: "端末の localStorage の読み書き"
+    description: "画面の選択と結果の一覧を localStorage に記録・取得する処理を受け持ち、端末に記録する値の扱いを変えるときに参照する。"
+    tags:
+      - topic:localstorage
+      - topic:保存
+      - topic:アダプター
+      - topic:web
+    related:
+      - to: MOD-132
+        type: implements
+  - path: "frontend/src/shared/adapters/kept-audio-db.browser.test.ts"
+    name: "端末内の音声の保存先の単体テスト"
+    description: "端末内の音声の保存先の振る舞いを確かめる単体テストを受け持ち、端末内の音声の保存先の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/adapters/kept-audio-db.ts
+        type: tests
+  - path: "frontend/src/shared/adapters/kept-audio-db.ts"
+    name: "端末内の音声の保存先"
+    description: "画面で録った直近 1 件の音声を IndexedDB に保存・取得・削除する処理を受け持ち、端末内の音声の保存の仕方を変えるときに参照する。"
+    tags:
+      - topic:indexeddb
+      - topic:保存
+      - topic:音声
+      - topic:アダプター
+      - topic:web
+    related:
+      - to: MOD-131
+        type: implements
+  - path: "frontend/src/shared/lib/format.test.ts"
+    name: "日時・長さ・大きさの表記の単体テスト"
+    description: "日時・長さ・大きさの表記の振る舞いを確かめる単体テストを受け持ち、日時・長さ・大きさの表記の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/lib/format.ts
+        type: tests
+  - path: "frontend/src/shared/lib/format.ts"
+    name: "日時・長さ・大きさの表記"
+    description: "日時・時間・大きさ・音声の形式を画面の表記にする関数を受け持ち、画面に出す数値の表記を変えるときに参照する。"
+    tags:
+      - topic:書式
+      - topic:日時
+      - topic:web
+    related:
+      - to: MOD-133
+        type: implements
+  - path: "frontend/src/shared/lib/logger.test.ts"
+    name: "外の端末の画面のロガーの単体テスト"
+    description: "外の端末の画面のロガーの振る舞いを確かめる単体テストを受け持ち、外の端末の画面のロガーの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/lib/logger.ts
+        type: tests
+  - path: "frontend/src/shared/lib/logger.ts"
+    name: "外の端末の画面のロガー"
+    description: "画面のログを 1 行 1 件の JSON でブラウザのコンソールへ出すロガーを受け持ち、画面のログの書式や出力の水準を変えるときに参照する。"
+    tags:
+      - topic:ログ
+      - topic:web
+    related:
+      - to: MOD-134
+        type: implements
+  - path: "frontend/src/shared/styles/theme.module.css"
+    name: "外の端末の画面のテーマの CSS Modules"
+    description: "外の端末の画面のテーマのうち Mantine の部品の props で表せない見た目を受け持ち、外の端末の画面のテーマの見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-128
+        type: implements
+  - path: "frontend/src/shared/styles/theme.ts"
+    name: "外の端末の画面のテーマ"
+    description: "外の端末の画面の Mantine のテーマ（色・文字・角丸・部品の既定）を 1 つだけ持ち、画面の見た目の値を変えるときに参照する。"
+    tags:
+      - topic:テーマ
+      - topic:スタイル
+      - topic:色
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-128
+        type: implements
+  - path: "frontend/src/testing/render.tsx"
+    name: "画面の単体テストの描画の補助"
+    description: "部品とフックを MantineProvider・QueryClientProvider で包んで描画する処理を受け持ち、画面の単体テストの描画の前提を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+      - tool:mantine
+  - path: "frontend/src/testing/setup-tests.ts"
+    name: "画面の単体テストの準備"
+    description: "jsdom に無いブラウザの API（matchMedia・ResizeObserver・scrollIntoView）の代わりを受け持ち、画面の単体テストの環境を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+      - tool:jsdom
+  - path: "frontend/src/vite-env.d.ts"
+    name: "Vite の型の宣言"
+    description: "`import.meta.env` などの Vite が与える値の型を受け持ち、Vite の型の読み込みを変えるときに参照する。"
+    tags:
+      - tool:vite
+      - tool:typescript
+  - path: "frontend/theme.gen.css"
+    name: "テーマの CSS 変数の一覧（生成物）"
+    description: "テーマから書き出した Mantine の CSS 変数を受け持ち、Stylelint が未知の CSS 変数を検出するときと、テーマの変更の差分を確かめるときに参照する。"
+    tags:
+      - topic:デザイントークン
+      - topic:web
+      - tool:stylelint
+      - tool:mantine
+    related:
+      - to: MOD-129
+        type: see_also
+
   - path: "haas_server/pyproject.toml"
     name: "Haas の文字起こしのサーバーのパッケージの定義"
     description: "WSL で動かす Haas の文字起こしのサーバーの依存と Python のバージョンを受け持ち、サーバーの依存を変えるときに参照する。"
@@ -114,12 +898,15 @@ files:
       - tool:mdmark
       - topic:ドキュメント
   - path: "package.json"
-    name: "外の端末の画面のスクリプトの開発用の依存"
-    description: "外の端末の画面の TypeScript を tsc で生成し検査する開発用の依存とスクリプトを受け持ち、フロントエンドのビルドや lint を変えるときに参照する。"
+    name: "外の端末の画面の依存とコマンド"
+    description: "外の端末の画面（frontend/）の依存と、ビルド・テーマの書き出し・型検査・lint・テストのコマンドを受け持ち、フロントエンドの依存やコマンドを変えるときに参照する。"
     tags:
       - topic:依存
-      - tool:typescript
+      - tool:npm
+      - tool:vite
       - tool:eslint
+      - tool:stylelint
+      - tool:vitest
   - path: "pyproject.toml"
     name: "常駐アプリのパッケージの定義"
     description: "常駐アプリの依存・エントリーポイント・静的検査の設定を受け持ち、依存や検査の設定を変えるときに参照する。"
@@ -128,6 +915,13 @@ files:
       - topic:依存
       - topic:lint
       - tool:uv
+  - path: "postcss.config.cjs"
+    name: "外の端末の画面の PostCSS の設定"
+    description: "外の端末の画面の CSS Modules の Mantine の関数（rem・light-dark）とブレークポイントの変数の展開を受け持ち、CSS の変換を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - tool:postcss
+      - tool:mantine
   - path: "project-index.yaml"
     name: "配信元の設定"
     description: "配信元 voice-input の文書の行・スキーマ・画面のタブとサイドバーの構成を受け持ち、検索の対象や画面の構成を変えるときに参照する。"
@@ -139,14 +933,16 @@ files:
     description: "rule-inject がファイルに当てるこのリポジトリ固有のルールの索引を受け持ち、リポジトリ固有のルールを足すときに参照する。"
     tags:
       - tool:rule-inject
-  - path: "tsconfig.build.json"
-    name: "外の端末の画面のスクリプトの生成の設定"
-    description: "外の端末の画面の TypeScript から app.js を生成する tsc の設定を受け持ち、スクリプトの生成のしかたを変えるときに参照する。"
+  - path: "stylelint.config.mjs"
+    name: "外の端末の画面の Stylelint の設定"
+    description: "外の端末の画面の CSS Modules の色・px の直書きとテーマに無い CSS 変数の参照の検査を受け持ち、CSS の検査を変えるときに参照する。"
     tags:
-      - tool:typescript
+      - topic:lint
+      - topic:スタイル
+      - tool:stylelint
   - path: "tsconfig.json"
     name: "TypeScript の型検査の設定"
-    description: "外の端末の画面の TypeScript の型検査の設定を受け持ち、型検査の設定を変えるときに参照する。"
+    description: "外の端末の画面（frontend/）と Vite・ESLint の設定の型検査の設定とパスの別名（@/*）を受け持ち、型検査の設定を変えるときに参照する。"
     tags:
       - tool:typescript
       - topic:型
@@ -156,6 +952,14 @@ files:
     tags:
       - topic:バージョン
       - topic:リリース
+  - path: "vite.config.ts"
+    name: "外の端末の画面の Vite と Vitest の設定"
+    description: "外の端末の画面（frontend/）の Vite のビルド（src/voice_paste/server/web/ への出力・React Compiler・開発時の API の転送）と Vitest の jsdom・ブラウザの層を受け持ち、ビルドやテストの実行を変えるときに参照する。"
+    tags:
+      - tool:vite
+      - tool:vitest
+      - tool:react
+      - topic:ビルド
   - path: "voice-paste.bat"
     name: "Windows の起動のバッチファイル"
     description: "Windows で環境を確かめて常駐アプリを起動し、起動の記録を残す処理を受け持ち、Windows での起動のしかたを変えるときに参照する。"

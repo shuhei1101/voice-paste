@@ -63,7 +63,7 @@ const FailedStatus = ({ entry }: { entry: ResultEntry }) => (
       label={entry.state === "failed" ? "文字起こし失敗" : "結果消失"}
       element="result_status"
     />
-    <Alert variant="light" color="red" p="xs" data-element="result_detail">
+    <Alert variant="light" color="red" p="xs" role="status" data-element="result_detail">
       {entry.state === "failed" ? (
         <>
           PC の voice-paste で文字起こしが停止。端末内の音声から再送信可

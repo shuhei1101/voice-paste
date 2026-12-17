@@ -8,6 +8,9 @@ import { renderWithProviders } from "@/testing/render";
 import { initialState, useTranscriptionStore } from "../store";
 import { SendSection } from "./send-section";
 
+// 実ブラウザーの操作は act の外で描画を進めるため、act の警告を出さない
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
+
 beforeEach(() => {
   useTranscriptionStore.setState(initialState());
 });

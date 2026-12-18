@@ -854,6 +854,10 @@ entries:
             contents: Haas の文字起こしのサーバーの basedpyright のベースライン（`basedpyright -p haas_server --writebaseline` が書き出す）
             content_types:
               - tool_config
+            generated_from:
+              path: haas_server/pyproject.toml
+              command: CMD-1#categories[ビルド・生成]
+              tracked: lint の層がコミットしたベースラインと今の違反を比べ、既存の違反が減る方向にだけ変わるようにするため
   - type: folder
     name: tests
     contents: 常駐アプリと Haas の文字起こしのサーバーのテスト
@@ -1261,11 +1265,19 @@ entries:
         contents: 常駐アプリの basedpyright のベースライン（`basedpyright --writebaseline` が書き出す）
         content_types:
           - tool_config
+        generated_from:
+          path: pyproject.toml
+          command: CMD-1#categories[ビルド・生成]
+          tracked: lint の層がコミットしたベースラインと今の違反を比べ、既存の違反が減る方向にだけ変わるようにするため
   - type: file
     name: eslint-suppressions.json
     contents: 外の端末の画面の ESLint の既存の違反の一括の抑止（`eslint --suppress-all` が書き出し、`eslint --prune-suppressions` で減らす）
     content_types:
       - tool_config
+    generated_from:
+      path: eslint.config.mjs
+      command: CMD-1#categories[ビルド・生成]
+      tracked: ESLint が読み込み、抑止した件数より違反が増えるか不要な抑止が残ると失敗させるため
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数

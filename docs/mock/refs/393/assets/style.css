@@ -1,0 +1,18 @@
+/* PR 393 の画面モックの共有スタイル。
+   #389 の共有 CSS（Mantine の部品の見た目とトークン）の後に読み込み、結果の 1 件の行ごとの発話の始まりの時刻だけを加える */
+
+@layer components {
+  /* 行ごとの表示: 左に時刻、右に行の文字。時刻の列は結果の中で最も長い時刻の幅にそろえ、狭い幅でも縦に積まない */
+  .result__lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--mantine-spacing-sm); row-gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: var(--mantine-font-size-md); }
+  /* 行の li は subgrid で親の 2 列に乗せる（display: contents にすると一覧の読み上げが失われる） */
+  .result__line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .result__line-time { padding-top: 0.125em; font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-sm); font-variant-numeric: tabular-nums; color: var(--mantine-color-dimmed); text-align: end; white-space: nowrap; }
+  .result__line-text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* 折りたたみ: 行ごとの表示も、文字だけの表示と同じく 5 行分の高さで切る（Mantine の Spoiler の maxHeight） */
+  .result__body { font-size: var(--mantine-font-size-md); line-height: var(--mantine-line-height); }
+  .result__body[data-collapsed="true"] { max-height: 5lh; overflow: hidden; }
+
+  /* 案 B（時刻が無い行も行ごとの表示にそろえる）: 時刻の欄を空けたことが分かるよう、ダッシュを補足の色で出す */
+  .result__line-time--none { color: var(--mantine-color-placeholder); }
+}

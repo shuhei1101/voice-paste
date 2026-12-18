@@ -87,11 +87,12 @@ extend-exclude = ["docs/pr"]
 [tool.ruff.lint]
 select = [
     "E", "F", "I", "B", "UP", "SIM", "RUF",
-    "N",   # 命名
+    "N", "PLC2701",   # 命名と、他モジュールの _ 付きシンボルの import
     "ANN", "TC",      # 型注釈と TYPE_CHECKING
     "C901", "PLR2004",   # 複雑度とマジックナンバー
     "G004", "T20", "LOG",   # logger への f-string・print・logging の使い方
     "BLE001", "TRY002", "TRY400", "EM",   # 例外の捕まえ方・投げ方・出し方
+    "PLW1514",   # encoding の明示
     "DTZ",   # 保存する日時はタイムゾーン付き
     "ASYNC",   # async の中でブロックする処理を呼ばない
     "FAST",   # FastAPI の書き方
@@ -99,11 +100,22 @@ select = [
     "PT",   # pytest の書き方
     "PGH003",   # 規則を指定しない type: ignore
     "FBT",   # bool の位置引数
+    "TID251",   # 使わない API（banned-api）
 ]
 ignore = [
     "E501",   # 行長は formatter に任せる
     "RUF001", "RUF002", "RUF003",   # 日本語の文字列 / docstring / コメントの全角記号を紛らわしい Unicode として指すため除外する
 ]
+# PLC2701・PLW1514 は preview の規則のため、select に明記した preview の規則のみを有効にする（[tool.ruff] 直下の preview は整形の書式も変える）
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "asyncio.TaskGroup を使う"
+"asyncio.wait_for".msg = "asyncio.timeout を使う"
+"fastapi.HTTPException".msg = "AppError 系を raise し、error_handlers で HTTP に変換する"
+"os.environ".msg = "Settings 経由で参照する"
+"starlette.middleware.base.BaseHTTPMiddleware".msg = "pure ASGI ミドルウェアにする"
 
 [tool.ruff.lint.flake8-type-checking]
 # pydantic のモデルは項目の型の注釈を実行時に解決するため、モデルの基底の型を挙げて import を TYPE_CHECKING へ移させない
@@ -125,6 +137,7 @@ runtime-evaluated-decorators = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許可する
 "typings/**" = ["N802"]   # 外部ライブラリの型は、ライブラリの関数の名前をそのまま写す
+"src/voice_paste/main.py" = ["TID251"]   # 起動と配線は環境変数を参照し、EngineDeps・ワーカーの窓口へ引き渡す
 # FBT を有効にした時点の既存の違反（違反を修正したら、そのファイルの行から規則を除く）
 "haas_server/src/haas_server/app.py" = ["FBT001"]
 "src/voice_paste/features/session/service.py" = ["FBT001", "FBT002"]
@@ -158,6 +171,20 @@ runtime-evaluated-decorators = [
 "tests/unit/voice_paste/ui/test_controller.py" = ["FBT003"]
 "tests/unit/voice_paste/ui/test_style.py" = ["FBT001", "FBT003"]
 "tests/unit/voice_paste/ui/windows/test_transcribing_indicator.py" = ["FBT001"]
+# TID251（os.environ）を有効にした時点の既存の違反。テストは環境変数を差し替える道具として os.environ を使う（違反を修正したら、そのファイルの行を除く）
+"tests/conftest.py" = ["TID251"]
+"tests/external/voice_paste/integrations/openai/test_transcriber.py" = ["TID251"]
+"tests/integration/fake_diarization_worker.py" = ["TID251"]
+"tests/integration/haas_server/test_shutdown.py" = ["TID251"]
+"tests/integration/helpers.py" = ["TID251"]
+"tests/nfr/test_paste_latency.py" = ["TID251"]
+"tests/nfr/test_transcription_parity.py" = ["TID251"]
+"tests/nfr/test_worker_recovery_time.py" = ["TID251"]
+"tests/nfr/test_worker_stop_timeout.py" = ["TID251"]
+"tests/support/inprocess.py" = ["TID251"]
+"tests/support/real_service.py" = ["TID251"]
+"tests/unit/voice_paste/runtime/test_single_instance_linux.py" = ["TID251"]
+"tests/unit/voice_paste/test_main.py" = ["TID251"]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

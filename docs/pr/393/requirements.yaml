@@ -15,6 +15,11 @@ use_cases:
     impact: none
     detail: 音声の送信の流れは変わらない
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: none
+    detail: 行ごとの文字と発話の始まりの時刻を求める処理は変わらない
+    depends_on: []
 docs:
   - page: docs/guide/外の端末から文字に起こす.md
     new: false
@@ -31,3 +36,6 @@ scope_out:
   - item: 時刻を押して元の音声のその位置から再生する操作
     reason: 要望に含まれない
     plan: none
+  - item: SC-13 の `正常シナリオ（画面で録る）` 以外のシナリオと SC-10・SC-11・SC-12 のフロー図の `click` が、実在しない `../単一ユースケース/*.yaml` を指す
+    reason: 観点『複合 UC のノードの指し先』（aspect-design-02）から外れているが、今回の要望に含まれない
+    plan: '#394'

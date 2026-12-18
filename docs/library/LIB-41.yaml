@@ -20,13 +20,21 @@ catalogs:
       - name: basedpyright -p
         kind: コマンド
         purpose: 指定した `pyproject.toml` の設定で検査する
+      - name: basedpyright --writebaseline
+        kind: コマンド
+        purpose: 今の違反をベースラインへ書き出す
+        description: 既定は `{プロジェクト}/.basedpyright/baseline.json`。違反が 0 件ならファイルを作らない
+      - name: basedpyright --baselinefile
+        kind: コマンド
+        purpose: 指定したベースラインで検査する
+        description: ベースラインに無い違反で終了コード 1。違反が減ると、指定したファイルからその違反を除いて書き換える（`--writebaseline` を付けなくても）。採用バージョンはベースラインを書き換えずに照合するオプションを持たないため、lint の層はコミットしたベースラインのコピーを指定して比べる
   - name: 設定
     version: 1.40.2
     entries:
       - name: '[tool.pyright]'
         kind: 設定
         purpose: 厳しさ・対象の Python のバージョン・検査するパス・明示の Any の扱い
-        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`pythonPlatform = "All"`（検査する OS で結果が変わらないよう、`sys.platform` の分岐を全て検査する）。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
+        description: '`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`reportAny`・`reportIgnoreCommentWithoutRule`・`reportUnnecessaryTypeIgnoreComment`・`reportImplicitOverride`・`reportUnreachable`・`reportMissingTypeStubs`（どれも `"error"`）・`enableTypeIgnoreComments = false`・`pythonPlatform = "All"`（検査する OS で結果が変わらないよう、`sys.platform` の分岐を全て検査する）。basedpyright も `[tool.basedpyright]` が無ければこの表を参照する'
 purl: pkg:pypi/basedpyright
 dependency_scope: 開発のみ
 adoption: 採用

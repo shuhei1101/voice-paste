@@ -18,19 +18,27 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の層（TL-5）の basedpyright（直下と -p haas_server）をベースラインの変化で失敗させる実行にし、ESLint を一括の抑止（eslint-suppressions.json）つきにする。説明に追加する規則を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:18:49.109602+00:00'
   - page: docs/library/LIB-41.yaml
     new: false
     change: '[tool.pyright] の設定の説明に reportAny など追加する規則と、ベースラインの書き出し・照合のコマンドを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:18:49.109602+00:00'
   - page: docs/library/LIB-40.yaml
     new: false
     change: '[tool.ruff.lint] の select に PGH003・FBT を加えたことと、per-file-ignores に既存の違反を記録する行を配置する方針へ説明を修正する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:18:49.109602+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
     change: .basedpyright/baseline.json・haas_server/.basedpyright/baseline.json・eslint-suppressions.json の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:18:49.109602+00:00'
   - page: files.yml
     new: false
     change: 追加するベースライン・一括の抑止のファイルの行を追加し、eslint.config.mjs・tsconfig.json・pyproject.toml の説明を追加する規則に合わせて修正する

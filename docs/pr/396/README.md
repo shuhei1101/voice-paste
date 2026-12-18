@@ -1,0 +1,1 @@
+# ruff の select を pyproject.toml 標準テンプレートにそろえる（PLC2701・PLW1514・TID251 と banned-api）

@@ -2674,3 +2674,9 @@ files:
   tags:
   - topic:pr
   - pr:395
+- path: 396/README.md
+  name: 'PR #396 目次と概要'
+  description: 'PR #396「ruff の select を pyproject.toml 標準テンプレートにそろえる（PLC2701・PLW1514・TID251 と banned-api）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:396

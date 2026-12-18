@@ -91,8 +91,9 @@ def _position_of(data: object) -> EdgePosition:
         case "both":
             return "both"
         case _:
-            # 選択欄には POSITION_LABELS の値だけを入れる
-            return DEFAULT_POSITION
+            # 選択欄には POSITION_LABELS の値だけを入れるため、通常の操作では到達しない
+            msg = f"位置の選択欄の値が POSITION_LABELS にありません: {data!r}"
+            raise ValueError(msg)
 
 
 NARROW_WIDTH_PX: int = 420

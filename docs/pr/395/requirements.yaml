@@ -1,0 +1,25 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: changed
+    detail: フロー図から各単一ユースケースのシナリオへ移れるように参照先を修正する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: changed
+    detail: フロー図から各単一ユースケースのシナリオへ移れるように参照先を修正する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: changed
+    detail: フロー図から各単一ユースケースのシナリオへ移れるように参照先を修正する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: changed
+    detail: フロー図から各単一ユースケースのシナリオへ移れるように参照先を修正する
+    depends_on: []
+scope_out:
+  - item: SC-2〜9・SC-15〜17 の `test_file:` にある `tests/e2e/単一ユースケース/...` のパス
+    reason: フロー図の `click` ではなく E2E のテストファイルのパスで、本件の規約（複合 UC のノードの指し先）の対象外。パスが実在するかは別の事象として扱う
+    plan: none

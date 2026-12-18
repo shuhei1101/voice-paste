@@ -38,6 +38,14 @@ target-version = "py311"
 [tool.pyright]
 typeCheckingMode = "strict"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any
+reportAny = "error"   # ライブラリなどから流れ込む Any
+# 抑止は規則を指定した `# pyright: ignore[規則]` だけにし、不要になった抑止も止める
+enableTypeIgnoreComments = false
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"   # @override の無い上書き
+reportUnreachable = "error"   # 到達しないコード
+reportMissingTypeStubs = "error"   # 型スタブの無い import
 pythonVersion = "3.11"
 pythonPlatform = "All"
 # haas-asr・torch は入れないため、リポジトリの直下の WSL の lint の環境で検査する

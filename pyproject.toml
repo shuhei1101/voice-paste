@@ -97,6 +97,8 @@ select = [
     "FAST",   # FastAPI の書き方
     "S",   # セキュリティ（assert・シェル・pickle・yaml.load など）
     "PT",   # pytest の書き方
+    "PGH003",   # 規則を指定しない type: ignore
+    "FBT",   # bool の位置引数
 ]
 ignore = [
     "E501",   # 行長は formatter に任せる
@@ -123,6 +125,39 @@ runtime-evaluated-decorators = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許可する
 "typings/**" = ["N802"]   # 外部ライブラリの型は、ライブラリの関数の名前をそのまま写す
+# FBT を有効にした時点の既存の違反（違反を修正したら、そのファイルの行から規則を除く）
+"haas_server/src/haas_server/app.py" = ["FBT001"]
+"src/voice_paste/features/session/service.py" = ["FBT001", "FBT002"]
+"src/voice_paste/features/web_transcription/route.py" = ["FBT002"]
+"src/voice_paste/runtime/hotkey.py" = ["FBT001"]
+"src/voice_paste/runtime/hotkey_gnome.py" = ["FBT001"]
+"src/voice_paste/runtime/single_instance.py" = ["FBT003"]
+"src/voice_paste/server/middleware.py" = ["FBT001"]
+"src/voice_paste/ui/controller.py" = ["FBT001"]
+"src/voice_paste/ui/style.py" = ["FBT001"]
+"src/voice_paste/ui/windows/busy_dialog.py" = ["FBT003"]
+"src/voice_paste/ui/windows/recording_window.py" = ["FBT001"]
+"src/voice_paste/ui/windows/settings_fields.py" = ["FBT001"]
+"src/voice_paste/ui/windows/settings_glossaries.py" = ["FBT001", "FBT003"]
+"src/voice_paste/ui/windows/settings_presets.py" = ["FBT001"]
+"src/voice_paste/ui/windows/settings_window.py" = ["FBT001", "FBT003"]
+"src/voice_paste/ui/windows/transcribing_indicator.py" = ["FBT003"]
+"tests/integration/test_accept_web_audio.py" = ["FBT001"]
+"tests/integration/test_serve_web_page.py" = ["FBT001"]
+"tests/integration/ui/test_recording_window.py" = ["FBT001"]
+"tests/integration/ui/test_settings_window.py" = ["FBT001"]
+"tests/integration/ui/test_transcribing_indicator.py" = ["FBT001"]
+"tests/integration/ui/test_tray.py" = ["FBT001"]
+"tests/nfr/test_web_body_limit.py" = ["FBT001"]
+"tests/unit/voice_paste/features/session/test_route.py" = ["FBT001"]
+"tests/unit/voice_paste/features/web_transcription/test_service.py" = ["FBT001", "FBT002"]
+"tests/unit/voice_paste/integrations/haas/test_server.py" = ["FBT003"]
+"tests/unit/voice_paste/runtime/helpers.py" = ["FBT003"]
+"tests/unit/voice_paste/server/test_web_page.py" = ["FBT001", "FBT002"]
+"tests/unit/voice_paste/shared/test_constants.py" = ["FBT001", "FBT002"]
+"tests/unit/voice_paste/ui/test_controller.py" = ["FBT003"]
+"tests/unit/voice_paste/ui/test_style.py" = ["FBT001", "FBT003"]
+"tests/unit/voice_paste/ui/windows/test_transcribing_indicator.py" = ["FBT001"]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -133,6 +168,14 @@ include = ["src", "tests"]
 extraPaths = ["src", "haas_server/src"]
 typeCheckingMode = "strict"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any
+reportAny = "error"   # ライブラリなどから流れ込む Any
+# 抑止は規則を指定した `# pyright: ignore[規則]` だけにし、不要になった抑止も止める
+enableTypeIgnoreComments = false
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"   # @override の無い上書き
+reportUnreachable = "error"   # 到達しないコード
+reportMissingTypeStubs = "error"   # 型スタブの無い import
 # 検査する OS で結果とベースラインが変わらないよう、sys.platform の分岐を全て検査する
 pythonPlatform = "All"
 

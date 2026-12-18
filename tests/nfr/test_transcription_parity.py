@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from typing import TYPE_CHECKING
@@ -58,6 +59,7 @@ def worker_client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[WhisperW
         ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
         log_dir=tmp_path_factory.mktemp("log"),
         stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
+        environ=os.environ,
     )
     client.start()
     yield client

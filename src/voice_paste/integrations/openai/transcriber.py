@@ -81,7 +81,7 @@ class OpenAITranscriber:
         settings: OpenAISettings,
         api_key: SecretStr,
         sleep: Callable[[float], None] = time.sleep,
-        uniform: Callable[[float, float], float] = random.uniform,
+        uniform: Callable[[float, float], float] = random.uniform,  # noqa: S311 再試行の待ち時間の揺らぎで、暗号用途ではない
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         """モデル・言語・ベース URL と API キーを受ける。sleep・uniform・transport はテストで差し替える。"""

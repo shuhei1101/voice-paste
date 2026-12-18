@@ -45,6 +45,10 @@ classes:
         type: subprocess.Popen[str] | None
         access: 公開
         description: 動いているワーカーの子プロセス（_process）。始めていなければ None。読み取り専用のプロパティ
+      - name: _environ
+        type: Mapping[str, str]
+        access: 内部 (_)
+        description: 子プロセスの環境の元にする環境変数。start_local_whisper が EngineDeps.environ（main が os.environ を引き渡す）を引き渡す
     methods:
       - name: start
         title: 起動
@@ -59,7 +63,7 @@ classes:
             condition: モデルを読み込めず ready が届かない（error が届いた・子プロセスが終わった・立て直しで上限を過ぎた）
         process: |-
           1. _stopping が立っていれば、子プロセスを起動せずに EngineError を送出する（stop の後に起動しない）
-          2. 子プロセスの環境を作る
+          2. _environ をコピーして子プロセスの環境を作る
              - venv の `Lib/site-packages/nvidia/{cublas,cudnn,cuda_nvrtc}/bin` のうち存在するものを PATH の先頭へ追加する（CUDA の DLL を子プロセスが見つけられるようにする）
              - 標準入出力を UTF-8 にする
           3. `python -u -m voice_paste.integrations.whisper.worker` を _creationflags で起動し（Windows ではコンソールを出さない。sys.platform は確認しない）、標準エラーを別のスレッドで読み込んでロガーへ流す
@@ -74,7 +78,7 @@ classes:
             summary: config を送信し ready を受けて立ち上がる
             condition: 子プロセスが ready を返却する
             mock: subprocess.Popen
-            expected: 最初に送信した行が config で、Popen の環境の PATH の先頭に存在する nvidia の bin がある
+            expected: 最初に送信した行が config で、Popen の環境の PATH の先頭に存在する nvidia の bin があり、Popen の環境が引き渡した _environ のキーを持つ
           - name: test_start_when_model_load_failed
             case: 異常
             summary: ready の代わりに error が届いたら EngineError
@@ -283,6 +287,7 @@ tags:
   - name: topic:子プロセス
   - name: topic:標準入出力
   - name: tool:faster-whisper
+  - name: topic:環境変数
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

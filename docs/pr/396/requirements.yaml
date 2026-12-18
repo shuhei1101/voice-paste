@@ -1,0 +1,17 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定のみを変え、依存とエントリーポイントは変えない。入れ方どおりに入れて常駐アプリが起動することを回帰として確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-40.yaml
+    new: false
+    change: '[tool.ruff.lint] の説明に PLC2701・PLW1514・TID251 と、preview の規則は explicit-preview-rules で select に明記した規則のみ有効にすることを追加し、[tool.ruff.lint.flake8-tidy-imports.banned-api] の設定の行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:16:23.649387+00:00'
+scope_out:
+  - item: preview を有効にすると選んだ接頭辞（RUF・S など）で増える preview の規則（RUF105・RUF201・RUF069・S404 など）
+    reason: 規約『pyproject.toml 標準テンプレート』の select に無い規則で、要望に含まれない。explicit-preview-rules で、select に規則のコードを明記した preview の規則のみを有効にする
+    plan: none

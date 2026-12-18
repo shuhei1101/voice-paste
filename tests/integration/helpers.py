@@ -435,6 +435,7 @@ def build_diarization_client(
         ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
         stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
         idle_stop_sec=idle_stop_sec,
+        environ=os.environ,
         now=now,
     )
 

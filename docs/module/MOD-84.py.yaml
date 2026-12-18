@@ -366,7 +366,7 @@ functions:
         type: Mapping[str, str]
         required: true
         passing: keyword
-        description: 環境変数（main が os.environ を引き渡す。OpenAI の API キーを読み込むのに使用する）
+        description: 環境変数（main が os.environ を引き渡す。OpenAI の API キーの読み込みと、文字起こしワーカー・話者分離ワーカーの子プロセスの環境に使用する。os.environ を参照するのは main.py のみ）
       - name: unavailable
         type: frozenset[Feature]
         required: true
@@ -386,7 +386,7 @@ functions:
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
       2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
-         - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
+         - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags・environ を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
          - 文字起こしの transcribe に、load_mono_16k・この VAD のセッションを部分適用した StreamingVad を作る関数・DiarizationWorkerClient.diarize・SettingsStore.get の line_breaks.min_silence_sec を返却する関数を部分適用した split_audio を引き渡す
                - 文字起こしの align_line_starts に、load_mono_16k とこの VAD のセッションを部分適用した StreamingVad を作る関数を部分適用する
                - 録音セッションへ引き渡す transcribe は、文字起こしの transcribe が返却した Transcript の text を返却する関数にする
@@ -1489,3 +1489,4 @@ tags:
   - name: topic:コンポジションルート
   - name: topic:常駐
   - name: action:配線
+  - name: topic:環境変数

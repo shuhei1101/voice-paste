@@ -650,6 +650,7 @@ def build_handlers(
         ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
         stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
         idle_stop_sec=settings.diarization.idle_stop_minutes * SECONDS_PER_MINUTE,
+        environ=environ,
         creationflags=adapters.worker_creationflags,
     )
     transcribe_lines = partial(

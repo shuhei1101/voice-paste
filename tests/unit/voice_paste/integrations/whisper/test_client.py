@@ -28,11 +28,20 @@ from tests.unit.voice_paste.settings_helpers import field_as
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from pydantic import JsonValue
 
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
+
+BASE_ENVIRON: Mapping[str, str] = {"PATH": "C:/base"}
+"""窓口へ引き渡す、子プロセスの環境の元にする環境変数の既定。"""
+
+PASSED_ENV_KEY = "VOICE_PASTE_TEST_PASSED"
+"""引き渡した環境変数が子プロセスの環境に残ることを確かめるキー。"""
+
+PASSED_ENV_VALUE = "passed"
+"""PASSED_ENV_KEY の値。"""
 
 READY_TIMEOUT_SEC = 0.1
 STOP_TIMEOUT_SEC = 0.1
@@ -125,9 +134,12 @@ def make_client(
     """WhisperWorkerClient を作る関数を返す（立て直しの上限・終わりを待つ時間は短くする）。"""
 
     def _make_client(
-        *, ready_timeout_sec: float = READY_TIMEOUT_SEC, stop_timeout_sec: float = STOP_TIMEOUT_SEC
+        *,
+        ready_timeout_sec: float = READY_TIMEOUT_SEC,
+        stop_timeout_sec: float = STOP_TIMEOUT_SEC,
+        environ: Mapping[str, str] = BASE_ENVIRON,
     ) -> WhisperWorkerClient:
-        """既定の引数に、渡した待つ時間を重ねて WhisperWorkerClient を作る。"""
+        """既定の引数に、渡した待つ時間と環境変数を重ねて WhisperWorkerClient を作る。"""
         from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
         return WhisperWorkerClient(
@@ -135,6 +147,7 @@ def make_client(
             ready_timeout_sec=ready_timeout_sec,
             log_dir=tmp_path / "log",
             stop_timeout_sec=stop_timeout_sec,
+            environ=environ,
         )
 
     return _make_client
@@ -170,19 +183,21 @@ def test_start(
     cublas_bin.mkdir(parents=True)
     cudnn_bin.mkdir(parents=True)
     monkeypatch.setattr(sys, "prefix", str(tmp_path))
-    monkeypatch.setenv("PATH", "C:/base")
     process = FakeProcess(ready_worker)
     fake_popen = install_popen(process)
-    client = make_client()
+    client = make_client(environ={"PATH": "C:/base", PASSED_ENV_KEY: PASSED_ENV_VALUE})
 
     # 実行
     client.start()
 
     # 検証
     assert process.received[0]["type"] == "config"
-    path_entries = cast("dict[str, str]", fake_popen.calls[0][1]["env"])["PATH"].split(os.pathsep)
+    environment = cast("dict[str, str]", fake_popen.calls[0][1]["env"])
+    path_entries = environment["PATH"].split(os.pathsep)
     assert set(path_entries[:2]) == {str(cublas_bin), str(cudnn_bin)}
+    assert path_entries[-1] == "C:/base"
     assert str(nvrtc_bin) not in path_entries
+    assert environment[PASSED_ENV_KEY] == PASSED_ENV_VALUE
 
 
 def test_start_when_model_load_failed(

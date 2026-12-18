@@ -7,6 +7,7 @@ start → stop を 20 回続けて、ワーカーの起動から ready を受け
 
 from __future__ import annotations
 
+import os
 import statistics
 import time
 from typing import TYPE_CHECKING
@@ -42,6 +43,7 @@ def test_worker_recovery_time(tmp_path: Path) -> None:
         ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
         log_dir=tmp_path,
         stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
+        environ=os.environ,
     )
     elapsed_list: list[float] = []
 

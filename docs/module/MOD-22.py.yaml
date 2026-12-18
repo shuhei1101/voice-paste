@@ -232,7 +232,6 @@ enums:
       - value: audio_file_delivery_failed
         title: 音声ファイルの届けの失敗
         description: 指定した音声ファイルから起こした文字を届けられなかった。detail は届けられなかった理由
-    status: planned
 function_types:
   - name: StartRecordingFn
     title: 録音の開始

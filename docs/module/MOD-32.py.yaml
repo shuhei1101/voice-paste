@@ -218,4 +218,3 @@ enums:
       - value: show_recording_window
         title: 録音の画面の復帰
         description: 録音開始のホットキーで隠した録音の画面を戻す指示
-    status: planned

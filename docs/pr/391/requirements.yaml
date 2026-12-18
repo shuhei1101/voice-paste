@@ -42,11 +42,15 @@ docs:
   - page: files.yml
     new: false
     change: 追加するベースライン・一括の抑止のファイルの行を追加し、eslint.config.mjs・tsconfig.json・pyproject.toml の説明を追加する規則に合わせて修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:52:44.116378+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 既存の違反を修正したときにベースラインと一括の抑止を再度書き出すコマンド（basedpyright --writebaseline・eslint --prune-suppressions）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T03:52:44.116378+00:00'
 scope_out:
   - item: 規約『pyproject.toml 標準テンプレート』の ruff の select のうち Issue 本文に無い規則（PLC2701・PLW1514・TID251 と banned-api）
     reason: 本文の食い違いの一覧は型検査と Any・抑止の規則に限られ、これらは型検査ではなく命名・encoding・使用しない API の規則のため。今回の変更がマージされなくても同じ内容で成り立つ。含めるかはレビューで確定する

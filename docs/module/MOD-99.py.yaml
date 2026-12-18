@@ -399,4 +399,3 @@ enums:
       - value: float32
         title: float32
         description: torch.float32
-    status: planned

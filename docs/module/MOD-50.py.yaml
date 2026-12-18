@@ -1935,7 +1935,6 @@ enums:
         member: RELOAD_RESTART
         title: 再起動で反映
         description: 常駐アプリの再起動時に反映する
-    status: planned
   - name: EdgePosition
     title: 文言の適用位置
     container: shared/settings.py
@@ -1951,4 +1950,3 @@ enums:
       - value: both
         title: 両方
         description: 文頭と文末の両方に適用する
-    status: planned

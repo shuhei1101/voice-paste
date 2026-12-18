@@ -1,0 +1,32 @@
+{
+  "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/web-transcription/transcription/components/result-item.tsx": {
+    "@typescript-eslint/no-unnecessary-boolean-literal-compare": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/web-transcription/transcription/components/send-section.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.ts": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/api-client.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  }
+}

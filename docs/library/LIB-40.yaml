@@ -30,11 +30,11 @@ catalogs:
       - name: '[tool.ruff.lint]'
         kind: 設定
         purpose: 有効にする規則と除外する規則
-        description: '`select` に `ANN` を含め、`ANN401` を `ignore` に入れない'
+        description: '`select` に `ANN`・`PGH003`（規則を指定しない `# type: ignore`）・`FBT`（bool の位置引数）を含め、`ANN401` を `ignore` に入れない'
       - name: '[tool.ruff.lint.per-file-ignores]'
         kind: 設定
         purpose: ファイルと規則の組で規則を除外する
-        description: '`tests/**` だけ、テストの assert（`S101`）と期待値の数値（`PLR2004`）を許可する。既存の違反を許可する行は配置しない'
+        description: '`tests/**` だけ、テストの assert（`S101`）と期待値の数値（`PLR2004`）を許可する。規則を追加したときの既存の違反は、ファイルと規則の組の行で記録し、違反を修正したらその行から規則を除く'
       - name: '[tool.ruff.format]'
         kind: 設定
         purpose: 整形の書式

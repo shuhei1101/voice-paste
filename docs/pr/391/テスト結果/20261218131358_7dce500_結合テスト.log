@@ -1,0 +1,63 @@
+$ gh workflow run test.yml -f layer=integration -f paths="tests/integration/ui/test_tray_notification.py"（TP-1 の TL-2 の run_runner）
+run_id=50220664274
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 48 items
+
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[microphone_unavailable] PASSED [  2%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[transcription_failed] PASSED [  4%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[delivery_failed] PASSED [  6%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[api_unavailable] PASSED [  8%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[delivery_failed_when_wayland_key_sender_not_opened] PASSED [ 10%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[audio_file_unsupported] PASSED [ 12%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[audio_file_transcription_failed] PASSED [ 14%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_visible_when[audio_file_delivery_failed] PASSED [ 16%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_not_visible_when[state_changed] PASSED [ 18%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_not_visible_when[busy] PASSED [ 20%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_not_visible_when[engine_fallback] PASSED [ 22%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_not_visible_when[engine_settings_mismatch] PASSED [ 25%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_startup_failed[engine_unavailable-\u30e2\u30c7\u30eb\u3092\u8aad\u3081\u307e\u305b\u3093-\u8d77\u52d5\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f] PASSED [ 27%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_startup_failed[engine_fallback-\u5207\u308a\u623b\u3059-Haas \u3092\u4f7f\u7528\u3067\u304d\u307e\u305b\u3093] PASSED [ 29%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_startup_failed[settings_invalid-api.port: 1024\u301c65535 \u306e\u5024\u3092\u5165\u308c\u3066\u304f\u3060\u3055\u3044-\u8d77\u52d5\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f] PASSED [ 31%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_startup_failed[paste_unavailable-Permission denied-\u8cbc\u308a\u4ed8\u3051\u3092\u4f7f\u7528\u3067\u304d\u307e\u305b\u3093] PASSED [ 33%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_copy_completed PASSED [ 35%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_glossary_preset_switched PASSED [ 37%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_when_glossary_preset_not_switched PASSED [ 39%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_icon_when_failed[microphone_unavailable] PASSED [ 41%]
+tests/integration/ui/test_tray_notification.py::test_tray_notification_icon_when_failed[delivery_failed] PASSED [ 43%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[microphone_unavailable] PASSED [ 45%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[transcription_failed] PASSED [ 47%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[delivery_failed] PASSED [ 50%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[api_unavailable] PASSED [ 52%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[delivery_failed_when_wayland_key_sender_not_opened] PASSED [ 54%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[audio_file_unsupported] PASSED [ 56%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[audio_file_transcription_failed] PASSED [ 58%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body[audio_file_delivery_failed] PASSED [ 60%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body_when_copy_completed PASSED [ 62%]
+tests/integration/ui/test_tray_notification.py::test_notification_body_when_engine_fallback PASSED [ 64%]
+tests/integration/ui/test_tray_notification.py::test_notification_body_when_engine_unavailable PASSED [ 66%]
+tests/integration/ui/test_tray_notification.py::test_notification_body_when_settings_invalid[one_file] PASSED [ 68%]
+tests/integration/ui/test_tray_notification.py::test_notification_body_when_settings_invalid[two_files] PASSED [ 70%]
+tests/integration/ui/test_tray_notification.py::test_notification_body_when_paste_unavailable PASSED [ 72%]
+tests/integration/ui/test_tray_notification.py::test_notification_title_and_body_when_glossary_preset_switched PASSED [ 75%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked PASSED [ 77%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_audio_file_failure[audio_file_unsupported] PASSED [ 79%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_audio_file_failure[audio_file_transcription_failed] PASSED [ 81%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_audio_file_failure[audio_file_delivery_failed] PASSED [ 83%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_not_clicked PASSED [ 85%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_after_failure_following_copy_completed PASSED [ 87%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_glossary_preset_switched PASSED [ 89%]
+tests/integration/ui/test_tray_notification.py::test_open_log_folder_when_clicked_copy_completed PASSED [ 91%]
+tests/integration/ui/test_tray_notification.py::test_recopy_when_clicked PASSED [ 93%]
+tests/integration/ui/test_tray_notification.py::test_recopy_when_clicked_after_next_copy_completed PASSED [ 95%]
+tests/integration/ui/test_tray_notification.py::test_recopy_when_not_clicked PASSED [ 97%]
+tests/integration/ui/test_tray_notification.py::test_recopy_when_copy_failed PASSED [100%]
+
+============================= 48 passed in 2.83s ==============================
+exit=0

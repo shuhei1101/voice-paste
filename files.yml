@@ -1,4 +1,12 @@
 files:
+  - path: ".basedpyright/baseline.json"
+    name: "常駐アプリの basedpyright のベースライン"
+    description: "常駐アプリとテストの basedpyright の既存の違反の記録を受け持ち、違反を修正して再度書き出すときや lint の層が食い違いで失敗したときに参照する。"
+    tags:
+      - topic:lint
+      - topic:型
+      - topic:ベースライン
+      - tool:basedpyright
   - path: ".gitattributes"
     name: "改行コードと差分の扱いの指定"
     description: "ファイルの種類ごとの改行コードとバイナリの扱いを受け持ち、改行コードや差分の扱いを変えるときに参照する。"
@@ -81,12 +89,19 @@ files:
       - tool:toml
   - path: "eslint.config.mjs"
     name: "外の端末の画面の lint の設定"
-    description: "外の端末の画面（frontend/）の ESLint の規則（style props・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
+    description: "外の端末の画面（frontend/）の ESLint の規則（typescript-eslint の strictTypeChecked と switch の網羅・型の断定、style props・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
     tags:
       - topic:lint
       - tool:eslint
       - tool:typescript
       - tool:eslint-plugin-boundaries
+  - path: "eslint-suppressions.json"
+    name: "外の端末の画面の ESLint の一括の抑止"
+    description: "外の端末の画面の ESLint の既存の違反をファイルと規則ごとの件数で記録する一括の抑止を受け持ち、違反を修正して抑止を減らすときや lint の層が抑止の食い違いで失敗したときに参照する。"
+    tags:
+      - topic:lint
+      - topic:抑止
+      - tool:eslint
   - path: "files.yml"
     name: "リポジトリの直下の管理用の YAML"
     description: "リポジトリの直下と CI・設定の雛形・リソースのファイルのメタデータを受け持ち、それらのファイルを足す・消すときに参照する。"
@@ -896,6 +911,14 @@ files:
       - to: MOD-129
         type: see_also
 
+  - path: "haas_server/.basedpyright/baseline.json"
+    name: "Haas の文字起こしのサーバーの basedpyright のベースライン"
+    description: "Haas の文字起こしのサーバーの basedpyright の既存の違反の記録を受け持ち、違反を修正して再度書き出すときや lint の層が食い違いで失敗したときに参照する。"
+    tags:
+      - topic:lint
+      - topic:型
+      - topic:ベースライン
+      - tool:basedpyright
   - path: "haas_server/pyproject.toml"
     name: "Haas の文字起こしのサーバーのパッケージの定義"
     description: "WSL で動かす Haas の文字起こしのサーバーの依存と Python のバージョンを受け持ち、サーバーの依存を変えるときに参照する。"
@@ -963,7 +986,7 @@ files:
       - tool:stylelint
   - path: "tsconfig.json"
     name: "TypeScript の型検査の設定"
-    description: "外の端末の画面（frontend/）と Vite・ESLint の設定の型検査の設定とパスの別名（@/*）を受け持ち、型検査の設定を変えるときに参照する。"
+    description: "外の端末の画面（frontend/）と Vite・ESLint の設定の型検査の設定（strict と exactOptionalPropertyTypes などの追加の検査）とパスの別名（@/*）を受け持ち、型検査の設定を変えるときに参照する。"
     tags:
       - tool:typescript
       - topic:型

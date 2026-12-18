@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict, assert_never
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QKeyEvent
@@ -1185,12 +1185,15 @@ class GlossaryPanel(QWidget):
             self._sync_list_row(self._glossaries.index(glossary))
             self.changed.emit()
 
-        def on_text(field: str, text: str) -> None:
+        def on_text(field: Literal["wrong", "right"], text: str) -> None:
             """誤変換・正しい表記の入力を行へ写す。"""
-            if field == "wrong":
-                row.wrong = text
-            else:
-                row.right = text
+            match field:
+                case "wrong":
+                    row.wrong = text
+                case "right":
+                    row.right = text
+                case _:
+                    assert_never(field)
             self.changed.emit()
 
         sync_off_style()

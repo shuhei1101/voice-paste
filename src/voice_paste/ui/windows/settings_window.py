@@ -100,7 +100,7 @@ from voice_paste.ui.windows.settings_presets import (
     PresetListPanel,
     PresetValues,
 )
-from voice_paste.ui.windows.settings_shortcuts import ShortcutPanel
+from voice_paste.ui.windows.settings_shortcuts import ShortcutField, ShortcutPanel
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -280,7 +280,7 @@ SHORTCUT_KEY_PATTERN: re.Pattern[str] = re.compile(
 )
 """ショートカットの欄の失敗のキー（`glossary_preset_hotkeys[1].hotkey`）を、何行目かと項目に分ける。"""
 
-SHORTCUT_FIELD_LABELS: dict[str, str] = {
+SHORTCUT_FIELD_LABELS: dict[ShortcutField, str] = {
     "hotkey": "キーの組み合わせ",
     "preset": "切り替える用語集のプリセット",
 }
@@ -1526,10 +1526,20 @@ class SettingsWindow(QWidget):
         return (position, matched.group(3), int(matched.group(4)))
 
     @staticmethod
-    def _locate_shortcut(key: str) -> tuple[int, str] | None:
+    def _locate_shortcut(key: str) -> tuple[int, ShortcutField] | None:
         """ショートカットの欄のキー（`glossary_preset_hotkeys[1].hotkey`）を、（何行目か, hotkey か preset）にする。その欄でなければ None。"""
         matched = SHORTCUT_KEY_PATTERN.match(key)
-        return None if matched is None else (int(matched.group(1)), matched.group(2))
+        if matched is None:
+            return None
+        index = int(matched.group(1))
+        match matched.group(2):
+            case "hotkey":
+                return (index, "hotkey")
+            case "preset":
+                return (index, "preset")
+            case _:
+                # SHORTCUT_KEY_PATTERN は hotkey か preset にだけ一致する
+                return None
 
     @staticmethod
     def _locate_edge(key: str) -> tuple[int | str, ...] | None:

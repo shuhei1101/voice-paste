@@ -57,7 +57,7 @@ from voice_paste.features.session import (
     SessionDeps,
     SessionManager,
 )
-from voice_paste.features.session.types import NotifyFn, SessionState
+from voice_paste.features.session.types import NotifyEvent, NotifyFn, SessionState
 from voice_paste.features.transcription import EngineDeps, EngineFn, EngineSpec
 from voice_paste.features.transcription.line_start import align_line_starts
 from voice_paste.features.transcription.registry import (
@@ -584,7 +584,7 @@ def wire_preset_kinds(
 
 
 def pin_settings_while_recording(
-    event: str, detail: str | None, *, store: SettingsStore, notify: NotifyFn
+    event: NotifyEvent, detail: str | None, *, store: SettingsStore, notify: NotifyFn
 ) -> None:
     """録音セッションが録音を始めたら設定を固定し、待機中に戻るか取り消しの猶予にしたら固定を解いてから知らせる（録音を始めた時点の設定でその回を確定まで動かす）。"""
     # 録音を始めた（猶予の間の始め直しを含む）: その回の設定を固定する
@@ -593,7 +593,7 @@ def pin_settings_while_recording(
     # 待機中に戻った・取り消しの猶予にした: 固定を解く（猶予の間は利用者に待機中と見せる）
     elif event == "state_changed" and detail in (IDLE_DETAIL, SessionState.CANCEL_PENDING):
         store.unpin()
-    notify(event, detail)  # pyright: ignore[reportArgumentType] event は UiBridge が受ける知らせの種類の文字
+    notify(event, detail)
 
 
 def _ignore_engine_stop(_stop: Callable[[], None]) -> None:

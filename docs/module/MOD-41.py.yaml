@@ -169,5 +169,5 @@ data_models:
         type: str
         description: 文言の欄の値（空の文言もそのまま入れる）
       - name: position
-        type: str
+        type: EdgePosition
         description: 位置の選択の値（start / end / both）

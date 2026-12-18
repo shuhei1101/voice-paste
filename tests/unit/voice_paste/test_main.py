@@ -1000,7 +1000,7 @@ def test_main_when_qt_platform(
             """既存のインスタンスは無い。"""
             return None
 
-        def __new__(cls, _argv: list[str]) -> QApplication:  # type: ignore[misc]
+        def __new__(cls, _argv: list[str]) -> QApplication:
             """作られた時点の環境変数を控え、共有の qapp を返す。"""
             platform_at_creation.append(os.environ.get("QT_QPA_PLATFORM"))
             return qapp
@@ -1708,7 +1708,7 @@ def test_wire_outputs_when_registered_output(default_settings: Settings) -> None
     trial = OutputSpec(
         id="trial",
         title="試し",
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
+        handler=_trial_handler,  # pyright: ignore[reportArgumentType] 注入する関数は wire_outputs が部分適用する
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
 
@@ -1817,7 +1817,7 @@ def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> N
     trial = PresetKindSpec(
         kind="trial",
         title="試し",
-        handler=_trial_preset_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
+        handler=_trial_preset_handler,  # pyright: ignore[reportArgumentType] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=BrowserPreset,
         inject=lambda output_deps: {"copy": output_deps.copy},
     )
@@ -2608,7 +2608,7 @@ def test_build_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
     # 検証
     assert result == (engine, stop, spec_a)
-    spec_a.start.assert_called_once_with(deps)  # type: ignore[attr-defined] Mock の関数
+    spec_a.start.assert_called_once_with(deps)  # pyright: ignore[reportFunctionMemberAccess] Mock の関数
 
 
 def test_build_engine_when_fallback(
@@ -2666,7 +2666,7 @@ def test_build_engine_when_unavailable_on_os(
     result = build_engine(deps)
 
     # 検証
-    spec_a.start.assert_not_called()  # type: ignore[attr-defined] Mock の関数
+    spec_a.start.assert_not_called()  # pyright: ignore[reportFunctionMemberAccess] Mock の関数
     assert result == (engine, stop, spec_b)
     notify.assert_called_once_with("engine_fallback", "切り戻す")
 

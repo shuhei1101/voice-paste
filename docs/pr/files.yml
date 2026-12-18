@@ -2620,3 +2620,39 @@ files:
   tags:
   - topic:pr
   - pr:389
+- path: 391/README.md
+  name: 'PR #391 目次と概要'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391
+- path: 391/要件.mark.md
+  name: 'PR #391 要件と変更箇所の由来'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391
+- path: 391/常駐アプリ.mark.md
+  name: 'PR #391 常駐アプリの計画書'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391
+- path: 391/文字起こしワーカー.mark.md
+  name: 'PR #391 文字起こしワーカーの計画書'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の文字起こしワーカーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391
+- path: 391/話者分離ワーカー.mark.md
+  name: 'PR #391 話者分離ワーカーの計画書'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の話者分離ワーカーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391
+- path: 391/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #391 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:391

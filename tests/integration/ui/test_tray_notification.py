@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from PySide6.QtCore import QUrl
 
     from tests.integration.ui.helpers import Ui
+    from voice_paste.ui.bridge import UiEvent
 
 NOTIFICATIONS = [
     pytest.param(
@@ -117,7 +118,7 @@ def request_switch(ui: Ui, name: str) -> None:
 def test_tray_notification_visible_when(
     make_ui: Callable[..., Ui],
     shown: MagicMock,
-    event: str,
+    event: UiEvent,
     detail: str | None,
     title: str,
     body: str,
@@ -133,11 +134,13 @@ def test_tray_notification_visible_when(
     shown.assert_called_once()
 
 
-@pytest.mark.parametrize("event", ["state_changed", "busy", "unknown"])
+@pytest.mark.parametrize(
+    "event", ["state_changed", "busy", "engine_fallback", "engine_settings_mismatch"]
+)
 def test_tray_notification_not_visible_when(
-    make_ui: Callable[..., Ui], shown: MagicMock, event: str
+    make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent
 ) -> None:
-    """状態の変化・処理中の知らせ・知らない知らせでは、通知を出さない。"""
+    """状態の変化・処理中の知らせ・画面で扱わない知らせ（エンジンの切り戻し・設定の食い違い）では、通知を出さない。"""
     # 準備
     ui = make_ui()
 
@@ -158,14 +161,14 @@ def test_tray_notification_not_visible_when(
     ],
 )
 def test_tray_notification_when_startup_failed(
-    make_ui: Callable[..., Ui], shown: MagicMock, event: str, reason: str, title: str
+    make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent, reason: str, title: str
 ) -> None:
     """文字起こしのエンジンを準備できなかった・設定ファイルを読めなかった・貼り付けのキーを送信する仮想のキーボードを作れなかった起動のときも、通知を出す。"""
     # 準備
     ui = make_ui()
 
     # 実行
-    ui.tray.show_failure(event, reason)  # type: ignore[arg-type]
+    ui.tray.show_failure(event, reason)  # pyright: ignore[reportArgumentType]
 
     # 検証
     shown.assert_called_once()
@@ -219,7 +222,7 @@ def test_tray_notification_when_glossary_preset_not_switched(
 
 @pytest.mark.parametrize("event", ["microphone_unavailable", "delivery_failed"])
 def test_tray_notification_icon_when_failed(
-    make_ui: Callable[..., Ui], shown: MagicMock, event: str
+    make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent
 ) -> None:
     """失敗の通知は、今までどおり警告のアイコンで出す。"""
     # 準備
@@ -239,7 +242,7 @@ def test_tray_notification_icon_when_failed(
 def test_notification_title_and_body(
     make_ui: Callable[..., Ui],
     shown: MagicMock,
-    event: str,
+    event: UiEvent,
     detail: str | None,
     title: str,
     body: str,
@@ -394,7 +397,7 @@ def test_open_log_folder_when_clicked(
     ["audio_file_unsupported", "audio_file_transcription_failed", "audio_file_delivery_failed"],
 )
 def test_open_log_folder_when_clicked_audio_file_failure(
-    make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch, event: str
+    make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch, event: UiEvent
 ) -> None:
     """指定した音声ファイルの失敗の通知も、押すとログのフォルダを開く。"""
     # 準備

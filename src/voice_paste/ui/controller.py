@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QApplication, QFileDialog
@@ -26,23 +26,11 @@ if TYPE_CHECKING:
         PresetBase,
         Settings,
     )
+    from voice_paste.ui.bridge import UiEvent
     from voice_paste.ui.windows.recording_window import RecordingWindow
     from voice_paste.ui.windows.transcribing_indicator import TranscribingIndicator
 
 logger = logging.getLogger(__name__)
-
-FAILURE_EVENTS: frozenset[str] = frozenset(
-    {
-        "microphone_unavailable",
-        "transcription_failed",
-        "audio_file_unsupported",
-        "audio_file_transcription_failed",
-        "audio_file_delivery_failed",
-        "delivery_failed",
-        "api_unavailable",
-    }
-)
-"""トレイの通知で知らせる失敗の種類。"""
 
 RECORDING_STATES: frozenset[SessionState] = frozenset(
     {SessionState.RECORDING, SessionState.PAUSED, SessionState.STOPPED}
@@ -206,20 +194,32 @@ class UiController(QObject):
         """開いている設定画面。開いていなければ None。"""
         return self._settings_window
 
-    def on_notified(self, event: str, detail: str | None) -> None:
+    def on_notified(self, event: UiEvent, detail: str | None) -> None:
         """UiBridge.notified のスロット。知らせの種類ごとに画面とトレイを変える。"""
-        if event == "state_changed":
-            self._apply_session()
-        elif event == "output_changed":
-            self._indicator.set_output(detail)  # pyright: ignore[reportArgumentType] output_changed の detail は出力先の ID
-        elif event == "busy":
-            show_busy_dialog(detail)
-        elif event == "show_recording_window":
-            self.show_recording()
-        elif event in FAILURE_EVENTS:
-            self._tray.show_failure(event, detail)  # pyright: ignore[reportArgumentType] FAILURE_EVENTS で絞った失敗の種類
-        else:
-            logger.warning("知らない知らせを受けた（%s）", event)
+        match event:
+            case "state_changed":
+                self._apply_session()
+            case "output_changed":
+                self._indicator.set_output(detail)  # pyright: ignore[reportArgumentType] output_changed の detail は出力先の ID
+            case "busy":
+                show_busy_dialog(detail)
+            case "show_recording_window":
+                self.show_recording()
+            case (
+                "microphone_unavailable"
+                | "transcription_failed"
+                | "audio_file_unsupported"
+                | "audio_file_transcription_failed"
+                | "audio_file_delivery_failed"
+                | "delivery_failed"
+                | "api_unavailable"
+            ):
+                self._tray.show_failure(event, detail)
+            case "engine_fallback" | "engine_settings_mismatch":
+                # 画面では扱わない（ログは bridge.notify が書き込む）
+                pass
+            case _:
+                assert_never(event)
 
     def on_audio_file_requested(self) -> None:
         """「音声ファイルを文字に起こす…」を受け、履歴のフォルダを最初に開いたダイアログで音声ファイルを 1 つ選ばせて、音声ファイルからの開始を呼ぶ。"""

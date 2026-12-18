@@ -105,7 +105,7 @@ def web_stack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
                 """本文の上限をテストの値にした BodyLimitMiddleware。"""
 
                 def __init__(self, app: object) -> None:
-                    super().__init__(app, limit=body_limit)  # type: ignore[arg-type]
+                    super().__init__(app, limit=body_limit)  # pyright: ignore[reportArgumentType]
 
             monkeypatch.setattr(app_module, "BodyLimitMiddleware", _LimitedBodyMiddleware)
         stack = build_stack(

@@ -197,7 +197,7 @@ data_models:
         type: str
         description: モデルの名前か .nemo ファイルのパス
       - name: dtype
-        type: Literal["auto", "bfloat16", "float16", "float32"]
+        type: DtypeName
         description: 計算の精度
       - name: device
         type: str

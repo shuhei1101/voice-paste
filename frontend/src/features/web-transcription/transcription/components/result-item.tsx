@@ -131,7 +131,7 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
       <Stack gap="xs">
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap" miw={0}>
-            <Text size="xs" c="dimmed" className={classes.time} data-element="result_time">
+            <Text size="xs" c="dimmed" className={classes["time"]} data-element="result_time">
               {formatDateTime(entry.sentAt)}
             </Text>
             <Text size="xs" c="dimmed" truncate title={sourceLabel(entry)} data-element="result_source">
@@ -176,7 +176,7 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
             transitionDuration={0}
             attributes={{ control: { "data-element": "result_toggle" } }}
           >
-            <Text size="sm" className={classes.text} data-element="result_text">
+            <Text size="sm" className={classes["text"]} data-element="result_text">
               {text === "" ? "文字なし" : text}
             </Text>
           </Spoiler>

@@ -1459,7 +1459,7 @@ functions:
     summary: state_changed の recording で SettingsStore.pin、idle・cancel_pending で SettingsStore.unpin を呼んでから notify を呼ぶ（build_handlers が SessionDeps.notify に部分適用して指定する）
     args:
       - name: event
-        type: str
+        type: NotifyEvent
         required: true
         passing: positional
         description: 通知の種類

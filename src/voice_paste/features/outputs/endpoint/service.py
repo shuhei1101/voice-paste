@@ -60,7 +60,7 @@ def inject_endpoint(deps: OutputDeps) -> Mapping[str, object]:
 
     def get_timeout_sec() -> float:
         """呼ぶたびに今の設定のエンドポイントへ送信のタイムアウトの秒数を返却する。"""
-        options = cast("EndpointPresetOptions", deps.get_settings().preset_options.endpoint)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType] 種類のオプションは組み立てたモデルが持つ
+        options = cast("EndpointPresetOptions", deps.get_settings().preset_options.endpoint)  # pyright: ignore[reportAttributeAccessIssue] 種類のオプションは組み立てたモデルが持つ
         return options.timeout_sec
 
     return {"post": deps.post, "get_timeout_sec": get_timeout_sec}

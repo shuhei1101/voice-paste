@@ -9,7 +9,7 @@ import uuid
 from dataclasses import replace
 from datetime import timedelta
 from functools import partial
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from voice_paste.features.session.types import ContinuousEnd, Session, SessionDeps, SessionState
 from voice_paste.shared.errors import (
@@ -30,6 +30,9 @@ if TYPE_CHECKING:
     from voice_paste.shared.types import TranscriptionOptions
 
 logger = logging.getLogger(__name__)
+
+type FailureStage = Literal["transcription", "delivery"]
+"""確定後の流れのどこで失敗したか（文字起こしか、届けか）。失敗の知らせの種類を分ける。"""
 
 IDLE_DETAIL: str = "idle"
 """待機中に戻ったことを知らせるときの、知らせの理由の文字。"""
@@ -491,7 +494,7 @@ class SessionManager:
         is_api = session.entry == Entry.API
         is_audio_file = session.entry == Entry.AUDIO_FILE
         # どこで失敗したかを知らせの種類に使う（届ける前か後か）
-        stage = "transcription"
+        stage: FailureStage = "transcription"
         try:
             # 1. 録音を文字に起こす
             try:
@@ -551,7 +554,7 @@ class SessionManager:
         finally:
             self._finish(session, audio_path)
 
-    def _report_failure(self, session: Session, reason: str, stage: str) -> None:
+    def _report_failure(self, session: Session, reason: str, stage: FailureStage) -> None:
         """失敗を知らせる。API は呼び出し元へ failed を届け、それ以外は画面・トレイへ知らせる。"""
         # 入口が api か
         if session.entry == Entry.API:
@@ -565,16 +568,22 @@ class SessionManager:
                 logger.exception("失敗を届けられなかった（%s）", session.id)
         elif session.entry == Entry.AUDIO_FILE:
             # audio_file: 指定した音声ファイルの種類で、文字起こしの前か後かを分ける
-            event = (
-                "audio_file_transcription_failed"
-                if stage == "transcription"
-                else "audio_file_delivery_failed"
-            )
-            self._deps.notify(event, reason)
+            match stage:
+                case "transcription":
+                    self._deps.notify("audio_file_transcription_failed", reason)
+                case "delivery":
+                    self._deps.notify("audio_file_delivery_failed", reason)
+                case _:
+                    assert_never(stage)
         else:
             # hotkey・tray: 文字起こしの前か後かで知らせの種類を分ける
-            event = "transcription_failed" if stage == "transcription" else "delivery_failed"
-            self._deps.notify(event, reason)
+            match stage:
+                case "transcription":
+                    self._deps.notify("transcription_failed", reason)
+                case "delivery":
+                    self._deps.notify("delivery_failed", reason)
+                case _:
+                    assert_never(stage)
 
     def _finish(self, session: Session, audio_path: Path) -> None:
         """一時の音声を削除し（指定した音声ファイルは削除しない）、録音セッションを空にして待機中を知らせる。"""

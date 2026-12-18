@@ -7,7 +7,12 @@ from typing import Literal
 
 from PySide6.QtCore import QObject, Signal
 
+from voice_paste.features.session.types import NotifyEvent
+
 logger = logging.getLogger(__name__)
+
+type UiEvent = NotifyEvent | Literal["show_recording_window"]
+"""画面へ渡す通知の種類（録音セッションの通知と、隠した録音の画面を戻す指示）。"""
 
 INFO_EVENTS: frozenset[str] = frozenset(
     {"state_changed", "show_recording_window", "output_changed"}
@@ -35,21 +40,7 @@ class UiBridge(QObject):
 
 
 def notify(
-    event: Literal[
-        "state_changed",
-        "busy",
-        "microphone_unavailable",
-        "transcription_failed",
-        "delivery_failed",
-        "api_unavailable",
-        "engine_fallback",
-        "engine_settings_mismatch",
-        "show_recording_window",
-        "output_changed",
-        "audio_file_unsupported",
-        "audio_file_transcription_failed",
-        "audio_file_delivery_failed",
-    ],
+    event: UiEvent,
     detail: str | None = None,
     *,
     bridge: UiBridge,

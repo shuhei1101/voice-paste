@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: '2327538'
     thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4964326503
+  - topic: Mantine に置き換えられなかった部品の一覧
+    decision: SCR-4・SCR-6 は置き換えられなかった部品は無し。常駐アプリの Qt の画面（SCR-1・SCR-2・SCR-3・SCR-5・SCR-7・SCR-8・SCR-9・SCR-10）は Qt のウィジェットのまま描く（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ''
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4965094255

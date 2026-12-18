@@ -91,7 +91,7 @@ def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = OutputSpec(
         id=TRIAL_ID,
         title=TRIAL_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_outputs が部分適用する
+        handler=_trial_handler,  # pyright: ignore[reportArgumentType] 注入する関数は wire_outputs が部分適用する
         settings_model=TrialOutputSettings,
         inject=_trial_inject,
     )

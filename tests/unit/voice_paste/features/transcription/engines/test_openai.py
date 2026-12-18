@@ -45,4 +45,4 @@ def test_start_openai(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert engine(tmp_path / "recording.wav") == EngineOutput(
         segments=["今日は晴れ"], timed=[TranscriptLine(text="今日は晴れ", start_sec=None)]
     )
-    deps.on_engine_created.assert_called_once_with(stop)  # type: ignore[attr-defined] Mock の関数
+    deps.on_engine_created.assert_called_once_with(stop)  # pyright: ignore[reportFunctionMemberAccess] Mock の関数

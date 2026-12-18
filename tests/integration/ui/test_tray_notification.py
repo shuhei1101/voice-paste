@@ -168,7 +168,7 @@ def test_tray_notification_when_startup_failed(
     ui = make_ui()
 
     # 実行
-    ui.tray.show_failure(event, reason)  # type: ignore[arg-type]
+    ui.tray.show_failure(event, reason)  # pyright: ignore[reportArgumentType]
 
     # 検証
     shown.assert_called_once()

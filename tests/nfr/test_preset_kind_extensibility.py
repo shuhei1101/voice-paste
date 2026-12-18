@@ -88,7 +88,7 @@ def test_preset_kind_extensibility(tmp_path: Path, qapp: QApplication) -> None:
     trial = PresetKindSpec(
         kind=TRIAL_KIND,
         title=TRIAL_KIND_TITLE,
-        handler=_trial_handler,  # type: ignore[arg-type] 注入する関数は wire_preset_kinds が部分適用する
+        handler=_trial_handler,  # pyright: ignore[reportArgumentType] 注入する関数は wire_preset_kinds が部分適用する
         settings_model=TrialPreset,
         options_model=TrialOptions,
         inject=_trial_inject,

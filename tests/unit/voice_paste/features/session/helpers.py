@@ -143,11 +143,11 @@ class Harness:
 
     def on_segment(self) -> Callable[[Segment], None]:
         """start_continuous_recording に渡された、区間の渡し先を返す。"""
-        return self.start_continuous_recording.call_args.args[0]  # type: ignore[no-any-return]
+        return self.start_continuous_recording.call_args.args[0]
 
     def on_failed(self) -> Callable[[str], None]:
         """start_continuous_recording に渡された、区切りの失敗の知らせ先を返す。"""
-        return self.start_continuous_recording.call_args.args[1]  # type: ignore[no-any-return]
+        return self.start_continuous_recording.call_args.args[1]
 
     def outcome_rows(self) -> list[tuple[str, int | None, int | None]]:
         """deliver に渡された結果を渡された順に、(result, segment_number, segment_count) の並びで返す。"""

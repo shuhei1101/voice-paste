@@ -283,7 +283,7 @@ class FakeEngine:
         """録音のパスを覚え、hook があれば呼び、error があれば（error_on_calls の番号の呼び出しなら）送出し、無ければ区間と始まりの時刻を返す。"""
         self.audio_paths.append(audio_path)
         if self.hook is not None:
-            self.hook(audio_path, on_progress)  # type: ignore[arg-type] 文字起こしが渡す進みを知らせる関数
+            self.hook(audio_path, on_progress)  # pyright: ignore[reportArgumentType] 文字起こしが渡す進みを知らせる関数
         if self.error is not None:
             raise self.error
         if len(self.audio_paths) in self.error_on_calls:

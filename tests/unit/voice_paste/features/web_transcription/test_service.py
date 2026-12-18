@@ -435,7 +435,7 @@ def _make_api_deps(
 
     tmp_dir.mkdir(parents=True, exist_ok=True)
     return WebApiDeps(
-        queue=queue,  # type: ignore[arg-type] 呼ぶのは submit だけ
+        queue=queue,  # pyright: ignore[reportArgumentType] 呼ぶのは submit だけ
         probe_audio=MagicMock(return_value=_audio(), side_effect=probe_error),
         tmp_dir=tmp_dir,
         glossary_preset_exists=MagicMock(return_value=preset_exists),

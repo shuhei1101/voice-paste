@@ -287,6 +287,7 @@ tags:
   - name: topic:子プロセス
   - name: topic:標準入出力
   - name: tool:faster-whisper
+  - name: topic:環境変数
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

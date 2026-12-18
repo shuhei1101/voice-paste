@@ -30,7 +30,7 @@ catalogs:
       - name: '[tool.ruff.lint]'
         kind: 設定
         purpose: 有効にする規則と除外する規則
-        description: '`select` に `ANN`・`PGH003`（規則を指定しない `# type: ignore`）・`FBT`（bool の位置引数）・`PLC2701`（他モジュールの `_` 付きシンボルの import）・`PLW1514`（encoding を明示しない入出力）・`TID251`（使用しない API）を含め、`ANN401` を `ignore` に入れない。`PLC2701`・`PLW1514` は preview の規則のため、`preview = true` と `explicit-preview-rules = true` で `select` に明記した preview の規則のみを有効にする'
+        description: '`select` に `ANN`・`PGH003`（規則を指定しない `# type: ignore`）・`FBT`（bool の位置引数）・`PLC2701`（他モジュールの `_` 付きシンボルの import）・`PLW1514`（encoding を明示しない入出力）・`TID251`（使用しない API）を含め、`ANN401` を `ignore` に入れない。`PLC2701`・`PLW1514` は preview の規則のため、`[tool.ruff.lint]` に `preview = true` と `explicit-preview-rules = true` を記載して（`[tool.ruff]` 直下の `preview` は整形の書式も変える） `select` に明記した preview の規則のみを有効にする'
       - name: '[tool.ruff.lint.per-file-ignores]'
         kind: 設定
         purpose: ファイルと規則の組で規則を除外する

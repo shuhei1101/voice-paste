@@ -67,6 +67,10 @@ classes:
         access: 内部 (_)
         default: 'False'
         description: close で止めたか。真なら起動しない
+      - name: _environ
+        type: Mapping[str, str]
+        access: 内部 (_)
+        description: 子プロセスの環境の元にする環境変数（main.py の build_handlers が environ を引き渡す）
     methods:
       - name: diarize
         title: 話者分離
@@ -88,7 +92,7 @@ classes:
           1. _lock を取る（停止の最中なら、止め終えるまで待つ）
           2. _closed が真なら EngineError を送出する
           3. torch・transformers が環境にあるかを importlib.util.find_spec で確認し、無ければ EngineError を送出する
-          4. 子プロセスが無ければ起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを _ready_timeout_sec まで待つ
+          4. 子プロセスが無ければ、_environ をコピーして標準入出力を UTF-8 にした環境で起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを _ready_timeout_sec まで待つ
              - error が届いた・子プロセスが終了した・上限を過ぎた場合、子プロセスを止めて EngineError を送出する
              - `[INFO]` 話者分離ワーカーが立ち上がった（pid・かかった秒）
           5. diarize を送信し、result の turns を SpeakerTurn の並びにする
@@ -118,7 +122,7 @@ classes:
             summary: 最初の依頼で起動し、範囲を返却する
             condition: 子プロセスが ready・result（turns 2 件）を返却する
             mock: subprocess.Popen
-            expected: SpeakerTurn 2 件が返り、最初に送信した行が config、Popen が 1 回呼ばれる
+            expected: SpeakerTurn 2 件が返り、最初に送信した行が config、Popen が 1 回呼ばれ、Popen の環境が引き渡した _environ のキーを持つ
           - name: test_diarize_when_started
             case: 正常
             summary: 起動済みなら起動しない

@@ -152,7 +152,7 @@ data_models:
         description: 配置先（ログのフォルダ・OpenAI の API キーのファイル）
       - name: environ
         type: Mapping[str, str]
-        description: 環境変数（OpenAI の API キーを参照する）
+        description: 環境変数（OpenAI の API キーを参照し、文字起こしワーカーの子プロセスの環境の元にする）
       - name: worker_creationflags
         type: int
         description: 文字起こしワーカーの子プロセスを作るときのフラグ（PlatformAdapters.worker_creationflags）

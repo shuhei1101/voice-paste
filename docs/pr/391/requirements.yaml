@@ -1,0 +1,48 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定だけを変え、依存とエントリーポイントは変えない。入れ方どおりに入れて常駐アプリが起動することを回帰として確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 外の端末の画面のコードを、追加で有効にする tsc の型検査に合格するよう修正することがある。音声を送信して受け付けられる振る舞いは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 外の端末の画面のコードを、追加で有効にする tsc の型検査に合格するよう修正することがある。結果を受け取ってコピー・削除する振る舞いは変えない
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層（TL-5）の basedpyright（直下と -p haas_server）をベースラインの変化で失敗させる実行にし、ESLint を一括の抑止（eslint-suppressions.json）つきにする。説明に追加する規則を記載する
+    status: todo
+  - page: docs/library/LIB-41.yaml
+    new: false
+    change: '[tool.pyright] の設定の説明に reportAny など追加する規則と、ベースラインの書き出し・照合のコマンドを追加する'
+    status: todo
+  - page: docs/library/LIB-40.yaml
+    new: false
+    change: '[tool.ruff.lint] の select に PGH003・FBT を加えたことと、per-file-ignores に既存の違反を記録する行を配置する方針へ説明を修正する'
+    status: todo
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: .basedpyright/baseline.json・haas_server/.basedpyright/baseline.json・eslint-suppressions.json の行を追加する
+    status: todo
+  - page: files.yml
+    new: false
+    change: 追加するベースライン・一括の抑止のファイルの行を追加し、eslint.config.mjs・tsconfig.json・pyproject.toml の説明を追加する規則に合わせて修正する
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 既存の違反を修正したときにベースラインと一括の抑止を再度書き出すコマンド（basedpyright --writebaseline・eslint --prune-suppressions）を追加する
+    status: todo
+scope_out:
+  - item: 規約『pyproject.toml 標準テンプレート』の ruff の select のうち Issue 本文に無い規則（PLC2701・PLW1514・TID251 と banned-api）
+    reason: 本文の食い違いの一覧は型検査と Any・抑止の規則に限られ、これらは型検査ではなく命名・encoding・使用しない API の規則のため。今回の変更がマージされなくても同じ内容で成り立つ。含めるかはレビューで確定する
+    plan: to_file
+  - item: Issue 本文の tsconfig.build.json
+    reason: '#389 で tsconfig.json へ一本化され、origin/develop に存在しない。tsconfig.json は noUnusedLocals・noUnusedParameters・forceConsistentCasingInFileNames を既に持ち、残るのは exactOptionalPropertyTypes・noPropertyAccessFromIndexSignature だけ'
+    plan: none

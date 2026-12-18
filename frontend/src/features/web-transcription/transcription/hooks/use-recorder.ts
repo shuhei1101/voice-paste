@@ -101,8 +101,10 @@ export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
       store.setSendError({ title: "マイク使用不可", body: "ブラウザのマイクの許可を確認" });
       return;
     }
+    const mimeType = supportedMimeType();
     const recorder = new MediaRecorder(stream, {
-      mimeType: supportedMimeType(),
+      // 対応する形式が無いときは mimeType を指定せず、ブラウザの既定の形式で録る
+      ...(mimeType === undefined ? {} : { mimeType }),
       audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
     });
     const session: Session = {

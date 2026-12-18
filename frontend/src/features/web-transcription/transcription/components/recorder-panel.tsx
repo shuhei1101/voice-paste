@@ -56,7 +56,7 @@ const RecorderControls = ({ recording, onStop, onTogglePause, onDiscard }: Recor
           {paused ? "一時停止中" : "録音中"}
         </Badge>
         <span
-          className={classes.elapsed}
+          className={classes["elapsed"]}
           role="timer"
           aria-label={elapsedLabel(elapsedSec)}
           data-element="recording_elapsed"

@@ -16,6 +16,8 @@ const voice: MantineColorsTuple = [
   "#29903b",
 ];
 
+const focusClassName = classes["focus"];
+
 /** 外の端末の画面の Mantine のテーマ */
 export const theme = createTheme({
   fontFamily: '"Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif',
@@ -25,7 +27,7 @@ export const theme = createTheme({
   primaryShade: { light: 6, dark: 8 },
   colors: { voice },
   // フォーカスの枠線をデザイン方針のリンク・選択の青にする（既定は主の色）
-  focusClassName: classes.focus,
+  ...(focusClassName === undefined ? {} : { focusClassName }),
   components: {
     Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }),
   },

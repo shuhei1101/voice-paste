@@ -32,7 +32,7 @@ export const ResultsSection = () => {
             結果 0 件
           </Text>
         ) : (
-          <Stack component="ul" gap="sm" p={0} m={0} className={classes.list} aria-live="polite" data-element="results_list">
+          <Stack component="ul" gap="sm" p={0} m={0} className={classes["list"]} aria-live="polite" data-element="results_list">
             {results.map((entry) => (
               <ResultItem
                 key={entry.jobId}

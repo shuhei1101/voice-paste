@@ -11,7 +11,7 @@ import subprocess
 import threading
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -23,11 +23,20 @@ from tests.unit.voice_paste.integrations.worker_fakes import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from pydantic import JsonValue
 
     from voice_paste.integrations.diarization.client import DiarizationWorkerClient
+
+BASE_ENVIRON: Mapping[str, str] = {"PATH": "C:/base"}
+"""窓口へ引き渡す、子プロセスの環境の元にする環境変数の既定。"""
+
+PASSED_ENV_KEY = "VOICE_PASTE_TEST_PASSED"
+"""引き渡した環境変数が子プロセスの環境に残ることを確かめるキー。"""
+
+PASSED_ENV_VALUE = "passed"
+"""PASSED_ENV_KEY の値。"""
 
 READY_TIMEOUT_SEC = 2.0
 SHORT_TIMEOUT_SEC = 0.1
@@ -151,9 +160,12 @@ def make_client(tmp_path: Path, clock: FakeClock) -> Callable[..., DiarizationWo
     """DiarizationWorkerClient を作る関数を返す（待つ時間は短くし、時計は偽物にする）。"""
 
     def _make_client(
-        *, ready_timeout_sec: float = READY_TIMEOUT_SEC, stop_timeout_sec: float = STOP_TIMEOUT_SEC
+        *,
+        ready_timeout_sec: float = READY_TIMEOUT_SEC,
+        stop_timeout_sec: float = STOP_TIMEOUT_SEC,
+        environ: Mapping[str, str] = BASE_ENVIRON,
     ) -> DiarizationWorkerClient:
-        """既定の引数に、渡した待つ時間を重ねて DiarizationWorkerClient を作る。"""
+        """既定の引数に、渡した待つ時間と環境変数を重ねて DiarizationWorkerClient を作る。"""
         from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 
         return DiarizationWorkerClient(
@@ -162,6 +174,7 @@ def make_client(tmp_path: Path, clock: FakeClock) -> Callable[..., DiarizationWo
             ready_timeout_sec=ready_timeout_sec,
             stop_timeout_sec=stop_timeout_sec,
             idle_stop_sec=IDLE_STOP_SEC,
+            environ=environ,
             now=clock.now,
         )
 
@@ -193,7 +206,7 @@ def test_diarize(
     # 準備
     process = FakeProcess(ready_worker)
     fake_popen = install_popen(process)
-    client = make_client()
+    client = make_client(environ={**BASE_ENVIRON, PASSED_ENV_KEY: PASSED_ENV_VALUE})
 
     # 実行
     turns = client.diarize(AUDIO_PATH)
@@ -205,6 +218,8 @@ def test_diarize(
     ]
     assert process.received[0]["type"] == "config"
     assert len(fake_popen.calls) == 1
+    environment = cast("dict[str, str]", fake_popen.calls[0][1]["env"])
+    assert environment[PASSED_ENV_KEY] == PASSED_ENV_VALUE
 
 
 def test_diarize_when_started(

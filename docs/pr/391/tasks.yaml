@@ -80,10 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T03:09:57.553621+00:00'
   - process: モジュール構成設計
-    status: skipped
-    reason: 検査の設定・ベースライン・テストの引数の型注釈の追加で、クラス・関数の構成を変えない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-18T03:09:57.553621+00:00'
+    updated_at: '2026-12-18T03:26:24.734064+00:00'
+    note: 取りうる値が決まっている str・int の引数・フィールド・戻り値を Literal・StrEnum にする関数・クラスの型を、モジュール構成の設計書で決める
   - process: ドキュメント修正
     status: done
     note: TP-1・LIB-40・LIB-41・LAY-1 を修正した。files.yml・CMD-1 は実装でファイルとコマンドを確認してから修正する

@@ -27,7 +27,7 @@ catalogs:
       - name: basedpyright --baselinefile
         kind: コマンド
         purpose: 指定したベースラインで検査する
-        description: ベースラインに無い違反で終了コード 1。違反が減ると、指定したファイルからその違反を除いて書き換える（`--writebaseline` を付けなくても）。採用バージョンはベースラインを書き換えずに照合するオプションを持たないため、lint の層はコミットしたベースラインのコピーを指定して比べる
+        description: ベースラインに無い違反で終了コード 1。`--writebaseline` を付けないときは、CI の環境変数があればファイルを書き換えず（`lock`）、無ければ違反の件数が変わったときだけ書き換える（`auto`）。`--writebaseline` を付けると CI の判定に依らず、件数が同じでも中身が違えば書き出すため、lint の層はコミットしたベースラインのコピーへ `--writebaseline` で書き出して比べる
   - name: 設定
     version: 1.40.2
     entries:

@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T03:09:57.553621+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: テスト実行方法 TP-1 の lint の層・外部ライブラリ LIB-40（ruff）・LIB-41（basedpyright）・LAY-1・files.yml・開発コマンド CMD-1
+    status: done
+    note: TP-1・LIB-40・LIB-41・LAY-1 を修正した。files.yml・CMD-1 は実装でファイルとコマンドを確認してから修正する
+    updated_by: planner
+    updated_at: '2026-12-18T03:19:09.740481+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 振る舞いを変えない設定の変更で、追加する単体テストが無い（既存の単体テストの引数の型付けは実装の工程で行い、全件の pass で回帰を確認する）

@@ -1,0 +1,54 @@
+title: 外の端末の画面 / 文字起こしの画面 / status-text.tsx
+lead: 送信中・失敗・済みの状態を色つきの文字とマーカーで出す部品を受け持ち、画面内の状態の表示を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/status-text.test.tsx
+components:
+  - name: StatusText
+    title: 状態の表示
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/status-text.tsx
+    usecase: 共通
+    summary: '`Text size="xs" fw={700}` と状態のマーカーを `Group gap={4}` で並べる'
+    props:
+      - name: tone
+        type: '"busy" | "error" | "ok"'
+        required: true
+        description: busy は `c="blue"` と `Loader type="oval" size="xs"`（`role="status"`）、error は `c="red"` と lucide-react の `CircleAlert`、ok は `c="dimmed"` と lucide-react の `Check`
+      - name: label
+        type: string
+        required: true
+        description: 状態の文言
+      - name: element
+        type: string
+        required: true
+        description: 根の `data-element`（画面設計の要素の id）
+    description: 画面設計『外の端末の文字起こしの画面』の `kept_state`・`result_status`・`file_sending_state` の共通の表示。アイコンは `aria-hidden`
+    unit_tests:
+      - name: test_status_text_when_busy
+        case: 正常
+        summary: 送信中
+        condition: '`tone="busy"`・`label="送信中 40%"`'
+        mock: なし
+        expected: '`role="status"` の要素が `送信中 40%` を持ち、ローダーがある'
+      - name: test_status_text_when_error
+        case: 正常
+        summary: 失敗
+        condition: '`tone="error"`・`label="送信失敗"`'
+        mock: なし
+        expected: '`role="status"` を持たず、`data-element` が指定した値'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | StatusText | status・spinner・Loader・Badge | `server/web/assets/app.ts` の spinnerElement・iconElement、Mantine の `Badge`・`Loader` | 新規作成する。Mantine に文字とマーカーを並べる状態の部品が無いため、`Text` と `Loader`・lucide-react を組む。画面をまたいで共有しない（この画面のフォルダに配置する） |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 状態の色とマーカーを確認するとき。
+tags:
+  - name: topic:状態
+  - name: topic:部品
+  - name: tool:mantine
+  - name: tool:lucide
+  - name: topic:web
+id: MOD-144

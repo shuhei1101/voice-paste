@@ -1,0 +1,67 @@
+title: 外の端末の画面 / 文字起こしの画面 / replace-kept-dialog.tsx
+lead: 文字起こし前の端末内の音声を置き換えて録音するかの確認モーダルを受け持ち、置換の確認の文言や閉じ方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx
+components:
+  - name: ReplaceKeptDialog
+    title: 置換の確認
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx
+    usecase: ブラウザから音声を送信する
+    summary: Mantine の `Modal` で置換の確認を出す
+    props:
+      - name: opened
+        type: boolean
+        required: true
+        description: 開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じる（キャンセル・Esc・戻る操作・外側の押下）
+      - name: onConfirm
+        type: () => void
+        required: true
+        description: 置換して録音を押した
+      - name: kept
+        type: KeptAudio
+        required: true
+        description: 置き換える端末内の音声
+    description: |-
+      - `Modal centered withCloseButton={false} radius="md" shadow="md"` の `title` は `replace_title`、本文 `replace_body` は `端末内の文字起こし前の音声（{formatDateTime(recorded_at)}・{formatDuration(duration_sec)}）を削除して録音（復元不可）。保存する場合: キャンセル後にダウンロード`
+      - ボタンは `replace_cancel`（`variant="default"`、`data-autofocus`）と `replace_confirm`（`color="red"`）
+      - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`
+    unit_tests:
+      - name: test_replace_kept_dialog
+        case: 正常
+        summary: 置換して録音する
+        condition: '`replace_confirm` を押す'
+        mock: なし
+        expected: 本文に録った日時と長さが入り、ダイアログのボタンが `replace_cancel`・`replace_confirm` の 2 つだけ、`onConfirm` が 1 回呼ばれる
+      - name: test_replace_kept_dialog_cancel
+        case: 正常
+        summary: キャンセル
+        condition: '`replace_cancel` を押す'
+        mock: なし
+        expected: '`onClose` が 1 回呼ばれる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ReplaceKeptDialog | replace-dialog・Modal | `index.html` の `#replace-dialog`・`app.ts` の openReplaceDialog、Mantine の `Modal` | index.html・app.ts から移し、部品は Mantine の `Modal` を使用する |
+refs:
+  - to: SCR-4
+    type: requires
+    when: 置換の確認の要素と閉じ方を確認するとき。
+  - to: MOD-141
+    type: requires
+    when: 戻る操作で閉じる処理を確認するとき。
+  - to: MOD-133
+    type: requires
+    when: 日時と長さの書式を確認するとき。
+tags:
+  - name: topic:モーダル
+  - name: topic:端末
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-155

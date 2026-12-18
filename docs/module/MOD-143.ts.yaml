@@ -1,0 +1,62 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-result-polling.ts
+lead: 終わっていない結果を一定の間隔で取得して反映する処理を受け持ち、結果の取得の間隔や取得の失敗の扱いを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx
+functions:
+  - name: useResultPolling
+    title: 結果の取得
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/hooks/use-result-polling.ts
+    usecase: ブラウザで結果を受け取る
+    scope: public
+    summary: '`queued`・`running` の件がある間、`POLL_INTERVAL_MS` ごとにその件の結果を順に取得して `applyJobStatus` で反映する'
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. ストアの `results` から終わっていない件があるかをセレクタで参照する
+      2. `useQuery`（キー `QUERY_KEYS.results`、`enabled` は 1.、`refetchInterval` は `POLL_INTERVAL_MS`、`initialData` は null、`staleTime` は `Infinity`）で、送信してから間隔を空けて取得する。`staleTime` を `Infinity` にして、`enabled` が真になった時点では取得せず、取得は `refetchInterval` だけにする
+      3. `queryFn` は取得する時点の終わっていない件を 1 件ずつ `fetchJobStatus` して `applyJobStatus` する
+         - 届かない・5xx の件は logger の debug に出して飛ばし、次の間隔で取得する
+      4. null を返却する（結果はストアが持つ）
+    unit_tests:
+      - name: test_use_result_polling
+        case: 正常
+        summary: 間隔の後に取得して反映する
+        condition: '`queued` の件が 1 件、`fetchJobStatus` が `done` を返却する。時刻を 2 秒進める'
+        mock: '`api-client`・タイマー（`vi.useFakeTimers`）'
+        expected: 2 秒より前は呼ばれず、その後 `state` が `done`
+      - name: test_use_result_polling_when_server_error
+        case: 異常
+        summary: 失敗の件を飛ばす
+        condition: 2 件のうち 1 件目が `ApiError(503)`、2 件目が `running`
+        mock: '`api-client`・タイマー'
+        expected: 1 件目は `queued` のまま、2 件目が `running`
+      - name: test_use_result_polling_when_no_pending
+        case: 正常
+        summary: 終わっていない件が無い
+        condition: 全件 `done`
+        mock: '`api-client`・タイマー'
+        expected: '`fetchJobStatus` が呼ばれない'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useResultPolling | poll・setTimeout・refetchInterval | `server/web/assets/app.ts` の ensurePolling・isPending・pollResults | app.ts から移す（app.ts は削除する）。`setTimeout` の連鎖を TanStack Query の `refetchInterval` に置き換える |
+refs:
+  - to: MOD-130
+    type: requires
+    when: 結果の取得の API を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 反映するストアを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: クエリのキーを確認するとき。
+tags:
+  - name: topic:ポーリング
+  - name: topic:結果
+  - name: topic:フック
+  - name: tool:tanstack-query
+  - name: topic:web
+id: MOD-143

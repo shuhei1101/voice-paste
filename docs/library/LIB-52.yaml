@@ -1,0 +1,49 @@
+visibility: internal
+title: lucide-react
+lead: 線画のアイコンを React のコンポーネントで提供するライブラリ。
+kind: ライブラリ
+purl: pkg:npm/lucide-react
+adoption: 採用
+dependency_scope: 必須
+used_in:
+  - frontend/src/features/web-transcription/transcription/
+upstream: lucide-icons/lucide
+license: ISC（商用利用可）
+official_url: https://lucide.dev/
+docs_url: https://lucide.dev/guide/packages/lucide-react
+verification:
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、アイコンを使用する部品の単体テストが pass し、ビルドが通ることを確認した
+  date: '2026-12-17'
+version:
+  current: 1.92.0
+  latest: 1.92.0
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（`^1.92.0`）
+selection:
+  candidates: '@tabler/icons-react'
+  decision: 今の画面の線画のアイコン（丸・四角・一時停止・再生・ゴミ箱・ダウンロード・再送信・コピー・チェック）を同じ線の太さで統一できるため
+install: |-
+  ```bash
+  npm install lucide-react@^1.92.0
+  ```
+catalogs:
+  - name: アイコン
+    version: 1.92.0
+    entries:
+      - name: Circle・Square・Pause・Play・Trash2
+        kind: コンポーネント
+        purpose: 録音開始・停止・一時停止・再開・破棄と削除のアイコン
+        description: 丸・四角・再生は `fill="currentColor"`。飾りのアイコンは `aria-hidden`
+        verification_state: docs_only
+      - name: FileAudio・Download・RotateCw・Copy・Check・CircleAlert
+        kind: コンポーネント
+        purpose: ファイル送信・ダウンロード・再送信・コピー・済み・失敗のアイコン
+        verification_state: docs_only
+tags:
+  - name: tool:lucide
+  - name: topic:アイコン
+  - name: topic:ui
+  - name: topic:web
+id: LIB-52

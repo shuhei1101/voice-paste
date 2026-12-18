@@ -1,0 +1,66 @@
+import { renderHook } from "@testing-library/react";
+
+import { useWakeLock } from "./use-wake-lock";
+
+const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
+vi.mock("@/shared/lib/logger", () => ({ logger: { ...log, create: () => log } }));
+
+function fakeSentinel() {
+  const release = vi.fn().mockResolvedValue(undefined);
+  const sentinel = {
+    released: false,
+    type: "screen",
+    release,
+    onrelease: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  } as unknown as WakeLockSentinel;
+  return { sentinel, release };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+test("test_use_wake_lock", async () => {
+  const { sentinel, release } = fakeSentinel();
+  const request = vi.spyOn(navigator.wakeLock, "request").mockResolvedValue(sentinel);
+  const { rerender } = renderHook(({ active }) => {
+    useWakeLock(active);
+  }, { initialProps: { active: true } });
+  await vi.waitFor(() => {
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  rerender({ active: false });
+
+  await vi.waitFor(() => {
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+  expect(request).toHaveBeenCalledWith("screen");
+});
+
+test("test_use_wake_lock_when_denied", async () => {
+  vi.spyOn(navigator.wakeLock, "request").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+
+  expect(() => renderHook(() => {
+    useWakeLock(true);
+  })).not.toThrow();
+
+  await vi.waitFor(() => {
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+test("test_use_wake_lock_when_inactive", async () => {
+  const request = vi.spyOn(navigator.wakeLock, "request");
+
+  renderHook(() => {
+    useWakeLock(false);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(request).not.toHaveBeenCalled();
+});

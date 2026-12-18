@@ -1,0 +1,160 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末で画面を開いて音声を送信し、結果をコピーするまでの流れは変えないが、画面を作り直すため流れ全体が壊れうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 録音・ファイルの選択・端末内の音声の再送信の操作は変えないが、部品を置き換えるため操作が壊れうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 結果の受け取り・コピー・削除の操作は変えないが、結果の一覧と確認のダイアログを作り直すため操作が壊れうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 常駐アプリの起動で画面の配信を組み込む。配信するファイルの作り方が変わるため起動と配信が壊れうる
+    depends_on: []
+docs:
+  - page: docs/design-policy.md
+    new: false
+    change: 外の端末の画面の値の配置先を Mantine のテーマにし、色・文字・形状の役割を Mantine のトークン（`--mantine-*`）で記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T16:03:42.341830+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: React の画面のフォルダ（Vite の root）・ビルドした画面の配置先・Vite と Stylelint の設定を記載し、`src/voice_paste/server/web/` の素の TypeScript と CSS・`tsconfig.build.json` の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 画面のビルド・生成のコマンドを tsc から Vite に替え、追加する依存を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 画面の検査を Vite のビルドの再生成の確認・tsc の型検査・ESLint・Stylelint に替え、画面の単体テストを追加する場合はその実行コマンドを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
+  - page: docs/library/LIB-45.yaml
+    new: true
+    change: react・react-dom の使用する部分を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-46.yaml
+    new: true
+    change: '@mantine/core・@mantine/hooks の使用する部品・テーマ・フックを記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-47.yaml
+    new: true
+    change: vite・@vitejs/plugin-react・React Compiler のビルドの設定を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-48.yaml
+    new: true
+    change: postcss-preset-mantine・postcss-simple-vars の CSS Modules の変換を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-49.yaml
+    new: true
+    change: stylelint・stylelint-config-standard の CSS Modules の値の直書きの検査を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: files.yml
+    new: false
+    change: Vite・Stylelint・PostCSS の設定と `frontend/` のファイルの行を追加し、`tsconfig.build.json` の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
+  - page: src/files.yml
+    new: false
+    change: '`voice_paste/server/web/` の素の TypeScript と CSS・HTML の行を削除する（ビルドした画面は名前にハッシュを持つため、`project-index.yaml` の `files_src` の `exclude` で配信の対象から除外する）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:25:49.209500+00:00'
+  - page: docs/mock/files.yml
+    new: false
+    change: 作り直す SCR-4・SCR-6 のモックの案の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:48:09.185153+00:00'
+  - page: docs/library/LIB-50.yaml
+    new: true
+    change: '@tanstack/react-query のサーバーのデータの取得・送信・取りに行く間隔を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-51.yaml
+    new: true
+    change: zustand の端末のデータと画面をまたぐ一時の状態のストアを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-52.yaml
+    new: true
+    change: lucide-react の使用するアイコンを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-53.yaml
+    new: true
+    change: react-error-boundary の描画中の例外の代わりの画面を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-54.yaml
+    new: true
+    change: vitest・@vitest/browser-playwright の単体テストの実行を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-55.yaml
+    new: true
+    change: '@testing-library/react・user-event の部品の描画と操作を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:37:07.296455+00:00'
+  - page: docs/library/LIB-56.yaml
+    new: true
+    change: eslint-plugin-boundaries・eslint-import-resolver-typescript の import の向きの検査を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T15:54:37.427458+00:00'
+  - page: docs/library/LIB-57.yaml
+    change: actions/setup-node の画面の単体テストの層をランナーで回す使用を記載する
+    status: done
+    new: true
+    updated_by: planner
+    updated_at: '2026-12-15T16:34:53.329656+00:00'
+  - page: docs/interface/IF-15.yaml
+    change: テストの全件実行に画面の単体テストの層（`frontend-unit`）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T16:34:53.329656+00:00'
+scope_out:
+  - item: Qt の画面（SCR-1・SCR-2・SCR-3・SCR-5・SCR-7・SCR-8・SCR-9・SCR-10）の部品の Mantine への置き換え
+    reason: PySide6 の Qt のウィジェットで描く画面で、React の部品のライブラリの Mantine を使用できない。要件の「置き換えられなかった部品」の一覧に載せ、最後にユーザーへ確認する
+    plan: none
+  - item: 部品の共通化（画面をまたいで使う部品の切り出しと部品設計書）
+    reason: Issue の要件で範囲に含めないと指定されている
+    plan: none
+  - item: 規約『採用するライブラリ』の UI 部品・スタイル以外の行のうち TanStack Router・React Hook Form + Zod・orval・Storybook + MSW の導入
+    reason: モジュール構成設計で、TanStack Query（サーバーのデータ）と Zustand（端末のデータと画面をまたぐ一時の状態）は導入し、残りは導入しないと決めた。TanStack Router は画面が 1 枚でルートを持たない。React Hook Form + Zod は入力のフォームが無い。orval は音声の送信に XMLHttpRequest の送信の進捗が要り、生成したクライアントで受けられない。Storybook + MSW は画面をまたいで共有する部品が無く、テストは `vi.mock` でアダプターを差し替える
+    plan: none
+  - item: 結果の行ごとに発話の始まりの時刻を表示する
+    reason: 要望に含まれない画面の機能の追加で、別の Issue がある
+    plan: '#388'

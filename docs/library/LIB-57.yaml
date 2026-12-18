@@ -1,0 +1,34 @@
+id: LIB-57
+visibility: internal
+title: actions/setup-node
+lead: GitHub Actions のジョブに Node.js を入れ、npm の取得物をキャッシュする action。
+kind: サービス
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - .github/workflows/test.yml
+upstream: actions/setup-node
+license: MIT
+official_url: https://github.com/actions/setup-node
+docs_url: https://github.com/actions/setup-node#readme
+verification:
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の workflow test.yml の frontend-unit の実行（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で、step「Node.js を入れる」と `npm ci` が success になることを確認した
+  date: '2026-12-17'
+version:
+  current: v7.2.0
+  latest: v7.2.0
+  checked_on: '2026-12-16'
+  source: GitHub の最新のリリース
+  pinning: メジャーバージョンのタグで指定する
+catalogs:
+  - name: action
+    version: v7.2.0
+    entries:
+      - name: actions/setup-node@v7
+        kind: action
+        purpose: '`node-version: 24` の Node.js を入れ、`cache: npm` で npm の取得物をキャッシュする'
+tags:
+  - name: tool:github-actions
+  - name: topic:ci
+  - name: tool:node

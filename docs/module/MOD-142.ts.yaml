@@ -1,0 +1,87 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-send-audio.ts
+lead: 選んだファイルと画面で録った音声の送信と、送信の結果（受付・一覧に無いプリセット・非対応のオプション・失敗）の反映を受け持ち、送信の手順や失敗の扱いを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx
+functions:
+  - name: useSendAudio
+    title: 音声の送信
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/hooks/use-send-audio.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: '`useMutation`（`mutationFn` は `uploadAudio`）で送信し、ステータスごとにストアへ反映する。送信に付けるプリセットとオプションは、送信した時点の選択から `presetForSend`・`optionsForSend` で決める'
+    returns:
+      type: '{ sendFile: (file: File) => Promise<void>; sendRecorded: (recorded: { blob: Blob; mimeType: string; durationSec: number }) => Promise<void>; resendKept: () => Promise<void> }'
+      description: 送信の操作
+    process: |-
+      1. `sendFile`: `sendError`・`presetNotFound` を null にし、`BODY_LIMIT_BYTES` 以上は `errorForStatus`（413）を出して送信しない。`fileSending` を入れて送信し、進捗を `setFileSendingPercent` へ入れる。終われば `fileSending` を null にして 4. へ進む
+      2. `sendRecorded`: 録った音声を `state: "sending"`・`recorded_at`（今の日時）で `setKept` してから 3. を実行する
+      3. 端末内の音声の送信: `keptPercent` を 0、`keptSentWith` を送信時の指定にし、`recording.{形式の名前}` の名前で送信する。終われば `limitNotice` を false にして 4. へ進む
+      4. ステータスごとの反映:
+         - 202 で `jobId` がある: `addResult`（端末内の音声は `sent` と `job_id` も入れる）
+         - 400 で「設定に従う」以外: `selectPreset(FOLLOW_SETTINGS)`・`setPresetNotFound`・`invalidateGlossaryPresets(queryClient)`（端末内の音声は `preset_not_found`）
+         - 422: `optionUnsupportedError(unsupportedOptions(text, options), fileName)`・`invalidateEngine(queryClient)`（端末内の音声は `option_unsupported`）
+         - それ以外: `errorForStatus`（端末内の音声は `send_failed`）
+      5. `resendKept`: `sendError` を null にし、前の `job_id` の結果を `removeResult` し、`updateKept({ state: "sending", job_id: null })` して 3. を実行する
+    unit_tests:
+      - name: test_use_send_audio_send_file
+        case: 正常
+        summary: ファイルを送信して結果に追加する
+        condition: '`a.mp3` を送信し 202 と `j1`'
+        mock: '`api-client`（`vi.mock`）・`kept-audio-db`'
+        expected: 結果の先頭が `j1`（元の音声 `a.mp3`）、`fileSending` が null
+      - name: test_use_send_audio_send_file_when_too_large
+        case: 異常
+        summary: 上限以上のファイル
+        condition: '`size` が `BODY_LIMIT_BYTES`'
+        mock: '`api-client`'
+        expected: '`uploadAudio` が呼ばれず、`sendError` の見出しが `ファイルサイズ超過`'
+      - name: test_use_send_audio_send_recorded_when_preset_not_found
+        case: 異常
+        summary: 一覧に無いプリセット
+        condition: 選択が `会議` で 400
+        mock: '`api-client`・`kept-audio-db`'
+        expected: '`kept.state` が `preset_not_found`、`selectedPreset` が `""`、`presetNotFound.name` が `会議`、プリセットの一覧が再取得される'
+      - name: test_use_send_audio_send_recorded_when_option_unsupported
+        case: 異常
+        summary: 非対応のオプション
+        condition: 話者分離オンで 422
+        mock: '`api-client`・`kept-audio-db`'
+        expected: '`kept.state` が `option_unsupported`、`sendError` の見出しが `非対応のオプション`、エンジンの情報が再取得される'
+      - name: test_use_send_audio_send_recorded_when_failed
+        case: 異常
+        summary: 届かない
+        condition: '`status` 0'
+        mock: '`api-client`・`kept-audio-db`'
+        expected: '`kept.state` が `send_failed`、`sendError` の本文に `音声は端末内に保存済み。`'
+      - name: test_use_send_audio_resend_kept
+        case: 正常
+        summary: 前の結果を除外して再送信する
+        condition: '`not_transcribed`（`job_id` が `j0`）を再送信し 202 と `j1`'
+        mock: '`api-client`・`kept-audio-db`'
+        expected: 結果に `j0` が無く `j1` があり、`kept.state` が `sent`
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useSendAudio | send・resend・upload・mutation | `server/web/assets/app.ts` の sendKept・sendFile・resendKept・handlePresetNotFound・handleOptionUnsupported・finishRecording（保存と送信） | app.ts から移す（app.ts は削除する）。一覧とエンジンの情報の再取得はクエリの無効化に置き換える（外部規約『データ更新』） |
+refs:
+  - to: MOD-130
+    type: requires
+    when: 送信の API を確認するとき。
+  - to: MOD-136
+    type: requires
+    when: 送信の指定とエラーの文言を確認するとき。
+  - to: MOD-137
+    type: requires
+    when: 反映するストアを確認するとき。
+  - to: MOD-138
+    type: requires
+    when: 無効化するクエリのキーを確認するとき。
+tags:
+  - name: topic:送信
+  - name: topic:音声
+  - name: topic:フック
+  - name: tool:tanstack-query
+  - name: topic:web
+id: MOD-142

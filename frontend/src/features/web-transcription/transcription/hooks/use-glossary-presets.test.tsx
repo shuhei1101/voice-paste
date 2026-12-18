@@ -1,0 +1,45 @@
+import { waitFor } from "@testing-library/react";
+
+import { ApiError, fetchGlossaryPresets } from "@/shared/adapters/api-client";
+import { renderHookWithProviders } from "@/testing/render";
+
+import { initialState, useTranscriptionStore } from "../store";
+import { useGlossaryPresets } from "./use-glossary-presets";
+
+vi.mock("@/shared/adapters/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/adapters/api-client")>()),
+  fetchGlossaryPresets: vi.fn(),
+}));
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+test("test_use_glossary_presets_when_missing", async () => {
+  localStorage.setItem("voice-paste.glossary_preset", "旧会議");
+  useTranscriptionStore.setState({ selectedPreset: "旧会議" });
+  vi.mocked(fetchGlossaryPresets).mockResolvedValue({ presets: ["会議"], active: "会議" });
+
+  renderHookWithProviders(() => useGlossaryPresets());
+
+  await waitFor(() => {
+    expect(useTranscriptionStore.getState().selectedPreset).toBe("");
+  });
+  expect(localStorage.getItem("voice-paste.glossary_preset")).toBe("");
+});
+
+test("test_use_glossary_presets_when_failed", async () => {
+  useTranscriptionStore.setState({ selectedPreset: "会議" });
+  vi.mocked(fetchGlossaryPresets).mockRejectedValue(new ApiError(500));
+
+  const { result } = renderHookWithProviders(() => useGlossaryPresets());
+
+  await waitFor(() => {
+    expect(result.current.isError).toBe(true);
+  });
+  expect(useTranscriptionStore.getState().selectedPreset).toBe("会議");
+});

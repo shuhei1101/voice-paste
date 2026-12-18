@@ -1,0 +1,4 @@
+/* ページの背景色。面（Paper）は --mantine-color-body で、背景色と分ける */
+body {
+  background-color: var(--app-color-page);
+}

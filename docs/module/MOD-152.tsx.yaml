@@ -1,0 +1,88 @@
+title: 外の端末の画面 / 文字起こしの画面 / result-item.tsx
+lead: 結果 1 件（日時・元の音声・状態・進捗・起こした文字・続きを読む・失敗の詳細・コピーと削除のボタン）を受け持ち、結果の表示やコピーの振る舞いを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/result-item.test.tsx
+components:
+  - name: ResultItem
+    title: 結果 1 件
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/result-item.tsx
+    usecase: ブラウザで結果を受け取る
+    summary: '`Paper component="li" withBorder p="sm"` に結果 1 件を状態ごとに描く'
+    props:
+      - name: entry
+        type: ResultEntry
+        required: true
+        description: 結果 1 件
+      - name: onDelete
+        type: () => void
+        required: true
+        description: 削除ボタンを押した
+    description: |-
+      - 頭の行: `result_time`（`formatDateTime(sentAt)`。元の音声の名前が長くても折り返さない）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）
+      - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="md" radius="xl"`）を出す
+      - `done`: `result_text` を `Spoiler maxHeight` 5 行分（`showLabel` は `続きを読む` と lucide-react の `ChevronDown`、`hideLabel` は `折りたたむ` と `ChevronUp`、`transitionDuration={0}`（開閉に動きを付けない）、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`Tooltip` と `ActionIcon variant="light" color="red" size="input-sm"`、`aria-label` は `この結果を削除`）
+        - `copy_button`: `Tooltip` と、`useMediaQuery("(min-width: 48em)")` が真なら `Button variant="default"`（文言 `コピー`）、偽なら `ActionIcon variant="default" size="input-sm"`（`aria-label` は `コピー`）。Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check`（色は `--mantine-color-green-text`）にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
+      - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail`（`Alert variant="light" color="red" role="status"`。結果の一覧の `aria-live="polite"` の中で即時に読み上げない）に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
+    unit_tests:
+      - name: test_result_item_when_running
+        case: 正常
+        summary: 進捗を返却するエンジンで文字起こし中
+        condition: '`state: "running"`・`reportsProgress: true`・`progress: 30`'
+        mock: なし
+        expected: '`文字起こし中` と `30%`、`result_progress` が出る'
+      - name: test_result_item_when_running_without_progress
+        case: 正常
+        summary: 進捗を返却しないエンジン
+        condition: '`reportsProgress: false`'
+        mock: なし
+        expected: '`%` と `result_progress` が無い'
+      - name: test_result_item_copy
+        case: 正常
+        summary: コピーする
+        condition: '`done` で `copy_button` を押す'
+        mock: '`navigator.clipboard.writeText`（`vi.spyOn`）'
+        expected: 起こした文字で呼ばれ、`コピーしました` が出る
+      - name: test_result_item_copy_when_denied
+        case: 異常
+        summary: コピーできない
+        condition: '`writeText` が reject する'
+        mock: '`navigator.clipboard.writeText`・`logger`'
+        expected: '`role="alert"` の `copy_error` に `COPY_FAILED_TEXT`'
+      - name: test_result_item_when_failed
+        case: 異常
+        summary: 文字起こし失敗
+        condition: '`state: "failed"`・`error: "CUDA out of memory"`'
+        mock: なし
+        expected: '`文字起こし失敗` と `詳細: CUDA out of memory` が出て、`copy_button` が無い'
+      - name: test_result_item_when_empty_text
+        case: 正常
+        summary: 文字が空
+        condition: '`state: "done"`・`text: ""`'
+        mock: なし
+        expected: '`result_text` が `文字なし`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ResultItem | result・resultElement・applyCollapse・copyResult | `server/web/assets/app.ts` の resultElement・applyCollapse・toggleResult・copyResult、`index.html` の `#result-template` | app.ts・index.html から移す。折りたたみは Mantine の `Spoiler`、コピーは `useClipboard` に置き換え、高さを測る処理と画面の幅の変化の監視を削除する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 結果 1 件の要素と文言を確認するとき。
+  - to: MOD-133
+    type: requires
+    when: 日時と長さの書式を確認するとき。
+  - to: MOD-135
+    type: requires
+    when: コピーの表示時間と失敗の文を確認するとき。
+  - to: MOD-144
+    type: requires
+    when: 状態の表示を確認するとき。
+tags:
+  - name: topic:結果
+  - name: topic:コピー
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-152

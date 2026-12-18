@@ -1,0 +1,31 @@
+title: 外の端末の画面 / 共通 / write-theme-css.ts
+lead: テーマから Mantine の CSS 変数の一覧を書き出し、Stylelint が無い CSS 変数の参照を検知できるようにする。テーマの CSS 変数の書き出しを変えるときに参照する。
+functions:
+  - name: writeThemeCss
+    title: テーマの CSS 変数の書き出し
+    kind: 関数
+    container: frontend/scripts/write-theme-css.ts
+    usecase: 共通
+    scope: public
+    summary: '`theme` から作った CSS 変数を `frontend/theme.gen.css` に書き出す（`npm run theme:css`。Node.js の型の除去で `.ts` を直接実行する）'
+    process: |-
+      1. `defaultCssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, theme))` の `variables`・`light`・`dark` に、`cssVariablesResolver` の同じキーを重ね（MantineProvider と同じ順）、`convertCssVariables` で CSS にする
+      2. 先頭に生成物である旨の 1 行のコメントを付けて `frontend/theme.gen.css` に書き出す
+    returns:
+      type: void
+      description: なし
+notes:
+  単体テスト: 開発のときだけ実行する生成の処理のため単体テストを持たない。書き出した CSS は Stylelint の `referenceFiles` に指定し、検査（TP-1）で、再度書き出した CSS が commit した CSS と同じかを確認する
+  テーマの読み込み: テーマ（`theme.ts`）は CSS Modules を import し、Node.js は `.css` を import できないため、`node:module` の `registerHooks` で `.css` を空のオブジェクトにしてからテーマを `import()` する。CSS Modules のクラス名（`focusClassName`）は CSS 変数に出ない
+refs:
+  - to: MOD-128
+    type: requires
+    when: 書き出すテーマを確認するとき。
+tags:
+  - name: topic:テーマ
+  - name: topic:css
+  - name: tool:mantine
+  - name: tool:stylelint
+  - name: action:生成
+  - name: topic:web
+id: MOD-129

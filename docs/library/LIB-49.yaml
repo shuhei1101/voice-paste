@@ -1,0 +1,53 @@
+visibility: internal
+title: stylelint
+lead: CSS の規則の違反を検査する lint。標準の規則の組み合わせは stylelint-config-standard が持つ。
+kind: CLI
+purl: pkg:npm/stylelint
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - stylelint.config.mjs
+  - package.json
+upstream: stylelint/stylelint
+license: MIT（商用利用可）
+official_url: https://stylelint.io/
+docs_url: https://stylelint.io/user-guide/rules
+verification:
+  state: 済
+  detail: 'PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、CSS Modules に `color: #fff`・`margin: 4px`・`var(--mantine-color-nope-1)` を記載すると `color-no-hex`・`declaration-property-unit-disallowed-list`・`no-unknown-custom-properties` が違反を出して終了コード 2 で終わり、テーマの CSS 変数と `rem()` だけの画面の CSS は通ることを確認した'
+  date: '2026-12-17'
+version:
+  current: 18.2.0
+  latest: 18.2.0
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（stylelint `^18.2.0`・stylelint-config-standard `^41.1.0`）
+selection:
+  decision: Issue の要件（色の 16 進数・px の直書きを lint で検出する）
+install: |-
+  ```bash
+  npm install --save-dev stylelint@^18.2.0 stylelint-config-standard@^41.1.0
+  ```
+catalogs:
+  - name: 規則
+    version: 18.2.0
+    entries:
+      - name: color-no-hex
+        kind: 規則
+        purpose: 色の 16 進数の直書きを禁止する
+        verification_state: docs_only
+      - name: declaration-property-unit-disallowed-list
+        kind: 規則
+        purpose: 余白・大きさのプロパティで `px` を禁止する（`rem()` かテーマの変数を使用する）
+        verification_state: docs_only
+      - name: no-unknown-custom-properties
+        kind: 規則
+        purpose: テーマに無い CSS 変数を検出する
+        description: '`stylelint.config.mjs` の最上位の `referenceFiles` にテーマから作った `frontend/theme.gen.css` と `node_modules/@mantine/core/styles.css`（`referenceFiles` は設定ファイルのフォルダからの glob で、パッケージの名前では解決しない）を指定し、規則は `true` で有効にする'
+        verification_state: unverified
+tags:
+  - name: tool:stylelint
+  - name: topic:lint
+  - name: topic:css
+  - name: topic:web
+id: LIB-49

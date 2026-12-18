@@ -1,0 +1,101 @@
++ uv lock --check
+Resolved 112 packages in 0.80ms
++ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 140 files, 341 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (1 ignored import)
+
+Contracts: 4 kept, 0 broken.
++ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json
+
++ npm run lint
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
++ npm run lint:css
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
++ npm run build
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3242 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-BMU4Foja.css    268.33 kB │ gzip:  39.38 kB
+src/voice_paste/server/web/assets/index-D3YhYszp.js     546.80 kB │ gzip: 169.88 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.74s
++ npm run theme:css
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
++ git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css
+++ git ls-files --others --exclude-standard -- src/voice_paste/server/web
++ test -z ''
++ actionlint
++ uv run --frozen ruff format --check .
+500 files already formatted
++ uv run --frozen ruff check .
+All checks passed!
++ uv run --frozen basedpyright
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/diarization/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/diarization/worker.py:53:12 - warning: Import "torch" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/diarization/worker.py:54:10 - warning: Import "transformers" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/volume/adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/volume/adapter.py:9:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/volume/adapter.py:14:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/volume/adapter.py:65:10 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/whisper/worker.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/src/voice_paste/integrations/whisper/worker.py:117:10 - warning: Import "faster_whisper" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/external/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/external/voice_paste/integrations/volume/test_adapter.py:20:8 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/external/voice_paste/integrations/volume/test_adapter.py:21:6 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/external/voice_paste/integrations/volume/test_adapter.py:44:14 - warning: Import "pycaw.pycaw" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/support/inprocess.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/support/inprocess.py:194:12 - warning: Import "win32com.client" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/unit/voice_paste/integrations/volume/test_adapter.py
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/unit/voice_paste/integrations/volume/test_adapter.py:127:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+  /home/shuhei2441/repo/voice-paste/.claude/worktrees/design-web-react-mantine/tests/unit/voice_paste/integrations/volume/test_adapter.py:211:10 - warning: Import "comtypes" could not be resolved from source (reportMissingModuleSource)
+0 errors, 12 warnings, 0 notes
++ uv run --frozen basedpyright -p haas_server
+0 errors, 0 warnings, 0 notes
++ echo exit=0
+exit=0
++ exit 0

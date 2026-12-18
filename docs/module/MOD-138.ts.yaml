@@ -1,0 +1,105 @@
+title: 外の端末の画面 / 文字起こしの画面 / queries.ts
+lead: 文字起こしの画面が取得するデータ（プリセットの一覧・エンジンの情報・端末内の音声）の queryOptions とクエリの無効化を受け持ち、取得の仕方やクエリのキーを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/queries.test.tsx
+constants:
+  - name: QUERY_KEYS
+    title: クエリのキー
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: 共通
+    summary: クエリと無効化で使用するキー
+    value: '{ glossaryPresets: ["glossary-presets"], engine: ["engine"], keptAudio: ["kept-audio"], results: ["results"] } as const'
+functions:
+  - name: glossaryPresetsQueryOptions
+    title: プリセットの一覧のクエリ
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: キー `QUERY_KEYS.glossaryPresets`・`queryFn` が `fetchGlossaryPresets` の `queryOptions`
+    returns:
+      type: UseQueryOptions<GlossaryPresets>
+      description: プリセットの一覧のクエリの指定
+    unit_tests:
+      - name: test_glossary_presets_query_options
+        case: 正常
+        summary: 一覧を取得する
+        condition: '`useQuery(glossaryPresetsQueryOptions())` を描画する'
+        mock: '`api-client`（`vi.mock`）'
+        expected: '`fetchGlossaryPresets` が 1 回呼ばれ、`data` が返却した一覧'
+  - name: engineQueryOptions
+    title: エンジンの情報のクエリ
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: エンジンの情報を取得する
+    scope: public
+    summary: キー `QUERY_KEYS.engine`・`queryFn` が `fetchEngine` の `queryOptions`。取得しても端末に記録した話者分離・改行の選択は変えない
+    returns:
+      type: UseQueryOptions<EngineInfo>
+      description: エンジンの情報のクエリの指定
+    unit_tests:
+      - name: test_engine_query_options
+        case: 正常
+        summary: エンジンの情報を取得する
+        condition: '`fetchEngine` が `supports_diarize: true` を返却し、`useQuery(engineQueryOptions())` を描画する'
+        mock: '`api-client`'
+        expected: '`data.supports_diarize` が true'
+  - name: keptAudioQueryOptions
+    title: 端末内の音声のクエリ
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: キー `QUERY_KEYS.keptAudio`・`queryFn` が `loadKeptAudio`・`staleTime` と `gcTime` が `Infinity` の `queryOptions`（起動時に 1 回だけ取得する）
+    returns:
+      type: UseQueryOptions<KeptAudio | null>
+      description: 端末内の音声のクエリの指定
+  - name: invalidateGlossaryPresets
+    title: プリセットの一覧の無効化
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/queries.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    is_async: true
+    summary: '`queryClient.invalidateQueries({ queryKey: QUERY_KEYS.glossaryPresets })`。`invalidateEngine` も同じ手順で `QUERY_KEYS.engine` を無効化する'
+    args:
+      - name: queryClient
+        type: QueryClient
+        required: true
+        passing: positional
+        description: '`useQueryClient()` の値'
+    returns:
+      type: Promise<void>
+      description: 無効化の完了
+    unit_tests:
+      - name: test_invalidate_glossary_presets
+        case: 正常
+        summary: 一覧を再取得する
+        condition: 一覧のクエリを描画した後に `invalidateGlossaryPresets(queryClient)`
+        mock: '`api-client`'
+        expected: '`fetchGlossaryPresets` が 2 回呼ばれる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | glossaryPresetsQueryOptions・engineQueryOptions・keptAudioQueryOptions・invalidateGlossaryPresets・invalidateEngine | presets・engine・init・loadKept・queryOptions | `server/web/assets/app.ts` の applyPresets・applyEngine・init | app.ts の取得を移す（app.ts は削除する）。取得の指定と無効化だけをここに配置し、取得した値をストアへ取り込む処理は `use-glossary-presets.ts`（MOD-156）・`use-kept-audio-restore.ts`（MOD-157）に配置する（外部規約『フォルダ構成』の `orval-02`） |
+refs:
+  - to: MOD-130
+    type: requires
+    when: 呼ぶ API を確認するとき。
+  - to: MOD-131
+    type: requires
+    when: 端末内の音声の取得を確認するとき。
+  - to: MOD-156
+    type: references
+    when: 一覧に無い選択を戻す処理を確認するとき。
+  - to: MOD-157
+    type: references
+    when: 端末内の音声を取り込む処理を確認するとき。
+tags:
+  - name: topic:クエリ
+  - name: tool:tanstack-query
+  - name: topic:プリセット
+  - name: topic:エンジン
+  - name: topic:web
+id: MOD-138

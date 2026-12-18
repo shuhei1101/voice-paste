@@ -48,3 +48,4 @@ docs/generated/
 
 # Claude Code の作業ブランチの worktree
 .claude/worktrees/
+frontend/.vitest/

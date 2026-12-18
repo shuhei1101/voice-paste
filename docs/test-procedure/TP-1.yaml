@@ -134,7 +134,7 @@ layers:
     location: local
   - id: TL-5
     name: lint
-    description: import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。画面のスクリプト（`src/voice_paste/server/web/assets/app.ts`）は `tsc` の型検査と ESLint で検査し、コミットした `app.js` が `app.ts` から再生成したものと同じかを確認する。GitHub Actions の workflow のファイルは actionlint で検査する。Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。違反が 1 件でもあれば失敗する。単体テストと一緒に回す。
+    description: import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。外の端末の画面（`frontend/`）は `tsc` の型検査・ESLint（style props・`style` への値の直書きと import の向き）・Stylelint（CSS Modules の色・px の直書きとテーマに無い CSS 変数）で検査し、コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）とテーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。GitHub Actions の workflow のファイルは actionlint で検査する。Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。違反が 1 件でもあれば失敗する。単体テストと一緒に回す。
     prerequisites:
       - 外部依存なし
       - 画面のスクリプトの検査は、開発コマンド『ビルド・生成』の前提（`npm ci`）を満たしておく
@@ -149,7 +149,8 @@ layers:
         uv run --frozen lint-imports || rc=1
         npm run typecheck || rc=1
         npm run lint || rc=1
-        { npm run build && git diff --exit-code -- src/voice_paste/server/web/assets/app.js; } || rc=1
+        npm run lint:css || rc=1
+        { npm run build && npm run theme:css && git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css && test -z "$(git ls-files --others --exclude-standard -- src/voice_paste/server/web)"; } || rc=1
         actionlint || rc=1
         uv run --frozen ruff format --check . || rc=1
         uv run --frozen ruff check . || rc=1
@@ -158,7 +159,7 @@ layers:
         exit $rc
       )
       ```
-    results: '`uv lock --check` は食い違いがあれば差分を出して終了コード 1。`lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。`npm run typecheck`・`npm run lint` は違反の行を出して終了コード 1。`git diff --exit-code` はコミットした `app.js` が再生成したものと違えば差分を出して終了コード 1。`actionlint` は違反の行を出して終了コード 1。`ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` は型の違反の行を出して終了コード 1。全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1'
+    results: '`uv lock --check` は食い違いがあれば差分を出して終了コード 1。`lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。`npm run typecheck`・`npm run lint`・`npm run lint:css` は違反の行を出して終了コード 1。`git diff --exit-code` はコミットしたビルドの出力・`theme.gen.css` が再生成したものと違えば差分を出して終了コード 1、`test -z` はコミットしていないビルドの出力（名前のハッシュが変わったファイル）があれば終了コード 1。`actionlint` は違反の行を出して終了コード 1。`ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` は型の違反の行を出して終了コード 1。全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1'
     location: local
   - id: TL-6
     name: E2E テスト
@@ -179,6 +180,28 @@ layers:
         .venv/Scripts/python.exe -m pytest {E2E テストファイルパス} --run-e2e
         ```
     location: local
+  - id: TL-7
+    name: 単体テスト（フロント）
+    run_all: |-
+      ```bash
+      npm test
+      ```
+    description: Vitest で実行する（`npm test` は `vitest run`）。`frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、`*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
+    prerequisites:
+      - リポジトリの直下で `npm ci` を実行して依存を入れておく
+      - ブラウザーのプロジェクトが開く Chromium を `npx playwright install chromium` で入れておく（ランナーは workflow が入れる）
+      - 外部依存なし。API と IndexedDB のアダプターは `vi.mock` で差し替え、録音は Chromium の偽物の音（`--use-fake-device-for-media-stream`）で録る
+    run_one:
+      label: ファイル
+      command: |-
+        ```bash
+        npx vitest run {単体テストファイルパス}
+        ```
+    location: runner
+    run_runner: |-
+      ```bash
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=frontend-unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; if gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; then cat "/tmp/test-log-$run_id/test.log"; else gh run view "$run_id" --log-failed; fi; exit $rc)
+      ```
 prerequisites:
   - リポジトリの直下で Windows の uv（WSL からは `uv.exe`）の `uv sync --frozen --extra local-whisper` を実行し、`.venv/` に環境を作る（`uv.lock` のバージョンで入る。pytest と import-linter と pywin32 は pyproject.toml の `[dependency-groups]` の dev から入る。`local-whisper` の extra は非機能要件テストがローカルの Whisper で起こすために含める。単体テストと結合テストは extra を含めない `uv sync --frozen` で作った環境でも通る）
   - 実機のテスト（非機能要件テスト）が起こす常駐アプリは、`tests/conftest.py` の `QT_QPA_PLATFORM=offscreen` のまま起動し、実機の画面に出さない（別プロセスで起動するもの・再起動で起動するものも同じ）
@@ -266,7 +289,7 @@ notes:
     chmod +x .venv/Scripts/*.exe
     ```
 
-    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）
+    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）。画面の JS・CSS は Vite が `crossorigin` を付けて読み込むため、同じオリジンの要求も `Origin` を持つ。開くオリジンを `api.allowed_web_origins` に入れる
 
     ```bash
     W="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\vp-web"
@@ -280,6 +303,8 @@ notes:
         base_url: http://127.0.0.1:9/v1
     api:
       port: 27923
+      allowed_web_origins:
+        - http://127.0.0.1:27923
     hotkeys:
       start: <ctrl>+<alt>+<shift>+<f9>
       pause: <ctrl>+<alt>+<shift>+<f10>

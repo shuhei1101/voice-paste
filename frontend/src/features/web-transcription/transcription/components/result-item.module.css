@@ -1,0 +1,9 @@
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

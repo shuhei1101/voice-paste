@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport: スマホの幅でも見本を縦に並べて読めるようにする -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>外の端末の画面のファビコン | voice-paste のモック</title>
+  <link rel="icon" href="../../refs/389/assets/favicon-a.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../refs/389/assets/style.css">
+  <style>
+    /* ブラウザのタブの並びの見本（モック専用）。明暗はタブの帯ごとに固定する */
+    .tabs { min-width: 0; display: flex; gap: 0.25rem; padding: 0.5rem 0.5rem 0; border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0; }
+    .tabs--light { background: #dee1e6; color: #1f1f1f; }
+    .tabs--dark { background: #202124; color: #e8eaed; }
+    .tab { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 0 1 13rem; height: 2.25rem; padding-inline: 0.75rem; border-radius: 0.5rem 0.5rem 0 0; font-size: var(--mantine-font-size-xs); }
+    .tab img { width: 16px; height: 16px; flex-shrink: 0; }
+    /* 隣のタブのファビコンの代わりの灰色の印（外部のファビコンを読み込まない） */
+    .tab__other { width: 16px; height: 16px; flex-shrink: 0; border-radius: 3px; background: #80868b; }
+    .tab__other--round { border-radius: 50%; background: #5f6368; }
+    .tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabs--light .tab[aria-current] { background: #ffffff; }
+    .tabs--dark .tab[aria-current] { background: #35363a; }
+    .favicon-sizes { display: flex; align-items: end; gap: var(--mantine-spacing-md); }
+  </style>
+</head>
+<body>
+  <main class="web-main">
+    <!-- パンくず -->
+    <nav class="crumb" aria-label="パンくず"><a href="../">components</a> / <span>web-favicon</span></nav>
+
+    <!-- 部品の説明 -->
+    <header class="intro">
+      <h1>外の端末の画面のファビコン</h1>
+      <p>外の端末の文字起こしの画面はファビコンを持たないため、ブラウザのタブで見分けられるファビコンの案を、ライト・ダークのタブの並びで比べる。</p>
+    </header>
+
+    <div class="desk">
+      <!-- 案 A: トレイの待機中のアイコン（緑の円に白のマイク）と同じ形 -->
+      <h2>案 A: トレイのアイコンと同じマイク</h2>
+      <section class="specimen" aria-labelledby="h-a-tabs">
+        <h3 id="h-a-tabs">案 A: ライト・ダークのタブ（16px）</h3>
+        <div class="tabs tabs--light">
+          <div class="tab"><i class="tab__other" aria-hidden="true"></i><span title="Pull requests">Pull requests</span></div>
+          <div class="tab" aria-current="page"><img src="../../refs/389/assets/favicon-a.svg" alt=""><span title="文字起こし | voice-paste">文字起こし | voice-paste</span></div>
+          <div class="tab"><i class="tab__other tab__other--round" aria-hidden="true"></i><span title="検索">検索</span></div>
+        </div>
+        <div class="tabs tabs--dark">
+          <div class="tab"><i class="tab__other" aria-hidden="true"></i><span title="Pull requests">Pull requests</span></div>
+          <div class="tab" aria-current="page"><img src="../../refs/389/assets/favicon-a.svg" alt=""><span title="文字起こし | voice-paste">文字起こし | voice-paste</span></div>
+          <div class="tab"><i class="tab__other tab__other--round" aria-hidden="true"></i><span title="検索">検索</span></div>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-a-sizes">
+        <h3 id="h-a-sizes">案 A: 16px・32px・ホーム画面の 64px</h3>
+        <div class="favicon-sizes"><img src="../../refs/389/assets/favicon-a.svg" width="16" height="16" alt="案 A 16px"><img src="../../refs/389/assets/favicon-a.svg" width="32" height="32" alt="案 A 32px"><img src="../../refs/389/assets/favicon-a.svg" width="64" height="64" alt="案 A 64px"></div>
+      </section>
+
+      <!-- 案 B: 音声の波形と、貼り付ける先のカーソル -->
+      <h2>案 B: 波形とカーソル</h2>
+      <section class="specimen" aria-labelledby="h-b-tabs">
+        <h3 id="h-b-tabs">案 B: ライト・ダークのタブ（16px）</h3>
+        <div class="tabs tabs--light">
+          <div class="tab"><i class="tab__other" aria-hidden="true"></i><span title="Pull requests">Pull requests</span></div>
+          <div class="tab" aria-current="page"><img src="../../refs/389/assets/favicon-b.svg" alt=""><span title="文字起こし | voice-paste">文字起こし | voice-paste</span></div>
+          <div class="tab"><i class="tab__other tab__other--round" aria-hidden="true"></i><span title="検索">検索</span></div>
+        </div>
+        <div class="tabs tabs--dark">
+          <div class="tab"><i class="tab__other" aria-hidden="true"></i><span title="Pull requests">Pull requests</span></div>
+          <div class="tab" aria-current="page"><img src="../../refs/389/assets/favicon-b.svg" alt=""><span title="文字起こし | voice-paste">文字起こし | voice-paste</span></div>
+          <div class="tab"><i class="tab__other tab__other--round" aria-hidden="true"></i><span title="検索">検索</span></div>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-b-sizes">
+        <h3 id="h-b-sizes">案 B: 16px・32px・ホーム画面の 64px</h3>
+        <div class="favicon-sizes"><img src="../../refs/389/assets/favicon-b.svg" width="16" height="16" alt="案 B 16px"><img src="../../refs/389/assets/favicon-b.svg" width="32" height="32" alt="案 B 32px"><img src="../../refs/389/assets/favicon-b.svg" width="64" height="64" alt="案 B 64px"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

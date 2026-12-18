@@ -173,7 +173,6 @@ request:
     location: header
     description: 待ち受けのホスト。ゲートウェイは `localhost:{ポート}` に書き換えて引き渡す
     constraints: '`127.0.0.1:{ポート}` か `localhost:{ポート}`'
-    status: planned
   - name: Origin
     type: str
     required: false
@@ -181,20 +180,18 @@ request:
     location: header
     description: ブラウザが付ける要求元。画面を開くときと同じオリジンの GET には付かない
     constraints: 付いていれば設定の許す Origin（api.allowed_web_origins）にあること
-    status: planned
   - name: path
     type: str
     required: false
     default: なし（`/web/` は HTML を返却する）
     location: path
     description: '`/web/` の下の画面の素材のパス（`/web/assets/{ファイル}`）'
-    constraints: 常駐アプリに同梱した画面のファイルだけ。`..` で配置先の外を指せない
-    status: planned
+    constraints: 常駐アプリに同梱した、ビルドした画面のファイルだけ。`..` で配置先の外を指せない
 response:
   - name: '-'
     type: bytes
-    description: '`/web/` は画面の HTML（`text/html; charset=utf-8`）。`/web/assets/` の下は JS・CSS・アイコンを拡張子に合う Content-Type で返却する'
-response_notes: '画面は常駐アプリのバージョンごとに変わるため、HTML は `Cache-Control: no-cache` で返却する。`/web`（末尾の `/` が無い）は `/web/` への 307 で返却する。'
+    description: '`/web/` は Vite でビルドした画面の HTML（`text/html; charset=utf-8`）。`/web/assets/` の下は、ビルドが出力した JS・CSS・ファビコン（ファイル名に中身のハッシュを含む）を拡張子に合う Content-Type で返却する'
+response_notes: '画面は常駐アプリのバージョンごとに変わるため、HTML は `Cache-Control: no-cache` で返却する。`/web/assets/` の下はビルドのたびにファイル名が変わり、HTML がそのビルドのファイル名を指すため、`Cache-Control` を付けずに返却する。`.js` の Content-Type は端末の `mimetypes` に依らず `text/javascript; charset=utf-8` にする。`/web`（末尾の `/` が無い）は `/web/` への 307 で返却する。'
 status_codes:
   - code: '200'
     condition: 画面の HTML か素材を返却した

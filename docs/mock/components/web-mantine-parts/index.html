@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport: スマホの幅でも見本を縦に並べて読めるようにする -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>外の端末の画面の Mantine の部品 | voice-paste のモック</title>
+  <!-- #389 の共有 CSS だけを読み込む。明暗は #389 の scheme.js で切り替える -->
+  <link rel="stylesheet" href="../../refs/389/assets/style.css">
+  <script type="module" src="../../refs/389/assets/scheme.js"></script>
+</head>
+<body>
+  <!-- モック専用の操作列: 明暗の切り替え -->
+  <nav class="mock-bar" data-mock-bar aria-label="明暗の切り替え（モック専用）">
+    <span class="mock-bar__label">明暗</span>
+    <ul>
+      <li><button type="button" data-scheme="auto">OS に従う</button></li>
+      <li><button type="button" data-scheme="light">ライト</button></li>
+      <li><button type="button" data-scheme="dark">ダーク</button></li>
+    </ul>
+  </nav>
+
+  <main class="web-main">
+    <!-- パンくず -->
+    <nav class="crumb" aria-label="パンくず"><a href="../">components</a> / <span>web-mantine-parts</span></nav>
+
+    <!-- 部品の説明 -->
+    <header class="intro">
+      <h1>外の端末の画面の Mantine の部品</h1>
+      <p>外の端末の文字起こしの画面と取り消せない操作の確認で使用する Mantine の部品を、状態ごとに並べる。値は Mantine の既定のまま、色だけをデザイン方針の色の役割からテーマへ割り当てる。</p>
+    </header>
+
+    <div class="desk">
+      <h2>Button・ActionIcon</h2>
+      <!-- 主の操作（filled）・副の操作（default）・取り消せない操作（light red / filled red） -->
+      <section class="specimen" aria-labelledby="h-btn">
+        <h3 id="h-btn">通常（size="lg"・既定の size）</h3>
+        <div class="specimen__row">
+          <button type="button" class="btn btn--lg btn--primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="6"/></svg>録音開始</button>
+          <button type="button" class="btn btn--lg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>一時停止</button>
+          <button type="button" class="btn btn--lg btn--danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>破棄</button>
+          <button type="button" class="btn btn--danger-fill">削除</button>
+          <button type="button" class="btn">キャンセル</button>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-btn-disabled">
+        <h3 id="h-btn-disabled">無効</h3>
+        <div class="specimen__row">
+          <button type="button" class="btn btn--lg btn--primary" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="6"/></svg>録音開始</button>
+          <button type="button" class="btn btn--lg" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>ファイル送信</button>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-btn-icon">
+        <h3 id="h-btn-icon">コピー（通常・押した直後）と結果の削除（ActionIcon）</h3>
+        <div class="specimen__row">
+          <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+          <button type="button" class="btn copy-btn" data-copied="true" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+          <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        </div>
+      </section>
+
+      <h2>Select・Checkbox</h2>
+      <section class="specimen" aria-labelledby="h-select">
+        <h3 id="h-select">通常・長い名前</h3>
+        <div class="preset-field">
+          <label class="preset-field__label" for="s-normal">用語集のプリセット</label>
+          <select id="s-normal"><option selected>設定に従う（会議）</option><option>既定</option></select>
+        </div>
+        <div class="preset-field">
+          <label class="preset-field__label" for="s-long">用語集のプリセット</label>
+          <select id="s-long"><option selected>設定に従う（社内の定例ミーティングと顧客との打ち合わせで使用する固有名詞の補正）</option></select>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-select-disabled">
+        <h3 id="h-select-disabled">無効（録音中）</h3>
+        <div class="preset-field">
+          <label class="preset-field__label" for="s-disabled">用語集のプリセット</label>
+          <select id="s-disabled" disabled aria-describedby="s-disabled-help"><option selected>設定に従う（会議）</option></select>
+          <p class="preset-field__help" id="s-disabled-help">録音中は変更不可</p>
+        </div>
+        <div class="option-field__row">
+          <label class="keep-field__label"><input type="checkbox" checked disabled aria-describedby="s-disabled-help"> 話者分離</label>
+          <label class="keep-field__label"><input type="checkbox" disabled aria-describedby="s-disabled-help"> 改行</label>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-check">
+        <h3 id="h-check">オン・オフ</h3>
+        <div class="option-field__row">
+          <label class="keep-field__label"><input type="checkbox" checked> 話者分離</label>
+          <label class="keep-field__label"><input type="checkbox"> 改行</label>
+        </div>
+      </section>
+
+      <h2>Alert・Badge・Progress・Loader</h2>
+      <section class="specimen" aria-labelledby="h-alert">
+        <h3 id="h-alert">通知（yellow）・エラー（red）</h3>
+        <div class="web-notice" role="status">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
+          <p>エンジンの情報を取得できませんでした。話者分離と改行は指定せずに送信します。</p>
+        </div>
+        <div class="web-error" role="alert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>
+          <div>
+            <p class="web-error__title">非対応のオプション</p>
+            <p>今のエンジンは話者分離に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。</p>
+          </div>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-badge">
+        <h3 id="h-badge">録音の状態（Badge）と進み具合（Progress）</h3>
+        <div class="recorder">
+          <div class="recorder__head"><span class="state state--rec"><span class="dot" aria-hidden="true"></span>録音中</span><span class="recorder__time num">02:14</span></div>
+          <progress max="1800" value="134" aria-label="上限までの録音時間"></progress>
+        </div>
+        <div class="recorder recorder--paused">
+          <div class="recorder__head"><span class="state state--paused"><span class="dot" aria-hidden="true"></span>一時停止中</span><span class="recorder__time num">02:14</span></div>
+          <progress max="1800" value="134" aria-label="上限までの録音時間"></progress>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-loader">
+        <h3 id="h-loader">読み込み中（Loader と送信の Progress）</h3>
+        <div class="kept">
+          <div class="kept__info">
+            <span class="kept__label">端末内の音声</span>
+            <span class="kept__state kept__state--busy" role="status"><span class="spinner" aria-hidden="true"></span>送信中 <span class="num">63%</span></span>
+          </div>
+          <progress class="kept__progress" max="100" value="63" aria-label="送信の進捗"></progress>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

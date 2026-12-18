@@ -1,0 +1,17 @@
+title: 外の端末の画面 / 起動 / query-client.ts
+lead: 外の端末の画面で 1 つだけ使用する QueryClient を受け持ち、サーバーのデータの再取得や再試行の既定を変えるときに参照する。
+constants:
+  - name: queryClient
+    title: QueryClient
+    container: frontend/src/app/query-client.ts
+    usecase: 共通
+    summary: '`queries` は `staleTime: 60 * 1000`・`refetchOnWindowFocus: false`・`retry: false`、`mutations` は `retry: false`。取得の失敗は再試行せずに取得失敗のメッセージへ出す'
+    value: 'new QueryClient({ defaultOptions: { queries: { staleTime: 60 * 1000, refetchOnWindowFocus: false, retry: false }, mutations: { retry: false } } })'
+notes:
+  単体テスト: 値の定義だけを持つため単体テストを持たない
+tags:
+  - name: topic:クエリ
+  - name: tool:tanstack-query
+  - name: topic:設定
+  - name: topic:web
+id: MOD-127

@@ -1,0 +1,54 @@
+title: 外の端末の画面 / 共通 / logger.ts
+lead: 画面のログを 1 行 1 件の JSON でブラウザのコンソールへ出すロガーを受け持ち、画面のログの書式や出力の水準を変えるときに参照する。
+test_files:
+  - frontend/src/shared/lib/logger.test.ts
+constants:
+  - name: logger
+    title: ロガー
+    container: frontend/src/shared/lib/logger.ts
+    usecase: 共通
+    summary: '`debug`・`info`・`warn`・`error`（`(msg, ctx?)`）と `create(component)` を持つ。`create` は `component` を付けて出すロガーを返却する'
+    value: '{ debug, info, warn, error, create }'
+functions:
+  - name: logger.create
+    title: 部品ごとのロガーの作成
+    kind: 関数
+    container: frontend/src/shared/lib/logger.ts
+    usecase: 共通
+    scope: public
+    summary: '`component` を付けて出すロガーを返却する'
+    args:
+      - name: component
+        type: string
+        required: true
+        passing: positional
+        description: 出す部品の名前（`{画面}:{部品}`）
+    returns:
+      type: Logger
+      description: '`debug`・`info`・`warn`・`error` を持つロガー'
+    process: |-
+      1. 各水準の関数は `{ ts, level, component, msg, ctx }`（`ts` は ISO 8601、`ctx` は指定したときだけ）を `JSON.stringify` する
+      2. 水準ごとに `console.debug`・`console.info`・`console.warn`・`console.error` へ 1 行で出す
+      3. `import.meta.env.PROD` では `debug` を出さない
+    unit_tests:
+      - name: test_logger_create
+        case: 正常
+        summary: JSON の 1 行で出す
+        condition: '`logger.create("t:x").warn("m", { a: 1 })`'
+        mock: '`console.warn`（`vi.spyOn`）・`Date`（`vi.setSystemTime`）'
+        expected: '`{"ts":"…","level":"warn","component":"t:x","msg":"m","ctx":{"a":1}}` の 1 引数で呼ばれる'
+      - name: test_logger_when_ctx_has_error
+        case: 正常
+        summary: Error を出す
+        condition: '`ctx` に `Error("boom")`'
+        mock: '`console.error`'
+        expected: '`ctx` の値が `{ name, message }` になって出る'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | logger | logger・console.warn・console.error | `server/web/assets/app.ts` の `console.warn`・`console.error` の直接の呼び出し | 新規作成する（外部規約『ロガーの実装』の書式）。app.ts の呼び出しはロガーへ置き換える |
+tags:
+  - name: topic:ログ
+  - name: topic:web
+id: MOD-134

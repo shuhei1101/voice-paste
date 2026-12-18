@@ -1,0 +1,48 @@
+visibility: internal
+title: react-error-boundary
+lead: 描画中の例外を受けて代わりの画面を出す React のエラー境界を、関数コンポーネントから使用できるようにするライブラリ。
+kind: ライブラリ
+purl: pkg:npm/react-error-boundary
+adoption: 採用
+dependency_scope: 必須
+used_in:
+  - frontend/src/app/app.tsx
+  - frontend/src/app/app-error-fallback.tsx
+upstream: bvaughn/react-error-boundary
+license: MIT（商用利用可）
+official_url: https://github.com/bvaughn/react-error-boundary
+verification:
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、`App` の単体テスト（描画中の例外で代わりの画面を出し、`onError` でログを出す）が pass することを確認した
+  date: '2026-12-17'
+version:
+  current: 6.1.7
+  latest: 6.1.7
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（`^6.1.7`）
+selection:
+  candidates: クラスコンポーネントで自前のエラー境界を作る
+  decision: React の外部規約（最上位にエラー境界を配置する）を関数コンポーネントだけで満たすため
+install: |-
+  ```bash
+  npm install react-error-boundary@^6.1.7
+  ```
+catalogs:
+  - name: API
+    version: 6.1.7
+    entries:
+      - name: ErrorBoundary
+        kind: コンポーネント
+        purpose: 配下の描画中の例外を受けて `FallbackComponent` を出し、`onError` で記録する
+        verification_state: docs_only
+      - name: FallbackProps
+        kind: 型
+        purpose: 代わりの画面が受け取る `error` と `resetErrorBoundary`
+        verification_state: docs_only
+tags:
+  - name: tool:react
+  - name: topic:エラー
+  - name: topic:境界
+  - name: topic:web
+id: LIB-53

@@ -15,40 +15,43 @@ test_file: tests/e2e/workflow/test_test_yml.py
 idempotent: true
 read_only: true
 permissions: '`contents: read`'
-side_effects: 成果物 `test-log`（回した pytest の出力）を上げる。リポジトリへは書き込まない
+side_effects: 成果物 `test-log`（回したテストランナーの出力。`unit`・`integration` は pytest、`frontend-unit` は Vitest）を上げる。リポジトリへは書き込まない
 exclusivity: '同じブランチ・同じ層の実行は、先に起動した方を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true`）'
 request:
   - name: layer
-    type: unit / integration
+    type: unit / integration / frontend-unit
     required: true
     location: argument
-    description: テストを回す層。テスト実行方法の実行場所が `runner` の層（単体テスト（バック）・結合テスト（バック））
+    description: テストを回す層。テスト実行方法の実行場所が `runner` の層（単体テスト（バック）・結合テスト（バック）・単体テスト（フロント））
     notes: '`on.workflow_dispatch.inputs.layer` の `type: choice` の `options`'
   - name: paths
     type: string
     required: false
     default: なし（層のフォルダの全件を回す）
     location: argument
-    description: 回すテストのパス（ファイル・フォルダ・pytest のノード ID）を空白で区切って並べる
-    constraints: 各パスが `tests/{layer}` と一致するか `tests/{layer}/` で始まり、`..` を含まない
+    description: 回すテストのパス（ファイル・フォルダ。`unit`・`integration` は pytest のノード ID も指定できる）を空白で区切って並べる
+    constraints: 各パスが層のフォルダと一致するか、層のフォルダに `/` を続けた文字列で始まり、`..` を含まない（層のフォルダは制約の「層とテストのフォルダ」）
     notes: '`on.workflow_dispatch.inputs.paths` の `type: string`'
 constraints:
   - item: ランナー
     constraint: '`windows-latest`'
     notes: 手元の全件実行と同じ Windows で回し、OS で skip するテストを手元と一致させる
+  - item: Node.js
+    constraint: '`frontend-unit` は `actions/setup-node` の `node-version: 24`'
+    notes: 手元（Node.js 24）と同じメジャーバージョン
   - item: テスト 1 件の上限の時間
-    constraint: pytest-timeout の `--timeout` で、テスト 1 件が上限を超えたらそのテストを止めて失敗にする。上限は `unit` は 190 秒、`integration` は 110 秒
-    notes: 手元で測った出力の間隔の最長（`-v` の 1 件ごとの行の間隔。`unit` 19 秒・`integration` 11 秒）の 10 倍
+    constraint: テスト 1 件が上限を超えたらそのテストを止めて失敗にする。`unit` は 190 秒、`integration` は 110 秒（pytest-timeout の `--timeout`）、`frontend-unit` は 30 秒（Vitest の `--testTimeout=30000`）
+    notes: '`unit`・`integration` は手元で測った出力の間隔の最長（`-v` の 1 件ごとの行の間隔。`unit` 19 秒・`integration` 11 秒）の 10 倍。`frontend-unit` は最も長く待つ録音のテスト（約 3 秒）の 10 倍で、実装の工程の全件実行の実測で再び決める'
   - item: タイムアウト
-    constraint: ジョブの `timeout-minutes` を、`unit` は 82 分、`integration` は 26 分にする
-    notes: テスト 1 件の上限の時間の外側の止め役（収集の段のハングも止める）。手元の全件実行の実測（`unit` 488 秒・`integration` 154 秒）の 10 倍を分に切り上げた値で、GitHub Actions の 1 ジョブの上限（360 分）より短い
+    constraint: ジョブの `timeout-minutes` を、`unit` は 82 分、`integration` は 26 分、`frontend-unit` は 15 分にする
+    notes: テスト 1 件の上限の時間の外側の止め役（収集の段のハングも止める）。`unit`・`integration` は手元の全件実行の実測（`unit` 488 秒・`integration` 154 秒）の 10 倍を分に切り上げた値。`frontend-unit` は依存と Chromium の導入を含めた仮の値で、実装の工程の全件実行の実測の 10 倍で再び決める。どれも GitHub Actions の 1 ジョブの上限（360 分）より短い
   - item: 除くテスト
     constraint: 制限なし
-    notes: 単体テスト（バック）・結合テスト（バック）に、手元でしか用意できないものを使用するテストは無い
+    notes: 単体テスト（バック）・結合テスト（バック）・単体テスト（フロント）に、手元でしか用意できないものを使用するテストは無い
   - item: 層とテストのフォルダ
-    constraint: '`unit` は `tests/unit/`、`integration` は `tests/integration/`'
+    constraint: '`unit` は `tests/unit`、`integration` は `tests/integration`、`frontend-unit` は `frontend/src`'
   - item: テストのパス
-    constraint: '`paths` の各パスが `tests/{layer}` と一致するか `tests/{layer}/` で始まり、`..` を含まないかを確認し、満たさないパスが 1 つでもあれば pytest を実行せず、満たさないパスを `test.log` に記載して step を失敗にする'
+    constraint: '`paths` の各パスが層のフォルダと一致するか、層のフォルダに `/` を続けた文字列で始まり、`..` を含まないかを確認し、満たさないパスが 1 つでもあればテストを実行せず、満たさないパスを `test.log` に記載して step を失敗にする'
     notes: テスト 1 件の上限の時間とジョブのタイムアウトを層の値で決めているため、層の外のテストを回させない
 overall_flow: |-
   <!-- map -->
@@ -57,12 +60,16 @@ overall_flow: |-
   flowchart TD
     s([workflow_dispatch で起動]) --> a
     subgraph test
-      a[ブランチを取得する] -- 成功 --> b1[uv を入れる]
+      a[ブランチを取得する] -- 成功（unit・integration） --> b1[uv を入れる]
       b1 -- 成功 --> b2[Python の依存を入れる]
       b2 -- 成功（unit） --> c[テストを回す]
-        b2 -- 成功（integration） --> b3[ブラウザを入れる]
-        b3 -- 成功 --> c
-      a & b1 & b2 & b3 & c -->|"失敗（if: always()）"| d[ログを成果物に上げる]
+      b2 -- 成功（integration） --> b3[ブラウザを入れる]
+      b3 -- 成功 --> c
+      a -- 成功（frontend-unit） --> n1[Node.js を入れる]
+      n1 -- 成功 --> n2[Node.js の依存を入れる]
+      n2 -- 成功 --> n3[画面のテストのブラウザを入れる]
+      n3 -- 成功 --> c
+      a & b1 & b2 & b3 & n1 & n2 & n3 & c -->|"失敗（if: always()）"| d[ログを成果物に上げる]
       c -->|"成功（if: always()）"| d
     end
     d -->|"全ての step が成功"| ok([成功])
@@ -232,43 +239,69 @@ flows:
       - 実行の結論が `failure`
       - step「テストを回す」の結論が `failure`
       - 成果物 `test-log` があり、条件を満たさないパス `tests/integration/../unit` を挙げた行を持ち、pytest の集計の行を持たない
+  - name: 正常系（画面の単体テストの層）
+    summary: 画面の単体テストの層の全件が pass して成功で終わる
+    test: test_normal_when_frontend_unit
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: ブランチ
+        description: '`frontend/src/` のテストを、jsdom で pass するテスト 1 件と、ブラウザーで pass するテスト 1 件だけに差し替えたブランチ'
+        notes: '`layer: frontend-unit`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: frontend-unit で起動]) --> a[ブランチを取得する] --> n1[Node.js を入れる] --> n2[Node.js の依存を入れる]
+        n2 --> n3[画面のテストのブラウザを入れる] --> c[テストを回す]
+        c -- 全件 pass --> d[ログを成果物に上げる] --> e([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - step「uv を入れる」の結論が `skipped`
+      - 成果物 `test-log` があり、Vitest の jsdom とブラウザーの両方のプロジェクトのテストの行と集計の行を持つ
 refs:
   - to: TP-1
-    item: "layers[単体テスト（バック）]"
     type: references
-    when: "『テスト実行方法』のテストの層「単体テスト（バック）」の前提とコマンドを確認するとき。"
-  - to: TP-1
-    item: "layers[結合テスト（バック）]"
-    type: references
-    when: "『テスト実行方法』のテストの層「結合テスト（バック）」の前提とコマンドを確認するとき。"
+    when: 『テスト実行方法』の実行場所が `runner` の層（単体テスト（バック）・結合テスト（バック）・単体テスト（フロント））の前提とコマンドを確認するとき。
   - to: LIB-34
     type: requires
-    when: "『actions/checkout』の使い方と制約を確認するとき。"
+    when: 『actions/checkout』の使い方と制約を確認するとき。
   - to: LIB-35
     type: requires
-    when: "『astral-sh/setup-uv』の使い方と制約を確認するとき。"
+    when: 『astral-sh/setup-uv』の使い方と制約を確認するとき。
   - to: LIB-36
     type: requires
-    when: "『actions/upload-artifact』の使い方と制約を確認するとき。"
+    when: 『actions/upload-artifact』の使い方と制約を確認するとき。
   - to: LIB-38
     type: requires
-    when: "『pytest-timeout』の使い方と制約を確認するとき。"
+    when: 『pytest-timeout』の使い方と制約を確認するとき。
   - to: LIB-44
     type: requires
     when: 『playwright』の使い方と制約を確認するとき。
+  - to: LIB-57
+    type: requires
+    when: 『actions/setup-node』の使い方と制約を確認するとき。
 notes:
   step ごとの中身: |-
     | step | 中身 |
     | --- | --- |
     | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
-    | uv を入れる | `astral-sh/setup-uv` で uv を入れる |
-    | Python の依存を入れる | `uv sync --frozen` で依存を入れる（Python のバージョンは `.python-version` から uv が入れる） |
-    | ブラウザを入れる | `layer` が `integration` のときだけ、`uv run --frozen playwright install chromium` で、画面の結合テストが開く Chromium を入れる（`unit` は step を飛ばす） |
-    | テストを回す | `shell: bash`（Windows のランナーの Git Bash）で、`paths` を `env` で受けて空白で区切り、空なら `{層のフォルダ}`、空でなければ区切ったパスを対象にして `uv run --frozen pytest {対象} -v -p no:cacheprovider --timeout={テスト 1 件の上限の時間} > test.log 2>&1` を実行し、pytest の終了コードを step の成否にする（制約の「テストのパス」を満たさないパスがあれば pytest を実行せずに失敗にする） |
+    | uv を入れる | `layer` が `frontend-unit` 以外のときだけ、`astral-sh/setup-uv` で uv を入れる |
+    | Python の依存を入れる | `layer` が `frontend-unit` 以外のときだけ、`uv sync --frozen` で依存を入れる（Python のバージョンは `.python-version` から uv が入れる） |
+    | ブラウザを入れる | `layer` が `integration` のときだけ、`uv run --frozen playwright install chromium` で、画面の結合テストが開く Chromium を入れる（`unit`・`frontend-unit` は step を飛ばす） |
+    | Node.js を入れる | `layer` が `frontend-unit` のときだけ、`actions/setup-node` で `node-version: 24`・`cache: npm` の Node.js を入れる |
+    | Node.js の依存を入れる | `layer` が `frontend-unit` のときだけ、`npm ci` で依存を入れる |
+    | 画面のテストのブラウザを入れる | `layer` が `frontend-unit` のときだけ、`npx playwright install chromium` で、Vitest のブラウザーのプロジェクトが開く Chromium を入れる |
+    | テストを回す | `shell: bash`（Windows のランナーの Git Bash）で、`paths` を `env` で受けて空白で区切り、空なら `{層のフォルダ}`、空でなければ区切ったパスを対象にする。`unit`・`integration` は `uv run --frozen pytest {対象} -v -p no:cacheprovider --timeout={テスト 1 件の上限の時間} > test.log 2>&1`、`frontend-unit` は `npx vitest run {対象} --testTimeout=30000 > test.log 2>&1` を実行し、テストランナーの終了コードを step の成否にする（制約の「テストのパス」を満たさないパスがあればテストを実行せずに失敗にする） |
     | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
   タイムアウトの決め方: |-
-    判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
+    判定フローチャート『タイムアウトの決め方』では、`unit`・`integration` は自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
     `-v` の出力はテスト 1 件ごとの行のため、無出力の時間をテスト 1 件の上限の時間として pytest-timeout で止める（制約の「テスト 1 件の上限の時間」）。
+    `frontend-unit` は Vitest の既定の出力が 1 件ごとの行を持たないため、無出力の時間ではなく、テスト 1 件の時間の上限を Vitest の `--testTimeout` で止める（制約の「テスト 1 件の上限の時間」）。
     ジョブの `timeout-minutes` は、その外側の止め役として、実測の 10 倍で決める。
 
     | 実測 | ログ |

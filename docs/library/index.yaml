@@ -88,3 +88,29 @@ items:
     summary: 話者分離のモデル Nemotron-3-Diarization を読み込み、話者ごとの区間を取り出す
   - page: LIB-44.yaml
     summary: 外部の端末の画面の結合テストで、配信した画面を Chromium で開いて操作する
+  - page: LIB-45.yaml
+    summary: 外部の端末の画面をコンポーネントとフックで組み立てる
+  - page: LIB-46.yaml
+    summary: 外部の端末の画面の UI 部品・テーマ・クリップボードのフック
+  - page: LIB-47.yaml
+    summary: 外部の端末の画面を React Compiler つきでビルドし、`server/web/` へ出力する
+  - page: LIB-48.yaml
+    summary: 外部の端末の画面の CSS Modules で Mantine の CSS の関数を展開する
+  - page: LIB-49.yaml
+    summary: lint で外部の端末の画面の CSS Modules の色・px の直書きと未知の CSS 変数を検査する
+  - page: LIB-50.yaml
+    summary: 外部の端末の画面で、一覧・エンジンの情報・結果を取得し、音声を送信する
+  - page: LIB-51.yaml
+    summary: 外部の端末の画面で、端末のデータと画面をまたぐ一時の状態をストアで持つ
+  - page: LIB-52.yaml
+    summary: 外部の端末の画面のボタンと状態のアイコン
+  - page: LIB-53.yaml
+    summary: 外部の端末の画面の描画中の例外で、代わりの画面を出して記録する
+  - page: LIB-54.yaml
+    summary: 外部の端末の画面の単体テストを jsdom と実ブラウザーで実行する
+  - page: LIB-55.yaml
+    summary: 外部の端末の画面の単体テストで、部品を描画して役割と文字で操作する
+  - page: LIB-56.yaml
+    summary: 外部の端末の画面の import の向きを ESLint で検査する
+  - page: LIB-57.yaml
+    summary: GitHub Actions のジョブに Node.js を入れる

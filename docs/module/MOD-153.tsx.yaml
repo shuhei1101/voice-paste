@@ -1,0 +1,64 @@
+title: 外の端末の画面 / 文字起こしの画面 / delete-result-dialog.tsx
+lead: 結果の削除の確認モーダルを受け持ち、削除の確認の文言や閉じ方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx
+components:
+  - name: DeleteResultDialog
+    title: 削除の確認
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx
+    usecase: ブラウザで結果を受け取る
+    summary: Mantine の `Modal` で削除の確認を出す
+    props:
+      - name: opened
+        type: boolean
+        required: true
+        description: 開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じる（キャンセル・Esc・戻る操作・外側の押下）
+      - name: onConfirm
+        type: () => void
+        required: true
+        description: 削除を押した
+      - name: text
+        type: string
+        required: true
+        description: 削除する結果の起こした文字
+    description: |-
+      - `Modal centered withCloseButton={false} radius="md" shadow="md"` の `title` は `delete_title`、本文は `delete_body` と `delete_quote`（`Blockquote` で `lineClamp` 3 行）
+      - ボタンは `Group justify="flex-end"` に `delete_cancel`（`variant="default"`、`data-autofocus`）と `delete_confirm`（`color="red"`）
+      - `useCloseWatcher(opened, onClose)` が真なら `closeOnEscape={false}`。外側の押下で閉じる（`closeOnClickOutside` は既定）
+    unit_tests:
+      - name: test_delete_result_dialog
+        case: 正常
+        summary: 削除する
+        condition: '`opened` で `delete_confirm` を押す'
+        mock: なし
+        expected: 初めのフォーカスが `delete_cancel`、ダイアログのボタンが `delete_cancel`・`delete_confirm` の 2 つだけ、`onConfirm` が 1 回呼ばれる
+      - name: test_delete_result_dialog_cancel
+        case: 正常
+        summary: キャンセル
+        condition: '`delete_cancel` を押す'
+        mock: なし
+        expected: '`onClose` が 1 回呼ばれ、`onConfirm` は呼ばれない'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | DeleteResultDialog | delete-dialog・Modal | `index.html` の `#delete-dialog`、Mantine の `Modal` | index.html から移し、部品は Mantine の `Modal` を使用する |
+refs:
+  - to: SCR-4
+    type: requires
+    when: 削除の確認の要素と閉じ方を確認するとき。
+  - to: MOD-141
+    type: requires
+    when: 戻る操作で閉じる処理を確認するとき。
+tags:
+  - name: topic:モーダル
+  - name: topic:削除
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-153

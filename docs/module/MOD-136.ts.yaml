@@ -1,0 +1,309 @@
+title: 外の端末の画面 / 文字起こしの画面 / send-rules.ts
+lead: 送信に付けるプリセットとオプションの決め方と、送信の失敗のエラーの文言を作る関数を受け持ち、送信の指定や失敗の文言を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/send-rules.test.ts
+functions:
+  - name: presetLabel
+    title: プリセットの表示文言
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: 「設定に従う」には一覧の `active` を添えて `設定に従う（{active}）`、一覧が無ければ `設定に従う`、それ以外は名前のまま返却する
+    args:
+      - name: name
+        type: string
+        required: true
+        passing: positional
+        description: 選択の値
+      - name: presets
+        type: GlossaryPresets | undefined
+        required: true
+        passing: positional
+        description: 取得した一覧（取得前・失敗は undefined）
+    returns:
+      type: string
+      description: 表示文言
+    unit_tests:
+      - name: test_preset_label
+        case: 正常
+        summary: 設定に従うに active を添える
+        condition: '`""` と `{ active: "会議" }`・`""` と undefined・`"会議"`'
+        mock: なし
+        expected: '`設定に従う（会議）`・`設定に従う`・`会議`'
+  - name: presetForSend
+    title: 送信に付けるプリセット
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: 一覧の取得に失敗したときは端末に記録した名前を残したまま「設定に従う」で送信する。それ以外は選択の値を使用する
+    args:
+      - name: selected
+        type: string
+        required: true
+        passing: positional
+        description: 選択の値
+      - name: presetsFailed
+        type: boolean
+        required: true
+        passing: positional
+        description: 一覧の取得に失敗したか
+    returns:
+      type: string
+      description: '`glossary_preset` に指定する値'
+    unit_tests:
+      - name: test_preset_for_send_when_fetch_failed
+        case: 正常
+        summary: 取得の失敗は設定に従う
+        condition: '`"会議"`・`true`'
+        mock: なし
+        expected: '`""`'
+  - name: optionsForSend
+    title: 送信に付けるオプション
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: エンジンが対応して出しているチェックのオンだけを返却する（出していないチェックはオフ）
+    args:
+      - name: choice
+        type: OptionChoice
+        required: true
+        passing: positional
+        description: '`{ diarize; lineBreaks }` の選択'
+      - name: engine
+        type: EngineInfo | undefined
+        required: true
+        passing: positional
+        description: 取得したエンジンの情報
+    returns:
+      type: OptionChoice
+      description: 送信に付けるオプション
+    unit_tests:
+      - name: test_options_for_send
+        case: 正常
+        summary: 対応していないチェックはオフ
+        condition: '両方オン、`supports_diarize: true`・`supports_line_breaks: false`'
+        mock: なし
+        expected: '`{ diarize: true, lineBreaks: false }`'
+      - name: test_options_for_send_when_engine_unknown
+        case: 正常
+        summary: エンジンの情報が無い
+        condition: 両方オン、undefined
+        mock: なし
+        expected: 両方 false
+  - name: optionsSuffix
+    title: 送信中の音声の情報に添えるオプション
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: オンのオプションを `・話者分離`・`・改行` の順で連ねる
+    args:
+      - name: options
+        type: OptionChoice
+        required: true
+        passing: positional
+        description: 送信したオプション
+    returns:
+      type: string
+      description: 添える文字列（無ければ空文字）
+    unit_tests:
+      - name: test_options_suffix
+        case: 正常
+        summary: 両方オン
+        condition: '`{ diarize: true, lineBreaks: true }`'
+        mock: なし
+        expected: '`・話者分離・改行`'
+  - name: errorForStatus
+    title: 送信の失敗のエラー
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 415 は非対応形式、413 はファイルサイズ超過、それ以外は送信失敗の見出しと本文を返却する（ファイルでなければ本文に端末内に保存済みの旨を入れる）
+    args:
+      - name: params
+        type: '{ status: number; name: string; size: number; isFile: boolean }'
+        required: true
+        passing: positional
+        description: ステータス・元の名前・大きさ・ファイルか
+    returns:
+      type: SendError
+      description: '`{ title; body }`'
+    unit_tests:
+      - name: test_error_for_status_when_unsupported_media
+        case: 正常
+        summary: '415'
+        condition: 415・`a.flac`
+        mock: なし
+        expected: 見出し `非対応形式`、本文に `a.flac は未送信`
+      - name: test_error_for_status_when_too_large
+        case: 正常
+        summary: '413'
+        condition: 413・`b.wav`・120,000,000 バイト
+        mock: なし
+        expected: 見出し `ファイルサイズ超過`、本文に `b.wav（120 MB）`
+      - name: test_error_for_status_when_recorded
+        case: 正常
+        summary: 録った音声の送信失敗
+        condition: 0・`画面録音`・`isFile` false
+        mock: なし
+        expected: 見出し `送信失敗`、本文に `音声は端末内に保存済み。`
+  - name: presetNotFoundBody
+    title: 一覧に無いプリセットのエラーの本文
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: 用語集のプリセットを選んで送信する
+    scope: public
+    summary: 削除済みのプリセットの名前と、録った音声かファイル名の未送信と、一覧を再取得して「設定に従う」に戻した旨の本文を作る
+    args:
+      - name: notFound
+        type: PresetNotFound
+        required: true
+        passing: positional
+        description: '`{ name; fileName: string | null }`'
+    returns:
+      type: string
+      description: 本文
+    unit_tests:
+      - name: test_preset_not_found_body_when_file
+        case: 正常
+        summary: ファイルの送信
+        condition: '`{ name: "会議", fileName: "a.mp3" }`'
+        mock: なし
+        expected: '`「会議」は PC の設定から削除済みのため、a.mp3 は未送信です。` で始まり `ファイルをもう一度選択してください。` で終わる'
+  - name: unsupportedOptions
+    title: エンジンが対応していないオプション
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 422 の本文の `detail` に含まれる `diarize`・`line_breaks` を返却する。`detail` から判定できなければ送信したオンのオプションを返却する
+    args:
+      - name: text
+        type: string
+        required: true
+        passing: positional
+        description: 422 の本文
+      - name: sent
+        type: OptionChoice
+        required: true
+        passing: positional
+        description: 送信したオプション
+    returns:
+      type: TranscriptionOption[]
+      description: '`diarize`・`line_breaks` の並び'
+    unit_tests:
+      - name: test_unsupported_options
+        case: 正常
+        summary: detail から判定する
+        condition: '`{"detail": "line_breaks is not supported"}`、両方オン'
+        mock: なし
+        expected: '`["line_breaks"]`'
+      - name: test_unsupported_options_when_not_json
+        case: 異常
+        summary: detail が無い
+        condition: '`Bad`、`diarize` だけオン'
+        mock: なし
+        expected: '`["diarize"]`'
+  - name: optionUnsupportedError
+    title: 非対応のオプションのエラー
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 見出し `非対応のオプション` と、対応していないオプションの名前を `と` で連ね、録った音声かファイル名の未送信の本文を返却する
+    args:
+      - name: options
+        type: TranscriptionOption[]
+        required: true
+        passing: positional
+        description: 対応していないオプション
+      - name: fileName
+        type: string | null
+        required: true
+        passing: positional
+        description: ファイル名（録った音声は null）
+    returns:
+      type: SendError
+      description: '`{ title; body }`'
+    unit_tests:
+      - name: test_option_unsupported_error
+        case: 正常
+        summary: 録った音声
+        condition: '`["diarize", "line_breaks"]`・null'
+        mock: なし
+        expected: 本文が `今のエンジンは話者分離と改行に対応していないため、録った音声は未送信です。` で始まる
+  - name: keptNeedsResend
+    title: 再送信が要るか
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 端末内の音声の状態が送信失敗・未送信（2 種）・文字起こし前なら真
+    args:
+      - name: kept
+        type: KeptAudio | null
+        required: true
+        passing: positional
+        description: 端末内の音声
+    returns:
+      type: boolean
+      description: 再送信が要るか
+    unit_tests:
+      - name: test_kept_needs_resend
+        case: 正常
+        summary: 状態ごと
+        condition: '`not_transcribed`・`sent`・null'
+        mock: なし
+        expected: true・false・false
+  - name: isExpired
+    title: 保存の期間を過ぎたか
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/send-rules.ts
+    usecase: ブラウザで結果を受け取る
+    scope: public
+    summary: 日時から `RETENTION_MS` を過ぎていれば真
+    args:
+      - name: iso
+        type: string
+        required: true
+        passing: positional
+        description: 保存した日時
+      - name: now
+        type: number
+        required: true
+        passing: positional
+        description: 今の時刻（`Date.now()`）
+    returns:
+      type: boolean
+      description: 過ぎたか
+    unit_tests:
+      - name: test_is_expired
+        case: 正常
+        summary: 7 日の境目
+        condition: 7 日と 1 ミリ秒前・7 日前
+        mock: なし
+        expected: true・false
+notes:
+  型: '`OptionChoice`・`TranscriptionOption`・`SendError`・`PresetNotFound` を同じファイルに `type` で持つ'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | presetLabel・presetForSend・optionsForSend・optionsSuffix・errorForStatus・presetNotFoundBody・unsupportedOptions・optionUnsupportedError・keptNeedsResend・isExpired | preset・options・error・resend・expired | `server/web/assets/app.ts` の presetLabel・currentPreset・applyPresets・currentOptions・optionsSuffix・errorForStatus・presetNotFoundBody・unsupportedOptions・optionUnsupportedError・keptNeedsResend・isExpired | app.ts から移す（app.ts は削除する）。画面の状態を参照していた関数は、状態を引数で受け取る純粋な関数にする |
+refs:
+  - to: MOD-135
+    type: requires
+    when: 上限と文言の定数を確認するとき。
+  - to: SCR-6
+    type: references
+    when: エラーの文言を確認するとき。
+tags:
+  - name: topic:送信
+  - name: topic:エラー
+  - name: topic:プリセット
+  - name: topic:オプション
+  - name: topic:web
+id: MOD-136

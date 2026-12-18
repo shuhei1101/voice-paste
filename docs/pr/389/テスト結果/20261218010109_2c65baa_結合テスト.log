@@ -1,0 +1,55 @@
+# 結合テスト TL-2: gh workflow run test.yml --ref design/web/react-mantine -f layer=integration -f paths="tests/integration/test_serve_web_page.py"（run 50094845838、commit 2c65baa）
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 41 items
+
+tests/integration/test_serve_web_page.py::test_normal PASSED             [  2%]
+tests/integration/test_serve_web_page.py::test_normal_when_allowed_origin PASSED [  4%]
+tests/integration/test_serve_web_page.py::test_error_when_origin_not_allowed PASSED [  7%]
+tests/integration/test_serve_web_page.py::test_error_when_host_not_loopback PASSED [  9%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[diarize_check] PASSED [ 12%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[line_breaks_check] PASSED [ 14%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[diarize_check] PASSED [ 17%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[line_breaks_check] PASSED [ 19%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_label PASSED [ 21%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[both] PASSED [ 24%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[diarize_only] PASSED [ 26%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[line_breaks_only] PASSED [ 29%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[neither] PASSED [ 31%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[forbidden] PASSED [ 34%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[unavailable] PASSED [ 36%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[diarize_check] PASSED [ 39%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[line_breaks_check] PASSED [ 41%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[diarize_check] PASSED [ 43%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[line_breaks_check] PASSED [ 46%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[diarize_check] PASSED [ 48%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[line_breaks_check] PASSED [ 51%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state_when_not_supported PASSED [ 53%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_off] PASSED [ 56%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[diarize_on] PASSED [ 58%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[line_breaks_on] PASSED [ 60%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_on] PASSED [ 63%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[on_but_not_shown] PASSED [ 65%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target_when_recorded PASSED [ 68%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_recorded PASSED [ 70%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_file PASSED [ 73%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[missing_file] PASSED [ 75%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[outside_directory] PASSED [ 78%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[without_origin] PASSED [ 80%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [ 82%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[render_failed] PASSED [ 85%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[rendered] PASSED [ 87%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_label PASSED [ 90%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[render_failed] PASSED [ 92%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[rendered] PASSED [ 95%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_label PASSED [ 97%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_action PASSED [100%]
+
+============================= 41 passed in 55.80s =============================

@@ -1,0 +1,46 @@
+visibility: internal
+title: postcss-preset-mantine
+lead: Mantine の CSS の関数（`rem`・`light-dark`・ブレークポイントの mixin）を展開する PostCSS のプリセット。ブレークポイントの変数は postcss-simple-vars で入れる。
+kind: ライブラリ
+purl: pkg:npm/postcss-preset-mantine
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - postcss.config.cjs
+upstream: mantinedev/postcss-preset-mantine
+license: MIT（商用利用可）
+official_url: https://mantine.dev/styles/postcss-preset/
+verification:
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、CSS Modules の `rem(26)` がビルドした CSS で `calc(1.625rem * var(--mantine-scale))` に展開されることを確認した
+  date: '2026-12-17'
+version:
+  current: 1.18.0
+  latest: 1.18.0
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（postcss `^8.5.35`・postcss-preset-mantine `^1.18.0`・postcss-simple-vars `^7.0.1`）
+selection:
+  decision: Mantine の公式の CSS Modules の構成
+install: |-
+  ```bash
+  npm install --save-dev postcss@^8.5.35 postcss-preset-mantine@^1.18.0 postcss-simple-vars@^7.0.1
+  ```
+catalogs:
+  - name: 設定
+    version: 1.18.0
+    entries:
+      - name: plugins
+        kind: 設定
+        purpose: '`postcss-preset-mantine` と `postcss-simple-vars`（`variables` に `mantine-breakpoint-xs`〜`xl`）を並べる'
+        verification_state: docs_only
+      - name: rem・light-dark・@mixin smaller-than
+        kind: 関数
+        purpose: CSS Modules の中で px を rem にし、配色の方式と画面幅で値を切り替える
+        verification_state: docs_only
+tags:
+  - name: tool:postcss
+  - name: tool:mantine
+  - name: topic:css
+  - name: topic:web
+id: LIB-48

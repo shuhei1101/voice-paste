@@ -1,0 +1,96 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { renderWithProviders } from "@/testing/render";
+
+import { initialState, useTranscriptionStore } from "../store";
+import { SendOptions } from "./send-options";
+
+const queryFns = vi.hoisted(() => ({ presets: vi.fn(), engine: vi.fn() }));
+vi.mock("../queries", () => ({
+  QUERY_KEYS: { glossaryPresets: ["glossary-presets"], engine: ["engine"], keptAudio: ["kept-audio"], results: ["results"] },
+  glossaryPresetsQueryOptions: () => ({ queryKey: ["glossary-presets"], queryFn: queryFns.presets }),
+  engineQueryOptions: () => ({ queryKey: ["engine"], queryFn: queryFns.engine }),
+  keptAudioQueryOptions: () => ({ queryKey: ["kept-audio"], queryFn: () => null }),
+  invalidateGlossaryPresets: vi.fn(),
+  invalidateEngine: vi.fn(),
+}));
+
+function engine(diarize: boolean, lineBreaks: boolean) {
+  return { engine: "haas", model: "m", supports_diarize: diarize, supports_line_breaks: lineBreaks };
+}
+
+function element(container: HTMLElement, id: string): HTMLElement | null {
+  return container.querySelector(`[data-element="${id}"]`);
+}
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+  queryFns.presets.mockResolvedValue({ presets: ["会議", "医療"], active: "会議" });
+  queryFns.engine.mockResolvedValue(engine(true, true));
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+test("test_send_options", async () => {
+  const user = userEvent.setup();
+  renderWithProviders(<SendOptions />);
+  const select = screen.getByRole("combobox", { name: "用語集のプリセット" });
+
+  await user.click(select);
+
+  const options = await screen.findAllByRole("option");
+  expect(options.map((o) => o.textContent)).toEqual(["設定に従う（会議）", "会議", "医療"]);
+  await user.click(screen.getByRole("option", { name: "医療" }));
+  expect(useTranscriptionStore.getState().selectedPreset).toBe("医療");
+});
+
+test("test_send_options_when_presets_failed", async () => {
+  useTranscriptionStore.setState({ selectedPreset: "会議" });
+  queryFns.presets.mockRejectedValue(new Error("503"));
+  const { container } = renderWithProviders(<SendOptions />);
+
+  const notice = await waitFor(() => {
+    const found = element(container, "preset_fetch_notice");
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+
+  const select = screen.getByRole("combobox", { name: "用語集のプリセット" });
+  expect(select).toHaveValue("設定に従う");
+  expect(notice.id).not.toBe("");
+  expect(select.getAttribute("aria-describedby")?.split(" ")).toContain(notice.id);
+});
+
+test("test_send_options_when_recording", async () => {
+  useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
+  const { container } = renderWithProviders(<SendOptions />);
+
+  await screen.findByRole("checkbox", { name: "話者分離" });
+
+  expect(screen.getByRole("combobox", { name: "用語集のプリセット" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "話者分離" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "改行" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "録音中は画面を暗くしない" })).toBeDisabled();
+  expect(element(container, "preset_help")).toHaveTextContent("録音中は変更不可");
+});
+
+test("test_send_options_when_engine_supports_diarize_only", async () => {
+  queryFns.engine.mockResolvedValue(engine(true, false));
+  const user = userEvent.setup();
+  renderWithProviders(<SendOptions />);
+
+  await user.click(await screen.findByRole("checkbox", { name: "話者分離" }));
+
+  expect(screen.queryByRole("checkbox", { name: "改行" })).toBeNull();
+  expect(useTranscriptionStore.getState().diarize).toBe(true);
+});
+
+test("test_send_options_when_wake_lock_unsupported", () => {
+  const { container } = renderWithProviders(<SendOptions />);
+
+  expect(screen.getByRole("checkbox", { name: "録音中は画面を暗くしない" })).toBeDisabled();
+  expect(element(container, "keep_screen_unsupported")).toHaveTextContent("このブラウザでは使えません。録音はできます");
+});

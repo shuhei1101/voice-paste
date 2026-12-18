@@ -1,0 +1,110 @@
+title: 外の端末の画面 / 文字起こしの画面 / send-section.tsx
+lead: 音声送信の区画（送信の指定・録音開始とファイル送信のボタン・録音中の表示・送信中のファイル・メッセージ・端末内の音声）を受け持ち、送信の操作の並びや出し分けを変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/send-section.test.tsx
+  - frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx
+components:
+  - name: SendSection
+    title: 音声送信の区画
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/send-section.tsx
+    usecase: ブラウザから音声を送信する
+    summary: '`Paper withBorder p="md" radius="md"` の中に送信の部品を並べ、`useRecorder`・`useSendAudio` を部品の操作へつなぐ'
+    state:
+      - name: replaceOpened
+        type: boolean
+        initial: 'false'
+        description: 置換の確認を開いているか
+      - name: focusRecordButton
+        type: boolean
+        initial: 'false'
+        description: 破棄した後、録音開始ボタンが描画されたらフォーカスを移すか
+    description: |-
+      1. `send_heading`（`Title order={2} size="h3"`）と `SendOptions` を並べる
+      2. 録音していないとき: `record_button` と `file_input`（`FileButton accept="audio/*"`）を `SimpleGrid cols={{ base: 1, xs: 2 }}`（狭い幅では縦に並べる）で並べ、ボタンは `size="md" fullWidth` にし、`send_hint` を出す。送信中（ファイル・端末内の音声）は両方 `disabled`。`keptNeedsResend` が真のとき `record_button` は `variant="default"`
+         - `record_button`: `keptNeedsResend` が真なら置換の確認を開き、偽なら `recorder.start()`
+         - `file_input`: 選んだファイルを `sendFile` する（同じファイルを再び選べるよう `resetRef` で選択を戻す）
+      3. 録音中・一時停止中だけ `RecorderPanel` を描画する（録音が止まるとアンマウントし、破棄の確認の開閉を次の録音へ持ち越さない）
+      4. `FileSendingRow`（送信中のファイルがあるとき）、`limit_notice`（`Alert variant="light" color="yellow" role="status"`）、`send_error`（`Alert variant="light" color="red"`、見出しは `title`）、`KeptAudioPanel` を並べる
+      5. `useRecorder` の `onFinished` は `sendRecorded`、`onDiscarded` は `focusRecordButton` を真にし、録音開始ボタンが描画された後の `useEffect`（DOM のフォーカスとの同期）で `record_button` へフォーカスを移して偽に戻す（`onDiscarded` の時点では録音開始ボタンがまだ描画されていない）
+      6. `ReplaceKeptDialog` の確定で確認を閉じて `recorder.start()`
+    unit_tests:
+      - name: test_send_section_record_click_when_needs_resend
+        case: 正常
+        summary: 文字起こし前の音声があれば置換を確認する
+        condition: '`kept.state` が `not_transcribed` で `record_button` を押す'
+        mock: '`use-recorder`・`use-send-audio`・`queries`（`vi.mock`）'
+        expected: '`replace_dialog` が開き、`start` は呼ばれない。`record_button` の `variant` が `default`'
+      - name: test_send_section_record_click
+        case: 正常
+        summary: 録音を始める
+        condition: 端末内の音声が無く `record_button` を押す
+        mock: '`use-recorder`・`use-send-audio`・`queries`'
+        expected: '`start` が 1 回呼ばれる'
+      - name: test_send_section_file_select
+        case: 正常
+        summary: ファイルを選んで送信する
+        condition: '`file_input` で `a.mp3` を選ぶ'
+        mock: '`use-recorder`・`use-send-audio`・`queries`'
+        expected: '`sendFile` が `a.mp3` で呼ばれる'
+      - name: test_send_section_when_sending
+        case: 正常
+        summary: 送信中は押せない
+        condition: '`fileSending` がある'
+        mock: '`use-recorder`・`use-send-audio`・`queries`'
+        expected: '`record_button` と `file_input` が `disabled`、`file_sending_state` が出る'
+      - name: test_send_section_when_recording
+        case: 正常
+        summary: 録音中は録音中の表示を出す
+        condition: '`recording` が `recording`'
+        mock: '`use-recorder`・`use-send-audio`・`queries`'
+        expected: '`record_button`・`send_hint` が無く、`stop_button` が出る'
+      - name: test_send_section_when_error
+        case: 異常
+        summary: 送信のエラーを出す
+        condition: '`sendError` が `{ title: "送信失敗", body: "…" }`'
+        mock: '`use-recorder`・`use-send-audio`・`queries`'
+        expected: '`role="alert"` の `send_error` に見出しと本文が出る'
+      - name: test_send_section_discard_focus
+        case: 正常
+        summary: 破棄の後に録音開始ボタンへフォーカスを戻す
+        condition: 録音開始 → 破棄 → 確認の「破棄」の順に押す
+        mock: なし（実ブラウザー。Chromium の偽のマイク。`send-section.browser.test.tsx`）
+        expected: 録音開始ボタンにフォーカスがある
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | SendSection | send_actions・renderSend・onRecordClick | `server/web/assets/app.ts` の renderSend・renderError・onRecordClick・openReplaceDialog、`index.html` の音声送信の区画 | app.ts・index.html から移し、部品は Mantine の `Paper`・`Button`・`FileButton`・`Alert` を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 音声送信の区画の要素と部品を確認するとき。
+  - to: MOD-139
+    type: requires
+    when: 録音の操作を確認するとき。
+  - to: MOD-142
+    type: requires
+    when: 送信の操作を確認するとき。
+  - to: MOD-145
+    type: requires
+    when: 送信の指定を確認するとき。
+  - to: MOD-148
+    type: requires
+    when: 録音中の表示を確認するとき。
+  - to: MOD-149
+    type: requires
+    when: 送信中のファイルの行を確認するとき。
+  - to: MOD-150
+    type: requires
+    when: 端末内の音声の行を確認するとき。
+  - to: MOD-155
+    type: requires
+    when: 置換の確認を確認するとき。
+tags:
+  - name: topic:送信
+  - name: topic:録音
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web
+id: MOD-147

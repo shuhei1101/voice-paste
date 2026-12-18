@@ -1,0 +1,51 @@
+# 単体テスト（フロント）TL-7: workflow test.yml layer=frontend-unit run 50082258515（commit e604ffa）
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 396ms
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 18ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (4 tests) 4283ms
+   ✓ test_use_recorder 1370ms
+   ✓ test_use_recorder_when_paused 2792ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 130ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 22ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 1692ms
+   ✓ test_send_section_discard_focus 1691ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 104ms
+3:01:02 PM [vite] (client) dependency optimized: react-error-boundary
+3:01:02 PM [vite] (client) optimized dependencies changed. reloading
+
+[vitest] Vite unexpectedly reloaded a test. This may cause tests to fail, lead to flaky behaviour or duplicated test runs.
+For a stable experience, add the newly optimized dependencies to your config's `optimizeDeps.include` field manually.
+
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 2928ms
+   ✓ test_send_section_record_click_when_needs_resend 1890ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 15ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 670ms
+   ✓ test_send_options 315ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 9ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (6 tests) 274ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (5 tests) 452ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 240ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 42ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 431ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 383ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 153ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 222ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 146ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 223ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 339ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 256ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 149ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 119ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 6ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 8ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 85ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 143ms
+
+ Test Files  30 passed (30)
+      Tests  116 passed (116)
+   Start at  15:00:48
+   Duration  52.39s (import 29%, environment 28%, tests 24%, transform 9%, setup 6%, worker 3%)
+

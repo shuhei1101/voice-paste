@@ -1,0 +1,75 @@
+visibility: internal
+title: vitest
+lead: Vite の設定で動く JavaScript・TypeScript のテストランナー。jsdom と、@vitest/browser-playwright による実ブラウザーでテストを実行できる。
+kind: CLI
+purl: pkg:npm/vitest
+adoption: 採用
+dependency_scope: 開発のみ
+used_in:
+  - vite.config.ts
+  - package.json
+  - frontend/src/testing/
+upstream: vitest-dev/vitest
+license: MIT（商用利用可）
+official_url: https://vitest.dev/
+docs_url: https://vitest.dev/config/
+verification:
+  state: 済
+  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーと GitHub Actions のランナー（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で、jsdom（25 ファイル）とブラウザー（headless の Chromium・4 ファイル）の 2 つのプロジェクトが動き、29 ファイル・114 件が pass することを確認した
+  date: '2026-12-17'
+version:
+  current: 5.1.2
+  latest: 5.1.2
+  checked_on: '2026-12-16'
+  source: package-lock.json
+  pinning: キャレット（vitest `^5.1.2`・@vitest/browser-playwright `^5.1.2`・jsdom `^31.3.0`・playwright `^1.66.0`）。vitest と @vitest/browser-playwright は同じバージョンにする
+selection:
+  decision: React の外部規約の単体テスト（Vitest、ブラウザーの API を呼ぶモジュールは `*.browser.test.ts` を実ブラウザーで実行する）
+  consequences: ブラウザーのプロジェクトは Playwright の Chromium を別に入れる（`npx playwright install chromium`。Chromium のバージョンを固定するため playwright を devDependencies に明記する）
+install: |-
+  ```bash
+  npm install --save-dev vitest@^5.1.2 @vitest/browser-playwright@^5.1.2 jsdom@^31.3.0 playwright@^1.66.0
+  npx playwright install chromium
+  ```
+catalogs:
+  - name: 設定
+    version: 5.1.2
+    entries:
+      - name: test.projects
+        kind: 設定
+        purpose: jsdom のプロジェクト（`exclude` に `**/*.browser.test.ts`）とブラウザーのプロジェクト（`include` が `**/*.browser.test.ts`）を並べる
+        verification_state: docs_only
+      - name: test.browser
+        kind: 設定
+        purpose: '`provider: playwright({ launchOptions })` で headless の Chromium を起動する'
+        description: 録音のテストのため `args` に `--use-fake-ui-for-media-stream`・`--use-fake-device-for-media-stream` を指定する
+        verification_state: unverified
+      - name: test.setupFiles
+        kind: 設定
+        purpose: jest-dom の一致の拡張と、jsdom に無い `matchMedia`・`ResizeObserver` の代わりを入れる
+        verification_state: docs_only
+  - name: API
+    version: 5.1.2
+    entries:
+      - name: vi.mock・vi.spyOn・vi.useFakeTimers
+        kind: 関数
+        purpose: アダプター・ブラウザーの API・時刻を差し替える
+        verification_state: docs_only
+      - name: userEvent（vitest/browser）
+        kind: 関数
+        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する（`import { userEvent } from "vitest/browser"`）
+        description: CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する
+        verification_state: unverified
+  - name: コマンド
+    version: 5.1.2
+    entries:
+      - name: vitest run
+        kind: コマンド
+        purpose: 画面の単体テストを 1 回実行する（`npm test`）
+        verification_state: docs_only
+tags:
+  - name: tool:vitest
+  - name: topic:testing
+  - name: topic:単体テスト
+  - name: topic:web
+id: LIB-54

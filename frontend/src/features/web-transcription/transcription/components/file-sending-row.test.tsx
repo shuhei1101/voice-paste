@@ -1,0 +1,28 @@
+import { screen } from "@testing-library/react";
+
+import { renderWithProviders } from "@/testing/render";
+
+import { initialState, useTranscriptionStore } from "../store";
+import { FileSendingRow } from "./file-sending-row";
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+});
+
+test("test_file_sending_row", () => {
+  useTranscriptionStore.setState({
+    fileSending: { name: "a.mp3", size: 540_000, percent: 40, presetLabel: "会議", options: { diarize: false, lineBreaks: false } },
+  });
+
+  renderWithProviders(<FileSendingRow />);
+
+  expect(screen.getByText("a.mp3・540 KB")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("送信中 40%");
+  expect(screen.getByText("プリセット「会議」")).toBeInTheDocument();
+});
+
+test("test_file_sending_row_when_none", () => {
+  const { container } = renderWithProviders(<FileSendingRow />);
+
+  expect(container).toBeEmptyDOMElement();
+});

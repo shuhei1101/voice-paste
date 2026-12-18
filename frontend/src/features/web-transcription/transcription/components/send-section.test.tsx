@@ -1,0 +1,119 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import type { KeptAudio } from "@/shared/adapters/kept-audio-db";
+import { renderWithProviders } from "@/testing/render";
+
+import { useRecorder } from "../hooks/use-recorder";
+import { useSendAudio } from "../hooks/use-send-audio";
+import { initialState, useTranscriptionStore } from "../store";
+import { SendSection } from "./send-section";
+
+vi.mock("../hooks/use-recorder", () => ({ useRecorder: vi.fn() }));
+vi.mock("../hooks/use-send-audio", () => ({ useSendAudio: vi.fn() }));
+vi.mock("../queries", () => ({
+  QUERY_KEYS: { glossaryPresets: ["glossary-presets"], engine: ["engine"], keptAudio: ["kept-audio"], results: ["results"] },
+  glossaryPresetsQueryOptions: () => ({
+    queryKey: ["glossary-presets"],
+    queryFn: () => Promise.resolve({ presets: ["会議"], active: "会議" }),
+  }),
+  engineQueryOptions: () => ({
+    queryKey: ["engine"],
+    queryFn: () =>
+      Promise.resolve({ engine: "haas", model: "m", supports_diarize: true, supports_line_breaks: true }),
+  }),
+  keptAudioQueryOptions: () => ({ queryKey: ["kept-audio"], queryFn: () => null }),
+  invalidateGlossaryPresets: vi.fn(),
+  invalidateEngine: vi.fn(),
+}));
+
+const recorder = { start: vi.fn(), togglePause: vi.fn(), stop: vi.fn(), discard: vi.fn() };
+const sender = { sendFile: vi.fn(), sendRecorded: vi.fn(), resendKept: vi.fn() };
+
+function kept(state: KeptAudio["state"]): KeptAudio {
+  return {
+    blob: new Blob(["x"]),
+    mime_type: "audio/webm",
+    recorded_at: "2026-03-01T15:04:05.000Z",
+    duration_sec: 3,
+    size_bytes: 1,
+    state,
+    job_id: "j0",
+  };
+}
+
+function element(container: HTMLElement, id: string): HTMLElement | null {
+  return container.querySelector(`[data-element="${id}"]`);
+}
+
+beforeEach(() => {
+  useTranscriptionStore.setState(initialState());
+  vi.mocked(useRecorder).mockReturnValue(recorder);
+  vi.mocked(useSendAudio).mockReturnValue(sender);
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+test("test_send_section_record_click_when_needs_resend", async () => {
+  useTranscriptionStore.setState({ kept: kept("not_transcribed") });
+  const user = userEvent.setup();
+  renderWithProviders(<SendSection />);
+  const recordButton = screen.getByRole("button", { name: "録音開始" });
+
+  await user.click(recordButton);
+
+  expect(await screen.findByRole("dialog", { name: "文字起こし前の音声を置換しますか" })).toBeInTheDocument();
+  expect(recorder.start).not.toHaveBeenCalled();
+  expect(recordButton).toHaveAttribute("data-variant", "default");
+});
+
+test("test_send_section_record_click", async () => {
+  const user = userEvent.setup();
+  renderWithProviders(<SendSection />);
+
+  await user.click(screen.getByRole("button", { name: "録音開始" }));
+
+  expect(recorder.start).toHaveBeenCalledTimes(1);
+});
+
+test("test_send_section_file_select", async () => {
+  const user = userEvent.setup();
+  const { container } = renderWithProviders(<SendSection />);
+  const file = new File(["x"], "a.mp3", { type: "audio/mpeg" });
+
+  await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, file);
+
+  expect(sender.sendFile).toHaveBeenCalledWith(file);
+});
+
+test("test_send_section_when_sending", () => {
+  useTranscriptionStore.setState({
+    fileSending: { name: "a.mp3", size: 540_000, percent: 40, presetLabel: "会議", options: { diarize: false, lineBreaks: false } },
+  });
+  const { container } = renderWithProviders(<SendSection />);
+
+  expect(screen.getByRole("button", { name: "録音開始" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "ファイル送信" })).toBeDisabled();
+  expect(element(container, "file_sending_state")).not.toBeNull();
+});
+
+test("test_send_section_when_recording", () => {
+  useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
+  renderWithProviders(<SendSection />);
+
+  expect(screen.queryByRole("button", { name: "録音開始" })).toBeNull();
+  expect(screen.queryByText("録音 最大 30 分・ファイル 100 MB 未満")).toBeNull();
+  expect(screen.getByRole("button", { name: "録音停止・送信" })).toBeInTheDocument();
+});
+
+test("test_send_section_when_error", () => {
+  useTranscriptionStore.setState({ sendError: { title: "送信失敗", body: "PC の voice-paste に接続不可。" } });
+  const { container } = renderWithProviders(<SendSection />);
+
+  const alert = element(container, "send_error");
+  expect(alert).toHaveAttribute("role", "alert");
+  expect(within(alert as HTMLElement).getByText("送信失敗")).toBeInTheDocument();
+  expect(alert).toHaveTextContent("PC の voice-paste に接続不可。");
+});

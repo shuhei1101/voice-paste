@@ -1,0 +1,276 @@
+title: 外の端末の画面 / 文字起こしの画面 / store.ts
+lead: 文字起こしの画面の部品どうしで共有する状態（送信の選択・端末内の音声・送信中・録音中・エラー・結果の一覧）と、端末への記録を受け持ち、画面の状態の持ち方や端末に残す値を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/store.test.ts
+stores:
+  - name: useTranscriptionStore
+    title: 文字起こしの画面のストア
+    container: frontend/src/features/web-transcription/transcription/store.ts
+    usecase: 共通
+    role: ストア
+    summary: Zustand の `create` で作る。選択と結果の一覧は作ったときに localStorage から取得し、変える action で localStorage・IndexedDB へ記録する
+    description: サーバーのデータ（プリセットの一覧・エンジンの情報）は TanStack Query が持ち、このストアは端末のデータと画面の一時的な状態だけを持つ。部品はセレクタで必要なフィールドだけを参照する。各テストは開始時に `useTranscriptionStore.setState(initialState())` で戻す
+    state:
+      - name: selectedPreset
+        title: 選んだプリセット
+        type: string
+        initial: '`readStorage(STORAGE_KEYS.glossaryPreset) ?? FOLLOW_SETTINGS`'
+        description: 用語集のプリセットの選択。「設定に従う」は空文字
+      - name: diarize
+        title: 話者分離
+        type: boolean
+        initial: '`readStorage(STORAGE_KEYS.diarize) === "1"`'
+        description: 話者分離のチェックの選択
+      - name: lineBreaks
+        title: 改行
+        type: boolean
+        initial: '`readStorage(STORAGE_KEYS.lineBreaks) === "1"`'
+        description: 改行のチェックの選択
+      - name: keepScreenOn
+        title: 画面を暗くしない
+        type: boolean
+        initial: '`"wakeLock" in navigator && readStorage(STORAGE_KEYS.keepScreenOn) !== "0"`'
+        description: 「録音中は画面を暗くしない」の選択。キーが無ければオン、対応しないブラウザではオフ
+      - name: kept
+        title: 端末内の音声
+        type: KeptAudio | null
+        initial: 'null'
+        description: 画面で録った直近 1 件。起動時は `useKeptAudioRestore` が IndexedDB から入れる
+      - name: keptPercent
+        title: 端末内の音声の送信の進捗
+        type: number
+        initial: '0'
+        description: 0〜100
+      - name: keptSentWith
+        title: 端末内の音声の送信時の指定
+        type: '{ presetLabel: string; options: OptionChoice } | null'
+        initial: 'null'
+        description: 送信中の音声の情報に添える、送信した時点のプリセットとオプション
+      - name: fileSending
+        title: 送信中のファイル
+        type: '{ name: string; size: number; percent: number; presetLabel: string; options: OptionChoice } | null'
+        initial: 'null'
+        description: 選んで送信中のファイル。送信が終われば null
+      - name: recording
+        title: 録音中の状態
+        type: '{ status: "recording" | "paused"; elapsedSec: number } | null'
+        initial: 'null'
+        description: 録音中・一時停止中と録った秒数。録音していなければ null。MediaRecorder は `useRecorder` が持つ
+      - name: sendError
+        title: 音声送信のエラー
+        type: SendError | null
+        initial: 'null'
+        description: 音声送信のエラーの見出しと本文
+      - name: presetNotFound
+        title: 一覧に無いプリセット
+        type: PresetNotFound | null
+        initial: 'null'
+        description: 一覧に無いプリセットのエラーに出す名前とファイル名
+      - name: limitNotice
+        title: 上限到達
+        type: boolean
+        initial: 'false'
+        description: 上限到達のメッセージを出すか。送信が終われば false
+      - name: results
+        title: 結果の一覧
+        type: ResultEntry[]
+        initial: localStorage の `STORAGE_KEYS.results` から保存の期間を過ぎた件を除いた並び（JSON として取得できなければ空）
+        description: 送信日時の新しい順。最大 `MAX_RESULTS` 件。`ResultEntry` は `{ jobId; state; source; durationSec; sentAt; text; progress; reportsProgress; error }`
+    actions:
+      - name: selectPreset
+        title: プリセットの選択
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: 用語集のプリセットを選んで送信する
+        summary: '`selectedPreset` を変えて localStorage へ記録する。「設定に従う」へ戻すときもこの action を呼ぶ'
+        args:
+          - name: name
+            type: string
+            required: true
+            passing: positional
+            description: 選んだ値
+        unit_tests:
+          - name: test_select_preset
+            case: 正常
+            summary: 選択を記録する
+            condition: '`selectPreset("会議")`'
+            mock: なし（jsdom の localStorage）
+            expected: '`selectedPreset` が `会議`、`voice-paste.glossary_preset` が `会議`'
+      - name: setDiarize
+        title: 話者分離の選択
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: ブラウザから音声を送信する
+        summary: '`diarize` を変えて `1`・`0` で記録する。`setLineBreaks`・`setKeepScreenOn` も同じ手順でそれぞれのキーへ記録する'
+        args:
+          - name: on
+            type: boolean
+            required: true
+            passing: positional
+            description: オンか
+        unit_tests:
+          - name: test_set_diarize
+            case: 正常
+            summary: オフを 0 で記録する
+            condition: '`setDiarize(false)`'
+            mock: なし
+            expected: '`voice-paste.diarize` が `0`'
+          - name: test_set_keep_screen_on
+            case: 正常
+            summary: オンを 1 で記録する
+            condition: '`setKeepScreenOn(true)`'
+            mock: なし
+            expected: '`voice-paste.keep_screen_on` が `1`'
+      - name: setKept
+        title: 端末内の音声の置き換え
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: ブラウザから音声を送信する
+        is_async: true
+        summary: '`kept` を置き換えて IndexedDB へ保存する（null は削除）。状態だけ変えるときは `updateKept(patch)` で今の値へ重ねて同じように保存する'
+        args:
+          - name: kept
+            type: KeptAudio | null
+            required: true
+            passing: positional
+            description: 置き換える音声
+        returns:
+          type: Promise<void>
+          description: 保存の完了
+        unit_tests:
+          - name: test_update_kept
+            case: 正常
+            summary: 状態を重ねて保存する
+            condition: '`sending` の音声で `updateKept({ state: "sent", job_id: "j1" })`'
+            mock: '`kept-audio-db`（`vi.mock`）'
+            expected: '`kept.state` が `sent`、`saveKeptAudio` が重ねた値で呼ばれる'
+      - name: addResult
+        title: 結果の追加
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: ブラウザで結果を受け取る
+        summary: 受け付けられた件を `queued` で先頭に追加し、`MAX_RESULTS` を超えた分を末尾から削除して記録する
+        args:
+          - name: added
+            type: '{ jobId: string; source: string; durationSec: number | null }'
+            required: true
+            passing: positional
+            description: ジョブの ID・元の音声・長さ
+        process: |-
+          1. `{ state: "queued", sentAt: new Date().toISOString(), text: null, progress: 0, reportsProgress: false, error: null }` を先頭へ追加する
+          2. `MAX_RESULTS` 件に切る
+          3. 結果の記録（`persistResults`）を実行する
+        unit_tests:
+          - name: test_add_result_when_full
+            case: 正常
+            summary: 10 件を超える
+            condition: 10 件あるときに 1 件追加する
+            mock: なし
+            expected: 10 件で、先頭が追加した件、前の末尾の件が無い
+      - name: applyJobStatus
+        title: ジョブの状態の反映
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: ブラウザで結果を受け取る
+        is_async: true
+        summary: 取得した状態をその件へ反映して記録する。失敗・結果消失の件の音声が端末内にあれば `not_transcribed` にする
+        args:
+          - name: jobId
+            type: string
+            required: true
+            passing: positional
+            description: ジョブの ID
+          - name: status
+            type: '{ kind: "found"; job: JobStatus } | { kind: "not_found" }'
+            required: true
+            passing: positional
+            description: '`fetchJobStatus` の戻り値'
+        returns:
+          type: Promise<void>
+          description: 反映の完了
+        process: |-
+          1. `not_found` なら `state` を `not_found` にする
+          2. `found` なら `state`・`progress`（`Math.round(progress * 100)`）・`reportsProgress` を入れ、`done` は `text`、`failed` は `error` を入れる
+          3. `not_found`・`failed` で `kept.job_id` が同じなら `updateKept({ state: "not_transcribed" })` を実行する
+          4. 結果の記録（`persistResults`）を実行する
+        unit_tests:
+          - name: test_apply_job_status_when_done
+            case: 正常
+            summary: 届いた結果
+            condition: '`queued` の件へ `{ state: "done", text: "こんにちは", progress: 1 }`'
+            mock: なし
+            expected: '`state` が `done`、`text` が入り、localStorage にも `done` で記録される'
+          - name: test_apply_job_status_when_failed
+            case: 異常
+            summary: 文字起こし失敗
+            condition: '端末内の音声と同じ job_id へ `{ state: "failed", error: "x" }`'
+            mock: '`kept-audio-db`'
+            expected: '`kept.state` が `not_transcribed`、その件は localStorage に記録されない'
+          - name: test_apply_job_status_when_not_found
+            case: 異常
+            summary: 結果消失
+            condition: '`{ kind: "not_found" }`'
+            mock: '`kept-audio-db`'
+            expected: '`state` が `not_found`'
+      - name: removeResult
+        title: 結果の削除
+        kind: 関数
+        container: frontend/src/features/web-transcription/transcription/store.ts
+        usecase: ブラウザで結果を受け取る
+        summary: その件を一覧から除外して記録する
+        args:
+          - name: jobId
+            type: string
+            required: true
+            passing: positional
+            description: ジョブの ID
+        unit_tests:
+          - name: test_remove_result
+            case: 正常
+            summary: 1 件を除外する
+            condition: 2 件のうち 1 件を削除する
+            mock: なし
+            expected: 残り 1 件で、localStorage も 1 件
+functions:
+  - name: persistResults
+    title: 結果の記録
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/store.ts
+    usecase: ブラウザで結果を受け取る
+    scope: internal
+    summary: '`queued`・`running`・`done` の件だけを `{ job_id, state, source, duration_sec, sent_at, text }` の JSON で `STORAGE_KEYS.results` へ記録する（失敗・結果消失の件は画面を開いている間だけ出す）'
+    args:
+      - name: results
+        type: ResultEntry[]
+        required: true
+        passing: positional
+        description: 結果の一覧
+    returns:
+      type: void
+      description: なし
+notes:
+  単純な値の action: '`setKeptPercent`・`setKeptSentWith`・`setFileSending`・`setFileSendingPercent`・`setRecording`・`setSendError`・`setPresetNotFound`・`setLimitNotice` は引数の値をそのまま入れるだけで端末へ記録しないため、個別の単体テストを持たない'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useTranscriptionStore | state・store・saveResults・addResult | `server/web/assets/app.ts` の `AppState`・`state`・saveResults・addResult・fetchResult・markNotTranscribed・confirmDelete | app.ts から移す（app.ts は削除する）。画面全体の再描画（render）は、部品がセレクタで参照する構造に置き換える |
+refs:
+  - to: MOD-131
+    type: requires
+    when: 端末内の音声の保存を確認するとき。
+  - to: MOD-132
+    type: requires
+    when: localStorage への記録を確認するとき。
+  - to: MOD-135
+    type: requires
+    when: キーと上限を確認するとき。
+  - to: ER-1
+    type: references
+    when: 端末に記録する列を確認するとき。
+tags:
+  - name: topic:ストア
+  - name: tool:zustand
+  - name: topic:状態
+  - name: topic:保存
+  - name: topic:web
+id: MOD-137

@@ -1,0 +1,45 @@
+# 単体テスト（フロント）TL-7: workflow test.yml layer=frontend-unit run 50090199959（commit 027cbc3）
+
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 392ms
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 17ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (4 tests) 4195ms
+   ✓ test_use_recorder 1361ms
+   ✓ test_use_recorder_when_paused 2761ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 165ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 30ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 1378ms
+   ✓ test_send_section_discard_focus 1377ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 96ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 943ms
+   ✓ test_send_section_record_click_when_needs_resend 659ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 11ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 627ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 9ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (6 tests) 322ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (5 tests) 474ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 261ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 39ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 440ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 417ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 159ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 242ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 160ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 256ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 333ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 340ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 148ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 89ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 6ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 8ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 84ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 180ms
+
+ Test Files  30 passed (30)
+      Tests  116 passed (116)
+   Start at  15:37:43
+   Duration  53.62s (import 31%, environment 29%, tests 20%, transform 9%, setup 7%, worker 3%)
+

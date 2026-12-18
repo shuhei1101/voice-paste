@@ -320,6 +320,8 @@ documents:
   - id: files_src
     title: 常駐アプリのコード
     paths: ["src/files.yml"]
+    # Vite のビルドの出力（名前にハッシュを持ち、ビルドのたびに変わる）
+    exclude: ["src/voice_paste/server/web/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -666,6 +668,42 @@ nav:
                 - page: module/MOD-50
                 - page: module/MOD-48
                 - page: module/MOD-105
+            - group: 外の端末の画面
+              items:
+                - page: module/MOD-124
+                - page: module/MOD-125
+                - page: module/MOD-126
+                - page: module/MOD-127
+                - page: module/MOD-128
+                - page: module/MOD-129
+                - page: module/MOD-130
+                - page: module/MOD-131
+                - page: module/MOD-132
+                - page: module/MOD-133
+                - page: module/MOD-134
+                - page: module/MOD-146
+                - page: module/MOD-147
+                - page: module/MOD-145
+                - page: module/MOD-148
+                - page: module/MOD-149
+                - page: module/MOD-150
+                - page: module/MOD-151
+                - page: module/MOD-152
+                - page: module/MOD-144
+                - page: module/MOD-153
+                - page: module/MOD-154
+                - page: module/MOD-155
+                - page: module/MOD-135
+                - page: module/MOD-136
+                - page: module/MOD-137
+                - page: module/MOD-138
+                - page: module/MOD-139
+                - page: module/MOD-140
+                - page: module/MOD-141
+                - page: module/MOD-142
+                - page: module/MOD-143
+                - page: module/MOD-156
+                - page: module/MOD-157
             - auto: {document: module}
         - group: 画面設計
           items:
@@ -766,6 +804,21 @@ nav:
                 - page: library/LIB-3
                 - page: library/LIB-38
                 - page: library/LIB-24
+            - group: 外の端末の画面
+              items:
+                - page: library/LIB-45
+                - page: library/LIB-46
+                - page: library/LIB-50
+                - page: library/LIB-51
+                - page: library/LIB-52
+                - page: library/LIB-53
+                - page: library/LIB-47
+                - page: library/LIB-48
+                - page: library/LIB-49
+                - page: library/LIB-56
+                - page: library/LIB-54
+                - page: library/LIB-55
+                - page: library/LIB-57
             - auto: {document: library}
         - group: フォルダ構成
           items:
@@ -799,6 +852,21 @@ nav:
             - group: shared/
               items:
                 - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/shared/]}}
+        - group: 外の端末の画面
+          items:
+            - auto: {document: files_repo, filter: {and: [{field: path, op: prefix, values: [frontend/]}, {not: {field: path, op: prefix, values: [frontend/src/]}}]}}
+            - group: app/
+              items:
+                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/app/, frontend/src/main.tsx, frontend/src/vite-env.d.ts, frontend/src/favicon.svg]}}
+            - group: features/
+              items:
+                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/features/]}}
+            - group: shared/
+              items:
+                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/shared/]}}
+            - group: testing/
+              items:
+                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/testing/]}}
         - group: Haas の文字起こしのサーバー
           items:
             - auto: {document: files_haas_server}

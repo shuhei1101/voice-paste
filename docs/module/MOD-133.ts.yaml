@@ -1,0 +1,165 @@
+title: 外の端末の画面 / 共通 / format.ts
+lead: 日時・時間・大きさ・音声の形式を画面の表記にする関数を受け持ち、画面に出す数値の表記を変えるときに参照する。
+test_files:
+  - frontend/src/shared/lib/format.test.ts
+constants:
+  - name: TIME_ZONE
+    title: 表示の時間帯
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    summary: 日時とダウンロードのファイル名の時間帯
+    value: '"Asia/Tokyo"'
+functions:
+  - name: formatDateTime
+    title: 日時の表記
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    scope: public
+    summary: ISO 8601 の日時を `MM/DD HH:mm` にする
+    args:
+      - name: iso
+        type: string
+        required: true
+        passing: positional
+        description: ISO 8601 の日時
+    returns:
+      type: string
+      description: '`MM/DD HH:mm`'
+    unit_tests:
+      - name: test_format_date_time
+        case: 正常
+        summary: 東京の時間帯で表記する
+        condition: '`2026-03-01T15:04:00Z`'
+        mock: なし
+        expected: '`03/02 00:04`'
+  - name: formatDuration
+    title: 長さの表記
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    scope: public
+    summary: 秒数を `m:ss` にする（負は 0、端数は切り捨て）
+    args:
+      - name: totalSec
+        type: number
+        required: true
+        passing: positional
+        description: 秒数
+    returns:
+      type: string
+      description: '`m:ss`'
+    unit_tests:
+      - name: test_format_duration
+        case: 正常
+        summary: 分と秒
+        condition: '`125.9`・`-1`'
+        mock: なし
+        expected: '`2:05`・`0:00`'
+  - name: formatClock
+    title: 経過時間の表記
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    scope: public
+    summary: 秒数を `mm:ss` にする
+    args:
+      - name: totalSec
+        type: number
+        required: true
+        passing: positional
+        description: 秒数
+    returns:
+      type: string
+      description: '`mm:ss`'
+    unit_tests:
+      - name: test_format_clock
+        case: 正常
+        summary: 2 桁の分
+        condition: '`65`'
+        mock: なし
+        expected: '`01:05`'
+  - name: formatBytes
+    title: 大きさの表記
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    scope: public
+    summary: バイト数を `540 KB`・`7.2 MB` にする（1 MB = 1,000,000 バイト、小数は 1 桁）
+    args:
+      - name: bytes
+        type: number
+        required: true
+        passing: positional
+        description: バイト数
+    returns:
+      type: string
+      description: '`{n} KB` か `{n} MB`'
+    unit_tests:
+      - name: test_format_bytes
+        case: 正常
+        summary: KB と MB の境目
+        condition: '`540_000`・`7_200_000`'
+        mock: なし
+        expected: '`540 KB`・`7.2 MB`'
+  - name: formatName
+    title: 音声の形式の名前
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: 共通
+    scope: public
+    summary: MediaRecorder の形式から `webm`・`mp4`・`ogg` を返却する（どれも含まなければ `webm`）
+    args:
+      - name: mimeType
+        type: string
+        required: true
+        passing: positional
+        description: 形式
+    returns:
+      type: string
+      description: 形式の名前（拡張子）
+    unit_tests:
+      - name: test_format_name
+        case: 正常
+        summary: 形式ごとの名前
+        condition: '`audio/mp4`・`audio/ogg;codecs=opus`・`""`'
+        mock: なし
+        expected: '`mp4`・`ogg`・`webm`'
+  - name: downloadName
+    title: ダウンロードのファイル名
+    kind: 関数
+    container: frontend/src/shared/lib/format.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: '`voice-paste_YYYYMMDD-HHmmss.{形式の名前}` を作る（東京の時間帯、24 時間制）'
+    args:
+      - name: recordedAt
+        type: string
+        required: true
+        passing: positional
+        description: 録った日時（ISO 8601）
+      - name: mimeType
+        type: string
+        required: true
+        passing: positional
+        description: 形式
+    returns:
+      type: string
+      description: ファイル名
+    unit_tests:
+      - name: test_download_name
+        case: 正常
+        summary: 日時と拡張子
+        condition: '`2026-03-01T15:04:05Z`・`audio/webm;codecs=opus`'
+        mock: なし
+        expected: '`voice-paste_20260302-000405.webm`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | formatDateTime・formatDuration・formatClock・formatBytes・formatName・downloadName | format・表記・Intl.DateTimeFormat | `server/web/assets/app.ts` の同名の関数 | app.ts から移す（app.ts は削除する）。downloadName は端末内の音声の型ではなく日時と形式を受け取る |
+tags:
+  - name: topic:書式
+  - name: topic:日時
+  - name: topic:web
+id: MOD-133

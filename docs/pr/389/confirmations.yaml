@@ -1,0 +1,37 @@
+confirmations:
+  - topic: 外部の端末の画面のファビコン
+    decision: トレイの待機中のアイコンと同じ、緑の円に白のマイク（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930701771
+  - topic: 用語集のプリセットの選択欄の部品
+    decision: Mantine の Select（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930703015
+  - topic: Mantine のテーマの主の色（primaryColor）
+    decision: デザイン方針の差し色の緑を primaryColor にし、primaryColor を既定で使用する部品（Checkbox など）の色はテーマで個別に指定する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4930704614
+  - topic: 描画のエラーの表示の文言
+    decision: 見出し「画面を表示できません」・本文「再試行で解消しない場合は、ページを再読み込みしてください。」・ボタン「再試行」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: a99bf9b
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4932816393
+  - topic: 開発ドキュメントのタブの外の端末の画面のグループ
+    decision: 設計書のモジュール構成・外部ライブラリとコードのタブに「外の端末の画面」のグループを追加し、Vite のビルドの出力を配信の対象から除外する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: '2327538'
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4964326503
+  - topic: Mantine に置き換えられなかった部品の一覧
+    decision: SCR-4・SCR-6 は置き換えられなかった部品は無し。常駐アプリの Qt の画面（SCR-1・SCR-2・SCR-3・SCR-5・SCR-7・SCR-8・SCR-9・SCR-10）は Qt のウィジェットのまま描く（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ''
+    thread: https://github.com/shuhei1101/voice-paste/pull/389#discussion_r4965094255

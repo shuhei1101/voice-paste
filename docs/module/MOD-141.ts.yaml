@@ -1,0 +1,59 @@
+title: 外の端末の画面 / 文字起こしの画面 / use-close-watcher.ts
+lead: 確認モーダルを開いている間だけ CloseWatcher で戻る操作を受けて閉じる処理を受け持ち、確認モーダルの閉じ方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts
+functions:
+  - name: useCloseWatcher
+    title: 戻る操作で閉じる
+    kind: フック
+    container: frontend/src/features/web-transcription/transcription/hooks/use-close-watcher.ts
+    usecase: ブラウザで結果を受け取る
+    scope: public
+    summary: '`opened` の間だけ CloseWatcher を作り、戻る操作と Esc で `onClose` を呼ぶ。CloseWatcher を持つかを返却する'
+    args:
+      - name: opened
+        type: boolean
+        required: true
+        passing: positional
+        description: モーダルが開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        passing: positional
+        description: 閉じる処理
+    returns:
+      type: boolean
+      description: ブラウザーが CloseWatcher を持つか。真のときモーダルは `closeOnEscape={false}` にする（Esc も CloseWatcher が受けるため、二重に閉じない）
+    process: |-
+      1. `useEffectEvent` で `onClose` を包む
+      2. `useEffect`（外部のシステムとの同期）で、`opened` かつ `"CloseWatcher" in window` のとき `new CloseWatcher()` を作り `onclose` で 1. を呼ぶ
+      3. 後始末で `destroy()` する
+    unit_tests:
+      - name: test_use_close_watcher
+        case: 正常
+        summary: 戻る操作で閉じる
+        condition: '`opened` が true のとき Esc を押す'
+        mock: なし（実ブラウザーの CloseWatcher。`vitest/browser` の `userEvent.keyboard("{Escape}")` で Playwright の実際のキー入力を送信する。`@testing-library/user-event` の合成したイベントでは close request が起きない）
+        expected: '`onClose` が 1 回呼ばれ、戻り値が true'
+      - name: test_use_close_watcher_when_closed
+        case: 正常
+        summary: 閉じている間は受けない
+        condition: '`opened` が false のとき Esc を押す'
+        mock: なし（実ブラウザー。`vitest/browser` の `userEvent.keyboard("{Escape}")`）
+        expected: '`onClose` が呼ばれない'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | useCloseWatcher | CloseWatcher・戻る操作・dialog | `server/web/assets/app.ts` の `<dialog>` の `showModal`（ブラウザーが戻る操作を受ける）、Mantine の Modal（戻る操作を受けない） | 新規作成する。Mantine の Modal は `<dialog>` を使用しないため、今の戻る操作で閉じる振る舞いをこのフックで保つ（画面設計『確認モーダル』） |
+    | CloseWatcher の型の宣言（`hooks/close-watcher.d.ts`） | CloseWatcher・d.ts | TypeScript の DOM の型（`lib.dom.d.ts` に CloseWatcher が無い） | 新規作成する。このフックだけが使用するため、フックの横に配置する |
+refs:
+  - to: SCR-4
+    type: references
+    when: 確認モーダルの閉じ方を確認するとき。
+tags:
+  - name: topic:モーダル
+  - name: topic:ダイアログ
+  - name: topic:フック
+  - name: topic:web
+id: MOD-141

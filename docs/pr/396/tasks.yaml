@@ -85,12 +85,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T07:16:25.206890+00:00'
   - process: ドキュメント修正
-    status: todo
-  - process: 単体テスト作成
-    status: skipped
-    reason: 振る舞いを変えない設定の変更で、追加する単体テストが無い（既存の単体テストの全件の pass で回帰を確認する）
+    status: done
+    note: LIB-40 をモジュール構成設計で修正した。files.yml の pyproject.toml の行は説明が ruff の規則に触れておらず修正不要のため、更新ドキュメントから除いた
     updated_by: planner
-    updated_at: '2026-12-18T07:08:30.400516+00:00'
+    updated_at: '2026-12-18T07:24:06.739234+00:00'
+  - process: 単体テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2026-12-18T07:24:14.994804+00:00'
+    note: モジュール構成設計で MOD-15 の単体テストを ASGI の呼び出し（test_call_*・test_call_when_not_http）に変え、MOD-67 の test_start・MOD-119 の test_diarize に Popen の環境の期待値を追加したため
   - process: 実装
     status: todo
   - process: 結合テスト作成

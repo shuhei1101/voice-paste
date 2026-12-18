@@ -5,8 +5,8 @@ scenarios:
   - name: 正常シナリオ（画面で録る）
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。ブラウザは Windows の Edge を偽のマイクで起動し、Origin の許可リストにテスト用の Origin を入れる
-        notes: Edge は `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture={読み上げの WAV}` で起動する。読み上げの WAV は Windows の音声合成（SAPI）で決めた文を書き出す
+        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。ブラウザは Windows の Edge を偽のマイクで起動し、Origin の許可リストにテスト用の Origin を入れる。文字起こしのエンジンはローカルの Whisper
+        notes: Edge は `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture={読み上げの WAV}` で起動する。読み上げの WAV は Windows の音声合成（SAPI）で決めた 2 つ以上の文を、文の間に 2 秒の無音を挟んで書き出す
       - name: 履歴の保存
         description: 履歴を残す設定にする
     flow: |-
@@ -16,12 +16,12 @@ scenarios:
       flowchart TD
         U0([ユーザー]) -->|画面で録って止める| UC1([ブラウザから音声を送信する:正常シナリオ（画面で録る）])
         UC1 -->|受け付けた job_id<br>キューに追加した音声| UC2([録音を文字に起こす:正常シナリオ（ブラウザから受けた音声）])
-        UC2 -->|用語集で補正した文字<br>履歴に保存済み| UC3([ブラウザで結果を受け取る:正常シナリオ])
+        UC2 -->|用語集で補正した文字<br>行ごとの文字と始まりの時刻<br>履歴に保存済み| UC3([ブラウザで結果を受け取る:正常シナリオ])
         UC3 --> DONE([画面に行ごとの時刻つきで文字が出て<br>コピーでき、端末に残る])
 
-        click UC1 "../単一ユースケース/ブラウザから音声を送信する.yaml#正常シナリオ画面で録る"
-        click UC2 "../単一ユースケース/録音を文字に起こす.yaml#正常シナリオブラウザから受けた音声"
-        click UC3 "../単一ユースケース/ブラウザで結果を受け取る.yaml#正常シナリオ"
+        click UC1 "id:SC-3#scenarios[正常シナリオ（画面で録る）]"
+        click UC2 "id:SC-9#scenarios[正常シナリオ（ブラウザから受けた音声）]"
+        click UC3 "id:SC-4#scenarios[正常シナリオ]"
       ```
 
       <!-- /map -->

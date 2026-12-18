@@ -7,7 +7,7 @@ import logging
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from starlette.datastructures import Headers
+from starlette.datastructures import URL, Headers
 
 from voice_paste.server.error_handlers import problem_response
 
@@ -75,7 +75,7 @@ class RequestGuardMiddleware:
             return self._reject(HTTPStatus.FORBIDDEN, "Host が合わない", host, origin)
 
         # 4. /web/ の下か
-        path: str = scope["path"]
+        path = URL(scope=scope).path
         if path == WEB_PATH_PREFIX or path.startswith(f"{WEB_PATH_PREFIX}/"):
             # 下でブラウザの機能を組み込んでいない: Origin もトークンも見ずに次へ渡す（route が無いため 404 になる）
             if not self._web_enabled:

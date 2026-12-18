@@ -1,0 +1,76 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリへの機能の追加のため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 画面設計書 SCR-6 とモジュール構成が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '画面が使用する応答の lines は PR #385 で実装済みで、未検証の技術機構に依存しないため'
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 複合ユースケース設計
+    status: todo
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため（判定フローチャート『モック要否』の Q4 YES）
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため（判定フローチャート『モック要否』の Q2 NO）
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: todo
+  - process: データ設計
+    status: todo
+  - process: インターフェース定義設計
+    status: skipped
+    reason: '画面が使用する API（IF-4）の lines は PR #385 で定義済みで変えないため'
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを持たない変更のため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼ぶ処理を持たない変更のため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 精度を評価する処理を持たない変更のため
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面をまたいで使用する部品を追加しないため（結果 1 件の表示は画面設計書 SCR-6 の elements に記載する）
+    updated_by: planner
+    updated_at: '2026-12-18T05:03:14.484933+00:00'
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

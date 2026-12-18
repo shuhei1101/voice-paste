@@ -1,0 +1,1 @@
+# 型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる

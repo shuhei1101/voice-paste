@@ -39,6 +39,7 @@ def start_local_whisper(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]
         ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
         log_dir=deps.paths.log_dir,
         stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
+        environ=deps.environ,
         creationflags=deps.worker_creationflags,
     )
 

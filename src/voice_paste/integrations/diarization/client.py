@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import logging
-import os
 import queue
 import subprocess
 import sys
@@ -22,7 +21,7 @@ from voice_paste.shared.errors import EngineError
 from voice_paste.shared.types import SpeakerTurn
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -55,10 +54,11 @@ class DiarizationWorkerClient:
         ready_timeout_sec: float,
         stop_timeout_sec: float,
         idle_stop_sec: float,
+        environ: Mapping[str, str],
         creationflags: int = 0,
         now: Callable[[], float] = time.monotonic,
     ) -> None:
-        """モデルの ID・ログの置き場所・ready と終了を待つ上限・止めるまでの使用されない秒・起動のフラグ・時計を受ける。"""
+        """モデルの ID・ログの置き場所・ready と終了を待つ上限・止めるまでの使用されない秒・子プロセスの環境の元にする環境変数・起動のフラグ・時計を受ける。"""
         self._process: subprocess.Popen[str] | None = None
         self._messages: queue.Queue[DiarizationMessage | None] = queue.Queue()
         self._model_id = model_id
@@ -66,6 +66,7 @@ class DiarizationWorkerClient:
         self._ready_timeout_sec = ready_timeout_sec
         self._stop_timeout_sec = stop_timeout_sec
         self._idle_stop_sec = idle_stop_sec
+        self._environ = environ
         self._creationflags = creationflags
         self._now = now
         # 処理と停止を並べる（停止の最中に来た依頼は、止め終えてから起動した子プロセスで処理する）
@@ -167,10 +168,9 @@ class DiarizationWorkerClient:
             time.perf_counter() - started,
         )
 
-    @staticmethod
-    def _build_environment() -> dict[str, str]:
+    def _build_environment(self) -> dict[str, str]:
         """子プロセスの環境を作る（標準入出力を UTF-8 にする）。"""
-        environment = os.environ.copy()
+        environment = dict(self._environ)
         environment["PYTHONIOENCODING"] = WORKER_ENCODING
         environment["PYTHONUTF8"] = "1"
         return environment

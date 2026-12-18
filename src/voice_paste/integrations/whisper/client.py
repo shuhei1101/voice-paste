@@ -20,6 +20,8 @@ from voice_paste.shared.errors import EngineError, StartupError
 from voice_paste.shared.types import TranscriptLine
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
     from voice_paste.shared.types import ProgressFn
 
@@ -67,15 +69,17 @@ class WhisperWorkerClient:
         ready_timeout_sec: float,
         log_dir: Path,
         stop_timeout_sec: float,
+        environ: Mapping[str, str],
         creationflags: int = 0,
     ) -> None:
-        """設定・立て直しで ready を待つ上限・ワーカーのログの置き場所・終わりを待つ時間・子プロセスの起動のフラグを受ける。"""
+        """設定・立て直しで ready を待つ上限・ワーカーのログの置き場所・終わりを待つ時間・子プロセスの環境の元にする環境変数・子プロセスの起動のフラグを受ける。"""
         self._process: subprocess.Popen[str] | None = None
         self._messages: queue.Queue[WorkerMessage | None] = queue.Queue()
         self._settings = settings
         self._ready_timeout_sec = ready_timeout_sec
         self._log_dir = log_dir
         self._stop_timeout_sec = stop_timeout_sec
+        self._environ = environ
         self._creationflags = creationflags
         # stop で止めている最中か。立っている間は子プロセスが終わっても立て直さず、start は子プロセスを起動しない（一度立てたら下ろさない）
         self._stopping = False
@@ -147,7 +151,7 @@ class WhisperWorkerClient:
 
     def _build_environment(self) -> dict[str, str]:
         """子プロセスの環境を作る（CUDA の DLL の場所を PATH の先頭へ追加する）。"""
-        environment = os.environ.copy()
+        environment = dict(self._environ)
         nvidia_root = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
         dll_dirs = [
             str(nvidia_root / name / "bin")

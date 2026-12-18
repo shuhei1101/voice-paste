@@ -8,6 +8,8 @@
   .result__line { display: grid; grid-column: 1 / -1; grid-template-columns: max-content minmax(0, 1fr); grid-template-columns: subgrid; column-gap: inherit; align-items: baseline; }
   .result__line-time { font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-sm); font-variant-numeric: tabular-nums; color: var(--mantine-color-dimmed); text-align: end; white-space: nowrap; }
   .result__line-text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* 文字が空の行（案 B で出す）: 幅の無い文字でベースラインを作り、時刻を他の行と同じ位置・1 行分の高さに保つ */
+  .result__line-text:empty::before { content: "\200b"; }
 
   /* 折りたたみ: 行ごとの表示も、文字だけの表示と同じく 5 行分の高さで切る（Mantine の Spoiler の maxHeight）。行の間に隙間を空けないので、行の境目で切れる */
   .result__body { font-size: var(--mantine-font-size-md); line-height: var(--mantine-line-height); }

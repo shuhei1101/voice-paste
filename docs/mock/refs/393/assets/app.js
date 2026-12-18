@@ -3,9 +3,10 @@
 const COPIED_MS = 2000;
 const RESULTS_MAX = 10;
 const DATA_NAMES = ["normal", "long", "many", "over", "empty"];
-// 未確定の論点の案の切り替え（モック専用）: 時刻が無い結果の表示（?none=a|b）と時刻の表記（?format=a|b）
+// 未確定の論点の案の切り替え（モック専用）: 時刻が無い結果の表示（?none=a|b）・時刻の表記（?format=a|b）・文字が空の行の表示（?blank=a|b）
 const NONE_NAMES = ["a", "b"];
 const FORMAT_NAMES = ["a", "b"];
+const BLANK_NAMES = ["a", "b"];
 const HOUR_SEC = 3600;
 // 長い場面の時刻の始まり: 100 MB 未満の MP3 の最長に近い、7 時間の手前
 const LONG_START_SEC = 25131.4;
@@ -21,6 +22,8 @@ const MEETING_LINES = [
   [0.52, "来週の打ち合わせは火曜日の午後に移します。資料は月曜日までに共有フォルダへ配置してください。"],
   [6.84, "voice-paste の API は今のままで、外の端末からはゲートウェイを通して使用します。"],
   [13.1, "録音の上限は 30 分のままにし、長い会議は区切って送信します。"],
+  // 用語集の補正で文字が空になった行: 時刻だけを持つ
+  [16.2, ""],
   [19.42, "用語集のプリセットは会議用を既定にして、固有名詞の補正を確認します。"],
   [25.03, "次回までに、スマホの幅で結果をコピーしやすいかを確認しておきます。"],
   [31.77, "以上です。質問があればチャットに記載してください。"],
@@ -89,6 +92,7 @@ const params = new URLSearchParams(location.search);
 const dataName = DATA_NAMES.includes(params.get("data")) ? params.get("data") : "normal";
 const noneName = NONE_NAMES.includes(params.get("none")) ? params.get("none") : "a";
 const formatName = FORMAT_NAMES.includes(params.get("format")) ? params.get("format") : "a";
+const blankName = BLANK_NAMES.includes(params.get("blank")) ? params.get("blank") : "a";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -128,7 +132,9 @@ const renderBody = (body, row) => {
   const withHours = lines.some(([sec]) => sec !== null && sec >= HOUR_SEC);
   const list = document.createElement("ol");
   list.className = "result__lines";
-  lines.forEach(([sec, text]) => {
+  // 文字が空の行は、案 A では行ごと出さず、案 B では時刻だけの行を出す
+  const shown = blankName === "a" ? lines.filter(([, text]) => text !== "") : lines;
+  shown.forEach(([sec, text]) => {
     const li = document.createElement("li");
     li.className = "result__line";
     const time = document.createElement(sec === null ? "span" : "time");
@@ -226,11 +232,11 @@ const renderTimer = () => {
   document.querySelectorAll("[data-left-note]").forEach((el) => { el.hidden = !timer.low; });
 };
 
-/** 場面（?scene=）・データの量（?data=）・案（?none=・?format=）を、モック専用の操作列のボタン・リンクと URL にそろえる */
+/** 場面（?scene=）・データの量（?data=）・案（?none=・?format=・?blank=）を、モック専用の操作列のボタン・リンクと URL にそろえる */
 const setupScenes = () => {
   const buttons = [...document.querySelectorAll(".mock-bar [data-scene]")];
   const panels = document.querySelectorAll("[data-scene-panel]");
-  const links = document.querySelectorAll(".mock-bar [data-data], .mock-bar [data-none], .mock-bar [data-format]");
+  const links = document.querySelectorAll(".mock-bar [data-data], .mock-bar [data-none], .mock-bar [data-format], .mock-bar [data-blank]");
   const show = (name) => {
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scene === name)));
     panels.forEach((p) => { p.hidden = !p.dataset.scenePanel.split(" ").includes(name); });
@@ -238,8 +244,9 @@ const setupScenes = () => {
       const data = a.dataset.data ?? dataName;
       const none = a.dataset.none ?? noneName;
       const format = a.dataset.format ?? formatName;
-      a.href = `?scene=${name}&data=${data}&none=${none}&format=${format}`;
-      if (data === dataName && none === noneName && format === formatName) a.setAttribute("aria-current", "page");
+      const blank = a.dataset.blank ?? blankName;
+      a.href = `?scene=${name}&data=${data}&none=${none}&format=${format}&blank=${blank}`;
+      if (data === dataName && none === noneName && format === formatName && blank === blankName) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
     const url = new URL(location.href);
@@ -247,6 +254,7 @@ const setupScenes = () => {
     url.searchParams.set("data", dataName);
     url.searchParams.set("none", noneName);
     url.searchParams.set("format", formatName);
+    url.searchParams.set("blank", blankName);
     history.replaceState(null, "", url);
   };
   buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.scene)));

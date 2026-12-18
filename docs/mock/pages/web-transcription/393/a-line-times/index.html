@@ -42,7 +42,7 @@
     </ul>
   </nav>
 
-  <!-- モック専用の操作列: 未確定の論点の案の切り替え（?none= と ?format= を書き換える。場面とデータの量は今のまま） -->
+  <!-- モック専用の操作列: 未確定の論点の案の切り替え（?none=・?format=・?blank= を書き換える。場面とデータの量は今のまま） -->
   <nav class="mock-bar" data-mock-bar aria-label="時刻が無い結果の表示の案の切り替え（モック専用）">
     <span class="mock-bar__label">時刻が無い結果</span>
     <ul>
@@ -55,6 +55,13 @@
     <ul>
       <li><a data-format="a" href="?format=a">案 A m:ss（推奨）</a></li>
       <li><a data-format="b" href="?format=b">案 B mm:ss.s</a></li>
+    </ul>
+  </nav>
+  <nav class="mock-bar" data-mock-bar aria-label="文字が空の行の表示の案の切り替え（モック専用）">
+    <span class="mock-bar__label">文字が空の行</span>
+    <ul>
+      <li><a data-blank="a" href="?blank=a">案 A 行ごと出さない（推奨）</a></li>
+      <li><a data-blank="b" href="?blank=b">案 B 時刻だけの行を出す</a></li>
     </ul>
   </nav>
 

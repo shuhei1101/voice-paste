@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from pydantic import SecretStr
@@ -98,8 +98,7 @@ def _call(
     """守りに method と path の要求を headers つきで通し、送信された応答の状態コードと次の ASGI アプリを返す。"""
     sent, next_app = _run(_scope(headers, method, path), web_enabled=web_enabled)
     start = next(message for message in sent if message["type"] == "http.response.start")
-    status: int = start["status"]
-    return status, next_app
+    return cast("int", start["status"]), next_app
 
 
 def test_call() -> None:

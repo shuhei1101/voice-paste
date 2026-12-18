@@ -590,16 +590,6 @@
                 }
             }
         ],
-        "./src/voice_paste/server/middleware.py": [
-            {
-                "code": "reportImplicitOverride",
-                "range": {
-                    "startColumn": 14,
-                    "endColumn": 22,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./src/voice_paste/server/web_page.py": [
             {
                 "code": "reportImplicitOverride",

@@ -13,7 +13,7 @@ const RAW_VALUE = "/(#[0-9a-fA-F]{3,8}\\b|rgba?\\(|\\d+px)/";
 export default defineConfig(
   { ignores: ["node_modules/", "src/", "frontend/theme.gen.css"] },
   js.configs.recommended,
-  tseslint.configs.recommendedTypeChecked,
+  tseslint.configs.strictTypeChecked,
   {
     files: ["frontend/**/*.{ts,tsx}", "*.config.{ts,mjs}"],
     languageOptions: {
@@ -24,6 +24,13 @@ export default defineConfig(
     },
     rules: {
       "@typescript-eslint/no-deprecated": "error",
+      // union・enum の値で分ける switch の網羅
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      // オブジェクトのリテラルを as で型にしない（satisfies か型注釈にする）
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "as", objectLiteralTypeAssertions: "never" },
+      ],
     },
   },
   {

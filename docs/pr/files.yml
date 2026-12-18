@@ -2656,3 +2656,9 @@ files:
   tags:
   - topic:pr
   - pr:391
+- path: 395/README.md
+  name: 'PR #395 目次と概要'
+  description: 'PR #395「複合ユースケースのシナリオのフロー図の click を、設計書の ID の参照へ置き換える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:395

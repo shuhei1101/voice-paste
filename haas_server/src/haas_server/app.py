@@ -9,7 +9,7 @@ import threading
 import time
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Annotated, Protocol, cast
+from typing import TYPE_CHECKING, Annotated, Literal, Protocol, TypeAlias, cast
 
 from fastapi import BackgroundTasks, FastAPI, Form, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     import numpy as np
 
 logger = logging.getLogger(__name__)
+
+DtypeName: TypeAlias = Literal["auto", "bfloat16", "float16", "float32"]
+"""起動の引数で受ける計算の精度。auto は haas_asr に選ばせ、ほかは同じ名前の torch の型にする。"""
 
 TUNING_FLOAT_RANGES: dict[str, tuple[float, float]] = {
     "short_audio_limit_sec": (1.0, 60.0),
@@ -112,7 +115,7 @@ class HaasEngine:
     """create_app に渡す、モデルの関数と、起動の引数で受けたモデル・計算の精度・装置。"""
 
     model_name: str
-    dtype: str
+    dtype: DtypeName
     device: str
     split_audio: SplitAudioFn
     """上限の長さを超える音声を静かな箇所で区切る。"""

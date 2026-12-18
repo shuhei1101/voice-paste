@@ -11,11 +11,11 @@ import time
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import uvicorn
 
-from haas_server.app import HaasEngine, TranscribeOptions, create_app
+from haas_server.app import DtypeName, HaasEngine, TranscribeOptions, create_app
 from haas_server.sentences import CharTimes
 
 if TYPE_CHECKING:
@@ -26,16 +26,16 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL_NAME: str = "third-intelligence/Haas-ja-v1.0"
 """起動の引数にモデルが無いときに Hugging Face Hub から取得するモデル。"""
 
-DEFAULT_DTYPE: str = "auto"
+DEFAULT_DTYPE: DtypeName = "auto"
 """起動の引数に計算の精度が無いときの値（haas_asr.load_model の既定と同じ）。"""
 
 DEFAULT_DEVICE: str = "cuda"
 """起動の引数に装置が無いときの値（haas_asr.load_model の既定と同じ）。"""
 
-DTYPE_NAMES: tuple[str, ...] = ("auto", "bfloat16", "float16", "float32")
+DTYPE_NAMES: tuple[DtypeName, ...] = ("auto", "bfloat16", "float16", "float32")
 """起動の引数で受ける計算の精度。auto はそのまま、ほかは同じ名前の torch の型にして load_model に渡す（load_model は auto 以外の文字列を受けない）。"""
 
-AUTO_DTYPE: str = "auto"
+AUTO_DTYPE: DtypeName = "auto"
 """load_model にそのまま渡す計算の精度。"""
 
 LOG_FILE: Path = Path.home() / ".local" / "state" / "voice-paste" / "haas_server.log"
@@ -129,8 +129,25 @@ class ServerArgs:
 
     port: int
     model: str
-    dtype: Literal["auto", "bfloat16", "float16", "float32"]
+    dtype: DtypeName
     device: str
+
+
+def _dtype_of(value: object) -> DtypeName:
+    """argparse が choices で確かめた計算の精度を DtypeName にする。"""
+    match value:
+        case "auto":
+            return "auto"
+        case "bfloat16":
+            return "bfloat16"
+        case "float16":
+            return "float16"
+        case "float32":
+            return "float32"
+        case _:
+            # choices に無い値は argparse が終了コード 2 で断る
+            msg = f"計算の精度が DTYPE_NAMES にありません: {value!r}"
+            raise ValueError(msg)
 
 
 def parse_args(argv: list[str]) -> ServerArgs:
@@ -144,7 +161,7 @@ def parse_args(argv: list[str]) -> ServerArgs:
     return ServerArgs(
         port=namespace.port,
         model=namespace.model,
-        dtype=cast("Literal['auto', 'bfloat16', 'float16', 'float32']", namespace.dtype),
+        dtype=_dtype_of(cast("object", namespace.dtype)),
         device=namespace.device,
     )
 

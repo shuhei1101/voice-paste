@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -25,6 +25,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from voice_paste.shared.settings import GlossaryPresetHotkeySettings
+
+type ShortcutField = Literal["hotkey", "preset"]
+"""ショートカットの行の欄（キーの欄か、切り替える用語集のプリセットの選択欄）。"""
 
 SHORTCUT_DEFAULT_HOTKEYS: dict[OsKind, str] = {
     OsKind.WINDOWS: "<ctrl>+<alt>+s",
@@ -79,7 +82,7 @@ class ShortcutPanel(QWidget):
         self._next_id = 0
         self._hotkey_edits: list[QWidget] = []
         self._preset_combos: list[QComboBox] = []
-        self._errors: dict[tuple[int, str], list[str]] = {}
+        self._errors: dict[tuple[int, ShortcutField], list[str]] = {}
         """欄の下に出すエラー（何行目か・hotkey か preset → 文言）。行を作り直しても残す。"""
         self.setObjectName("shortcut_panel")
 
@@ -179,14 +182,19 @@ class ShortcutPanel(QWidget):
         self._number_saved()
         self._rebuild()
 
-    def focus_field(self, index: int, field: str) -> None:
+    def focus_field(self, index: int, field: ShortcutField) -> None:
         """何行目かのキーの欄（hotkey）かプリセットの選択欄（preset）へフォーカスを移す。"""
         if not 0 <= index < len(self._rows):
             return
-        widget = self._hotkey_edits[index] if field == "hotkey" else self._preset_combos[index]
-        widget.setFocus()
+        match field:
+            case "hotkey":
+                self._hotkey_edits[index].setFocus()
+            case "preset":
+                self._preset_combos[index].setFocus()
+            case _:
+                assert_never(field)
 
-    def show_error(self, index: int, field: str, message: str) -> None:
+    def show_error(self, index: int, field: ShortcutField, message: str) -> None:
         """何行目かのキーの欄（hotkey）かプリセットの選択欄（preset）の下にエラーを出す（同じ欄の失敗は重ねて出す）。"""
         self._errors.setdefault((index, field), []).append(message)
         self._rebuild()
@@ -262,7 +270,11 @@ class ShortcutPanel(QWidget):
         line.addWidget(combo, 1)
         line.addWidget(remove_button, alignment=Qt.AlignmentFlag.AlignRight)
         # 保存で確認に通らなかった欄: 欄を赤くし、行の下にエラーを出す
-        for field, widget in (("hotkey", hotkey_edit), ("preset", combo)):
+        fields: tuple[tuple[ShortcutField, QWidget], ...] = (
+            ("hotkey", hotkey_edit),
+            ("preset", combo),
+        )
+        for field, widget in fields:
             messages = self._errors.get((index, field))
             if not messages:
                 continue

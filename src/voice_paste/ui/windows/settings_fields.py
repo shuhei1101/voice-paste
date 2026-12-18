@@ -22,7 +22,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from voice_paste.shared.settings import RELOAD_IMMEDIATE, Settings, field_extra
+from voice_paste.shared.settings import (
+    RELOAD_IMMEDIATE,
+    RELOAD_RESTART,
+    ReloadMode,
+    Settings,
+    field_extra,
+)
 from voice_paste.ui.style import load_tokens
 from voice_paste.ui.windows.window_parts import without_arguments
 
@@ -54,7 +60,7 @@ class Field:
     label: str
     """欄の名前（設定の設計書の論理名を画面向けにしたもの）。"""
 
-    reload: str
+    reload: ReloadMode
     """反映の仕方（immediate か restart）。"""
 
     widget: QWidget
@@ -116,7 +122,7 @@ def value_at(settings: Settings, key: str) -> object:
     return value
 
 
-def reload_of(key: str, settings_model: type[Settings]) -> str:
+def reload_of(key: str, settings_model: type[Settings]) -> ReloadMode:
     """設定のキーの反映の仕方を、設定のモデル（組み立てたモデル）の項目のマーカーから引く（マーカーが無ければ immediate）。"""
     model: object = settings_model
     reload = RELOAD_IMMEDIATE
@@ -127,8 +133,14 @@ def reload_of(key: str, settings_model: type[Settings]) -> str:
         if info is None:
             break
         extra = field_extra(info)
-        if "reload" in extra:
-            reload = str(extra["reload"])
+        match extra.get("reload"):
+            case "immediate":
+                reload = RELOAD_IMMEDIATE
+            case "restart":
+                reload = RELOAD_RESTART
+            case _:
+                # マーカーが無い項目は、外側のまとまりのマーカーのまま
+                pass
         model = info.annotation
     return reload
 

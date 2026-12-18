@@ -31,7 +31,7 @@ from voice_paste.ui.windows.window_parts import ICON_BUTTON_SIZE_PX, IconButton,
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from voice_paste.shared.settings import EdgePhraseSettings
+    from voice_paste.shared.settings import EdgePhraseSettings, EdgePosition
 
 
 class EdgePhraseValues(TypedDict):
@@ -40,7 +40,7 @@ class EdgePhraseValues(TypedDict):
     text: str
     """文言の欄の値（空の文言もそのまま入れる）。"""
 
-    position: str
+    position: EdgePosition
     """位置の選択の値（start / end / both）。"""
 
 
@@ -70,15 +70,30 @@ GRIP_TOOLTIP: str = "掴んで動かす"
 TEXT_PLACEHOLDER: str = "例: ご視聴ありがとうございました"
 """文言の欄のプレースホルダ。"""
 
-POSITION_LABELS: tuple[tuple[str, str], ...] = (
+POSITION_LABELS: tuple[tuple[EdgePosition, str], ...] = (
     ("start", "文頭"),
     ("end", "文末"),
     ("both", "両方"),
 )
 """位置の選択の（値, 表示）。選択肢の並びもこの順。"""
 
-DEFAULT_POSITION: str = "end"
+DEFAULT_POSITION: EdgePosition = "end"
 """追加した行の位置。"""
+
+
+def _position_of(data: object) -> EdgePosition:
+    """位置の選択欄の値（POSITION_LABELS の値）を EdgePosition にする。"""
+    match data:
+        case "start":
+            return "start"
+        case "end":
+            return "end"
+        case "both":
+            return "both"
+        case _:
+            # 選択欄には POSITION_LABELS の値だけを入れる
+            return DEFAULT_POSITION
+
 
 NARROW_WIDTH_PX: int = 420
 """この幅より狭い部品では、1 行を上下 2 つの並び（上に文言の欄、下に位置と削除ボタン）に組み、列の見出しの行を隠す。"""
@@ -218,7 +233,7 @@ class EdgePhrasePanel(QWidget):
         """今の並びの行を 設定と同じ構造の dict（text・position）の並びにする。空の文言の行もそのまま入れる。"""
         return [
             EdgePhraseValues(
-                text=row.text_edit.text(), position=str(row.position_box.currentData())
+                text=row.text_edit.text(), position=_position_of(row.position_box.currentData())
             )
             for row in self._rows
         ]

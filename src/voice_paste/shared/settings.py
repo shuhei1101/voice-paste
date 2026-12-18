@@ -58,10 +58,16 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-RELOAD_IMMEDIATE: str = "immediate"
+type ReloadMode = Literal["immediate", "restart"]
+"""設定の項目の json_schema_extra の reload に入れる、変えた値をいつ反映するか。"""
+
+type EdgePosition = Literal["start", "end", "both"]
+"""文頭・文末から削除する文言を適用する位置（start は文頭、end は文末、both は両方）。"""
+
+RELOAD_IMMEDIATE: ReloadMode = "immediate"
 """設定画面で保存すると、動いている常駐アプリに効く項目のマーカー。"""
 
-RELOAD_RESTART: str = "restart"
+RELOAD_RESTART: ReloadMode = "restart"
 """再起動してから効く項目のマーカー。"""
 
 OUTPUTS_FIELD_NAME: str = "outputs"
@@ -195,7 +201,7 @@ type _Location = tuple[int | str, ...]
 def _field(
     description: str,
     *,
-    reload: str,
+    reload: ReloadMode,
     gt: float | None = None,
     ge: float | None = None,
     le: float | None = None,
@@ -664,7 +670,7 @@ class EdgePhraseSettings(_SettingsModel):
     text: str = Field(
         description="削除する文言（前後の空白を除く。`*` は 0 文字以上の任意の文字列。`*` だけは断る。空の行は Settings が一覧から除く）"
     )
-    position: Literal["start", "end", "both"] = Field(
+    position: EdgePosition = Field(
         default="end", description="文言を当てる位置（start は文頭、end は文末、both は両方）"
     )
 

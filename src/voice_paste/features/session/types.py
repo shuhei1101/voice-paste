@@ -115,26 +115,23 @@ type AppendTextFn = Callable[[Path, str], None]
 type DeliverFn = Callable[[Session, TranscriptionOutcome], None]
 """届ける録音セッションと結果を受け、出力先へ届ける。API の録音セッションは呼び出し元へ返す出力先だけを使う。"""
 
-type NotifyFn = Callable[
-    [
-        Literal[
-            "state_changed",
-            "busy",
-            "microphone_unavailable",
-            "transcription_failed",
-            "delivery_failed",
-            "api_unavailable",
-            "engine_fallback",
-            "engine_settings_mismatch",
-            "output_changed",
-            "audio_file_unsupported",
-            "audio_file_transcription_failed",
-            "audio_file_delivery_failed",
-        ],
-        str | None,
-    ],
-    None,
+type NotifyEvent = Literal[
+    "state_changed",
+    "busy",
+    "microphone_unavailable",
+    "transcription_failed",
+    "delivery_failed",
+    "api_unavailable",
+    "engine_fallback",
+    "engine_settings_mismatch",
+    "output_changed",
+    "audio_file_unsupported",
+    "audio_file_transcription_failed",
+    "audio_file_delivery_failed",
 ]
+"""録音セッションが画面・トレイへ渡す通知の種類。受け手は match と assert_never で種類ごとに分ける。"""
+
+type NotifyFn = Callable[[NotifyEvent, str | None], None]
 """知らせの種類と理由の文字を受け、状態の変化と失敗を画面・トレイへ渡す。"""
 
 

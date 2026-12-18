@@ -24,10 +24,10 @@ scenarios:
         UC3 -->|用語集で補正した文字| UC4([起こした文字を届ける:正常シナリオ])
         UC4 --> DONE([貼り付けのキーと Enter を送信し<br>常駐サービスは次のホットキーを待つ])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#正常シナリオ"
-        click UC3 "../単一ユースケース/録音を文字に起こす.yaml#正常シナリオ"
-        click UC4 "../単一ユースケース/起こした文字を届ける.yaml#正常シナリオ"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ]"
+        click UC3 "id:SC-9#scenarios[正常シナリオ]"
+        click UC4 "id:SC-7#scenarios[正常シナリオ]"
       ```
 
       <!-- /map -->
@@ -56,8 +56,8 @@ scenarios:
         UC1 -->|トレイが待機中<br>ホットキーを待つ| UC2([録音する:正常シナリオ（録音を取り消す）])
         UC2 --> DONE([何も届けずに<br>常駐サービスは次のホットキーを待つ])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#正常シナリオ録音を取り消す"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ（録音を取り消す）]"
       ```
 
       <!-- /map -->
@@ -87,9 +87,9 @@ scenarios:
         UC2 -->|確定した録音<br>履歴に保存済み| UC3([録音を文字に起こす:異常シナリオ（文字起こしに失敗）])
         UC3 --> DONE([失敗を通知して<br>常駐サービスは次のホットキーを待つ])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#正常シナリオ"
-        click UC3 "../単一ユースケース/録音を文字に起こす.yaml#異常シナリオ文字起こしに失敗"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ]"
+        click UC3 "id:SC-9#scenarios[異常シナリオ（文字起こしに失敗）]"
       ```
 
       <!-- /map -->
@@ -118,9 +118,9 @@ scenarios:
         UC2 -->|確定した録音<br>履歴に保存済み| UC3([録音を文字に起こす:異常シナリオ（再起動したワーカーも異常終了する）])
         UC3 --> DONE([失敗を通知してワーカーを再起動し<br>常駐サービスは次のホットキーを待つ])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#正常シナリオ"
-        click UC3 "../単一ユースケース/録音を文字に起こす.yaml#異常シナリオ再起動したワーカーも異常終了する"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ]"
+        click UC3 "id:SC-9#scenarios[異常シナリオ（再起動したワーカーも異常終了する）]"
       ```
 
       <!-- /map -->
@@ -151,9 +151,9 @@ scenarios:
         UC2 -->|確定した録音<br>履歴に保存済み| UC3([録音を文字に起こす:異常シナリオ（文字起こしの結果が空）])
         UC3 --> DONE([何も届けずに<br>常駐サービスは次のホットキーを待つ])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#正常シナリオ"
-        click UC3 "../単一ユースケース/録音を文字に起こす.yaml#異常シナリオ文字起こしの結果が空"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[正常シナリオ]"
+        click UC3 "id:SC-9#scenarios[異常シナリオ（文字起こしの結果が空）]"
       ```
 
       <!-- /map -->
@@ -178,8 +178,8 @@ scenarios:
         UC1 -->|API の録音を処理中に<br>ホットキーを押す| UC2([録音する:異常シナリオ（処理中に開始が来る）])
         UC2 --> DONE([処理中であることを通知し<br>API の録音を続ける])
 
-        click UC1 "../単一ユースケース/常駐アプリを起動する.yaml#正常シナリオ"
-        click UC2 "../単一ユースケース/録音する.yaml#異常シナリオ処理中に開始が来る"
+        click UC1 "id:SC-5#scenarios[正常シナリオ]"
+        click UC2 "id:SC-8#scenarios[異常シナリオ（処理中に開始が来る）]"
       ```
 
       <!-- /map -->

@@ -11,6 +11,7 @@ tags:
   - name: topic:子プロセス
   - name: topic:標準入出力
   - name: action:停止
+  - name: topic:環境変数
 classes:
   - name: DiarizationWorkerClient
     title: 話者分離ワーカーの窓口

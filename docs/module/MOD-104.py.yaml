@@ -156,7 +156,7 @@ classes:
             passing: positional
             description: 行の番号（0 始まり）
           - name: field
-            type: str
+            type: ShortcutField
             required: true
             passing: positional
             description: hotkey か preset
@@ -182,7 +182,7 @@ classes:
             passing: positional
             description: 行の番号（0 始まり）
           - name: field
-            type: str
+            type: ShortcutField
             required: true
             passing: positional
             description: hotkey か preset
@@ -230,3 +230,22 @@ tags:
   - name: topic:用語集
   - name: topic:設定
   - name: topic:画面
+enums:
+  - name: ShortcutField
+    title: ショートカットの欄
+    container: ui/windows/settings_shortcuts.py
+    usecase: 設定を変える
+    summary: ショートカットの行のどの欄か（`Literal` の型エイリアス）。focus_field・show_error と、設定画面が失敗の場所から求める欄の型にする
+    values:
+      - value: hotkey
+        title: キーの欄
+        description: 用語集のプリセットを切り替えるホットキーの欄
+      - value: preset
+        title: プリセットの選択欄
+        description: 切り替える用語集のプリセットの選択欄
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ShortcutField（ショートカットの欄の `Literal`） | ShortcutField・field・hotkey・preset・欄 | settings_glossaries.py の GlossaryField（name・wrong・right）・settings_window.py の SHORTCUT_FIELD_LABELS のキー | 別に新規作成する。GlossaryField は用語集の行の欄で値が違う。SHORTCUT_FIELD_LABELS は欄の表示名の対応表で、キーの型を ShortcutField にする |

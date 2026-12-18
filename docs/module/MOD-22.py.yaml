@@ -190,6 +190,49 @@ enums:
         title: 届け中
         description: 出力先へ届けている
     status: implemented
+  - name: NotifyEvent
+    title: 通知の種類
+    container: features/session/types.py
+    usecase: 共通
+    summary: NotifyFn で画面・トレイへ引き渡す通知の種類（`Literal` の型エイリアス）。受け手は `match` と `assert_never` で種類ごとに分ける
+    values:
+      - value: state_changed
+        title: 状態の変化
+        description: 録音セッションの状態が変わった。detail は状態の名前
+      - value: busy
+        title: 処理中
+        description: ほかの録音セッションが動いていて始められない。detail は始められない理由
+      - value: microphone_unavailable
+        title: マイクを開けない
+        description: マイクを開けなかった
+      - value: transcription_failed
+        title: 文字起こしの失敗
+        description: 録音の文字起こしに失敗した。detail は失敗の理由
+      - value: delivery_failed
+        title: 届けの失敗
+        description: 起こした文字を出力先へ届けられなかった。detail は届けられなかった理由
+      - value: api_unavailable
+        title: API を待ち受けられない
+        description: API の待ち受けを始められなかった
+      - value: engine_fallback
+        title: エンジンの切り戻し
+        description: Haas からローカルの Whisper へ切り戻した
+      - value: engine_settings_mismatch
+        title: エンジンの設定の食い違い
+        description: 起動の前から動いている Haas のサーバーが設定と違う。detail は違う項目の名前を「・」でつないだ文字
+      - value: output_changed
+        title: 出力先の差し替え
+        description: 文字起こし中に届ける出力先を差し替えた。detail は切り替えた先の出力先の ID
+      - value: audio_file_unsupported
+        title: 音声ファイルを扱えない
+        description: 指定した音声ファイルを扱えない形式だった。detail はファイル名
+      - value: audio_file_transcription_failed
+        title: 音声ファイルの文字起こしの失敗
+        description: 指定した音声ファイルの文字起こしに失敗した。detail は失敗の理由
+      - value: audio_file_delivery_failed
+        title: 音声ファイルの届けの失敗
+        description: 指定した音声ファイルから起こした文字を届けられなかった。detail は届けられなかった理由
+    status: planned
 function_types:
   - name: StartRecordingFn
     title: 録音の開始
@@ -299,7 +342,7 @@ function_types:
     summary: 状態の変化と失敗を画面・トレイへ引き渡す
     args:
       - name: event
-        type: Literal["state_changed", "busy", "microphone_unavailable", "transcription_failed", "delivery_failed", "api_unavailable", "engine_fallback", "engine_settings_mismatch", "output_changed", "audio_file_unsupported", "audio_file_transcription_failed", "audio_file_delivery_failed"]
+        type: NotifyEvent
         description: 通知の種類（engine_fallback は、Haas からローカルの Whisper へ切り戻したこと。engine_settings_mismatch は、起動の前から動いている Haas のサーバーが設定と違うこと。理由は違う項目の名前を「・」でつないだ文字。output_changed は、文字起こし中に届ける出力先を差し替えたこと。理由は切り替えた先の出力先の ID。audio_file_unsupported は、指定した音声ファイルを読めないこと。理由はファイル名。audio_file_transcription_failed は、指定した音声ファイルの文字起こしに失敗したこと。理由は失敗の理由。audio_file_delivery_failed は、指定した音声ファイルから起こした文字を届けられなかったこと。理由は届けられなかった理由）
       - name: detail
         type: str | None
@@ -354,3 +397,8 @@ tags:
     main: true
   - name: topic:型
   - name: topic:状態遷移
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | NotifyEvent（通知の種類の `Literal`） | NotifyEvent・event・notify・通知の種類 | NotifyFn の event の型に直書きした `Literal`・bridge.py の notify の event の `Literal`・tray.py の FailureEvent | 既存を広げる。NotifyFn の直書きの `Literal` を名前の付いた型にし、受け手（main.py の pin_settings_while_recording・bridge.py の UiEvent）が同じ型を参照する。FailureEvent はトレイの通知に出す失敗だけで起動のときの失敗を含み、意味が違うため別に残す |

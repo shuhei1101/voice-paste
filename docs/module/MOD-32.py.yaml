@@ -43,7 +43,7 @@ functions:
     summary: UiBridge.notified を emit して、メインスレッドでトレイのアイコン・ダイアログ・画面を変える
     args:
       - name: event
-        type: Literal["state_changed", "busy", "microphone_unavailable", "transcription_failed", "delivery_failed", "api_unavailable", "engine_fallback", "engine_settings_mismatch", "show_recording_window", "output_changed", "audio_file_unsupported", "audio_file_transcription_failed", "audio_file_delivery_failed"]
+        type: UiEvent
         required: true
         passing: positional
         description: 通知の種類（show_recording_window は、録音開始のホットキーで隠した録音の画面を戻す指示。output_changed は、文字起こし中に届ける出力先を差し替えたこと）
@@ -200,3 +200,22 @@ tags:
   - name: topic:シグナル
   - name: topic:画面
   - name: tool:pyside6
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | UiEvent（画面への通知の種類の `Literal`） | UiEvent・event・notify・notified・通知の種類 | notify の event の型に直書きした `Literal`・録音セッションの NotifyEvent | 既存を広げる。直書きの `Literal` を、NotifyEvent に show_recording_window を加えた名前の付いた型にし、受け手の UiController.on_notified が同じ型を参照する |
+enums:
+  - name: UiEvent
+    title: 画面への通知の種類
+    container: ui/bridge.py
+    usecase: 共通
+    summary: UiBridge.notified で画面へ引き渡す通知の種類。録音セッションの NotifyEvent に show_recording_window を加えた `Literal` の型エイリアス（`NotifyEvent | Literal["show_recording_window"]`）
+    values:
+      - value: NotifyEvent の全ての値
+        title: 録音セッションの通知
+        description: 録音セッションの types.py の NotifyEvent をそのまま含む
+      - value: show_recording_window
+        title: 録音の画面の復帰
+        description: 録音開始のホットキーで隠した録音の画面を戻す指示
+    status: planned

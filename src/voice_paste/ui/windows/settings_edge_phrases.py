@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import (
@@ -233,7 +233,9 @@ class EdgePhrasePanel(QWidget):
         """今の並びの行を 設定と同じ構造の dict（text・position）の並びにする。空の文言の行もそのまま入れる。"""
         return [
             EdgePhraseValues(
-                text=row.text_edit.text(), position=_position_of(row.position_box.currentData())
+                text=row.text_edit.text(),
+                # 選択欄の値は Qt から Any で返るため、object として受けて _position_of で絞る
+                position=_position_of(cast("object", row.position_box.currentData())),
             )
             for row in self._rows
         ]

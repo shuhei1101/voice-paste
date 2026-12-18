@@ -8,7 +8,9 @@ docs:
   - page: docs/library/LIB-40.yaml
     new: false
     change: '[tool.ruff.lint] の説明に PLC2701・PLW1514・TID251 と、preview の規則は explicit-preview-rules で select に明記した規則のみ有効にすることを追加し、[tool.ruff.lint.flake8-tidy-imports.banned-api] の設定の行を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T07:16:23.649387+00:00'
   - page: files.yml
     new: false
     change: pyproject.toml の行の説明が ruff の規則に触れていれば、追加する規則と banned-api に合わせて修正する

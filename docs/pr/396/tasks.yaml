@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T07:08:30.400516+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: RequestGuardMiddleware を純粋な ASGI middleware にし（MOD-15）、文字起こしワーカー・話者分離ワーカーの窓口が子プロセスの環境を引数で受けるようにした（MOD-67・MOD-119・MOD-108・MOD-84・MOD-82）
+    updated_by: planner
+    updated_at: '2026-12-18T07:16:25.206890+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成

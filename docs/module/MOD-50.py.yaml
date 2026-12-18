@@ -17,7 +17,7 @@ data_models:
       一覧の要素のモデル（出力先の設定のモデル・プリセットの種類の設定のモデル・GlossarySettings・GlossaryPresetSettings・HintPresetSettings・EdgePhraseSettings）は、項目の既定値をモデルに持つ。一覧はレイヤーの間で丸ごと置き換わり、`config/defaults.yaml` に行ごとの既定を設定できないため、項目を省いた行（前のバージョンの settings.toml の行・手で書き込んだ行）を既定値で補う。ただし出力先の `hotkey` は OS で既定が変わるため既定値を持たず必須にし、出力先の `id` は判別子として既定値を持つ。`config/defaults.yaml` の outputs の行は `id` と `hotkey` だけを持ち、ほかの項目はモデルの既定値で補う（既定値を 2 か所に持たない）。
       エンジンの設定のモデル（EngineSettingsBase を継ぐモデル）とプリセットの種類のオプションのモデルも、項目の既定値をモデルに持ち、transcription・preset_options のその項目を省いた設定を既定値で補う（エンジン・プリセットの種類を追加するときに `config/defaults.yaml` を変えない）。
       まとまりのモデルも全て `pydantic.BaseModel` で、どれも `model_config = ConfigDict(extra="forbid")` にして知らないキー（綴りの誤り）を断る。
-      各項目は `Field(description=..., json_schema_extra={"reload": "immediate" | "restart"})` で再起動が要るかのマーカーを持つ。
+      各項目は `Field(description=..., json_schema_extra={"reload": {ReloadMode の値}})` で再起動が要るかのマーカーを持つ。
       出力先ごとの設定のモデルと、プリセットの種類ごとの設定・オプションのモデルは出力先が持ち、エンジンの設定のモデルは外部連携が持ち（shared は features・integrations を import しない）、アプリが使用する設定のモデルは build_settings_model がこのモデルを継いで、登録した出力先・プリセットの種類・エンジンから組み立てる（main.py の SETTINGS_MODEL）。既定の設定は load_default_settings で既定値のファイルから作る。
       `model_validator(mode="after")` が、transcription のエンジンの設定のうち port_field の項目が `api.port` と同じ番号の設定を `PydanticCustomError`（type `engine_port_overlap`、message は「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」、場所 `transcription.{エンジンの名前}.{port_field}`）にする。
       設定を受ける関数・画面は型としては Settings を使用し、検証には受けた設定のモデル（`type(settings)`）を使用する。
@@ -488,7 +488,7 @@ data_models:
         type: str
         description: 削除する文言（前後の空白を除く。`*` は任意の文字列）
       - name: position
-        type: Literal["start", "end", "both"]
+        type: EdgePosition
         default: '"end"'
         description: 適用する位置（文頭・文末・両方）
     methods:
@@ -1918,3 +1918,37 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | field_extra（項目の json_schema_extra を dict で返却する） | json_schema_extra・extra・reload・choice_labels | has_restart_change（reload を取り出す）・build_settings_model（transcription.engine の json_schema_extra を広げる）・設定画面の settings_fields.py（欄の組み立て） | 既存と意味が同じ知識（項目の json_schema_extra を dict で参照する）のため、既存を広げる。3 か所の処理をこの関数にまとめ、画面からも参照できる共通の配置先（shared/settings.py）に配置した |
+    | ReloadMode（反映の仕方を表す `Literal`） | reload・RELOAD・immediate・restart・反映 | 定数 RELOAD_IMMEDIATE・RELOAD_RESTART（`str`）・settings_fields.py の Field.reload（`str`）・reload_of の戻り値（`str`） | 既存を広げる。`str` の定数が取る値の組を名前付きの `Literal` にし、定数・欄・戻り値の型を統一する |
+    | EdgePosition（文言の適用位置を表す `Literal`） | position・edge・start・end・both・位置 | EdgePhraseSettings.position に直書きした `Literal`・settings_edge_phrases.py の EdgePhraseValues.position（`str`）・UiSettings にある画面の位置（center など） | 既存を広げる。直書きの `Literal` を名前付きの型にし、設定画面にある欄の値も同じ型にする。画面の位置は値も意味も違うため対象外 |
+enums:
+  - name: ReloadMode
+    title: 反映の仕方
+    container: shared/settings.py
+    usecase: 設定を変える
+    summary: 設定項目の `json_schema_extra` にある reload の値で、変えた値をいつ反映するか（`Literal` の型エイリアス）。定数 RELOAD_IMMEDIATE・RELOAD_RESTART、_field の引数 reload、設定画面の欄にある reload の型にする
+    values:
+      - value: immediate
+        member: RELOAD_IMMEDIATE
+        title: 即時反映
+        description: 保存時に反映する
+      - value: restart
+        member: RELOAD_RESTART
+        title: 再起動で反映
+        description: 常駐アプリの再起動時に反映する
+    status: planned
+  - name: EdgePosition
+    title: 文言の適用位置
+    container: shared/settings.py
+    usecase: 録音を文字に起こす
+    summary: 文頭・文末から削除する文言の適用位置（`Literal` の型エイリアス）。EdgePhraseSettings と設定画面の EdgePhraseValues にある position の型にする
+    values:
+      - value: start
+        title: 文頭
+        description: 文頭に適用する
+      - value: end
+        title: 文末
+        description: 文末に適用する
+      - value: both
+        title: 両方
+        description: 文頭と文末の両方に適用する
+    status: planned

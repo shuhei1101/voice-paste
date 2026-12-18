@@ -196,8 +196,7 @@ classes:
           3. busy の場合、detail（始められない理由）を引き渡して処理中のダイアログを出す（show_busy_dialog）
           4. show_recording_window の場合、隠した録音の画面を戻す（show_recording）
           5. microphone_unavailable・transcription_failed・audio_file_unsupported・audio_file_transcription_failed・audio_file_delivery_failed・delivery_failed・api_unavailable の場合、トレイの通知を出す（Tray.show_failure）
-          6. engine_fallback・engine_settings_mismatch の場合、何もしない
-             - `[WARNING]` 知らない通知を受けた（種類）
+          6. engine_fallback・engine_settings_mismatch の場合、画面で扱わない通知として何もしない（ログは bridge.py の notify が全ての通知を書き込むため、重ねて出さない）
           7. 種類は `match` で分け、最後の `case _` で `assert_never` を呼んで網羅を確認する（UiEvent に種類を追加したときの分け漏れを型検査で検知する）
         unit_tests:
           - name: test_on_notified_when_recording

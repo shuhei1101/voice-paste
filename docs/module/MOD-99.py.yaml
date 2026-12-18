@@ -79,7 +79,7 @@ data_models:
         type: str
         description: 起動の引数で受けたモデルの名前
       - name: dtype
-        type: str
+        type: DtypeName
         description: 起動の引数で受けた計算の精度（`auto` は解決する前のまま）
       - name: device
         type: str
@@ -375,3 +375,28 @@ tags:
   - name: topic:サーバー
   - name: tool:fastapi
   - name: action:検証
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | DtypeName（計算精度の名前を表す `Literal`） | dtype・DTYPE・precision・計算精度 | main.py の ServerArgs.dtype に直書きした `Literal`・DTYPE_NAMES（`tuple[str, ...]`）・HaasEngine.dtype（`str`） | 既存を広げる。直書きの `Literal` を名前付きの型にして main.py が import する app.py に配置し、HaasEngine・ServerArgs・DTYPE_NAMES が同じ型を参照する |
+enums:
+  - name: DtypeName
+    title: 計算精度の名前
+    container: haas_server/src/haas_server/app.py
+    usecase: 常駐アプリを起動する
+    summary: 起動引数で受ける計算精度（`Literal` の型エイリアス）。HaasEngine と main.py の ServerArgs にある dtype、DTYPE_NAMES・DEFAULT_DTYPE の型にする
+    values:
+      - value: auto
+        title: 自動
+        description: haas_asr に選択させる
+      - value: bfloat16
+        title: bfloat16
+        description: torch.bfloat16
+      - value: float16
+        title: float16
+        description: torch.float16
+      - value: float32
+        title: float32
+        description: torch.float32
+    status: planned

@@ -54,7 +54,7 @@ docs:
 scope_out:
   - item: 規約『pyproject.toml 標準テンプレート』の ruff の select のうち Issue 本文に無い規則（PLC2701・PLW1514・TID251 と banned-api）
     reason: 本文の食い違いの一覧は型検査と Any・抑止の規則に限られ、これらは型検査ではなく命名・encoding・使用しない API の規則のため。今回の変更がマージされなくても同じ内容で成り立つ。含めるかはレビューで確定する
-    plan: to_file
+    plan: '#392'
   - item: Issue 本文の tsconfig.build.json
     reason: '#389 で tsconfig.json へ一本化され、origin/develop に存在しない。tsconfig.json は noUnusedLocals・noUnusedParameters・forceConsistentCasingInFileNames を既に持ち、残るのは exactOptionalPropertyTypes・noPropertyAccessFromIndexSignature だけ'
     plan: none

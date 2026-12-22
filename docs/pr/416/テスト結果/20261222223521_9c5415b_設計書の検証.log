@@ -1,0 +1,31 @@
+$ cd ${AI_MONITOR_ROOT} && PYTHONPATH=src uv run python -m ai_monitor.design_docs validate --root {作業ツリーの直下}
+終了コード: 0（誤り 0 件）
+
+変更前（develop b27bc83 と同じ内容）の結果:
+docs/layout/LAY-1.yaml:entries: どのエントリにも該当しないファイルです: files.yml
+docs/layout/LAY-1.yaml:entries[docs]: どのエントリにも該当しないファイルです: docs/files.yml
+docs/layout/LAY-1.yaml:entries[docs].children[_root]: 実体がありません: docs/_root/
+docs/layout/LAY-1.yaml:entries[docs].children[_root].children[files.yml]: 実体がありません: docs/_root/files.yml
+docs/layout/LAY-1.yaml:entries[docs].children[architecture].naming: ファイル名の決まりに合いません: docs/architecture/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[config].naming: ファイル名の決まりに合いません: docs/config/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[data].naming: ファイル名の決まりに合いません: docs/data/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[dev-command].naming: ファイル名の決まりに合いません: docs/dev-command/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[er].naming: ファイル名の決まりに合いません: docs/er/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[external-api].naming: ファイル名の決まりに合いません: docs/external-api/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[glossary].naming: ファイル名の決まりに合いません: docs/glossary/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[interface].naming: ファイル名の決まりに合いません: docs/interface/IF-15.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[interface].naming: ファイル名の決まりに合いません: docs/interface/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[layout].naming: ファイル名の決まりに合いません: docs/layout/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[library].naming: ファイル名の決まりに合いません: docs/library/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[llm-call].naming: ファイル名の決まりに合いません: docs/llm-call/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[mcp-server].naming: ファイル名の決まりに合いません: docs/mcp-server/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[mock].children[components]: どのエントリにも該当しないファイルです: docs/mock/components/index.md
+docs/layout/LAY-1.yaml:entries[docs].children[mock].children[pages]: どのエントリにも該当しないファイルです: docs/mock/pages/index.md
+docs/layout/LAY-1.yaml:entries[docs].children[mock].children[refs]: どのエントリにも該当しないファイルです: docs/mock/refs/index.md
+docs/layout/LAY-1.yaml:entries[docs].children[mock].children[styles]: どのエントリにも該当しないファイルです: docs/mock/styles/index.md
+docs/layout/LAY-1.yaml:entries[docs].children[module].naming: ファイル名の決まりに合いません: docs/module/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[nonfunctional].naming: ファイル名の決まりに合いません: docs/nonfunctional/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[scenario].naming: ファイル名の決まりに合いません: docs/scenario/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[screen].naming: ファイル名の決まりに合いません: docs/screen/index.yaml
+docs/layout/LAY-1.yaml:entries[docs].children[test-procedure].naming: ファイル名の決まりに合いません: docs/test-procedure/index.yaml
+docs/layout/LAY-1.yaml:entries[resources].children[tray_starting.png・tray_idle.png・tray_recording.png・tray_transcribing.png・tray_failed.png]: 実体がありません: resources/tray_starting.png・tray_idle.png・tray_recording.png・tray_transcribing.png・tray_failed.png

@@ -528,6 +528,7 @@ notes:
     | ModeName・MODE_NAMES | mode・表記・verbatim | DtypeName・DTYPE_NAMES（計算精度） | 別に新規作成する。同じ仕組みで、値の意味が違う |
     | SpeakerCache | cache・lru_cache・使い回す・特徴量 | 無し | 別に新規作成する。functools.lru_cache は引数の登録音声の中身をキーに持ち続け、復号の失敗と計算を分けて Lock の中で差し替えることもできない |
     | EmbedSpeakerFn・SPEAKER_AUDIO_SEC_RANGE | speaker・embed・登録音声・長さ | 常駐アプリの FOCUS_AUDIO_MIN_SEC・FOCUS_AUDIO_MAX_SEC | 別に新規作成する。サーバーは別の Python の環境で動き、import できないため両方に持つ |
+    | _fit_to_engine・_prepare_speaker・_decode_speaker_audio・_respond_transcription・_read_mode | speaker・mode・登録音声・応答・read・decode | _read_separator などの項目ごとの読み込み・_transcribe_with_sentences・TuningValueError | 別に新規作成する。create_app の手順 4・5 と parse_tuning の手順 5 を内部の関数に分ける。登録音声を使用できない失敗は、項目の名前を持つ TuningValueError を使用する |
 enums:
   - name: ModeName
     title: 表記の名前

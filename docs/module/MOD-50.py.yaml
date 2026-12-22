@@ -1965,6 +1965,7 @@ notes:
     | --- | --- | --- | --- |
     | field_extra（項目の json_schema_extra を dict で返却する） | json_schema_extra・extra・reload・choice_labels | has_restart_change（reload を取り出す）・build_settings_model（transcription.engine の json_schema_extra を広げる）・設定画面の settings_fields.py（欄の組み立て） | 既存と意味が同じ知識（項目の json_schema_extra を dict で参照する）のため、既存を広げる。3 か所の処理をこの関数にまとめ、画面からも参照できる共通の配置先（shared/settings.py）に配置した |
     | EngineSettingsBase.list_file_errors・list_engine_file_errors | file・check・validate・ファイルの確認・errors | _engine_port_fields（エンジンの設定からポートの項目を集める）・各設定のモデルの field_validator | 別に新規作成する。field_validator は設定を読み込むたびに動き、ファイルが無いと起動を止める。設定画面がエンジンの名前を知らずに確認できるよう、基底のメソッドをエンジンの設定が上書きする |
+    | _engine_settings | engine・settings・transcription・エンジンの設定・項目をたどる | _engine_port_fields（同じ条件で項目をたどる） | 既存を広げる。項目をたどる処理を分け、_engine_port_fields と list_engine_file_errors が使用する |
     | ReloadMode（反映の仕方を表す `Literal`） | reload・RELOAD・immediate・restart・反映 | 定数 RELOAD_IMMEDIATE・RELOAD_RESTART（`str`）・settings_fields.py の Field.reload（`str`）・reload_of の戻り値（`str`） | 既存を広げる。`str` の定数が取る値の組を名前付きの `Literal` にし、定数・欄・戻り値の型を統一する |
     | EdgePosition（文言の適用位置を表す `Literal`） | position・edge・start・end・both・位置 | EdgePhraseSettings.position に直書きした `Literal`・settings_edge_phrases.py の EdgePhraseValues.position（`str`）・UiSettings にある画面の位置（center など） | 既存を広げる。直書きの `Literal` を名前付きの型にし、設定画面にある欄の値も同じ型にする。画面の位置は値も意味も違うため対象外 |
 enums:

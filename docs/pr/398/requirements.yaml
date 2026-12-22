@@ -110,3 +110,6 @@ scope_out:
   - item: haas_asr.fast（高速な推論）の使用
     reason: 要望に含まれない。約 176 秒の音声を 0.43 秒で起こせており（非機能要件『Haasの文字起こしのタイムアウト』の実測）、速さの課題が無い
     plan: none
+  - item: 取り下げられた PyAV 18.1.0 の更新
+    reason: uv.lock と haas_server/uv.lock が固定する av 18.1.0 が、メモリ破壊の不具合で PyPI から取り下げられている。今回の要望に含まれない依存の更新のため、別に起票した
+    plan: '#400'

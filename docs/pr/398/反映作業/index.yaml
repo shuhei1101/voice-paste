@@ -1,14 +1,14 @@
 Haas のサーバーの環境とモデルの更新:
-  説明: 常駐アプリを動かす Windows のクローンの haas_server/uv.lock で、WSL の中のサーバーの環境（~/.local/share/voice-paste/haas_server/.venv）を uv sync --frozen で更新し、Haas-ja-v1.5 のモデル（約 1.3 GB）を取得する。更新しないと古い haas-asr のまま起動し、モデルの取得がサーバーの起動の待ち時間に収まらない
+  説明: リポジトリの haas_server/uv.lock で、WSL の中のサーバーの環境（~/.local/share/voice-paste/haas_server/.venv）を uv sync --frozen で更新し、Haas-ja-v1.5 のモデル（約 1.3 GB）を取得する。更新しないと古い haas-asr のまま起動し、モデルの取得がサーバーの起動の待ち時間に収まらない。動いているサーバーは止めず、常駐アプリの次の起動で新しい環境とモデルを読み込む（haas-asr 1.5.0 は更新前の常駐アプリと Haas-ja-v1.0 のモデルでも動く）
   タグ: [依存の更新, モデルの取得]
   実行者: tester
   時期: master へ入った後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: Haas のサーバーの環境とモデルの更新/疎通確認.sh
+  実行: Haas のサーバーの環境とモデルの更新/実行.sh
+  確認: Haas のサーバーの環境とモデルの更新/確認.sh
+  切り戻し: Haas のサーバーの環境とモデルの更新/切り戻し.sh
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: サーバーの環境の haas-asr のバージョンが 1.5.0 以上で、Hugging Face のキャッシュに models--third-intelligence--Haas-ja-v1.5 のスナップショットがある
   状態: skipped

@@ -933,10 +933,9 @@ class Settings(_SettingsModel):
 def _engine_port_fields(transcription: TranscriptionSettings) -> list[tuple[str, str]]:
     """transcription のエンジンの項目のうち、待ち受けのポートを持つものの（エンジンの名前, ポートの項目名）を返却する。"""
     return [
-        (name, value.port_field)
-        for name in type(transcription).model_fields
-        if isinstance(value := getattr(transcription, name), EngineSettingsBase)
-        and value.port_field is not None
+        (name, engine.port_field)
+        for name, engine in _engine_settings(transcription)
+        if engine.port_field is not None
     ]
 
 

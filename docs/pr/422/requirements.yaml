@@ -2,7 +2,9 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: TL-1・TL-2・TL-7 の `run_runner` を、実行の `status` が `completed` になるまで上限つきで待機を再開してからログを取得し、終了コードを実行の `conclusion` で決めるコマンドにする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:53:23.718461+00:00'
 scope_out:
   - item: '`tests/e2e/workflow/test_test_yml.py` の `wait_until_completed`'
     reason: '`status` が `completed` になるまで 30 秒間隔・上限 90 分で待機する処理を実装済みのため、変更は不要'

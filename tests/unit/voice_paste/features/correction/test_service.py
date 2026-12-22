@@ -1,4 +1,4 @@
-"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・apply_glossary_lines・strip_edge_phrase_lines・split_speaker_label）の単体テスト。"""
+"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・apply_glossary_lines・strip_edge_phrase_lines・split_speaker_label・replace_glossary）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -1010,3 +1010,28 @@ def test_split_speaker_label(text: str, expected: tuple[str, str]) -> None:
 
     # 検証
     assert result == expected
+
+
+# === replace_glossary ===
+
+
+def test_replace_glossary(caplog: pytest.LogCaptureFixture) -> None:
+    """置き換えた文字と適用した行を返却し、ログを出さない（正常系）。"""
+    from voice_paste.features.correction.service import replace_glossary
+    from voice_paste.shared.types import GlossaryEntry
+
+    # 準備
+    caplog.set_level("INFO")
+    entries = [
+        GlossaryEntry(wrong="くろーど", right="クロード"),
+        GlossaryEntry(wrong="浅いな", right="assignee"),
+        GlossaryEntry(wrong="クロード", right="Claude"),
+    ]
+
+    # 実行
+    text, applied = replace_glossary("くろーどに聞く", entries)
+
+    # 検証
+    assert text == "Claudeに聞く"
+    assert applied == [entries[0], entries[2]]
+    assert caplog.records == []

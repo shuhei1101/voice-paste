@@ -671,6 +671,29 @@ def test_check_changes_when_long_existing_entry(tmp_path: Path) -> None:
     assert change.before.right == "x" * 49 + "…"
 
 
+def test_check_changes_when_long_entry_enabled(tmp_path: Path) -> None:
+    """オンにした長い変換は、変更の後と例も切る（正常系）。"""
+    from voice_paste.features.correction.editing import check_changes
+
+    # 準備
+    env = make_env(
+        tmp_path, {"共通": [("あ" * 60, "x" * 60, False)]}, texts=make_texts("あ" * 60 + "です")
+    )
+
+    # 実行
+    result = check_changes(env.deps, "共通", [_update("あ" * 60, enabled=True)])
+
+    # 検証
+    [change] = result.changes
+    assert change.after is not None
+    assert (change.after.wrong, change.after.right) == ("あ" * 49 + "…", "x" * 49 + "…")
+    [example] = change.examples
+    assert (example.before, example.after) == ("あ" * 49 + "…です", "x" * 49 + "…です")
+    edit = env.deps.checks.get(result.check_id)
+    assert edit is not None
+    assert edit.rows[0].right == "x" * 60
+
+
 def test_check_changes_when_unreadable(tmp_path: Path) -> None:
     """書き込む用語集を読み込めなければ断る（異常系）。"""
     from voice_paste.features.correction.editing import check_changes
@@ -744,6 +767,25 @@ def test_apply_changes(tmp_path: Path) -> None:
     assert env.read("共通") == make_entries([("くろーど", "Claude"), ("デブの位置", "dev1")])
     with pytest.raises(GlossaryEditError, match="影響の確認からやり直"):
         apply_changes(env.deps, check_id, user_confirmed=True)
+
+
+def test_apply_changes_when_long_existing_entry(tmp_path: Path) -> None:
+    """長い値は切って返却し、CSV には切らずに書き込む（正常系）。"""
+    from voice_paste.features.correction.editing import apply_changes, check_changes
+
+    # 準備
+    env = make_env(tmp_path, {"共通": [("くろーど", "x" * 60)]})
+    check_id = check_changes(env.deps, "共通", [_update("くろーど", enabled=False)]).check_id
+
+    # 実行
+    result = apply_changes(env.deps, check_id, user_confirmed=True)
+
+    # 検証
+    [change] = result.changes
+    assert change.before is not None
+    assert change.after is not None
+    assert (change.before.right, change.after.right) == ("x" * 49 + "…", "x" * 49 + "…")
+    assert env.read("共通") == make_entries([("くろーど", "x" * 60, False)])
 
 
 @pytest.mark.parametrize(

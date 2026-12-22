@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -24,9 +25,14 @@ RUN_TIMEOUT_SEC = 10
 """スクリプトの終わりを待つ上限。Claude Code が打ち切る秒数と同じ。"""
 
 
-def _run(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> subprocess.CompletedProcess[str]:
-    """データの置き場所を環境変数で指定して、スクリプトを実行する。"""
-    monkeypatch.setenv("VOICE_PASTE_DATA_DIR", str(data_dir))
+def _run(
+    data_dir: Path | None, monkeypatch: pytest.MonkeyPatch
+) -> subprocess.CompletedProcess[str]:
+    """データの置き場所を環境変数で指定して（None なら指定せずに）、スクリプトを実行する。"""
+    if data_dir is None:
+        monkeypatch.delenv("VOICE_PASTE_DATA_DIR", raising=False)
+    else:
+        monkeypatch.setenv("VOICE_PASTE_DATA_DIR", str(data_dir))
     return subprocess.run(  # noqa: S603 固定のスクリプト
         ["bash", str(SCRIPT)],  # noqa: S607 PATH の bash で実行する
         capture_output=True,
@@ -58,6 +64,27 @@ def test_auth_headers_when_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     # 検証
     assert result.returncode == 1
     assert "voice-paste を起動" in result.stderr
+    assert result.stdout == ""
+
+
+def test_auth_headers_when_windows_unreachable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WSL から Windows のフォルダを取得できなければ、その理由を出す（異常系）。"""
+    # 準備: WSL と判定させる grep と、cmd.exe を打ち切った終了コードを返す timeout を先に見つけさせる
+    for name, exit_code in (("grep", 0), ("timeout", 124)):
+        command = tmp_path / name
+        command.write_text(f"#!/bin/sh\nexit {exit_code}\n", encoding="utf-8")
+        command.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+
+    # 実行: データの置き場所を指定しない
+    result = _run(None, monkeypatch)
+
+    # 検証
+    assert result.returncode == 1
+    assert "Windows のコマンド（cmd.exe）" in result.stderr
+    assert "voice-paste を起動" not in result.stderr
     assert result.stdout == ""
 
 

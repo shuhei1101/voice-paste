@@ -6,7 +6,7 @@ server: voice-paste
 repository: shuhei1101/voice-paste
 connection:
   type: http
-  url: http://127.0.0.1:{VOICE_PASTE_API_PORT}/mcp
+  url: http://127.0.0.1:{VOICE_PASTE_PORT}/mcp
 tools:
   - name: list_glossaries
     interface: IF-18#
@@ -25,10 +25,12 @@ notes:
 
     | 項目 | 値 | 決め方 |
     | --- | --- | --- |
-    | ポート | 環境変数 `VOICE_PASTE_API_PORT`。無ければ 47823 | [api.port](id:CFG-1) の既定値と同じ。設定を変えた端末は、環境変数にも同じ値を指定する |
+    | ポート | 環境変数 `VOICE_PASTE_PORT`。無ければ 47823 | [api.port](id:CFG-1) の既定値と同じ。設定を変えた端末は、環境変数にも同じ値を指定する |
     | `Authorization` | 今回の起動のトークン | 接続のたびに、プラグインの `headersHelper` がトークンのファイルから取得する。設定のファイルには記載しない |
 
     <!-- /table -->
+
+    常駐アプリは環境変数も端末の台帳（`mcp-ports.yaml`）も参照せず、設定の `api.port` で待ち受ける。MCP は今の API と同じポートで提供し、API の呼び出し元が `api.port` の値で接続しているためである。
 
     接続と再接続の流れは [Claude Code を常駐アプリの MCP サーバーへ接続する](id:SC-20) に記載する。
   サーバーの構成: |-

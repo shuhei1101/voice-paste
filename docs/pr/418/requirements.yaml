@@ -1,0 +1,12 @@
+scope_out:
+  - item: '`TP-1` の `gh api` が実行を参照できるまで待つ 1 秒間隔のループ'
+    reason: 起動直後の 404 の解消を待つもので、最大 10 回で終わる。実行の完了を待つループではなく、要望に含まれない
+    plan: none
+  - item: '`tests/e2e/workflow/test_test_yml.py` に、`IF-15` のフロー「正常系（画面の単体テストの層）」の `test_normal_when_frontend_unit` が無い'
+    reason: 規約『GitHub Actions workflow のテスト』の「フロー 1 つをテスト関数 1 つにする」に反するが、今回の要望（確認間隔の変更）に含まれない
+    plan: '#419'
+  - item: '`tests/e2e/workflow/test_test_yml.py` の `STEPS` に test.yml の step 4 件（ブラウザを入れる・Node.js を入れる・Node.js の依存を入れる・画面のテストのブラウザを入れる）が無く、結論を確認していない'
+    reason: 規約『GitHub Actions workflow のテスト』の「フロー図の step が図のとおりに通り、図に無い step が `skipped` かを確認する」に反するが、今回の要望に含まれない
+    plan: '#419'
+use_cases: []
+docs: []

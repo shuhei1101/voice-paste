@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: c2e535c
     thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5016452712
+  - topic: 開発ドキュメントの画面をこの並びで進めてよいか
+    decision: 撮影した画面の並びで進める（推奨案 A）。リファレンスから API・MCP を開くとタブが「設計書」に切り替わることも受け入れる
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9c9166d
+    thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5017155486

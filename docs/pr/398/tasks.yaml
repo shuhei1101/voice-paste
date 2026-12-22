@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T00:09:20.901682+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:34:35.128392+00:00'
   - process: モック作成
     status: skipped
     reason: 設定画面の既存のタブへ欄を追加するのみで、欄の部品と配置は設定の型から決まり、名前と補助文は画面設計で決めるため（判定フローチャート『モック要否』）

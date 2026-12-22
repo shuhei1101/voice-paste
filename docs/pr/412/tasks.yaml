@@ -45,11 +45,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: データ設計
-    status: todo
-    note: 設定の設計書 CFG-1 の公開範囲の変更と、起動と設定.md のみに記載がある設定の説明の移動
+    status: done
+    note: 設定の設計書 CFG-1 への、起動と設定.md のみに記載がある説明の移動と、実装済みのキーの状態の修正
+    updated_by: planner
+    updated_at: '2026-12-22T11:06:49.260120+00:00'
   - process: インターフェース定義設計
     status: todo
-    note: API.md・MCP.md の利用者向けの記述の移動と、公開サイトの配信の workflow
+    note: API.md・MCP.md の利用者向けの記述の移動と、公開サイトの配信の workflow。公開サイトの案が決定した後に、CFG-1 の公開範囲も合わせる
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーの定義は既にあり、ツールと接続を変えない。MCP.md から MCP-1 への記述の移動は工程『ドキュメント修正』で実施する

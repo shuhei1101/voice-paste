@@ -15,6 +15,18 @@ constants:
     usecase: 録音を文字に起こす
     value: '2.0'
     summary: 行の始まりからこの秒以内に始まる話し声だけを合わせる先にする（遠い話し声へは合わせない）。PoC で全ての行が 1.0 秒以内に入った値
+  - name: LINE_START_RECENT_SEC
+    title: 直前の話し声を優先する幅
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    value: '0.5'
+    summary: エンジンの時刻で始まる行の、この秒前までに始まった話し声を合わせる先にする。PoC で、Haas-ja-v1.5 の全ての行が 1.0 秒以内に入った値
+  - name: LINE_START_JOIN_GAP_SEC
+    title: 途切れをつなぐ幅
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    value: '0.1'
+    summary: 話し声の間のこの秒以内の途切れを 1 つの話し声として扱う（エンジンの時刻の行だけに適用する）。PoC で、前の発話の末尾の途切れを話し始めと取り違えなくなった値
 functions:
   - name: align_line_starts
     title: 行の始まりの合わせ
@@ -24,18 +36,18 @@ functions:
     role: サービス
     scope: public
     inherits: AlignLineStartsFn
-    summary: 音声の話し声の範囲を求め、無音の中か話し声の末尾で始まる行の始まりの時刻を、次の話し声の始まりへ合わせる
+    summary: 音声の話し声の範囲を求め、行の始まりの時刻を、時刻の求め方に応じて話し声の始まりへ合わせる
     args:
       - name: audio_path
         type: Path
         required: true
         passing: positional
         description: 起こした音声
-      - name: lines
-        type: list[TranscriptLine]
+      - name: transcript
+        type: Transcript
         required: true
         passing: positional
-        description: transcribe が返却した行（Transcript.lines）
+        description: transcribe が返却した行（lines）と、始まりの時刻の求め方（line_start_source）
       - name: load_audio
         type: Callable[[Path], numpy.ndarray]
         required: true
@@ -48,25 +60,37 @@ functions:
         description: 窓ごとの話し声の確率を返却する関数を新規に作る（main.py が共有の VAD のセッションで StreamingVad を作る関数を引き渡す）
     returns:
       type: list[TranscriptLine]
-      description: 始まりの時刻を合わせた行（行の数と文字は lines のまま）
+      description: 始まりの時刻を合わせた行（行の数と文字は transcript の lines のまま）
     process: |-
-      1. 始まりの時刻を持つ行が無い場合（OpenAI API で話者分離・改行を指定しない）、音声を読み込まずに lines をそのまま返却する
+      1. 始まりの時刻を持つ行が無い場合（OpenAI API で話者分離・改行を指定しない）、音声を読み込まずに transcript の lines をそのまま返却する
       2. load_audio で音声を読み込み、create_speech_detector で作った関数に VAD_WINDOW ごとの窓を順に引き渡して確率を並べる
-      3. list_speech_spans で話し声の範囲を求め、snap_line_starts で合わせた行を返却する
+      3. list_speech_spans で話し声の範囲を求め、line_start_source が engine なら snap_engine_line_starts、cut なら snap_line_starts で合わせた行を返却する
          - `[INFO]` 行の始まりを話し声の始まりへ合わせた（行の数・合わせた行の数・話し声の範囲の数・かかった秒）
     unit_tests:
       - name: test_align_line_starts
         case: 正常
         summary: 無音の中で始まる行だけを話し声の始まりへ合わせる
-        condition: 5 秒の音声。話し声の関数が 1.5–2.5 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。lines の始まりが 1.0・3.5
+        condition: 5 秒の音声。話し声の関数が 1.5–2.5 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。line_start_source が engine で、lines の始まりが 1.0・3.8
         mock: load_audio・create_speech_detector
-        expected: 始まりが約 1.5・3.5（窓の長さの誤差の範囲）の行が返り、文字は lines のまま
+        expected: 始まりが約 1.5・3.8（窓の長さの誤差の範囲）の行が返り、文字は lines のまま
       - name: test_align_line_starts_when_no_time
         case: 正常
         summary: 始まりの時刻が無ければ音声を読み込まない
         condition: lines の始まりが全て None
         mock: load_audio・create_speech_detector
         expected: lines がそのまま返り、load_audio も create_speech_detector も呼ばれない
+      - name: test_align_line_starts_when_engine
+        case: 正常
+        summary: 'エンジンの時刻の行は直前の話し声へ合わせる'
+        condition: '5 秒の音声。話し声の関数が 1.0–1.4 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。line_start_source が engine で、行の始まりが 1.3'
+        mock: 'load_audio・create_speech_detector'
+        expected: '始まりが約 1.0（窓の長さの誤差の範囲）'
+      - name: test_align_line_starts_when_cut
+        case: 正常
+        summary: '区切った位置の行は直前の話し声へ合わせない'
+        condition: '上と同じ音声。line_start_source が cut で、行の始まりが 1.3'
+        mock: 'load_audio・create_speech_detector'
+        expected: '始まりが約 3.0（窓の長さの誤差の範囲）'
   - name: list_speech_spans
     title: 話し声の範囲の検出
     kind: 関数
@@ -156,14 +180,90 @@ functions:
         condition: spans が (2.0, 4.0)。行の始まりが None
         mock: なし
         expected: 始まりが None のまま
+  - name: snap_engine_line_starts
+    title: エンジンの時刻の行の始まりを話し声へ合わせる
+    kind: 関数
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: エンジンの時刻で始まる行を、前の行が始まりにしていない直前の話し声の始まりへ合わせ、無ければ snap_line_starts と同じく合わせる。入出力を持たない
+    args:
+      - name: lines
+        type: list[TranscriptLine]
+        required: true
+        passing: positional
+        description: 始まりの時刻を合わせる行
+      - name: spans
+        type: list[tuple[float, float]]
+        required: true
+        passing: positional
+        description: 話し声の（始まり, 終了）の秒（list_speech_spans の結果）
+    returns:
+      type: list[TranscriptLine]
+      description: 始まりの時刻だけを差し替えた行
+    process: |-
+      1. _join_speech_spans で、LINE_START_JOIN_GAP_SEC 以内の途切れをつないだ話し声の範囲にする
+      2. つないだ範囲で snap_line_starts を呼び、合わせた結果の候補にする
+      3. 行を順に見て、始まりが None の行はそのままにする
+      4. 始まりの LINE_START_RECENT_SEC 前から始まりまでの間に始まった話し声のうち最も後のものがあり、その始まりが、始まりを持つ前の行の合わせた後の始まりより後の場合、その話し声の始まりにする
+         - それ以外の場合、2 の候補にする
+    unit_tests:
+      - name: test_snap_engine_line_starts_when_late
+        case: 正常
+        summary: '話し始めより遅れた行を直前の話し声へ合わせる'
+        condition: 'spans が (1.0, 1.4)・(3.0, 5.0)。行の始まりが 1.3'
+        mock: 'なし'
+        expected: '始まりが 1.0'
+      - name: test_snap_engine_line_starts_when_taken
+        case: 正常
+        summary: '前の行が始まりにした話し声へは合わせない'
+        condition: 'spans が (1.0, 1.4)・(2.5, 4.0)。行の始まりが 1.3・1.35'
+        mock: 'なし'
+        expected: '始まりが 1.0・2.5'
+      - name: test_snap_engine_line_starts_when_short_gap
+        case: 正常
+        summary: '短い途切れを話し始めにしない'
+        condition: 'spans が (2.5, 3.4)・(3.45, 5.0)。行の始まりが 3.8'
+        mock: 'なし'
+        expected: '始まりが 3.8 のまま'
+      - name: test_snap_engine_line_starts_when_silence
+        case: 正常
+        summary: '直前に話し声が無ければ次の話し声へ合わせる'
+        condition: 'spans が (2.0, 4.0)。行の始まりが 0.5'
+        mock: 'なし'
+        expected: '始まりが 2.0'
+      - name: test_snap_engine_line_starts_when_none
+        case: 正常
+        summary: '始まりが無い行はそのままにし、前の行の比較に使用しない'
+        condition: 'spans が (1.0, 1.4)・(2.5, 4.0)。行の始まりが 1.3・None・1.35'
+        mock: 'なし'
+        expected: '始まりが 1.0・None・2.5'
+  - name: _join_speech_spans
+    title: 途切れをつないだ話し声
+    kind: 関数
+    container: features/transcription/line_start.py
+    usecase: 録音を文字に起こす
+    scope: internal
+    summary: 間が LINE_START_JOIN_GAP_SEC 以内の隣り合う話し声の範囲を 1 つにする
+    args:
+      - name: spans
+        type: list[tuple[float, float]]
+        required: true
+        passing: positional
+        description: 話し声の（始まり, 終了）の秒。時刻の順
+    returns:
+      type: list[tuple[float, float]]
+      description: つないだ範囲。時刻の順
 notes:
-  合わせた後の順: 合わせる先は行の始まり以後の最初の話し声の始まりで、話し声の中で始まる後ろの行より前になるため、合わせた後も行の始まりは行の順に減らない。
+  区切った位置の行: 話者分離・改行を指定した行（line_start_source が cut）には、直前の話し声へ合わせる条件も、途切れをつなぐ条件も適用しない。区切った位置は話者の変わり目か無音の中点で、話し始めより遅れない。
+  合わせた後の順: 合わせる先は行の始まり以後の最初の話し声の始まりで、話し声の中で始まる後ろの行より前になるため、合わせた後も行の始まりは行の順に減らない。直前の話し声へ合わせるのは、その始まりが前の行の始まりより後の場合だけのため、行の順を保つ。
   所要時間: 音声全体の話し声の確率を求める時間は、音声 223 秒で 0.54–0.69 秒、670 秒で 1.90–2.36 秒（音声の長さの約 0.3%）。ブラウザの文字起こしだけが呼び、ホットキー・トレイ・API の録音は呼ばない。
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | list_speech_spans | speech・話し声・範囲・VAD・span | splitter.py の find_silences（話し声に挟まれた長い無音を求める） | 別に新規作成する。find_silences は改行する長さ以上の無音を NEG_THRESHOLD のヒステリシスで求め、話し声の範囲とは出力の意味が違う。話し声の範囲は PoC で測った SPEECH_THRESHOLD 以上の窓の続きにする |
     | snap_line_starts・LINE_START_SPEECH_TAIL_SEC・LINE_START_SNAP_LIMIT_SEC | snap・合わせる・始まり・start | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | snap_engine_line_starts・_join_speech_spans・LINE_START_RECENT_SEC・LINE_START_JOIN_GAP_SEC | snap・直前・途切れ・join・recent | snap_line_starts（次の話し声へ合わせる） | 別に新規作成する。次の話し声へ合わせる処理は snap_line_starts を呼んで使用し、区切った位置の行の動作を変えない |
     | align_line_starts | align・時刻・行 | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
 tags:
   - name: topic:時刻

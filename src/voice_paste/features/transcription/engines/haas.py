@@ -54,10 +54,16 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
     )
 
     def transcribe(
-        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+        audio_path: Path,
+        *,
+        on_progress: ProgressFn | None = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """サーバーの text を 1 つの区間（空なら区間なし）に、文を行にした EngineOutput にする。"""
-        transcript = transcriber.transcribe(audio_path, on_progress=on_progress, hint=hint)
+        transcript = transcriber.transcribe(
+            audio_path, on_progress=on_progress, hint=hint, allow_focus=allow_focus
+        )
         return EngineOutput(
             segments=[transcript.text] if transcript.text else [], timed=transcript.lines
         )

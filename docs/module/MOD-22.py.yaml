@@ -291,6 +291,9 @@ function_types:
       - name: options
         type: TranscriptionOptions | None
         description: 話者分離・改行の指定（3 番目の引数）。None ならどちらも指定しない
+      - name: source
+        type: AudioSource
+        description: 音声の出所（4 番目の引数）。入口が audio_file なら file、それ以外は microphone
     returns:
       type: str
       description: 区間ごとの文字を改行でつないだもの（空もある）

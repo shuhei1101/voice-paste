@@ -39,9 +39,18 @@ class EngineFn(Protocol):
     """1 つのエンジンで録音を起こす関数。"""
 
     def __call__(
-        self, audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+        self,
+        audio_path: Path,
+        *,
+        on_progress: ProgressFn | None = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
-        """録音の WAV を起こして区間ごとの文字と時刻つきの文字を返却する。hint は文字起こしの手がかりで、None なら渡さずに起こす。"""
+        """録音の WAV を起こして区間ごとの文字と時刻つきの文字を返却する。
+
+        hint は文字起こしの手がかりで、None なら渡さずに起こす。
+        allow_focus はフォーカスモードを適用してよい録音か（フォーカスモードを持たないエンジンは使用しない）。
+        """
         ...
 
 

@@ -192,7 +192,7 @@ classes:
           1. ジョブを running にする
           2. 受けた音声を保存する（store_audio。履歴を残す設定なら履歴へ移し、audio_path を差し替える）
           3. 起こす（transcribe。ジョブの options を引き渡し、進みは progress に書き込む）
-          4. 行の始まりの時刻を話し声の始まりへ合わせる（align_line_starts。音声は 2 で差し替えた audio_path）
+          4. 行の始まりの時刻を話し声の始まりへ合わせる（align_line_starts。音声は 2 で差し替えた audio_path、行は 3 の Transcript）
           5. ジョブの glossary_preset で行ごとに補正する（correct_lines。None なら補正の時点で設定で選んでいるプリセット）。補正した行の文字を改行でつないで text にする
           6. text を履歴に追記する（append_text）
           7. ジョブを done・progress 1.0・text・lines（補正した行）で終える
@@ -209,7 +209,7 @@ classes:
             summary: 起こして補正し、done で終える
             condition: queued のジョブ 1 件。transcribe が進み 0.5 を通知して 2 行の Transcript を返却し、align_line_starts が始まりを合わせた 2 行、correct_lines が補正した 2 行を返却する
             mock: WebTranscriptionDeps の全関数
-            expected: ジョブが done・progress 1.0、lines が correct_lines の戻り値、text がその行の文字を改行でつないだ文字で、align_line_starts が履歴の音声のパスと transcribe の行で、correct_lines が align_line_starts の戻り値と None で呼ばれ、append_text に text が渡り、store_audio・append_text・discard_temporary が 1 回ずつ呼ばれる。transcribe の途中に get すると running・progress 0.5
+            expected: ジョブが done・progress 1.0、lines が correct_lines の戻り値、text がその行の文字を改行でつないだ文字で、align_line_starts が履歴の音声のパスと transcribe の Transcript で、correct_lines が align_line_starts の戻り値と None で呼ばれ、append_text に text が渡り、store_audio・append_text・discard_temporary が 1 回ずつ呼ばれる。transcribe の途中に get すると running・progress 0.5
           - name: test_process_when_transcription_failed
             case: 異常
             summary: 失敗は failed で終えて次へ進む

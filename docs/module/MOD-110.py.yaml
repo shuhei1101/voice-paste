@@ -62,7 +62,7 @@ functions:
       2. ensure_started を呼ぶ（EngineError はそのまま送出し、build_engine が切り戻しを通知して EngineSpec.fallback のエンジンを起動する）
       3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
       4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作る
-      5. transcribe が返却した Transcript の text を segments（空なら空の配列）、lines を timed にした EngineOutput を返却する関数と HaasServer.stop を返却する
+      5. allow_focus をそのまま HaasTranscriber.transcribe へ引き渡し、transcribe が返却した Transcript の text を segments（空なら空の配列）、lines を timed にした EngineOutput を返却する関数と HaasServer.stop を返却する
     exceptions:
       - name: EngineError
         condition: サーバーへ接続できない
@@ -98,7 +98,14 @@ functions:
         condition: HaasTranscriber.transcribe が text=""、lines=[] を返却する
         mock: HaasServer・HaasTranscriber・notify
         expected: 返却値の 1 つ目が segments=[]、timed=[] の EngineOutput を返却する
+      - name: test_start_haas_when_allow_focus
+        case: 正常
+        summary: 'フォーカスモードの適用可否を引き渡す'
+        condition: '返却値の 1 つ目を allow_focus=True で呼ぶ'
+        mock: 'HaasServer・HaasTranscriber・notify'
+        expected: 'HaasTranscriber.transcribe が allow_focus=True で呼ばれる'
 tags:
+  - name: topic:フォーカスモード
   - name: topic:文字起こし
   - name: topic:エンジン
   - name: tool:haas-asr

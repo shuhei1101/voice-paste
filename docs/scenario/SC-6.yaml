@@ -608,6 +608,85 @@ scenarios:
     notes:
       裏に隠れているとき: 最小化せずにほかの窓の裏にあるときも、同じく最前面に出してフォーカスを移す。
     test: test_normal_when_raise_open_settings
+  - name: 正常シナリオ（Haas の表記とフォーカスモードを変える）
+    setup:
+      - name: Mock
+        description: マウス・キーボード・Windows のシェル。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
+        notes: Haas の文字起こしのサーバーは、設定の接続先を 127.0.0.1 で待ち受けるテスト用のエンドポイントに向け、受けた要求を記録する
+      - name: 今の設定
+        description: エンジンは Haas で、表記は逐語表記、登録音声は空
+        notes: '-'
+      - name: 変える設定
+        description: 「文字起こし」のまとまりの「Haas（WSL）」で、表記を意図表記に変え、登録音声ファイルのパスを入れる
+        notes: 反映は `immediate`。登録音声は音声合成で書き出した約 10 秒の WAV
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（Haas の表記とフォーカスモードを変える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant SW as 設定画面
+        participant MDL as 設定のモデル
+        participant FILE as 登録音声ファイル
+        participant ENV as settings.yaml
+        participant APP as 常駐アプリ
+
+        Note over SW: 設定画面を開くまでは 正常シナリオ と同じ
+        U->>SW: 「文字起こし」のまとまりで「Haas（WSL）」を開く
+        U->>SW: 表記を意図表記に変え、登録音声ファイルのパスを入れる
+        U->>SW: 「保存」を押す
+        SW->>MDL: 欄の値を確認する
+        MDL-->>SW: 通った
+        SW->>FILE: 変えた登録音声を読み込み、長さを確認する
+        FILE-->>SW: 使用できる
+        SW->>ENV: 変わった値を、コメントを保ったまま書き込む
+        SW->>APP: 有効にする
+        SW-->>U: 開いたまま、保存できたことを出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`settings.yaml` に表記と登録音声ファイルのパスが書き込まれ、ほかのキーとコメントが変わっていない'
+      - 再起動せずに、動いている常駐アプリが次に送信する Haas への要求に、意図表記の指定と登録音声が載る（マイクを開かずに確認する。録音を経由した文字起こしは 録音を文字に起こす の 正常シナリオ（Haas のフォーカスモードで起こす））
+      - 設定画面が開いたまま、保存できたことが出ている
+    test: test_normal_when_change_haas_mode_and_focus_audio
+    notes:
+      フォーカスモードを使用しない場合: 登録音声の欄を空にして保存すると、フォーカスモードを使用せずに起こす。
+  - name: 異常シナリオ（フォーカスモードの登録音声を使用できない）
+    setup:
+      - name: Mock
+        description: マウス・キーボード・Windows のシェル。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
+      - name: 使用できない登録音声
+        description: 「Haas（WSL）」の登録音声の欄に、存在しないファイルのパスを入れて「保存」を押す
+        notes: '-'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（フォーカスモードの登録音声を使用できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant SW as 設定画面
+        participant MDL as 設定のモデル
+        participant FILE as 登録音声ファイル
+
+        Note over SW: 設定画面を開くまでは 正常シナリオ と同じ
+        U->>SW: 登録音声ファイルのパスを入れて「保存」を押す
+        SW->>MDL: 欄の値を確認する
+        MDL-->>SW: 通った
+        SW->>FILE: 変えた登録音声を読み込む
+        FILE--xSW: ファイルが無い
+        SW-->>U: エラーの一覧と登録音声の欄の下にエラーを出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`settings.yaml` が変わっていない'
+      - 設定画面が開いたまま、登録音声の欄の下に、ファイルを読み込めないことを伝えるエラーが出ている
+      - 動いている常駐アプリの設定が変わっていない
+    test: test_error_when_focus_audio_unusable
+    notes:
+      同じ扱いになる入力: 音声として読み込めないファイル・0.5 秒より短いか 60 秒より長い音声も、保存せずに登録音声の欄の下に理由を出す。
+      確認する契機: 登録音声ファイルは、欄の値を変えて保存した場合のみ確認する。保存した後に移動・削除されたファイルのために、ほかの設定の保存を断らない。
 lead: トレイのメニューから設定画面を開き、変えた設定を設定のモデルで確認してから環境の値の `settings.yaml` に保存する単一ユースケース。
 primary_actor: 音声入力を使用するユーザー
 trigger: トレイのメニューの「設定…」「用語集の設定…」「ショートカットの設定…」のどれかを選ぶ
@@ -643,3 +722,7 @@ tags:
   - name: action:編集
   - name: action:検証
   - name: action:保存
+  - name: topic:フォーカスモード
+  - name: topic:登録音声
+  - name: topic:表記
+  - name: topic:フィラー

@@ -1,0 +1,115 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: changed
+    detail: Haas で起こす場合に、設定した表記（フィラーを除くか）と、登録した話者の声を優先する指定で文字に起こし、行の始まりを直前に始まった話し声へ合わせる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 設定画面で Haas の表記とフォーカスモードの登録音声を変え、保存した次の文字起こしから有効にする
+    depends_on:
+      - docs/scenario/SC-9.yaml
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: Haas を使用する設定での起動の流れは同じで、サーバーが読み込む既定のモデルとサーバーの依存が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 取得の流れは同じで、Haas の既定のモデルの名前が変わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字を貼り付ける流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: ほかのシステムが録音を文字で受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとに文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末から送信した音声の文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 指定した音声ファイルを文字に起こす流れは同じ
+    depends_on: []
+docs:
+  - page: docs/guide/起動と設定.md
+    new: false
+    change: Haas の既定モデルの名前・モデルの取得と削除のコマンドを v1.5 にし、更新するときの手順と、表記・フォーカスモードの設定のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:07.172057+00:00'
+  - page: docs/library/LIB-30.yaml
+    new: false
+    change: haas_asr のバージョン・確認の記録を更新し、表記の指定・声の特徴量の計算・alpha の制約を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: haas_asr の行のモデルの名前を更新する（README.md は再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: transcription.haas.model の既定値と v1.0 の記載を更新し、表記と登録音声のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: サーバーの環境構築のモデルの取得のコマンドを v1.5 にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:07.172057+00:00'
+  - page: docs/external-api/API-1.yaml
+    new: false
+    change: haas_asr が取得するモデルの名前を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: Haasの動作環境の制約のモデルの名前と、GPU のメモリ・起動の待ち時間・文字起こしのタイムアウトの実測を v1.5 で見直す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: Haas の文字起こしのサーバーの役割のモデルの名前を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
+  - page: haas_server/src/files.yml
+    new: false
+    change: サーバーのパッケージの入口の説明のモデルの名前を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:07.172057+00:00'
+scope_out:
+  - item: ストリーミング認識の使用
+    reason: Issue が求める採否の判断で、使用しないとした。録音を確定した後に全体を起こすため途中の文字を使用する箇所が無く、CER strict の公表値も録音全体を起こす場合（5.11%）より劣る（5.55%）
+    plan: none
+  - item: Haas 以外のエンジンでのフィラーの除去
+    reason: '意図表記は Haas-ja-v1.5 のモデルの機能で、ほかのエンジンには使用できない。エンジンを限定しない除去は #258 の範囲'
+    plan: '#258'
+  - item: haas_asr.fast（高速な推論）の使用
+    reason: 要望に含まれない。約 176 秒の音声を 0.43 秒で起こせており（非機能要件『Haasの文字起こしのタイムアウト』の実測）、速さの課題が無い
+    plan: none
+  - item: 取り下げられた PyAV 18.1.0 の更新
+    reason: uv.lock と haas_server/uv.lock が固定する av 18.1.0 が、メモリ破壊の不具合で PyPI から取り下げられている。今回の要望に含まれない依存の更新のため、別に起票した
+    plan: '#400'

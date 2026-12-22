@@ -3,21 +3,28 @@
 from __future__ import annotations
 
 import io
+import logging
 import wave
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from haas_server.app import HaasEngine
+
 PORT = 47824
 SOURCE_RATE = 48000
 """送信する WAV のサンプリングレート（サーバーが 16 kHz へ変換する）。"""
 
 
-def _wav(seconds: float) -> bytes:
-    """16 bit・モノラル・48 kHz の無音の WAV のバイト列を作る。"""
-    frames = np.zeros(int(SOURCE_RATE * seconds), dtype=np.int16)
+def _wav(seconds: float, *, level: int = 0) -> bytes:
+    """16 bit・モノラル・48 kHz の、値が level のまま続く WAV のバイト列を作る。"""
+    frames = np.full(int(SOURCE_RATE * seconds), level, dtype=np.int16)
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as writer:
         writer.setnchannels(1)
@@ -25,6 +32,36 @@ def _wav(seconds: float) -> bytes:
         writer.setframerate(SOURCE_RATE)
         writer.writeframes(frames.tobytes())
     return buffer.getvalue()
+
+
+def _engine(**overrides: object) -> HaasEngine:
+    """1 つの区切りを「晴れ。」と起こす engine を作る。overrides は項目ごとの差し替え。"""
+    from haas_server.app import HaasEngine as HaasEngineModel
+    from haas_server.sentences import CharTimes
+
+    fields: dict[str, object] = {
+        "model_name": "test/model",
+        "dtype": "auto",
+        "device": "cuda",
+        "split_audio": MagicMock(),
+        "transcribe_chunks": MagicMock(return_value=["晴れ。"]),
+        "build_vocabulary": MagicMock(),
+        "time_chunks": MagicMock(return_value=[CharTimes(text="晴れ。", starts=[0.1, 0.2, 0.3])]),
+        "supports_mode": True,
+        "embed_speaker": MagicMock(),
+    }
+    # 項目の値は Mock のため、項目名を引数名にして渡す
+    return cast("Callable[..., HaasEngine]", HaasEngineModel)(**(fields | overrides))
+
+
+def _client(engine: HaasEngine) -> TestClient:
+    """engine を持つ app の TestClient を作る。"""
+    from haas_server.app import create_app
+
+    return TestClient(
+        create_app(engine, port=PORT, request_shutdown=MagicMock()),
+        base_url=f"http://127.0.0.1:{PORT}",
+    )
 
 
 def test_create_app_when_host_not_allowed() -> None:
@@ -40,6 +77,8 @@ def test_create_app_when_host_not_allowed() -> None:
         transcribe_chunks=MagicMock(return_value=[]),
         build_vocabulary=MagicMock(),
         time_chunks=MagicMock(return_value=[]),
+        supports_mode=True,
+        embed_speaker=MagicMock(),
     )
     client = TestClient(create_app(engine, port=PORT, request_shutdown=MagicMock()))
 
@@ -73,6 +112,8 @@ def test_create_app_when_long_audio() -> None:
         transcribe_chunks=transcribe_chunks,
         build_vocabulary=MagicMock(),
         time_chunks=time_chunks,
+        supports_mode=True,
+        embed_speaker=MagicMock(),
     )
     client = TestClient(
         create_app(engine, port=PORT, request_shutdown=MagicMock()),
@@ -112,6 +153,8 @@ def test_create_app_when_short_audio() -> None:
         transcribe_chunks=transcribe_chunks,
         build_vocabulary=MagicMock(),
         time_chunks=MagicMock(return_value=[CharTimes(text="晴れ。", starts=[0.1, 0.2, 0.3])]),
+        supports_mode=True,
+        embed_speaker=MagicMock(),
     )
     client = TestClient(
         create_app(engine, port=PORT, request_shutdown=MagicMock()),
@@ -130,6 +173,131 @@ def test_create_app_when_short_audio() -> None:
     assert chunks[0].size == pytest.approx(16000, abs=1600)
 
 
+def test_create_app_when_speaker_audio() -> None:
+    """登録音声の特徴量を両方の呼び出しに引き渡し、使い回す（正常系）。"""
+    # 準備
+    embedding = object()
+    embed_speaker = MagicMock(return_value=embedding)
+    transcribe_chunks = MagicMock(return_value=["晴れ。"])
+    engine = _engine(embed_speaker=embed_speaker, transcribe_chunks=transcribe_chunks)
+    time_chunks = cast("MagicMock", engine.time_chunks)
+    client = _client(engine)
+    audio = ("audio.wav", _wav(1.0))
+    speaker_audio = ("me.wav", _wav(1.0, level=100))
+
+    # 実行
+    responses = [
+        client.post("/transcriptions", files={"audio": audio, "speaker_audio": speaker_audio}),
+        client.post("/transcriptions", files={"audio": audio, "speaker_audio": speaker_audio}),
+        client.post("/transcriptions", files={"audio": audio}),
+    ]
+
+    # 検証
+    assert [response.status_code for response in responses] == [200, 200, 200]
+    embed_speaker.assert_called_once()
+    assert [call.args[2] for call in transcribe_chunks.call_args_list] == [
+        embedding,
+        embedding,
+        None,
+    ]
+    assert [call.args[1] for call in time_chunks.call_args_list] == [embedding, embedding, None]
+
+
+def test_create_app_when_speaker_audio_changed() -> None:
+    """違う登録音声では特徴量を求め直す（正常系）。"""
+    # 準備
+    embed_speaker = MagicMock()
+    client = _client(_engine(embed_speaker=embed_speaker))
+    audio = ("audio.wav", _wav(1.0))
+
+    # 実行
+    client.post(
+        "/transcriptions",
+        files={"audio": audio, "speaker_audio": ("a.wav", _wav(1.0, level=100))},
+    )
+    client.post(
+        "/transcriptions",
+        files={"audio": audio, "speaker_audio": ("b.wav", _wav(1.0, level=200))},
+    )
+
+    # 検証
+    assert embed_speaker.call_count == 2
+
+
+def test_create_app_when_speaker_audio_too_short() -> None:
+    """登録音声が短い（異常系）。"""
+    # 準備
+    embed_speaker = MagicMock()
+    transcribe_chunks = MagicMock()
+    client = _client(_engine(embed_speaker=embed_speaker, transcribe_chunks=transcribe_chunks))
+
+    # 実行
+    response = client.post(
+        "/transcriptions",
+        files={"audio": ("audio.wav", _wav(1.0)), "speaker_audio": ("me.wav", _wav(0.3))},
+    )
+
+    # 検証
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "speaker_audio" in response.json()["detail"]
+    embed_speaker.assert_not_called()
+    transcribe_chunks.assert_not_called()
+
+
+def test_create_app_when_features_unsupported(caplog: pytest.LogCaptureFixture) -> None:
+    """モデルが持たない機能の指定を使用しない（正常系）。"""
+    from haas_server.app import TranscribeOptions
+
+    # 準備
+    caplog.set_level(logging.WARNING)
+    transcribe_chunks = MagicMock(return_value=["晴れ。"])
+    client = _client(
+        _engine(supports_mode=False, embed_speaker=None, transcribe_chunks=transcribe_chunks)
+    )
+
+    # 実行
+    response = client.post(
+        "/transcriptions",
+        files={"audio": ("audio.wav", _wav(1.0)), "speaker_audio": ("me.wav", b"not audio")},
+        data={"mode": "intended"},
+    )
+
+    # 検証
+    assert response.status_code == 200
+    transcribe_chunks.assert_called_once()
+    assert transcribe_chunks.call_args.args[2:] == (None, TranscribeOptions(mode="verbatim"))
+    messages = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
+    assert len(messages) == 2
+    assert "mode" in messages[0]
+    assert "test/model" in messages[0]
+    assert "speaker_audio" in messages[1]
+    assert "test/model" in messages[1]
+
+
+def test_create_app_when_alpha_zero() -> None:
+    """手がかりの強さが 0 なら手がかりを指定しない（正常系）。"""
+    # 準備
+    build_vocabulary = MagicMock()
+    transcribe_chunks = MagicMock(return_value=["晴れ。"])
+    client = _client(
+        _engine(build_vocabulary=build_vocabulary, transcribe_chunks=transcribe_chunks)
+    )
+
+    # 実行
+    response = client.post(
+        "/transcriptions",
+        files={"audio": ("audio.wav", _wav(1.0))},
+        data={"vocabulary": '[{"written": "突合", "reading": "とつごう"}]', "alpha": "0"},
+    )
+
+    # 検証
+    assert response.status_code == 200
+    build_vocabulary.assert_not_called()
+    transcribe_chunks.assert_called_once()
+    assert transcribe_chunks.call_args.args[1] is None
+
+
 def test_parse_tuning() -> None:
     """全ての項目を読む（正常系）。"""
     from haas_server.app import TranscribeOptions, parse_tuning
@@ -144,6 +312,7 @@ def test_parse_tuning() -> None:
         "search_sec": "1",
         "window_sec": "0.05",
         "separator": "。",
+        "mode": "intended",
     }
 
     # 実行
@@ -159,6 +328,7 @@ def test_parse_tuning() -> None:
         search_sec=1.0,
         window_sec=0.05,
         separator="。",
+        mode="intended",
     )
 
 
@@ -176,6 +346,7 @@ def test_parse_tuning_when_missing() -> None:
         "search_sec": None,
         "window_sec": None,
         "separator": None,
+        "mode": None,
     }
 
     # 実行
@@ -231,3 +402,13 @@ def test_parse_tuning_when_separator_too_long() -> None:
     with pytest.raises(TuningValueError) as exc_info:
         parse_tuning({"separator": "あ" * 17})
     assert exc_info.value.field == "separator"
+
+
+def test_parse_tuning_when_mode_invalid() -> None:
+    """表記の名前が違う（異常系）。"""
+    from haas_server.app import TuningValueError, parse_tuning
+
+    # 実行・検証
+    with pytest.raises(TuningValueError) as exc_info:
+        parse_tuning({"mode": "fast"})
+    assert exc_info.value.field == "mode"

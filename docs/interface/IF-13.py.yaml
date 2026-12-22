@@ -16,7 +16,7 @@ response:
   - name: model
     type: str
     description: 起動の引数で受けたモデルの名前
-    example: third-intelligence/Haas-ja-v1.0
+    example: third-intelligence/Haas-ja-v1.5
   - name: dtype
     type: str
     description: 起動の引数で受けた計算の精度（`auto` は解決する前の `auto` のまま）
@@ -29,7 +29,7 @@ response_example: |-
   ```json
   {
     "ok": true,
-    "model": "third-intelligence/Haas-ja-v1.0",
+    "model": "third-intelligence/Haas-ja-v1.5",
     "dtype": "auto",
     "device": "cuda"
   }
@@ -50,7 +50,7 @@ constraints:
     notes: モデルを使用せずに返却する
   - item: 起動の引数
     constraint: 起動スクリプトはポート・model・dtype・device を受ける。dtype は `auto`・`bfloat16`・`float16`・`float32`、device は `cuda`・`cuda:{番号}`・`cpu`
-    notes: 引数が無いときは既定（third-intelligence/Haas-ja-v1.0・auto・cuda）で起動する。読み込めない値はモデルの読み込みの失敗と同じく、待ち受けずに終わる
+    notes: 引数が無いときは既定（third-intelligence/Haas-ja-v1.5・auto・cuda）で起動する。読み込めない値はモデルの読み込みの失敗と同じく、待ち受けずに終わる
   - item: 返却する値
     constraint: model・dtype・device は起動の引数で受けた文字列をそのまま返却する
     notes: 常駐アプリは起動の前から動いているサーバーの値を設定の値と文字列で比べる（常駐アプリを起動する の 正常シナリオ（動いている Haas のサーバーが設定と違う））
@@ -60,7 +60,7 @@ flows:
     setup:
       - name: Mock
         description: Haas のモデルの読み込みを、決まったモデルを返却する関数に差し替える
-        notes: GPU を使用しない。起動の引数は model を third-intelligence/Haas-ja-v1.0、dtype を auto、device を cuda にする
+        notes: GPU を使用しない。起動の引数は model を third-intelligence/Haas-ja-v1.5、dtype を auto、device を cuda にする
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -75,7 +75,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 200 で ok が true、model が third-intelligence/Haas-ja-v1.0、dtype が auto、device が cuda
+      - 200 で ok が true、model が third-intelligence/Haas-ja-v1.5、dtype が auto、device が cuda
     test: test_normal
   - name: 異常系（許されていない要求元・403）
     summary: Origin が付いた要求を断る

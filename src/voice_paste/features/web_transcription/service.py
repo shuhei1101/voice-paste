@@ -202,7 +202,7 @@ class WebJobQueue:
             transcript = deps.transcribe(audio_path, report_progress, job.options)
 
             # 3. 行の始まりの時刻を話し声の始まりへ合わせる
-            aligned = deps.align_line_starts(audio_path, transcript.lines)
+            aligned = deps.align_line_starts(audio_path, transcript)
 
             # 4. ジョブの用語集のプリセット（None は設定で選んでいるプリセット）で行ごとに補正し、行の文字を改行でつなぐ
             lines = deps.correct_lines(aligned, job.glossary_preset)

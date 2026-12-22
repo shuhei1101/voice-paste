@@ -78,7 +78,7 @@ def test_parse_args_when_port_only() -> None:
 
     # 検証
     assert result == ServerArgs(
-        port=47824, model="third-intelligence/Haas-ja-v1.0", dtype="auto", device="cuda"
+        port=47824, model="third-intelligence/Haas-ja-v1.5", dtype="auto", device="cuda"
     )
 
 
@@ -100,6 +100,8 @@ def fake_haas_asr(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         bfloat16="torch.bfloat16", float16="torch.float16", float32="torch.float32"
     )
     monkeypatch.setitem(sys.modules, "haas_asr", haas_asr)
+    monkeypatch.setitem(sys.modules, "haas_asr.modes", haas_asr.modes)
+    monkeypatch.setitem(sys.modules, "haas_asr.speaker", haas_asr.speaker)
     monkeypatch.setitem(sys.modules, "torch", torch)
     return haas_asr
 
@@ -119,7 +121,7 @@ def test_load_engine(fake_haas_asr: MagicMock) -> None:
     # 実行
     engine = load_engine(args)
     engine.split_audio(samples, options)
-    engine.transcribe_chunks(chunks, None, options)
+    engine.transcribe_chunks(chunks, None, None, options)
 
     # 検証
     fake_haas_asr.load_model.assert_called_once_with("x/model", device="cpu", dtype="torch.float32")
@@ -132,6 +134,8 @@ def test_load_engine(fake_haas_asr: MagicMock) -> None:
         batch_size=8,
         vocabulary=None,
         guard=True,
+        mode=None,
+        speaker=None,
     )
     assert engine.dtype == "float32"
     assert engine.device == "cpu"
@@ -171,7 +175,7 @@ def test_load_engine_time_chunks(fake_haas_asr: MagicMock) -> None:
     engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
 
     # 実行
-    result = engine.time_chunks(chunks, TranscribeOptions(batch_size=8))
+    result = engine.time_chunks(chunks, None, TranscribeOptions(batch_size=8))
 
     # 検証
     assert result == [CharTimes(text="晴れ。", starts=[0.4, 0.6, 0.6])]
@@ -194,6 +198,88 @@ def test_load_engine_time_chunks_when_failed(fake_haas_asr: MagicMock) -> None:
 
     # 実行・検証
     with pytest.raises(RuntimeError, match="時刻つきの復号に失敗"):
-        engine.time_chunks([np.zeros(16000, dtype=np.float32)], TranscribeOptions())
+        engine.time_chunks([np.zeros(16000, dtype=np.float32)], None, TranscribeOptions())
     model.change_decoding_strategy.assert_called_once()
     assert model.change_decoding_strategy.call_args.args[0].compute_timestamps is False
+
+
+def _model_with_features(haas_asr: MagicMock) -> MagicMock:
+    """表記の選択とフォーカスモードを持つモデルを load_model の戻り値にして返却する。"""
+    model = haas_asr.load_model.return_value
+    model.modes = ["verbatim", "intended"]
+    model.has_speaker_condition = True
+    model.cfg.decoding = SimpleNamespace(compute_timestamps=True)
+    model.transcribe.return_value = []
+    return model
+
+
+def test_load_engine_when_mode_and_speaker(fake_haas_asr: MagicMock) -> None:
+    """表記と話者を両方の呼び出しに適用する（正常系）。"""
+    import numpy as np
+    from haas_server.app import TranscribeOptions
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備
+    model = _model_with_features(fake_haas_asr)
+    speaker = object()
+    options = TranscribeOptions(mode="intended")
+    chunks = [np.zeros(16000, dtype=np.float32)]
+
+    # 実行
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+    engine.transcribe_chunks(chunks, None, speaker, options)
+    engine.time_chunks(chunks, speaker, options)
+
+    # 検証
+    assert engine.supports_mode is True
+    assert callable(engine.embed_speaker)
+    fake_haas_asr.transcribe.assert_called_once()
+    assert fake_haas_asr.transcribe.call_args.kwargs["mode"] == "intended"
+    assert fake_haas_asr.transcribe.call_args.kwargs["speaker"] is speaker
+    fake_haas_asr.modes.use_mode.assert_called_once_with(model, "intended")
+    fake_haas_asr.speaker.use_speaker.assert_called_once_with(model, speaker)
+    names = [name for name, _args, _kwargs in fake_haas_asr.mock_calls]
+    decoded = names.index("load_model().transcribe")
+    assert names.index("modes.use_mode().__enter__") < decoded
+    assert names.index("speaker.use_speaker().__enter__") < decoded
+    assert decoded < names.index("modes.use_mode().__exit__")
+    assert decoded < names.index("speaker.use_speaker().__exit__")
+
+
+def test_load_engine_when_verbatim(fake_haas_asr: MagicMock) -> None:
+    """逐語表記は表記を指定しない（正常系）。"""
+    import numpy as np
+    from haas_server.app import TranscribeOptions
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備
+    model = _model_with_features(fake_haas_asr)
+    options = TranscribeOptions(mode="verbatim")
+    chunks = [np.zeros(16000, dtype=np.float32)]
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+
+    # 実行
+    engine.transcribe_chunks(chunks, None, None, options)
+    engine.time_chunks(chunks, None, options)
+
+    # 検証
+    fake_haas_asr.transcribe.assert_called_once()
+    assert fake_haas_asr.transcribe.call_args.kwargs["mode"] is None
+    assert fake_haas_asr.transcribe.call_args.kwargs["speaker"] is None
+    fake_haas_asr.modes.use_mode.assert_called_once_with(model, None)
+    fake_haas_asr.speaker.use_speaker.assert_called_once_with(model, None)
+
+
+def test_load_engine_when_features_missing(fake_haas_asr: MagicMock) -> None:
+    """機能の属性が無いモデルでも読み込める（正常系）。"""
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備（modes も has_speaker_condition も持たないモデル）
+    fake_haas_asr.load_model.return_value = SimpleNamespace()
+
+    # 実行
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+
+    # 検証
+    assert engine.supports_mode is False
+    assert engine.embed_speaker is None

@@ -45,7 +45,12 @@ if TYPE_CHECKING:
     from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.features.session.types import TranscribeFn
     from voice_paste.features.transcription.types import AudioPiece, EngineOutput
-    from voice_paste.shared.types import ProgressFn, TranscriptionOptions, TranscriptionOutcome
+    from voice_paste.shared.types import (
+        AudioSource,
+        ProgressFn,
+        TranscriptionOptions,
+        TranscriptionOutcome,
+    )
 
 
 def _start_cancel_timer(delay_sec: float, callback: Callable[[], None]) -> Callable[[], None]:
@@ -72,12 +77,14 @@ def _transcribe_text(
     audio_path: Path,
     on_progress: ProgressFn | None = None,
     options: TranscriptionOptions | None = None,
+    source: AudioSource = "file",
 ) -> str:
     """文字起こしを呼ばない場面の、呼ばれたら失敗させるエンジンで起こした文字を返す文字起こし。"""
     transcript = transcribe(
         audio_path,
         on_progress,
         options,
+        source,
         engine=_no_engine,
         get_hint=lambda: None,
         split_audio=_no_split,

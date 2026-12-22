@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 設定画面に追加するフィラーの扱いの欄の文言
+    decision: '案 A: 欄の名前を「フィラーの扱い」、選択肢を「残す（逐語表記）」「除く（意図表記）」にする。補助文は設定画面の設計書のとおり'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 47d9f6b
+    thread: https://github.com/shuhei1101/voice-paste/pull/398#discussion_r5010255426
+  - topic: 設定画面に追加するフォーカスモードの登録音声の欄の文言
+    decision: '案 A: 欄の名前を「フォーカスモードの登録音声」にする。補助文とエラーの文言は設定画面の設計書のとおり'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 47d9f6b
+    thread: https://github.com/shuhei1101/voice-paste/pull/398#discussion_r5010256674

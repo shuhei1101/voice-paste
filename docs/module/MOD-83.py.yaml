@@ -41,6 +41,12 @@ functions:
         default: None
         passing: positional
         description: 話者分離・改行の指定（3 番目の引数）。None か、どちらも偽なら今までの出力にする（ホットキー・トレイの口述は指定しない）
+      - name: source
+        type: AudioSource
+        required: false
+        default: '"file"'
+        passing: positional
+        description: 音声の出所（4 番目の引数）。microphone はこの端末のマイクの録音、file は指定した音声ファイルとブラウザから受けた音声
       - name: split_audio
         type: SplitAudioFn
         required: true
@@ -50,17 +56,17 @@ functions:
       type: Transcript
       description: 区間ごとの文字を改行でつないだ文字と、行ごとの文字と始まりの時刻。無音なら空文字と空の配列
     process: |-
-      1. get_hint で今の設定の手がかりを取得する
+      1. get_hint で今の設定の手がかりを取得する。フォーカスモードの適用可否（allow_focus）を、source が microphone で、options の diarize が真でない場合だけ真にする（話者分離は全ての話者を起こすため）
          - 手がかりがある場合、`[INFO]` 手がかりを引き渡す（UTF-8 のバイト数）
-      2. options が None か、diarize・line_breaks がどちらも偽の場合、エンジンに録音と手がかりを引き渡して起こし（エンジン）、EngineOutput の segments の区間ごとに前後の空白を除き、空になった区間を除いて改行でつないで text にする
-         - EngineOutput の timed の行ごとに前後の空白を除き、空になった行を除いて lines にする
+      2. options が None か、diarize・line_breaks がどちらも偽の場合、エンジンに録音と手がかりとフォーカスモードの適用可否を引き渡して起こし（エンジン）、EngineOutput の segments の区間ごとに前後の空白を除き、空になった区間を除いて改行でつないで text にする
+         - EngineOutput の timed の行ごとに前後の空白を除き、空になった行を除いて lines にする。line_start_source は engine
          - EngineError の場合、理由を持たせた TranscriptionError を送出する
       3. それ以外の場合、一時のフォルダを作って split_audio で音声を区切る
          - EngineError（話者分離に失敗した）の場合、理由を持たせた TranscriptionError を送出する
-         - 区切った音声ごとにエンジンで起こし、区間の文字の前後の空白を除いて間を空けずにつなぐ。区切った音声を 1 つ起こし終えるたびに on_progress を（起こし終えた数, 区切った音声の数）で呼ぶ
+         - 区切った音声ごとに、1 の手がかりと allow_focus を引き渡してエンジンで起こし、区間の文字の前後の空白を除いて間を空けずにつなぐ。区切った音声を 1 つ起こし終えるたびに on_progress を（起こし終えた数, 区切った音声の数）で呼ぶ
            - EngineError の場合、理由を持たせた TranscriptionError を送出する
          - 文字が空の区切った音声を除き、starts_line が真の音声から行を改める。diarize が真なら、話者の番号が前の行と変わった行（最初の行を含む）の頭に、番号が出た順に A・B・C … を振った `話者{記号}: ` を付ける
-         - 行を改行でつないで text にし、行ごとの文字（話者のラベルを含む）と、行の最初の区切った音声の start_sec を lines にする
+         - 行を改行でつないで text にし、行ごとの文字（話者のラベルを含む）と、行の最初の区切った音声の start_sec を lines にする。line_start_source は cut
          - 一時のフォルダを削除する
       4. `[INFO]` 文字に起こした（区間の数・文字数・かかった秒）
     exceptions:
@@ -135,6 +141,30 @@ functions:
         condition: options が diarize だけ真。split_audio が (speaker=0)・(speaker=1, starts_line=True)・(speaker=0, starts_line=True) を返却し、engine が順に ["はい"]・[" "]・["そうです"] を返却する
         mock: engine・split_audio・on_progress
         expected: '"話者A: はい\nそうです" が返り（空の音声の話者 B は出さず、話者が A のまま行を改める）、on_progress が (1, 3)・(2, 3)・(3, 3) で呼ばれる'
+      - name: test_transcribe_when_microphone
+        case: 正常
+        summary: 'マイクの録音はフォーカスモードを適用してよい'
+        condition: 'source が microphone、options が None'
+        mock: 'engine'
+        expected: 'engine が allow_focus=True で呼ばれ、Transcript の line_start_source が engine'
+      - name: test_transcribe_when_file
+        case: 正常
+        summary: '音声ファイルはフォーカスモードを適用しない'
+        condition: 'source を省く'
+        mock: 'engine'
+        expected: 'engine が allow_focus=False で呼ばれる'
+      - name: test_transcribe_when_microphone_and_diarize
+        case: 正常
+        summary: '話者分離を指定した録音はフォーカスモードを適用しない'
+        condition: 'source が microphone、options が diarize だけ真。split_audio が 2 つの音声を返却する'
+        mock: 'engine・split_audio'
+        expected: 'engine が 2 回とも allow_focus=False で呼ばれ、Transcript の line_start_source が cut'
+      - name: test_transcribe_when_microphone_and_line_breaks
+        case: 正常
+        summary: '改行だけの録音はフォーカスモードを適用してよい'
+        condition: 'source が microphone、options が line_breaks だけ真。split_audio が 2 つの音声を返却する'
+        mock: 'engine・split_audio'
+        expected: 'engine が 2 回とも allow_focus=True で呼ばれる'
     status: implemented
 lead: 設定のエンジンで録音を起こし、区間を改行でつなぐ処理を受け持ち、文字起こしの呼び出し方を変えるときに参照する。
 tags:
@@ -142,3 +172,4 @@ tags:
     main: true
   - name: topic:エンジン
   - name: topic:区間
+  - name: topic:フォーカスモード

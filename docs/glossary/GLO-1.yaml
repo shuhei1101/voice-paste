@@ -28,3 +28,15 @@ terms:
   - id: segment
     name: 区間
     description: 連続録音で、話し声の後の無音で区切った 1 つ分の録音。
+  - id: focus-mode
+    name: フォーカスモード
+    description: 登録音声の話者の声を優先し、ほかの話者の声を抑えて文字に起こす Haas の機能。
+  - id: enrollment-audio
+    name: 登録音声
+    description: フォーカスモードで優先する話者を指定するために、利用者の声のみを録音した音声ファイル。
+  - id: verbatim-mode
+    name: 逐語表記
+    description: フィラーを残し、話したとおりに文字に起こす Haas の表記（`verbatim`）。
+  - id: intended-mode
+    name: 意図表記
+    description: フィラーを除いて文字に起こす Haas の表記（`intended`）。

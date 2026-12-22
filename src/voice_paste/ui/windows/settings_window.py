@@ -66,6 +66,7 @@ from voice_paste.shared.settings import (
     Settings,
     field_extra,
     format_error_location,
+    list_engine_file_errors,
 )
 from voice_paste.ui.windows.settings_edge_phrases import EdgePhrasePanel
 from voice_paste.ui.windows.settings_fields import (
@@ -1869,7 +1870,16 @@ class SettingsWindow(QWidget):
             self._show_errors(failures)
             return False
 
-        # 2. 書いて効かせる（ホットキーを受け付けられない・書けないときは、エラーを出して知らせを出さない）
+        # 2. 変えたエンジンの設定が指すファイルを確認する（使用できなければ、1 と同じく欄ごとのエラーにする）
+        file_errors = list_engine_file_errors(settings, self._deps.get_settings())
+        if file_errors:
+            logger.info(
+                "設定画面の値が確認に通らなかった（%s）", ", ".join(key for key, _ in file_errors)
+            )
+            self._show_errors(file_errors)
+            return False
+
+        # 3. 書いて効かせる（ホットキーを受け付けられない・書けないときは、エラーを出して知らせを出さない）
         try:
             self._deps.save_settings(settings, self._glossaries_panel.changed_rows())
         except HotkeyError as error:
@@ -1888,7 +1898,7 @@ class SettingsWindow(QWidget):
             self._show_errors([(None, f"設定ファイルを書けませんでした（{error}）")])
             return False
 
-        # 3. 前の保存で出したエラー（一覧・欄の下）を削除し、保存した行・値を「変えていない」の基準に置き直す
+        # 4. 前の保存で出したエラー（一覧・欄の下）を削除し、保存した行・値を「変えていない」の基準に置き直す
         self._clear_errors()
         self._glossaries_panel.mark_saved()
         self._hints_panel.mark_saved()
@@ -1899,7 +1909,7 @@ class SettingsWindow(QWidget):
         self._baseline = self._flat_values()
         self.saved.emit()
 
-        # 4. 再起動なら頼んで窓を閉じ、そうでなければ窓を開いたまま保存したメッセージを出す
+        # 5. 再起動なら頼んで窓を閉じ、そうでなければ窓を開いたまま保存したメッセージを出す
         if restart:
             self.restart_requested.emit()
             self._force_close = True

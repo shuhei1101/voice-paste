@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, LiteralString
+from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, LiteralString, override
 
 from pydantic import Field, field_validator
 from pydantic_core import PydanticCustomError
 
+from voice_paste.integrations.haas.focus_audio import FocusAudioError, read_focus_audio
 from voice_paste.shared.settings import RELOAD_IMMEDIATE, RELOAD_RESTART, EngineSettingsBase
 
 if TYPE_CHECKING:
@@ -43,6 +44,12 @@ HAAS_DTYPE_LABELS: dict[str, str] = {
     "float32": "float32",
 }
 """Haas の計算の精度の値 → 設定画面のラジオボタンの名前。"""
+
+HAAS_MODE_LABELS: dict[str, str] = {
+    "verbatim": "残す（逐語表記）",
+    "intended": "除く（意図表記）",
+}
+"""Haas の表記の値 → 設定画面のフィラーの扱いのラジオボタンの名前。"""
 
 
 def _haas_field(
@@ -92,6 +99,14 @@ def _check_separator(value: str) -> str:
     return value
 
 
+def _strip_focus_audio(value: str) -> str:
+    """前後の空白と、パス全体を囲む引用符（"）を除く（エクスプローラーの「パスのコピー」は引用符を付ける）。"""
+    stripped = value.strip()
+    if len(stripped) >= len('""') and stripped.startswith('"') and stripped.endswith('"'):
+        return stripped[1:-1].strip()
+    return stripped
+
+
 class HaasSettings(EngineSettingsBase):
     """Haas の文字起こしのサーバーを動かす WSL のディストリビューション・待ち受けのポートと、認識の調整の値。
 
@@ -114,7 +129,7 @@ class HaasSettings(EngineSettingsBase):
             "Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。",
             reload=RELOAD_RESTART,
         ),
-    ] = "third-intelligence/Haas-ja-v1.0"
+    ] = "third-intelligence/Haas-ja-v1.5"
     dtype: Literal["auto", "bfloat16", "float16", "float32"] = Field(
         default="auto",
         description="計算の精度",
@@ -127,6 +142,29 @@ class HaasSettings(EngineSettingsBase):
     device: Annotated[
         str, _haas_field("装置", "cuda・cuda:{番号}・cpu のどれか。", reload=RELOAD_RESTART)
     ] = "cuda"
+    mode: Literal["verbatim", "intended"] = Field(
+        default="verbatim",
+        description="フィラーの扱い",
+        json_schema_extra={
+            "reload": RELOAD_IMMEDIATE,
+            "choice_labels": {**HAAS_MODE_LABELS},
+            "note": (
+                "フィラーは「えーと」「あのー」などの言葉。除く場合も、言い直しは残ることがある。"
+                "モデルが Haas-ja-v1.0 のときは、残したまま起こす。"
+            ),
+        },
+    )
+    focus_audio: Annotated[
+        str,
+        _haas_field(
+            "フォーカスモードの登録音声",
+            "自分の声だけを録音した 0.5〜60 秒の音声ファイルのパスを入れると、"
+            "この PC のマイクの録音で、その声を優先して起こす。"
+            "話者分離を指定した録音・音声ファイル・ブラウザから送信した音声には使わない。"
+            "空なら使わない。モデルが Haas-ja-v1.0 のときは使えない。",
+            reload=RELOAD_IMMEDIATE,
+        ),
+    ] = ""
     alpha: Annotated[
         float,
         _haas_field(
@@ -207,8 +245,27 @@ class HaasSettings(EngineSettingsBase):
         """cuda・cuda:{番号}・cpu 以外の装置を断る。"""
         return _check_device(value)
 
+    @field_validator("focus_audio")
+    @classmethod
+    def _focus_audio_must_be_stripped(cls, value: str) -> str:
+        """前後の空白と、パス全体を囲む引用符を除く。"""
+        return _strip_focus_audio(value)
+
     @field_validator("separator")
     @classmethod
     def _separator_must_be_short(cls, value: str) -> str:
         """HAAS_SEPARATOR_MAX_LENGTH 文字を超える区切りをつなぐ文字を断る。"""
         return _check_separator(value)
+
+    @override
+    def list_file_errors(self, previous: EngineSettingsBase) -> list[tuple[str, str]]:
+        """変えた登録音声のファイルを読み込み、使用できなければ項目の名前と理由を返却する。"""
+        # 登録音声が無いか、保存の前と同じ: ファイルを読み込まない
+        unchanged = isinstance(previous, HaasSettings) and previous.focus_audio == self.focus_audio
+        if not self.focus_audio or unchanged:
+            return []
+        try:
+            read_focus_audio(self.focus_audio)
+        except FocusAudioError as error:
+            return [("focus_audio", str(error))]
+        return []

@@ -49,6 +49,7 @@ from tests.integration.ui.helpers import (
     no_modal,
     top_level_windows,
 )
+from tests.support.audio import write_silent_wav
 from tests.support.mocks import mock_of
 from tests.support.settings import default_output, load_test_default_settings, make_settings
 from voice_paste.main import SETTINGS_MODEL
@@ -807,7 +808,7 @@ def test_field_haas_tuning_fields(open_window: Callable[..., Opened]) -> None:
     # 検証
     assert (
         _field(window, "transcription.haas.model", QLineEdit).text()
-        == "third-intelligence/Haas-ja-v1.0"
+        == "third-intelligence/Haas-ja-v1.5"
     )
     assert [
         button.text()
@@ -867,6 +868,62 @@ def test_field_haas_tuning_fields_when_saved(open_window: Callable[..., Opened])
     )
 
 
+def test_field_haas_mode_and_focus_audio(open_window: Callable[..., Opened]) -> None:
+    """Haas のタブの装置の欄の下に、フィラーの扱いと登録音声の欄をこの順で、既定の値・補助文つきで出す。"""
+    # 準備
+    window = open_window().window
+    find(window, QListWidget, "group_menu").setCurrentRow(TRANSCRIPTION_GROUP_ROW)
+
+    # 実行
+    _engine_tabs(window).setCurrentIndex(2)
+
+    # 検証
+    mode = _field(window, "transcription.haas.mode")
+    focus_audio = _field(window, "transcription.haas.focus_audio", QLineEdit)
+    device = _field(window, "transcription.haas.device")
+    assert [(button.text(), button.isChecked()) for button in mode.findChildren(QRadioButton)] == [
+        ("残す（逐語表記）", True),
+        ("除く（意図表記）", False),
+    ]
+    assert focus_audio.text() == ""
+    assert _top_of(device, window) < _top_of(mode, window) < _top_of(focus_audio, window)
+    assert {
+        "フィラーの扱い",
+        "フィラーは「えーと」「あのー」などの言葉。除く場合も、言い直しは残ることがある。"
+        "モデルが Haas-ja-v1.0 のときは、残したまま起こす。",
+        "フォーカスモードの登録音声",
+        "自分の声だけを録音した 0.5〜60 秒の音声ファイルのパスを入れると、"
+        "この PC のマイクの録音で、その声を優先して起こす。"
+        "話者分離を指定した録音・音声ファイル・ブラウザから送信した音声には使わない。"
+        "空なら使わない。モデルが Haas-ja-v1.0 のときは使えない。",
+    } <= {label.text() for label in window.findChildren(QLabel)}
+    assert window.findChild(QLabel, "restart_badge_transcription.haas.mode") is None
+    assert window.findChild(QLabel, "restart_badge_transcription.haas.focus_audio") is None
+
+
+def test_field_haas_mode_and_focus_audio_when_saved(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
+    """フィラーの扱いと登録音声の値は、保存で設定に入る。登録音声のパスの前後の空白と引用符は除く。"""
+    # 準備
+    audio = write_silent_wav(tmp_path / "me.wav", 1.0)
+    opened = open_window()
+    intended = next(
+        button
+        for button in _field(opened.window, "transcription.haas.mode").findChildren(QRadioButton)
+        if button.text() == "除く（意図表記）"
+    )
+    intended.setChecked(True)
+    _set_text(opened.window, "transcription.haas.focus_audio", f' "{audio}" ')
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].transcription.haas
+    assert (saved.mode, saved.focus_audio) == ("intended", str(audio))
+
+
 def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened]) -> None:
     """Haas のエンジンを使えない OS では、Haas の調整の欄も置かない。"""
     from voice_paste.features.transcription.registry import hidden_engine_setting_keys
@@ -877,6 +934,8 @@ def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened
         "transcription.haas.model",
         "transcription.haas.dtype",
         "transcription.haas.device",
+        "transcription.haas.mode",
+        "transcription.haas.focus_audio",
         "transcription.haas.alpha",
         "transcription.haas.guard",
         "transcription.haas.short_audio_limit_sec",
@@ -939,6 +998,118 @@ def test_input_check_when_haas_separator_too_long(open_window: Callable[..., Ope
     message = "16 文字以内で入れてください。"
     assert message in _field_errors(opened.window)
     assert f"区切りをつなぐ文字: {message}" in _error_rows(opened.window)
+    mock_of(opened.deps.save_settings).assert_not_called()
+
+
+def test_input_check_when_haas_focus_audio_relative(open_window: Callable[..., Opened]) -> None:
+    """登録音声が絶対パスでない: その欄の下とエラーの一覧に出し、保存しない。"""
+    # 準備
+    opened = open_window()
+    _set_text(opened.window, "transcription.haas.focus_audio", "voice/me.wav")
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    message = "ファイルの場所を、ドライブの名前から始まるパスで入れてください。"
+    assert message in _field_errors(opened.window)
+    assert f"フォーカスモードの登録音声: {message}" in _error_rows(opened.window)
+    mock_of(opened.deps.save_settings).assert_not_called()
+
+
+def test_input_check_when_haas_focus_audio_missing(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
+    """登録音声のファイルが無い: その欄の下とエラーの一覧に出し、保存しない。"""
+    # 準備
+    opened = open_window()
+    _set_text(opened.window, "transcription.haas.focus_audio", str(tmp_path / "missing.wav"))
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    message = "ファイルが見つかりません。パスを確認してください。"
+    assert message in _field_errors(opened.window)
+    assert f"フォーカスモードの登録音声: {message}" in _error_rows(opened.window)
+    mock_of(opened.deps.save_settings).assert_not_called()
+
+
+def test_input_check_when_haas_focus_audio_not_audio(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
+    """登録音声を音声として読み込めない: その欄の下とエラーの一覧に出し、保存しない。"""
+    # 準備
+    text_file = tmp_path / "not_audio.wav"
+    text_file.write_text("音声ではない", encoding="utf-8")
+    opened = open_window()
+    _set_text(opened.window, "transcription.haas.focus_audio", str(text_file))
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    message = "音声として読み込めませんでした。別の音声ファイルを入れてください。"
+    assert message in _field_errors(opened.window)
+    assert f"フォーカスモードの登録音声: {message}" in _error_rows(opened.window)
+    mock_of(opened.deps.save_settings).assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "seconds", [pytest.param(0.3, id="too_short"), pytest.param(61.0, id="too_long")]
+)
+def test_input_check_when_haas_focus_audio_length(
+    open_window: Callable[..., Opened], tmp_path: Path, seconds: float
+) -> None:
+    """登録音声が 0.5 秒より短いか 60 秒より長い: その欄の下とエラーの一覧に出し、保存しない。"""
+    # 準備
+    audio = write_silent_wav(tmp_path / "me.wav", seconds)
+    opened = open_window()
+    _set_text(opened.window, "transcription.haas.focus_audio", str(audio))
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    message = "0.5〜60 秒の音声ファイルを入れてください。"
+    assert message in _field_errors(opened.window)
+    assert f"フォーカスモードの登録音声: {message}" in _error_rows(opened.window)
+    mock_of(opened.deps.save_settings).assert_not_called()
+
+
+def test_input_check_when_haas_focus_audio_unchanged(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
+    """登録音声の値を変えていない: ファイルが無くても確認せずに保存する。"""
+    # 準備
+    missing = str(tmp_path / "missing.wav")
+    opened = open_window(make_settings(transcription={"haas": {"focus_audio": missing}}))
+    _set_text(opened.window, "transcription.haas.alpha", "3.5")
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    saved = mock_of(opened.deps.save_settings).call_args.args[0].transcription.haas
+    assert (saved.alpha, saved.focus_audio) == (3.5, missing)
+
+
+def test_input_check_when_haas_focus_audio_and_other_invalid(
+    open_window: Callable[..., Opened], tmp_path: Path
+) -> None:
+    """ほかの欄が確認に通らない: その欄のエラーだけを出し、登録音声はまだ確認しない。"""
+    # 準備
+    opened = open_window()
+    _set_text(opened.window, "transcription.haas.device", "gpu")
+    _set_text(opened.window, "transcription.haas.focus_audio", str(tmp_path / "missing.wav"))
+
+    # 実行
+    _click(opened.window, "save_button")
+
+    # 検証
+    assert _field_errors(opened.window) == [
+        "cuda・cuda:0 のような番号つきの cuda・cpu のどれかを入れてください。"
+    ]
     mock_of(opened.deps.save_settings).assert_not_called()
 
 

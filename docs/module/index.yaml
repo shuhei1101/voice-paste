@@ -128,6 +128,8 @@ items:
     summary: 常駐アプリ / 外部連携 / client.py
   - page: MOD-119.py.yaml
     summary: 常駐アプリ / 外部連携 / diarization/client.py
+  - page: MOD-158.py.yaml
+    summary: 常駐アプリ / 外部連携 / focus_audio.py
   - page: MOD-120.py.yaml
     summary: 常駐アプリ / 外部連携 / audio/decode.py
   - page: MOD-117.py.yaml
@@ -245,7 +247,7 @@ items:
   - page: MOD-116.yaml
     summary: 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。
   - page: MOD-98.yaml
-    summary: WSL の中で Haas-ja-v1.0 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。
+    summary: WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。
   - page: MOD-124.tsx.yaml
     summary: 外の端末の画面 / 起動 / main.tsx
   - page: MOD-125.tsx.yaml

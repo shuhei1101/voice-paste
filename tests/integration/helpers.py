@@ -109,6 +109,7 @@ if TYPE_CHECKING:
     from voice_paste.features.transcription.types import DiarizeFn
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.shared.types import (
+        AudioSource,
         GlossaryEntry,
         ProgressFn,
         Transcript,
@@ -278,7 +279,12 @@ class FakeEngine:
         """hook が待つ合図。テストが放す。後片付けでも放す。"""
 
     def __call__(
-        self, audio_path: Path, *, on_progress: object = None, hint: str | None = None
+        self,
+        audio_path: Path,
+        *,
+        on_progress: object = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """録音のパスを覚え、hook があれば呼び、error があれば（error_on_calls の番号の呼び出しなら）送出し、無ければ区間と始まりの時刻を返す。"""
         self.audio_paths.append(audio_path)
@@ -302,7 +308,9 @@ class FakeEngine:
 
 
 def transcribe_text(
-    transcribe_lines: Callable[[Path, ProgressFn | None, TranscriptionOptions | None], Transcript],
+    transcribe_lines: Callable[
+        [Path, ProgressFn | None, TranscriptionOptions | None, AudioSource], Transcript
+    ],
 ) -> SessionTranscribeFn:
     """文字と行を返す文字起こしを、録音セッションが使用する文字だけを返す文字起こしにする。"""
 
@@ -310,9 +318,10 @@ def transcribe_text(
         audio_path: Path,
         on_progress: ProgressFn | None = None,
         options: TranscriptionOptions | None = None,
+        source: AudioSource = "file",
     ) -> str:
         """起こした文字だけを返す。"""
-        return transcribe_lines(audio_path, on_progress, options).text
+        return transcribe_lines(audio_path, on_progress, options, source).text
 
     return transcribe_fn
 
@@ -438,16 +447,6 @@ def build_diarization_client(
         environ=os.environ,
         now=now,
     )
-
-
-def write_silent_wav(path: Path, seconds: float) -> Path:
-    """seconds 秒の無音の 16 kHz・モノラル・16 bit の WAV を書き、そのパスを返す。"""
-    with wave.open(str(path), "wb") as writer:
-        writer.setnchannels(1)
-        writer.setsampwidth(2)
-        writer.setframerate(SAMPLE_RATE)
-        writer.writeframes(np.zeros(round(seconds * SAMPLE_RATE), dtype="<i2").tobytes())
-    return path
 
 
 @dataclass

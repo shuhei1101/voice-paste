@@ -781,7 +781,7 @@ settings:
     title: Haas のモデル
     file: settings.yaml
     type: string
-    default: third-intelligence/Haas-ja-v1.0
+    default: third-intelligence/Haas-ja-v1.5
     description: Haas の文字起こしのサーバーが起動のときに読み込むモデル。Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。常駐アプリがサーバーを起動するときの引数で引き渡す。起動の前から動いているサーバーが違う値ならトレイで通知し、そのサーバーのまま起こす。
     reload: restart
     allowed: 前後の空白を除いて空でない
@@ -808,7 +808,7 @@ settings:
     file: settings.yaml
     type: float
     default: '30.0'
-    description: これ以下の長さの音声は区切らず一度に、超える音声は静かな箇所で区切って（split_at_quiet_points）起こす。Haas-ja-v1.0 が学習した発話は約 30 秒まで。文字起こしのたびに要求で引き渡す。
+    description: これ以下の長さの音声は区切らず一度に、超える音声は静かな箇所で区切って（split_at_quiet_points）起こす。Haas-ja-v1.0 が学習した発話は約 30 秒までで、v1.5 も同じ値で PoC の全件を起こせた。文字起こしのたびに要求で引き渡す。
     reload: immediate
     allowed: 1.0〜60.0
     status: planned
@@ -826,7 +826,7 @@ settings:
     file: settings.yaml
     type: float
     default: '2.0'
-    description: 表記のヒントの単語をどれだけ強く優先するか（haas_asr.Vocabulary の alpha）。上げると聞き逃した単語を検出しやすくなるが、言っていない単語を書き込むことも増える。単語が無いときは使用しない。
+    description: 表記のヒントの単語をどれだけ強く優先するか（haas_asr.Vocabulary の alpha）。上げると聞き逃した単語を検出しやすくなるが、言っていない単語を書き込むことも増える。単語が無いときは使用しない。0.0 は手がかりを指定せずに起こす。
     reload: immediate
     allowed: 0.0〜10.0
     status: planned
@@ -874,6 +874,22 @@ settings:
     reload: immediate
     allowed: 16 文字以下
     status: planned
+  - key: transcription.haas.mode
+    title: Haas の表記
+    file: settings.yaml
+    type: "'verbatim' | 'intended'"
+    default: verbatim
+    description: 起こした文字の表記。`verbatim`（逐語表記）は話したとおりに、`intended`（意図表記）はフィラーを除いて起こす。全ての音声に適用し、文字起こしのたびに要求で引き渡す。表記の選択を持たないモデル（Haas-ja-v1.0）では `intended` を使用せず、サーバーがログに警告を残す。
+    reload: immediate
+  - key: transcription.haas.focus_audio
+    title: Haas のフォーカスモードの登録音声
+    file: settings.yaml
+    type: string
+    default: "''"
+    description: フォーカスモードで優先する話者の声のみを録音した音声ファイルのパス（常駐アプリが動く OS のパス）。空ならフォーカスモードを使用しない。この端末のマイク録音（連続録音の区間を含む）を起こすたびに読み込んで要求で引き渡し、話者分離を指定した録音・指定した音声ファイル・ブラウザの音声には使用しない。読み込めない場合は警告をログに残し、フォーカスモードを使用せずに起こす。フォーカスモードを持たないモデル（Haas-ja-v1.0）では使用せず、サーバーがログに警告を残す。
+    reload: immediate
+    allowed: 空か、PyAV で読み込める 0.5〜60 秒の音声ファイルの絶対パス。前後の空白と引用符（"）は除く。設定画面は、値を変えて保存する場合のみファイルを確認する
+    reason: ファイルが移動・削除されても起動と保存を止めないため、設定の読み込みではファイルを確認しない
   - key: diarization.idle_stop_minutes
     title: 話者分離ワーカーを止める使用されない時間
     file: settings.yaml
@@ -946,3 +962,8 @@ tags:
   - name: topic:既定値
   - name: topic:環境変数
   - name: tool:yaml
+  - name: topic:エンジン
+  - name: topic:フォーカスモード
+  - name: topic:登録音声
+  - name: topic:表記
+  - name: topic:フィラー

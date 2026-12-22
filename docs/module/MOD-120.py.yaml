@@ -25,11 +25,17 @@ functions:
         required: true
         passing: positional
         description: 音声のファイル（WAV・WebM・MP4・Ogg・MP3 など PyAV が開ける形式）
+      - name: max_sec
+        type: float | None
+        required: false
+        default: None
+        passing: keyword
+        description: 復号を打ち切る長さ（秒）。復号した長さがこの秒を超えた時点で止め、超えた分を含む配列を返却する。None なら全体を復号する
     returns:
       type: numpy.ndarray
       description: 16 kHz・モノラルの float32（−1.0〜1.0）の 1 次元の配列
     process: |-
-      1. PyAV で開き、最初の音声のストリームを AudioResampler（`fltp`・`mono`、TARGET_SAMPLE_RATE）でデコードする（最後に resample(None) で残りを出す）
+      1. PyAV で開き、最初の音声のストリームを AudioResampler（`fltp`・`mono`、TARGET_SAMPLE_RATE）でデコードする（最後に resample(None) で残りを出す）。max_sec があれば、復号した長さが max_sec を超えた時点で止める
       2. フレームをつないで 1 次元の float32 にする
          - 開けない・音声のストリームが無い場合、AudioUnreadableError を送出する
     exceptions:
@@ -49,6 +55,12 @@ functions:
         mock: なし
         expected: AudioUnreadableError が送出される
         exception: 開けない・音声のストリームが無い
+      - name: test_load_mono_16k_when_max_sec
+        case: 正常
+        summary: '長い音声の復号を打ち切る'
+        condition: '10 秒の WAV を max_sec=1.0 で読み込む'
+        mock: 'なし'
+        expected: '長さが 1 秒を超え、2 秒より短い'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 from scipy.io import wavfile
 
+from tests.support.audio import write_silent_wav
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -45,3 +47,17 @@ def test_load_mono_16k_when_unreadable(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(AudioUnreadableError):
         load_mono_16k(audio_path)
+
+
+def test_load_mono_16k_when_max_sec(tmp_path: Path) -> None:
+    """長い音声の復号を打ち切る（正常系）。"""
+    from voice_paste.integrations.audio.decode import load_mono_16k
+
+    # 準備
+    audio_path = write_silent_wav(tmp_path / "long.wav", 10.0)
+
+    # 実行
+    samples = load_mono_16k(audio_path, max_sec=1.0)
+
+    # 検証
+    assert 16000 < samples.size < 32000

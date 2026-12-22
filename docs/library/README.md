@@ -39,7 +39,7 @@
 | [gnome-session-inhibit](./LIB-32.yaml) | Linux の GNOME のセッションで録音の間、アイドル（画面の消灯）を抑止する |
 | [Focused Window D-Bus](./LIB-1.yaml) | Linux の Wayland のセッションで、フォーカスしているウィンドウの wm_class を GNOME Shell の拡張から読み込む |
 | [Open JTalk](./LIB-3.yaml) | Linux の非機能要件テストで、録音の入力にする文を WAV に書き出す |
-| [haas_asr](./LIB-30.yaml) | WSL の文字起こしのサーバーで、Haas-ja-v1.0 のモデルで音声を文字に起こす |
+| [haas_asr](./LIB-30.yaml) | WSL の文字起こしのサーバーで、Haas-ja-v1.5 のモデルで音声を文字に起こす |
 | [NeMo](./LIB-31.yaml) | haas_asr がモデルの推論に使用する |
 | [actions/checkout](./LIB-34.yaml) | GitHub Actions のジョブで、テストを回すブランチを取得する |
 | [astral-sh/setup-uv](./LIB-35.yaml) | GitHub Actions のジョブに uv を入れる |

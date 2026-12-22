@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from voice_paste.shared.settings import PresetBase
-    from voice_paste.shared.types import TranscriptionOptions
+    from voice_paste.shared.types import AudioSource, TranscriptionOptions
 
 logger = logging.getLogger(__name__)
 
@@ -500,7 +500,9 @@ class SessionManager:
             try:
                 # API の録音は画面を出さないので、進みを知らせる関数を渡さない
                 on_progress = None if is_api else self._deps.report_progress
-                text = self._deps.transcribe(audio_path, on_progress, session.options)
+                # 指定した音声ファイルか、この端末のマイクの録音かを引き渡す
+                source: AudioSource = "file" if is_audio_file else "microphone"
+                text = self._deps.transcribe(audio_path, on_progress, session.options, source)
             except TranscriptionError as error:
                 logger.exception("文字起こしに失敗した（%s・%s）", session.id, error)
                 self._report_failure(session, str(error), stage)
@@ -731,7 +733,7 @@ class SessionManager:
             try:
                 audio_path = self._deps.save_recording(session.id, segment.recording, number)
                 # 区間ごとに起こすため、話者のラベルは区間ごとに `話者A: ` から振られる
-                text = self._deps.transcribe(audio_path, None, session.options)
+                text = self._deps.transcribe(audio_path, None, session.options, "microphone")
                 corrected = self._deps.correct(text, session.glossary_preset)
                 self._deps.append_text(audio_path, corrected)
                 outcome = TranscriptionOutcome(

@@ -19,7 +19,7 @@
 | [文字起こしの結果を返す](./IF-4.py.yaml) | GET /web/transcriptions/{job_id}。ジョブの状態・進み具合と、起こした文字か失敗の理由を返却する |
 | [ブラウザの音声を文字に起こす](./IF-1.py.yaml) | 受け付けたブラウザの音声を 1 件ずつ起こして補正し、履歴とジョブに残す |
 | [用語集のプリセットの一覧を返す](./IF-5.py.yaml) | GET /web/glossary-presets。外の端末の画面が選ぶ用語集のプリセットの名前の一覧と、設定で選んでいるプリセットを返却する |
-| [音声を文字に起こす](./IF-12.py.yaml) | POST /transcriptions。受けた音声を Haas-ja-v1.0 で文字に起こして返却する |
+| [音声を文字に起こす](./IF-12.py.yaml) | POST /transcriptions。受けた音声を Haas-ja-v1.5 で文字に起こして返却する |
 | [準備できたかを返す](./IF-13.py.yaml) | GET /health。モデルを読み込み終えたことを返却する |
 | [停止する](./IF-14.py.yaml) | POST /shutdown。常駐アプリが起動したサーバーを止める |
 | [テストの全件実行](./IF-15.yaml) | workflow_dispatch。指定された層のテストの全件をランナーで実行する |

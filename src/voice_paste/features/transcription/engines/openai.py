@@ -38,7 +38,11 @@ def start_openai(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
     deps.on_engine_created(_stop_nothing)
 
     def transcribe(
-        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+        audio_path: Path,
+        *,
+        on_progress: ProgressFn | None = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """区間の文字を、始まりを持たない行にもした EngineOutput にする（OpenAI API は時刻を返却しない）。"""
         segments = transcriber.transcribe(audio_path, on_progress=on_progress, hint=hint)

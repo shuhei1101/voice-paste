@@ -1,4 +1,4 @@
-"""features/transcription/line_start.py（align_line_starts・list_speech_spans・snap_line_starts）の単体テスト。
+"""features/transcription/line_start.py（align_line_starts・list_speech_spans・snap_line_starts・snap_engine_line_starts）の単体テスト。
 
 音声の読み込みと話し声の判定は偽物に差し替える。話し声の判定は、窓の音の平均を話し声の確率として返す
 （音の値で話し声の範囲を決める）。
@@ -56,7 +56,7 @@ def _speech_detector() -> Callable[[np.ndarray], float]:
 def test_align_line_starts() -> None:
     """無音の中で始まる行だけを話し声の始まりへ合わせる（正常系）。"""
     from voice_paste.features.transcription.line_start import align_line_starts
-    from voice_paste.shared.types import TranscriptLine
+    from voice_paste.shared.types import Transcript, TranscriptLine
 
     # 準備（5 秒の音声。1.5–2.5 秒・3.0–4.5 秒が話し声）
     audio = _audio((1.5, 0.1), (1.0, 0.9), (0.5, 0.1), (1.5, 0.9), (0.5, 0.1))
@@ -64,13 +64,13 @@ def test_align_line_starts() -> None:
     create_speech_detector = MagicMock(side_effect=_speech_detector)
     lines = [
         TranscriptLine(text="無音の中で始まる", start_sec=1.0),
-        TranscriptLine(text="話し声の中で始まる", start_sec=3.5),
+        TranscriptLine(text="話し声の中で始まる", start_sec=3.8),
     ]
 
     # 実行
     result = align_line_starts(
         Path("audio.wav"),
-        lines,
+        Transcript(text="", lines=lines),
         load_audio=load_audio,
         create_speech_detector=create_speech_detector,
     )
@@ -78,14 +78,14 @@ def test_align_line_starts() -> None:
     # 検証
     assert [line.text for line in result] == ["無音の中で始まる", "話し声の中で始まる"]
     assert result[0].start_sec == pytest.approx(1.5, abs=WINDOW_TOLERANCE_SEC)
-    assert result[1].start_sec == pytest.approx(3.5)
+    assert result[1].start_sec == pytest.approx(3.8)
     load_audio.assert_called_once_with(Path("audio.wav"))
 
 
 def test_align_line_starts_when_no_time() -> None:
     """始まりの時刻が無ければ音声を読み込まない（正常系）。"""
     from voice_paste.features.transcription.line_start import align_line_starts
-    from voice_paste.shared.types import TranscriptLine
+    from voice_paste.shared.types import Transcript, TranscriptLine
 
     # 準備
     load_audio = MagicMock()
@@ -98,7 +98,7 @@ def test_align_line_starts_when_no_time() -> None:
     # 実行
     result = align_line_starts(
         Path("audio.wav"),
-        lines,
+        Transcript(text="", lines=lines),
         load_audio=load_audio,
         create_speech_detector=create_speech_detector,
     )
@@ -107,6 +107,54 @@ def test_align_line_starts_when_no_time() -> None:
     assert result == lines
     load_audio.assert_not_called()
     create_speech_detector.assert_not_called()
+
+
+def test_align_line_starts_when_engine() -> None:
+    """エンジンの時刻の行は直前の話し声へ合わせる（正常系）。"""
+    from voice_paste.features.transcription.line_start import align_line_starts
+    from voice_paste.shared.types import Transcript, TranscriptLine
+
+    # 準備（5 秒の音声。1.0–1.4 秒・3.0–4.5 秒が話し声）
+    audio = _audio((1.0, 0.1), (0.4, 0.9), (1.6, 0.1), (1.5, 0.9), (0.5, 0.1))
+    transcript = Transcript(
+        text="行", lines=[TranscriptLine(text="行", start_sec=1.3)], line_start_source="engine"
+    )
+
+    # 実行
+    result = align_line_starts(
+        Path("audio.wav"),
+        transcript,
+        load_audio=MagicMock(return_value=audio),
+        create_speech_detector=MagicMock(side_effect=_speech_detector),
+    )
+
+    # 検証
+    assert len(result) == 1
+    assert result[0].start_sec == pytest.approx(1.0, abs=WINDOW_TOLERANCE_SEC)
+
+
+def test_align_line_starts_when_cut() -> None:
+    """区切った位置の行は直前の話し声へ合わせない（正常系）。"""
+    from voice_paste.features.transcription.line_start import align_line_starts
+    from voice_paste.shared.types import Transcript, TranscriptLine
+
+    # 準備（5 秒の音声。1.0–1.4 秒・3.0–4.5 秒が話し声）
+    audio = _audio((1.0, 0.1), (0.4, 0.9), (1.6, 0.1), (1.5, 0.9), (0.5, 0.1))
+    transcript = Transcript(
+        text="行", lines=[TranscriptLine(text="行", start_sec=1.3)], line_start_source="cut"
+    )
+
+    # 実行
+    result = align_line_starts(
+        Path("audio.wav"),
+        transcript,
+        load_audio=MagicMock(return_value=audio),
+        create_speech_detector=MagicMock(side_effect=_speech_detector),
+    )
+
+    # 検証
+    assert len(result) == 1
+    assert result[0].start_sec == pytest.approx(3.0, abs=WINDOW_TOLERANCE_SEC)
 
 
 # === list_speech_spans ===
@@ -200,3 +248,80 @@ def test_snap_line_starts_when_none() -> None:
 
     # 検証
     assert result == [TranscriptLine(text="行", start_sec=None)]
+
+
+# === snap_engine_line_starts ===
+
+
+def test_snap_engine_line_starts_when_late() -> None:
+    """話し始めより遅れた行を直前の話し声へ合わせる（正常系）。"""
+    from voice_paste.features.transcription.line_start import snap_engine_line_starts
+    from voice_paste.shared.types import TranscriptLine
+
+    # 実行
+    result = snap_engine_line_starts(
+        [TranscriptLine(text="行", start_sec=1.3)], [(1.0, 1.4), (3.0, 5.0)]
+    )
+
+    # 検証
+    assert [line.start_sec for line in result] == [1.0]
+
+
+def test_snap_engine_line_starts_when_taken() -> None:
+    """前の行が始まりにした話し声へは合わせない（正常系）。"""
+    from voice_paste.features.transcription.line_start import snap_engine_line_starts
+    from voice_paste.shared.types import TranscriptLine
+
+    # 実行
+    result = snap_engine_line_starts(
+        [TranscriptLine(text="行", start_sec=1.3), TranscriptLine(text="行", start_sec=1.35)],
+        [(1.0, 1.4), (2.5, 4.0)],
+    )
+
+    # 検証
+    assert [line.start_sec for line in result] == [1.0, 2.5]
+
+
+def test_snap_engine_line_starts_when_short_gap() -> None:
+    """短い途切れを話し始めにしない（正常系）。"""
+    from voice_paste.features.transcription.line_start import snap_engine_line_starts
+    from voice_paste.shared.types import TranscriptLine
+
+    # 実行
+    result = snap_engine_line_starts(
+        [TranscriptLine(text="行", start_sec=3.8)], [(2.5, 3.4), (3.45, 5.0)]
+    )
+
+    # 検証
+    assert [line.start_sec for line in result] == [3.8]
+
+
+def test_snap_engine_line_starts_when_silence() -> None:
+    """直前に話し声が無ければ次の話し声へ合わせる（正常系）。"""
+    from voice_paste.features.transcription.line_start import snap_engine_line_starts
+    from voice_paste.shared.types import TranscriptLine
+
+    # 実行
+    result = snap_engine_line_starts([TranscriptLine(text="行", start_sec=0.5)], [(2.0, 4.0)])
+
+    # 検証
+    assert [line.start_sec for line in result] == [2.0]
+
+
+def test_snap_engine_line_starts_when_none() -> None:
+    """始まりが無い行はそのままにし、前の行の比較に使用しない（正常系）。"""
+    from voice_paste.features.transcription.line_start import snap_engine_line_starts
+    from voice_paste.shared.types import TranscriptLine
+
+    # 実行
+    result = snap_engine_line_starts(
+        [
+            TranscriptLine(text="行", start_sec=1.3),
+            TranscriptLine(text="行", start_sec=None),
+            TranscriptLine(text="行", start_sec=1.35),
+        ],
+        [(1.0, 1.4), (2.5, 4.0)],
+    )
+
+    # 検証
+    assert [line.start_sec for line in result] == [1.0, None, 2.5]

@@ -17,6 +17,9 @@ function_types:
       - name: hint
         type: str | None
         description: 文字起こしの手がかり（有効な表記のヒントの単語を読点でつないだもの）。None なら手がかりを引き渡さずに起こす。キーワード引数で、省いたら None
+      - name: allow_focus
+        type: bool
+        description: フォーカスモードを適用してよい録音か（マイクの録音で、話者分離を指定していない）。キーワード引数で、省いたら偽。フォーカスモードを持たないエンジンは使用しない
     returns:
       type: EngineOutput
       description: 区間ごとの文字と、行にする時刻つきの文字

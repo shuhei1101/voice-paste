@@ -133,3 +133,23 @@ def test_start_haas_when_settings_mismatch(monkeypatch: pytest.MonkeyPatch, tmp_
     # 検証
     notify.assert_called_once_with("engine_settings_mismatch", "計算の精度・装置")
     assert stop == server_class.return_value.stop
+
+
+def test_start_haas_when_allow_focus(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """フォーカスモードの適用可否を引き渡す（正常系）。"""
+    from voice_paste.features.transcription.engines.haas import start_haas
+    from voice_paste.shared.types import Transcript
+
+    # 準備
+    server_class, transcriber_class = _install_haas(monkeypatch)
+    server_class.return_value.ensure_started.return_value = ()
+    transcribe = transcriber_class.return_value.transcribe
+    transcribe.return_value = Transcript(text="", lines=[])
+    engine, _stop = start_haas(make_engine_deps(tmp_path, notify=MagicMock()))
+
+    # 実行
+    engine(tmp_path / "recording.wav", allow_focus=True)
+
+    # 検証
+    transcribe.assert_called_once()
+    assert transcribe.call_args.kwargs["allow_focus"] is True

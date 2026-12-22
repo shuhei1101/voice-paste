@@ -35,6 +35,7 @@ def _engine_returning(output: EngineOutput) -> Callable[..., EngineOutput]:
         on_progress: Callable[[float, float], None] | None = None,
         *,
         hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """区間ごとの文字と行を返却する。"""
         return output
@@ -113,6 +114,7 @@ def test_transcribe_when_engine_failed() -> None:
         on_progress: Callable[[float, float], None] | None = None,
         *,
         hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """EngineError を送出する。"""
         raise failure
@@ -218,6 +220,7 @@ def test_transcribe_when_diarize_and_line_breaks() -> None:
             TranscriptLine(text="帰ろう", start_sec=2.5),
             TranscriptLine(text="話者B: はい", start_sec=4.0),
         ],
+        line_start_source="cut",
     )
     assert [call.args[0] for call in engine.call_args_list] == [
         Path("piece_000.wav"),
@@ -318,3 +321,106 @@ def test_transcribe_when_empty_piece() -> None:
     # 検証
     assert result.text == "話者A: はい\nそうです"
     assert [call.args for call in on_progress.call_args_list] == [(1, 3), (2, 3), (3, 3)]
+
+
+# === transcribe（音声の出所） ===
+
+
+def test_transcribe_when_microphone() -> None:
+    """マイクの録音はフォーカスモードを適用してよい（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+
+    # 準備
+    engine = MagicMock(return_value=_output(["今日は"]))
+
+    # 実行
+    result = transcribe(
+        AUDIO_PATH,
+        None,
+        None,
+        "microphone",
+        engine=engine,
+        get_hint=_no_hint,
+        split_audio=_no_split,
+    )
+
+    # 検証
+    engine.assert_called_once()
+    assert engine.call_args.kwargs["allow_focus"] is True
+    assert result.line_start_source == "engine"
+
+
+def test_transcribe_when_file() -> None:
+    """音声ファイルはフォーカスモードを適用しない（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+
+    # 準備
+    engine = MagicMock(return_value=_output(["今日は"]))
+
+    # 実行
+    transcribe(AUDIO_PATH, engine=engine, get_hint=_no_hint, split_audio=_no_split)
+
+    # 検証
+    engine.assert_called_once()
+    assert engine.call_args.kwargs["allow_focus"] is False
+
+
+def test_transcribe_when_microphone_and_diarize() -> None:
+    """話者分離を指定した録音はフォーカスモードを適用しない（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = _split_returning(
+        [
+            _piece("piece_000.wav", 0, starts_line=False),
+            _piece("piece_001.wav", 1, starts_line=True),
+        ]
+    )
+    engine = MagicMock(side_effect=[_output(["今日は"]), _output(["晴れ"])])
+    options = TranscriptionOptions(diarize=True, line_breaks=False)
+
+    # 実行
+    result = transcribe(
+        AUDIO_PATH,
+        None,
+        options,
+        "microphone",
+        engine=engine,
+        get_hint=_no_hint,
+        split_audio=split_audio,
+    )
+
+    # 検証
+    assert [call.kwargs["allow_focus"] for call in engine.call_args_list] == [False, False]
+    assert result.line_start_source == "cut"
+
+
+def test_transcribe_when_microphone_and_line_breaks() -> None:
+    """改行だけの録音はフォーカスモードを適用してよい（正常系）。"""
+    from voice_paste.features.transcription.service import transcribe
+    from voice_paste.shared.types import TranscriptionOptions
+
+    # 準備
+    split_audio = _split_returning(
+        [
+            _piece("piece_000.wav", None, starts_line=False),
+            _piece("piece_001.wav", None, starts_line=True),
+        ]
+    )
+    engine = MagicMock(side_effect=[_output(["今日は"]), _output(["晴れ"])])
+    options = TranscriptionOptions(diarize=False, line_breaks=True)
+
+    # 実行
+    transcribe(
+        AUDIO_PATH,
+        None,
+        options,
+        "microphone",
+        engine=engine,
+        get_hint=_no_hint,
+        split_audio=split_audio,
+    )
+
+    # 検証
+    assert [call.kwargs["allow_focus"] for call in engine.call_args_list] == [True, True]

@@ -82,7 +82,7 @@ def _transcribe_fixed(
     return _transcribed()
 
 
-def _align_fixed(_audio_path: Path, _lines: list[TranscriptLine]) -> list[TranscriptLine]:
+def _align_fixed(_audio_path: Path, _transcript: Transcript) -> list[TranscriptLine]:
     """決まった始まりに合わせた行を返却する。"""
     return _aligned()
 
@@ -246,7 +246,7 @@ def test_process() -> None:
     assert job.text == "補正:今日は\n補正:晴れ"
     assert job.error is None
     assert mock_of(deps.align_line_starts).call_args_list == [
-        call(Path("job1.webm"), _transcribed().lines)
+        call(Path("job1.webm"), _transcribed())
     ]
     assert mock_of(deps.correct_lines).call_args_list == [call(_aligned(), None)]
     assert mock_of(deps.append_text).call_args.args[1] == "補正:今日は\n補正:晴れ"

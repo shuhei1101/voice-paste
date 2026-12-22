@@ -50,7 +50,11 @@ def start_local_whisper(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]
     worker.start()
 
     def transcribe(
-        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+        audio_path: Path,
+        *,
+        on_progress: ProgressFn | None = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """ワーカーが返却した区間の文字と始まりを EngineOutput にする。"""
         lines = worker.transcribe(audio_path, on_progress=on_progress, hint=hint)

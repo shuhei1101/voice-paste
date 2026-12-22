@@ -41,7 +41,7 @@ functions:
       2. get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings)・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags・deps.environ で WhisperWorkerClient を作る
       3. ready を待つ間に止められるよう、起動する前に deps.on_engine_created へ stop を引き渡す
       4. start で起動する（EngineError はそのまま送出し、build_engine が StartupError にする）
-      5. WhisperWorkerClient.transcribe が返却した行を timed、行の文字を segments にした EngineOutput を返却する関数と stop を返却する
+      5. WhisperWorkerClient.transcribe が返却した行を timed、行の文字を segments にした EngineOutput を返却する関数（allow_focus は受けるが使用しない）と stop を返却する
     exceptions:
       - name: StartupError
         condition: ローカルの Whisper の依存が入っていない

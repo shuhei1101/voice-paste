@@ -1,4 +1,4 @@
-"""Haas-ja-v1.0 のモデルを読み込み、127.0.0.1 で待ち受けるサーバーの入口。"""
+"""Haas-ja-v1.5 のモデルを読み込み、127.0.0.1 で待ち受けるサーバーの入口。"""
 
 from __future__ import annotations
 
@@ -15,15 +15,18 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import uvicorn
 
-from haas_server.app import DtypeName, HaasEngine, TranscribeOptions, create_app
+from haas_server.app import DtypeName, HaasEngine, ModeName, TranscribeOptions, create_app
 from haas_server.sentences import CharTimes
 
 if TYPE_CHECKING:
+    from collections.abc import Container
+    from contextlib import AbstractContextManager
+
     import numpy as np
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_NAME: str = "third-intelligence/Haas-ja-v1.0"
+DEFAULT_MODEL_NAME: str = "third-intelligence/Haas-ja-v1.5"
 """起動の引数にモデルが無いときに Hugging Face Hub から取得するモデル。"""
 
 DEFAULT_DTYPE: DtypeName = "auto"
@@ -118,8 +121,32 @@ class _HaasAsr(Protocol):
         batch_size: int,
         vocabulary: object | None,
         guard: bool,
+        mode: ModeName | None,
+        speaker: object | None,
     ) -> list[str]:
         """区切りごとの音声をまとめて起こす。"""
+        ...
+
+    def embed_speaker(self, model: _AsrModel, samples: np.ndarray) -> object:
+        """1 人の話者の声だけの音声から、話者の特徴量を求める。"""
+        ...
+
+
+class _HaasModes(Protocol):
+    """load_engine が呼ぶ haas_asr.modes の関数。"""
+
+    def use_mode(self, model: _AsrModel, mode: ModeName | None) -> AbstractContextManager[object]:
+        """囲んだ中の文字起こしに表記を適用する。None は何も変えない。"""
+        ...
+
+
+class _HaasSpeaker(Protocol):
+    """load_engine が呼ぶ haas_asr.speaker の関数。"""
+
+    def use_speaker(
+        self, model: _AsrModel, voiceprint: object | None
+    ) -> AbstractContextManager[object]:
+        """囲んだ中の文字起こしに話者の特徴量を適用する。None は何も変えない。"""
         ...
 
 
@@ -170,6 +197,8 @@ def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
     # haas_asr・torch は Windows の環境・テスト・lint の環境に無いため、ここでだけ読み、haas_asr は _HaasAsr の型で受ける
     haas_asr = cast("_HaasAsr", importlib.import_module("haas_asr"))
+    haas_modes = cast("_HaasModes", importlib.import_module("haas_asr.modes"))
+    haas_speaker = cast("_HaasSpeaker", importlib.import_module("haas_asr.speaker"))
     torch = importlib.import_module("torch")
 
     started = time.perf_counter()
@@ -194,23 +223,35 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         )
 
     def transcribe_chunks(
-        chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
+        chunks: list[np.ndarray],
+        vocabulary: object | None,
+        speaker: object | None,
+        options: TranscribeOptions,
     ) -> list[str]:
-        """区切りごとの音声を Vocabulary・guard でまとめて起こす。"""
+        """区切りごとの音声を Vocabulary・guard・表記・話者の特徴量でまとめて起こす。"""
         return haas_asr.transcribe(
             model,
             chunks,
             batch_size=options.batch_size,
             vocabulary=vocabulary,
             guard=options.guard,
+            mode=_mode_of(options),
+            speaker=speaker,
         )
 
-    def time_chunks(chunks: list[np.ndarray], options: TranscribeOptions) -> list[CharTimes]:
+    def time_chunks(
+        chunks: list[np.ndarray], speaker: object | None, options: TranscribeOptions
+    ) -> list[CharTimes]:
         """区切りごとの音声を Vocabulary 無しで起こし、文字と文字ごとの始まりの時刻を返却する。"""
         try:
-            hypotheses = model.transcribe(
-                chunks, batch_size=options.batch_size, verbose=False, timestamps=True
-            )
+            # model.transcribe は表記と話者を受けないため、transcribe_chunks と同じ指定で囲む
+            with (
+                haas_modes.use_mode(model, _mode_of(options)),
+                haas_speaker.use_speaker(model, speaker),
+            ):
+                hypotheses = model.transcribe(
+                    chunks, batch_size=options.batch_size, verbose=False, timestamps=True
+                )
         finally:
             # timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため戻す
             decoding = copy.deepcopy(model.cfg.decoding)
@@ -222,6 +263,14 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         """手がかりの強さを付けて Vocabulary を作る。"""
         return haas_asr.Vocabulary(words, alpha=alpha)
 
+    def embed_speaker(samples: np.ndarray) -> object:
+        """登録音声から話者の特徴量を求める。"""
+        return haas_asr.embed_speaker(model, samples)
+
+    # Haas-ja-v1.0 のモデルは modes・has_speaker_condition の属性を持たない
+    modes = cast("Container[str]", getattr(model, "modes", ()))
+    has_speaker_condition = bool(getattr(model, "has_speaker_condition", False))
+
     return HaasEngine(
         model_name=args.model,
         dtype=args.dtype,
@@ -230,7 +279,14 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         transcribe_chunks=transcribe_chunks,
         build_vocabulary=build_vocabulary,
         time_chunks=time_chunks,
+        supports_mode="intended" in modes,
+        embed_speaker=embed_speaker if has_speaker_condition else None,
     )
+
+
+def _mode_of(options: TranscribeOptions) -> ModeName | None:
+    """haas_asr へ指定する表記を返却する。逐語表記は、表記の選択を持たないモデルでも動くよう None にする。"""
+    return None if options.mode == "verbatim" else options.mode
 
 
 def _char_times(hypothesis: _Hypothesis) -> CharTimes:

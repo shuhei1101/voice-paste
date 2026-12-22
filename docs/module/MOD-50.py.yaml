@@ -142,6 +142,21 @@ data_models:
         type: ClassVar[str]
         default: '"model"'
         description: モデルの名前を持つ項目の名前。文字起こしの describe_engine がこの項目の値をエンジンの情報の model にする。今の 3 つのエンジンはどれも model で、既定のまま使用する
+    methods:
+      - name: list_file_errors
+        title: 設定が指すファイルの確認
+        kind: メソッド
+        scope: public
+        summary: 保存の前の設定から変えた項目が指すファイルを確認し、使用できない項目の名前と理由を返却する。基底は空の配列を返却し、ファイルのパスを持つエンジンの設定が上書きする
+        args:
+          - name: previous
+            type: EngineSettingsBase
+            required: true
+            passing: positional
+            description: 保存の前の、同じエンジンの設定
+        returns:
+          type: list[tuple[str, str]]
+          description: （項目の名前, 画面に出す文）の並び
   - name: RecordingSettings
     title: 録音の設定
     container: shared/settings.py
@@ -1777,6 +1792,37 @@ functions:
         mock: なし
         expected: '[("突合", "とつごう")]'
     status: planned
+  - name: list_engine_file_errors
+    title: エンジンの設定が指すファイルの確認
+    kind: 関数
+    container: shared/settings.py
+    usecase: 設定を変える
+    scope: public
+    summary: 全てのエンジンの設定の list_file_errors を呼び、使用できない項目の設定のキーと理由を集める
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 保存する設定（設定のモデルの確認を通ったもの）
+      - name: previous
+        type: Settings
+        required: true
+        passing: positional
+        description: 保存の前の設定
+    returns:
+      type: list[tuple[str, str]]
+      description: （設定のキー, 画面に出す文）の並び。キーは `transcription.{エンジン}.{項目}`
+    process: |-
+      1. transcription の項目のうち EngineSettingsBase のものごとに、previous の同じ項目を指定して list_file_errors を呼ぶ
+      2. 返却された項目の名前を設定のキーにして、エンジンの登録の順に並べる
+    unit_tests:
+      - name: test_list_engine_file_errors
+        case: 正常
+        summary: '使用できない項目を設定のキーで返却する'
+        condition: 'list_file_errors が [("path", "ファイルがありません")] を返却する試しのエンジン try_engine と、上書きしないエンジンを持つ設定のモデル'
+        mock: 'なし'
+        expected: '[("transcription.try_engine.path", "ファイルがありません")]'
   - name: build_settings_model
     title: 設定のモデルの組み立て
     kind: 関数
@@ -1918,6 +1964,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | field_extra（項目の json_schema_extra を dict で返却する） | json_schema_extra・extra・reload・choice_labels | has_restart_change（reload を取り出す）・build_settings_model（transcription.engine の json_schema_extra を広げる）・設定画面の settings_fields.py（欄の組み立て） | 既存と意味が同じ知識（項目の json_schema_extra を dict で参照する）のため、既存を広げる。3 か所の処理をこの関数にまとめ、画面からも参照できる共通の配置先（shared/settings.py）に配置した |
+    | EngineSettingsBase.list_file_errors・list_engine_file_errors | file・check・validate・ファイルの確認・errors | _engine_port_fields（エンジンの設定からポートの項目を集める）・各設定のモデルの field_validator | 別に新規作成する。field_validator は設定を読み込むたびに動き、ファイルが無いと起動を止める。設定画面がエンジンの名前を知らずに確認できるよう、基底のメソッドをエンジンの設定が上書きする |
+    | _engine_settings | engine・settings・transcription・エンジンの設定・項目をたどる | _engine_port_fields（同じ条件で項目をたどる） | 既存を広げる。項目をたどる処理を分け、_engine_port_fields と list_engine_file_errors が使用する |
     | ReloadMode（反映の仕方を表す `Literal`） | reload・RELOAD・immediate・restart・反映 | 定数 RELOAD_IMMEDIATE・RELOAD_RESTART（`str`）・settings_fields.py の Field.reload（`str`）・reload_of の戻り値（`str`） | 既存を広げる。`str` の定数が取る値の組を名前付きの `Literal` にし、定数・欄・戻り値の型を統一する |
     | EdgePosition（文言の適用位置を表す `Literal`） | position・edge・start・end・both・位置 | EdgePhraseSettings.position に直書きした `Literal`・settings_edge_phrases.py の EdgePhraseValues.position（`str`）・UiSettings にある画面の位置（center など） | 既存を広げる。直書きの `Literal` を名前付きの型にし、設定画面にある欄の値も同じ型にする。画面の位置は値も意味も違うため対象外 |
 enums:

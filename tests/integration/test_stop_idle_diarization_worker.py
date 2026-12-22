@@ -19,8 +19,8 @@ from tests.integration.helpers import (
     build_diarization_client,
     use_fake_diarization_worker,
     wait_until,
-    write_silent_wav,
 )
+from tests.support.audio import write_silent_wav
 from voice_paste.shared.types import SpeakerTurn
 
 if TYPE_CHECKING:

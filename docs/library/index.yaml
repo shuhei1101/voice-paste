@@ -63,7 +63,7 @@ items:
   - page: LIB-3.yaml
     summary: Linux の非機能要件テストで、録音の入力にする文を WAV に書き出す
   - page: LIB-30.yaml
-    summary: WSL の文字起こしのサーバーで、Haas-ja-v1.0 のモデルで音声を文字に起こす
+    summary: WSL の文字起こしのサーバーで、Haas-ja-v1.5 のモデルで音声を文字に起こす
   - page: LIB-31.yaml
     summary: haas_asr がモデルの推論に使用する
   - page: LIB-34.yaml

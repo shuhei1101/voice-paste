@@ -18,6 +18,20 @@ type ProgressFn = Callable[[float, float], None]
 type EnterModifier = Literal["ctrl", "alt", "shift"]
 """貼り付けて送信が Enter と一緒に押す修飾キー。出力先の設定と integrations/keyboard が使う。"""
 
+type AudioSource = Literal["microphone", "file"]
+"""起こす音声の出所。
+
+microphone はこの端末のマイクの録音（連続録音の区間を含む）、file は指定した音声ファイルとブラウザから受けた音声。
+録音セッションが文字起こしへ引き渡し、フォーカスモードを適用してよいかを決める。
+"""
+
+type LineStartSource = Literal["engine", "cut"]
+"""行の始まりの時刻の求め方。
+
+engine はエンジンが返却した時刻（話し始めより遅れることがある）、
+cut は区切った位置（話者の変わり目か無音の中点で、話し始めより遅れない）。
+"""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AudioProbe:
@@ -158,6 +172,9 @@ class Transcript:
     行の文字を改行でつなぐと text と一致する。例外は Haas で話者分離・改行を指定しないときで、
     lines はサーバーの文ごとの行、text はサーバーの text（区切りを separator でつないだ文字）。
     """
+
+    line_start_source: LineStartSource = "engine"
+    """lines の始まりの時刻の求め方。行の始まりの合わせが、直前に始まった話し声へも合わせるかを決める。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

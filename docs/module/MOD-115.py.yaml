@@ -12,8 +12,8 @@ data_models:
     summary: Haas の文字起こしのサーバーを動かす WSL のディストリビューション・待ち受けのポートと、認識の調整の値
     inherits: EngineSettingsBase
     description: |-
-      項目の並びは設定画面の Haas のタブの欄の並びにする。反映は distribution・port・model・dtype・device が restart（サーバーの起動時に決定する）、ほかは immediate（送信するたびに読み込む）。設定画面は `json_schema_extra` の note で、欄ごとの補助文（画面設計『設定画面』の補足『まとまりと欄』）を欄の下に出し、dtype は choice_labels（HAAS_DTYPE_LABELS）でラジオボタンの名前を出す。
-      `field_validator` が、model を _check_model、device を _check_device、separator を _check_separator で確認する。数値の範囲は `Field` の ge・le で断る。
+      項目の並びは設定画面の Haas のタブの欄の並びにする。反映は distribution・port・model・dtype・device が restart（サーバーの起動時に決定する）、ほかは immediate（送信するたびに読み込む）。設定画面は `json_schema_extra` の note で、欄ごとの補助文（画面設計『設定画面』の補足『まとまりと欄』）を欄の下に出し、dtype は choice_labels（HAAS_DTYPE_LABELS）、mode は choice_labels（HAAS_MODE_LABELS）でラジオボタンの名前を出す。
+      `field_validator` が、model を _check_model、device を _check_device、separator を _check_separator で確認し、focus_audio を _strip_focus_audio で整える。登録音声のファイルは読み込みの確認に含めず、設定画面の保存のときだけ list_file_errors で確認する。数値の範囲は `Field` の ge・le で断る。
       範囲はインターフェース定義『音声を文字に起こす』『準備できたかを返す』の制約と同じにする（サーバーは別のサブシステムで import できないため、値は両方に持つ）。
     properties:
       - name: distribution
@@ -26,7 +26,7 @@ data_models:
         description: サーバーが待ち受けるポート。`ge=1024`・`le=65535`。restart
       - name: model
         type: str
-        default: third-intelligence/Haas-ja-v1.0
+        default: third-intelligence/Haas-ja-v1.5
         description: サーバーが読み込むモデル（Hugging Face Hub の名前か WSL の中の .nemo のパス）。restart
       - name: dtype
         type: Literal["auto", "bfloat16", "float16", "float32"]
@@ -36,6 +36,14 @@ data_models:
         type: str
         default: cuda
         description: 装置（cuda・cuda:{番号}・cpu）。restart
+      - name: mode
+        type: Literal["verbatim", "intended"]
+        default: verbatim
+        description: 表記。verbatim はフィラーを残し、intended は除く
+      - name: focus_audio
+        type: str
+        default: "''"
+        description: フォーカスモードの登録音声のファイルの絶対パス。空なら使用しない
       - name: alpha
         type: float
         default: '2.0'
@@ -72,10 +80,50 @@ data_models:
         type: ClassVar[str | None]
         default: '"port"'
         description: 待ち受けのポートを持つ項目の名前（EngineSettingsBase.port_field を上書きする）
+    methods:
+      - name: list_file_errors
+        title: 登録音声の確認
+        kind: メソッド
+        scope: public
+        inherits: EngineSettingsBase.list_file_errors
+        summary: 変えた登録音声のファイルを読み込み、使用できなければ項目の名前と理由を返却する
+        args:
+          - name: previous
+            type: EngineSettingsBase
+            required: true
+            passing: positional
+            description: 保存の前の Haas の設定
+        returns:
+          type: list[tuple[str, str]]
+          description: （項目の名前, 画面に出す文）の並び。使用できるなら空
+        process: |-
+          1. focus_audio が空か、previous の focus_audio と同じ場合、空の配列を返却する（ファイルを読み込まない）
+          2. read_focus_audio で読み込む
+             - FocusAudioError の場合、("focus_audio", 理由の文) を 1 つ持つ配列を返却する
+        unit_tests:
+          - name: test_list_file_errors_when_usable
+            case: 正常
+            summary: '変えた登録音声を使用できる'
+            condition: 'focus_audio が tmp_path の 1 秒の WAV、previous の focus_audio が空'
+            mock: 'なし'
+            expected: '[]'
+          - name: test_list_file_errors_when_missing
+            case: 異常
+            summary: '変えた登録音声のファイルが無い'
+            condition: 'focus_audio が tmp_path の無いファイル、previous の focus_audio が空'
+            mock: 'なし'
+            expected: '[("focus_audio", "ファイルが見つかりません。パスを確認してください。")]'
+            exception: '登録音声を使用できない'
+          - name: test_list_file_errors_when_unchanged
+            case: 正常
+            summary: '変えていない登録音声は確認しない'
+            condition: 'focus_audio と previous の focus_audio が同じ無いファイル'
+            mock: 'read_focus_audio'
+            expected: '[] が返り、read_focus_audio が呼ばれない'
     refs:
       - to: CFG-1
         type: references
-        when: '『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）の既定値と意味を確認するとき。'
+        when: '『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator・mode・focus_audio）の既定値と意味を確認するとき。'
 constants:
   - name: HAAS_DEVICE_PATTERN
     title: Haas の装置の形式
@@ -117,7 +165,50 @@ constants:
       - to: SCR-9
         type: requires
         when: 『設定画面』の表示と振る舞いを確認するとき。
+  - name: HAAS_MODE_LABELS
+    title: Haas の表記の名前
+    container: integrations/haas/settings.py
+    usecase: 設定を変える
+    summary: 設定画面のフィラーの扱いのラジオボタンの名前（choice_labels）
+    entries:
+      - key: verbatim
+        value: 残す（逐語表記）
+      - key: intended
+        value: 除く（意図表記）
+    refs:
+      - to: SCR-9
+        type: requires
+        when: 『設定画面』の表示と振る舞いを確認するとき。
 functions:
+  - name: _strip_focus_audio
+    title: 登録音声のパスの整形
+    kind: 関数
+    container: integrations/haas/settings.py
+    usecase: 設定を変える
+    scope: internal
+    summary: 前後の空白と、パス全体を囲む引用符（"）を除く（HaasSettings の focus_audio の field_validator）
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 入れたパス
+    returns:
+      type: str
+      description: 空白と引用符を除いたパス
+    unit_tests:
+      - name: test_settings_when_haas_focus_audio_quoted
+        case: 正常
+        summary: '引用符と空白を除く'
+        condition: 'focus_audio が前後に空白を持つ "C:\voice\me.wav"（引用符つき）の HaasSettings を model_validate する'
+        mock: 'なし'
+        expected: 'focus_audio が C:\voice\me.wav'
+      - name: test_settings_when_haas_focus_audio_missing
+        case: 正常
+        summary: 'ファイルが無くても設定を読み込める'
+        condition: 'focus_audio が無いファイルの HaasSettings を model_validate する'
+        mock: 'なし'
+        expected: '検証を通り、focus_audio がそのまま'
   - name: _check_model
     title: モデルの確認
     kind: 関数
@@ -217,14 +308,18 @@ functions:
         summary: 項目を省いても既定値で補う
         condition: 空の dict で HaasSettings を model_validate する
         mock: なし
-        expected: port が 47824、model が third-intelligence/Haas-ja-v1.0、separator が空文字
+        expected: port が 47824、model が third-intelligence/Haas-ja-v1.5、mode が verbatim、focus_audio と separator が空文字
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | HaasSettings・HAAS_DEVICE_PATTERN・HAAS_SEPARATOR_MAX_LENGTH・HAAS_DTYPE_LABELS | haas・settings・device・separator・dtype・Haas の設定 | shared/settings.py の HaasSettings と同じ名前の定数 | 既存を移す。項目・範囲・文言は変えず、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
     | _check_model・_check_device・_check_separator | check・validate・haas・model・device・separator | HaasSettings の field_validator（_model_must_not_be_empty など）・_check_hint_word | 既存を広げる。field_validator の中身をモジュールの関数に分け、失敗の文を message に持たせて、設定画面が Haas の失敗の種類を知らずに出せるようにする |
+    | _strip_focus_audio | strip・引用符・パス・quote | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | HAAS_MODE_LABELS | mode・表記・labels | HAAS_DTYPE_LABELS | 別に新規作成する。同じ仕組みで、値の意味が違う |
 tags:
+  - name: topic:フォーカスモード
+  - name: topic:フィラー
   - name: topic:文字起こし
   - name: topic:設定
   - name: tool:haas-asr

@@ -5,16 +5,17 @@ from __future__ import annotations
 import json
 import logging
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn, cast
 
 import httpx
 
+from voice_paste.integrations.haas.focus_audio import FocusAudioError, read_focus_audio
 from voice_paste.shared.errors import EngineError
 from voice_paste.shared.types import Transcript, TranscriptLine
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from voice_paste.integrations.haas.settings import HaasSettings
     from voice_paste.shared.settings import HintVocabularyWord
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 HAAS_CONNECT_TIMEOUT_SEC: float = 3.0
 """接続を待つ秒数。"""
 
-HAAS_RESPONSE_TIMEOUT_SEC: float = 180.0
+HAAS_RESPONSE_TIMEOUT_SEC: float = 200.0
 """応答を待つ秒数。"""
 
 HTTP_OK: int = 200
@@ -55,30 +56,43 @@ class HaasTranscriber:
         *,
         on_progress: ProgressFn | None = None,
         hint: str | None = None,
+        allow_focus: bool = False,
     ) -> Transcript:
         """録音を送信し、起こした文字と文ごとの始まりの時刻を返却する。起こした文字が空なら空文字と空の配列。
 
         on_progress は受けるが呼ばない（サーバーは途中の進みを返さない）。
         hint は受けるが使わない（読みを持たないため、_get_vocabulary の組を送信する）。
+        allow_focus が真で、設定に登録音声があるときだけ登録音声を送信する。
         """
         # 1. 語があれば、表記と読みの組を JSON にする
         words = self._get_vocabulary()
-        form: dict[str, str] = _tuning_form(self._get_settings())
+        settings = self._get_settings()
+        form: dict[str, str] = _tuning_form(settings)
         if words:
             form["vocabulary"] = json.dumps(
                 [{"written": word.written, "reading": word.reading} for word in words],
                 ensure_ascii=False,
             )
 
-        # 2. 録音と語を送信する
+        # 2. フォーカスモードを適用してよい録音なら、登録音声を読み込む（読み込めなければ使用せずに起こす）
         audio = audio_path.read_bytes()
+        files = {"audio": (audio_path.name, audio)}
+        if allow_focus and settings.focus_audio:
+            try:
+                focus_audio = read_focus_audio(settings.focus_audio)
+            except FocusAudioError as error:
+                logger.warning("登録音声を読み込めず、フォーカスモードを使用しない（%s）", error)
+            else:
+                files["speaker_audio"] = (Path(settings.focus_audio).name, focus_audio)
+
+        # 3. 録音・語・登録音声を送信する
         timeout = httpx.Timeout(HAAS_RESPONSE_TIMEOUT_SEC, connect=HAAS_CONNECT_TIMEOUT_SEC)
         started = time.perf_counter()
         try:
             with httpx.Client(timeout=timeout, transport=self._transport) as client:
                 response = client.post(
                     f"http://127.0.0.1:{self._port}/transcriptions",
-                    files={"audio": (audio_path.name, audio)},
+                    files=files,
                     data=form,
                 )
         except httpx.HTTPError as error:
@@ -86,7 +100,7 @@ class HaasTranscriber:
             msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
             raise EngineError(msg) from error
 
-        # 3. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
+        # 4. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
         if response.status_code != HTTP_OK:
             reason = _describe_failure(response)
             logger.error("Haas の文字起こしに失敗した（%s）", reason)
@@ -147,6 +161,7 @@ def _tuning_form(settings: HaasSettings) -> dict[str, str]:
         "search_sec": str(settings.search_sec),
         "window_sec": str(settings.window_sec),
         "separator": settings.separator,
+        "mode": settings.mode,
     }
 
 

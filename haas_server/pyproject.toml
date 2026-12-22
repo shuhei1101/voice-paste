@@ -28,7 +28,7 @@ override-dependencies = [
 ]
 
 [tool.uv.sources]
-haas-asr = { git = "https://github.com/third-intelligence/Haas-ASR", rev = "acc614f68769dcbfae9dba96b48439c4a66295af" }
+haas-asr = { git = "https://github.com/third-intelligence/Haas-ASR", rev = "e8764a8b01a3db66b1260eb43b424c3a3536828a" }
 
 [tool.ruff]
 extend = "../pyproject.toml"

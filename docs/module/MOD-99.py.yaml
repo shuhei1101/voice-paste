@@ -6,7 +6,7 @@ function_types:
     title: 区切りの文字起こし
     container: haas_server/src/haas_server/app.py
     usecase: 録音を文字に起こす
-    summary: 区切りごとの音声を Vocabulary・guard でまとめて起こす（haas_asr の transcribe）
+    summary: 区切りごとの音声を Vocabulary・guard・表記・話者の特徴量でまとめて起こす（haas_asr の transcribe）
     args:
       - name: chunks
         type: list[numpy.ndarray]
@@ -14,9 +14,12 @@ function_types:
       - name: vocabulary
         type: object | None
         description: haas_asr.Vocabulary か None
+      - name: speaker
+        type: object | None
+        description: 話者の特徴量か None（フォーカスモードを使用しない）
       - name: options
         type: TranscribeOptions
-        description: 要求の調整の値
+        description: 要求の調整の値（batch_size・guard・mode）
     returns:
       type: list[str]
       description: 区切りごとの起こした文字（chunks と同じ順・同じ数）
@@ -61,12 +64,27 @@ function_types:
       - name: chunks
         type: list[numpy.ndarray]
         description: TranscribeChunksFn へ引き渡したのと同じ区切りごとの音声
+      - name: speaker
+        type: object | None
+        description: TranscribeChunksFn へ引き渡したのと同じ話者の特徴量か None
       - name: options
         type: TranscribeOptions
-        description: 要求の調整の値（batch_size）
+        description: 要求の調整の値（batch_size・mode）
     returns:
       type: list[CharTimes]
       description: 区切りごとの文字と文字ごとの時刻（chunks と同じ順・同じ数）
+  - name: EmbedSpeakerFn
+    title: 話者の特徴量の計算
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 登録音声から話者の特徴量を求める（haas_asr の embed_speaker）
+    args:
+      - name: samples
+        type: numpy.ndarray
+        description: 16 kHz モノラルの登録音声（SPEAKER_AUDIO_SEC_RANGE の長さ）
+    returns:
+      type: object
+      description: 話者の特徴量
 data_models:
   - name: HaasEngine
     title: Haas のモデルの関数の束
@@ -96,6 +114,12 @@ data_models:
       - name: time_chunks
         type: TimeChunksFn
         description: 区切りごとの音声の文字ごとの時刻を求める関数
+      - name: supports_mode
+        type: bool
+        description: モデルが表記の選択（intended）を持つか
+      - name: embed_speaker
+        type: EmbedSpeakerFn | None
+        description: 話者の特徴量を求める関数。フォーカスモードを持たないモデルは None
     status: planned
   - name: TranscribeOptions
     title: 要求の調整の値
@@ -137,6 +161,10 @@ data_models:
         type: str
         default: '""'
         description: 区切りごとの文字を text へつなぐ文字
+      - name: mode
+        type: ModeName
+        default: '"verbatim"'
+        description: 表記
     refs:
       - to: IF-12
         item: "request[short_audio_limit_sec]"
@@ -191,6 +219,28 @@ constants:
         type: requires
         when: "『音声を文字に起こす』の要求「separator」と突き合わせるとき。"
     status: planned
+  - name: SPEAKER_AUDIO_SEC_RANGE
+    title: 登録音声の長さの範囲
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 登録音声の長さの下限と上限（秒。両端を含む。haas_asr の embed_speaker の範囲と同じ）
+    value: (0.5, 60.0)
+    refs:
+      - to: IF-12
+        item: "request[speaker_audio]"
+        type: requires
+        when: "『音声を文字に起こす』の要求「speaker_audio」と突き合わせるとき。"
+  - name: MODE_NAMES
+    title: 表記の名前
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 要求で受ける表記
+    value: ("verbatim", "intended")
+    refs:
+      - to: IF-12
+        item: "request[mode]"
+        type: requires
+        when: "『音声を文字に起こす』の要求「mode」と突き合わせるとき。"
   - name: SAMPLE_RATE
     title: モデルのサンプリングレート
     container: haas_server/src/haas_server/app.py
@@ -220,15 +270,16 @@ functions:
       2. batch_size は int にし、BATCH_SIZE_RANGE の中かを確認する
       3. guard は `true` か `false`（小文字）だけを受ける
       4. separator は SEPARATOR_MAX_LENGTH 文字以下かを確認する
+      5. mode は MODE_NAMES のどれかだけを受ける
          - どれかが除外される場合、TuningValueError（field にその項目の名前）を送出する
     exceptions:
       - name: TuningValueError
-        condition: 数値に読み込めない・範囲の外・guard が true でも false でもない・separator が長い
+        condition: 数値に読み込めない・範囲の外・guard が true でも false でもない・separator が長い・mode が MODE_NAMES に無い
     unit_tests:
       - name: test_parse_tuning
         case: 正常
         summary: 全ての項目を読み込む
-        condition: short_audio_limit_sec=20・batch_size=8・alpha=3.0・guard=false・chunk_sec=15・search_sec=1・window_sec=0.05・separator=。
+        condition: short_audio_limit_sec=20・batch_size=8・alpha=3.0・guard=false・chunk_sec=15・search_sec=1・window_sec=0.05・separator=。・mode=intended
         mock: なし
         expected: それぞれの値を持つ TranscribeOptions
       - name: test_parse_tuning_when_missing
@@ -265,6 +316,13 @@ functions:
         mock: なし
         expected: TuningValueError。field が separator
         exception: separator が長い
+      - name: test_parse_tuning_when_mode_invalid
+        case: 異常
+        summary: '表記の名前が違う'
+        condition: 'mode=fast'
+        mock: 'なし'
+        expected: 'TuningValueError。field が mode'
+        exception: 'mode が MODE_NAMES に無い'
     refs:
       - to: IF-12
         type: requires
@@ -312,14 +370,22 @@ functions:
          3. audio を decode_audio で復号する
             - AudioDecodeError の場合、400 の problem+json を返却する
               - `[WARNING]` 音声を復号できない（理由）
-         4. threading.Lock を取り、FastAPI のスレッドプールで次を動かす
-            1. 長さが options.short_audio_limit_sec 以下なら音声全体を 1 つの区切りにし、超えるなら engine.split_audio で区切る
-            2. 区切りごとの音声を engine.transcribe_chunks で起こす（Vocabulary は単語があるときだけ engine.build_vocabulary(words, options.alpha) で作る）
-            3. 同じ区切りを engine.time_chunks で文字ごとの時刻つきで起こす
-            4. 区切りごとの文字を options.separator でつないで text にし、区切りごとに list_sentences（区切りの文字・文字ごとの時刻・区切りの始まりのサンプルの位置を SAMPLE_RATE で秒にした値）で文にしてつなぐ
+         4. 表記と登録音声を、モデルが持つ機能に合わせる
+            - mode が intended で engine.supports_mode が偽の場合、mode を verbatim にする
+              - `[WARNING]` モデルが持たない指定を使用しない（mode・モデルの名前）
+            - speaker_audio があり engine.embed_speaker が None の場合、復号せずに無いものとして扱う
+              - `[WARNING]` モデルが持たない指定を使用しない（speaker_audio・モデルの名前）
+            - speaker_audio があり engine.embed_speaker がある場合、中身が SpeakerCache の持つ登録音声と同じならその特徴量を使用し、違うなら decode_audio で復号して長さが SPEAKER_AUDIO_SEC_RANGE の中かを確認する。復号できないか範囲の外なら 400 の problem+json（detail に speaker_audio と理由）を返却する
+              - `[WARNING]` 登録音声を使用できない（speaker_audio・理由）
+         5. threading.Lock を取り、FastAPI のスレッドプールで次を動かす
+            1. 登録音声の特徴量を持っていなければ、engine.embed_speaker で求めて SpeakerCache に入れる
+            2. 長さが options.short_audio_limit_sec 以下なら音声全体を 1 つの区切りにし、超えるなら engine.split_audio で区切る
+            3. 区切りごとの音声を engine.transcribe_chunks で起こす（Vocabulary は単語があり options.alpha が 0 より大きいときだけ engine.build_vocabulary(words, options.alpha) で作る。0 以下は haas_asr が断るため手がかりを指定しない）。話者の特徴量も引き渡す
+            4. 同じ区切りと話者の特徴量を engine.time_chunks に引き渡し、文字ごとの時刻つきで起こす
+            5. 区切りごとの文字を options.separator でつないで text にし、区切りごとに list_sentences（区切りの文字・文字ごとの時刻・区切りの始まりのサンプルの位置を SAMPLE_RATE で秒にした値）で文にしてつなぐ
             - 例外の場合、500 の problem+json（detail に例外の文）を返却する
               - `[ERROR]` 文字起こしに失敗した（スタックトレースつき）
-         5. text と sentences（文ごとの text・start_sec）を返却する
+         6. text と sentences（文ごとの text・start_sec）を返却する
             - `[INFO]` 起こした（音声の秒・かかった秒）
     unit_tests:
       - name: test_create_app_when_host_not_allowed
@@ -340,6 +406,36 @@ functions:
         condition: 1 秒の無音の WAV を POST /transcriptions
         mock: HaasEngine の関数（TestClient）
         expected: split_audio が呼ばれず、transcribe_chunks が音声全体の 1 つの区切りを受ける
+      - name: test_create_app_when_speaker_audio
+        case: 正常
+        summary: '登録音声の特徴量を両方の呼び出しに引き渡し、使い回す'
+        condition: '1 秒の登録音声を付けた要求を 2 回と、付けない要求を 1 回送信する'
+        mock: 'HaasEngine の関数（TestClient）'
+        expected: 'embed_speaker が 1 回だけ呼ばれ、2 回目までの transcribe_chunks と time_chunks が同じ特徴量を受け、3 回目は None を受ける'
+      - name: test_create_app_when_speaker_audio_changed
+        case: 正常
+        summary: '違う登録音声では特徴量を求め直す'
+        condition: '中身の違う 1 秒の登録音声を付けた要求を 2 回送信する'
+        mock: 'HaasEngine の関数（TestClient）'
+        expected: 'embed_speaker が 2 回呼ばれる'
+      - name: test_create_app_when_speaker_audio_too_short
+        case: 異常
+        summary: '登録音声が短い'
+        condition: '0.3 秒の登録音声を付けて POST /transcriptions'
+        mock: 'HaasEngine の関数（TestClient）'
+        expected: '400 の problem+json。detail に speaker_audio が入り、embed_speaker も transcribe_chunks も呼ばれない'
+      - name: test_create_app_when_features_unsupported
+        case: 正常
+        summary: 'モデルが持たない機能の指定を使用しない'
+        condition: 'supports_mode が偽・embed_speaker が None の engine に、mode=intended と音声でない登録音声を付けて POST /transcriptions'
+        mock: 'HaasEngine の関数（TestClient）'
+        expected: '200。transcribe_chunks が mode=verbatim と話者なしで呼ばれ、[WARNING] のログに mode・speaker_audio とモデルの名前がある'
+      - name: test_create_app_when_alpha_zero
+        case: 正常
+        summary: '手がかりの強さが 0 なら手がかりを指定しない'
+        condition: '単語と alpha=0 を付けて POST /transcriptions'
+        mock: 'HaasEngine の関数（TestClient）'
+        expected: '200。build_vocabulary が呼ばれず、transcribe_chunks が Vocabulary に None を受ける'
     status: planned
 refs:
   - to: IF-12
@@ -368,6 +464,53 @@ classes:
         access: 公開
         description: 合わない項目の名前（例 `batch_size`）
     status: planned
+  - name: SpeakerCache
+    title: 話者の特徴量の保持
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    role: キャッシュ
+    kind: クラス
+    summary: 最後に受けた登録音声の中身のハッシュと、話者の特徴量を 1 件だけ持つ。create_app が 1 つ作る。中身と特徴量の組を 1 回の代入で差し替えるため、Lock の外で検索しても別の登録音声の特徴量を返却しない
+    properties:
+      - name: _entry
+        type: tuple[bytes, object] | None
+        access: 内部 (_)
+        default: None
+        description: 登録音声の中身の SHA-256 と、話者の特徴量の組
+    methods:
+      - name: find
+        title: 特徴量の検索
+        kind: メソッド
+        scope: public
+        summary: 同じ中身の登録音声の特徴量を返却する。無ければ None
+        args:
+          - name: data
+            type: bytes
+            required: true
+            passing: positional
+            description: 登録音声の中身
+        returns:
+          type: object | None
+          description: 話者の特徴量
+      - name: store
+        title: 特徴量の差し替え
+        kind: メソッド
+        scope: public
+        summary: 持っている特徴量を、受けた登録音声の特徴量に差し替える
+        args:
+          - name: data
+            type: bytes
+            required: true
+            passing: positional
+            description: 登録音声の中身
+          - name: embedding
+            type: object
+            required: true
+            passing: positional
+            description: 話者の特徴量
+        returns:
+          type: None
+          description: なし
 lead: 文字起こし・準備の確認・停止の API と Host・Origin の守り、調整の値の確認を持つ FastAPI の app を受け持ち、Haas のサーバーの API を変えるときに参照する。
 tags:
   - name: topic:api
@@ -375,12 +518,30 @@ tags:
   - name: topic:サーバー
   - name: tool:fastapi
   - name: action:検証
+  - name: topic:フォーカスモード
+  - name: topic:表記
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | DtypeName（計算精度の名前を表す `Literal`） | dtype・DTYPE・precision・計算精度 | main.py の ServerArgs.dtype に直書きした `Literal`・DTYPE_NAMES（`tuple[str, ...]`）・HaasEngine.dtype（`str`） | 既存を広げる。直書きの `Literal` を名前付きの型にして main.py が import する app.py に配置し、HaasEngine・ServerArgs・DTYPE_NAMES が同じ型を参照する |
+    | ModeName・MODE_NAMES | mode・表記・verbatim | DtypeName・DTYPE_NAMES（計算精度） | 別に新規作成する。同じ仕組みで、値の意味が違う |
+    | SpeakerCache | cache・lru_cache・使い回す・特徴量 | 無し | 別に新規作成する。functools.lru_cache は引数の登録音声の中身をキーに持ち続け、復号の失敗と計算を分けて Lock の中で差し替えることもできない |
+    | EmbedSpeakerFn・SPEAKER_AUDIO_SEC_RANGE | speaker・embed・登録音声・長さ | 常駐アプリの FOCUS_AUDIO_MIN_SEC・FOCUS_AUDIO_MAX_SEC | 別に新規作成する。サーバーは別の Python の環境で動き、import できないため両方に持つ |
+    | _fit_to_engine・_prepare_speaker・_decode_speaker_audio・_respond_transcription・_read_mode | speaker・mode・登録音声・応答・read・decode | _read_separator などの項目ごとの読み込み・_transcribe_with_sentences・TuningValueError | 別に新規作成する。create_app の手順 4・5 と parse_tuning の手順 5 を内部の関数に分ける。登録音声を使用できない失敗は、項目の名前を持つ TuningValueError を使用する |
 enums:
+  - name: ModeName
+    title: 表記の名前
+    container: haas_server/src/haas_server/app.py
+    usecase: 録音を文字に起こす
+    summary: 要求で受ける表記（`Literal` の型エイリアス）。TranscribeOptions の mode と MODE_NAMES の型にする
+    values:
+      - value: verbatim
+        title: 逐語表記
+        description: フィラーを残して起こす
+      - value: intended
+        title: 意図表記
+        description: フィラーを除いて起こす
   - name: DtypeName
     title: 計算精度の名前
     container: haas_server/src/haas_server/app.py

@@ -6,12 +6,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import TYPE_CHECKING
 
 import httpx
 import pytest
 
+from tests.support.audio import write_silent_wav
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
@@ -46,9 +48,11 @@ def _haas_settings(**overrides: object) -> HaasSettings:
     values: dict[str, object] = {
         "distribution": "",
         "port": PORT,
-        "model": "third-intelligence/Haas-ja-v1.0",
+        "model": "third-intelligence/Haas-ja-v1.5",
         "dtype": "auto",
         "device": "cuda",
+        "mode": "verbatim",
+        "focus_audio": "",
         "short_audio_limit_sec": 30.0,
         "batch_size": 64,
         "alpha": 2.0,
@@ -66,6 +70,8 @@ def _transcribe(
     handler: Callable[[httpx.Request], httpx.Response],
     vocabulary: list[HintVocabularyWord] | None = None,
     settings: HaasSettings | None = None,
+    *,
+    allow_focus: bool = False,
 ) -> Transcript:
     """録音のファイルを作り、差し替えた送信先で transcribe を呼ぶ。"""
     from voice_paste.integrations.haas.transcriber import HaasTranscriber
@@ -80,7 +86,7 @@ def _transcribe(
         get_settings=lambda: haas_settings,
         transport=httpx.MockTransport(handler),
     )
-    return transcriber.transcribe(audio_path)
+    return transcriber.transcribe(audio_path, allow_focus=allow_focus)
 
 
 def test_transcribe(tmp_path: Path) -> None:
@@ -231,6 +237,7 @@ def test_transcribe_when_tuning(tmp_path: Path) -> None:
         search_sec=1.0,
         window_sec=0.05,
         separator="。",
+        mode="intended",
     )
 
     # 実行
@@ -247,4 +254,77 @@ def test_transcribe_when_tuning(tmp_path: Path) -> None:
         "search_sec": b"1.0",
         "window_sec": b"0.05",
         "separator": "。".encode(),
+        "mode": b"intended",
     }
+
+
+def test_transcribe_when_focus_audio(tmp_path: Path) -> None:
+    """登録音声を送信する（正常系）。"""
+    # 準備
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """要求を覚えて、起こした文字を返却する。"""
+        requests.append(request)
+        return httpx.Response(
+            200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+        )
+
+    focus_audio = write_silent_wav(tmp_path / "me.wav", 1.0)
+    settings = _haas_settings(focus_audio=str(focus_audio))
+
+    # 実行
+    _transcribe(tmp_path, handler, settings=settings, allow_focus=True)
+
+    # 検証
+    assert _form_fields(requests[0])["speaker_audio"] == focus_audio.read_bytes()
+
+
+def test_transcribe_when_focus_not_allowed(tmp_path: Path) -> None:
+    """適用しない録音では登録音声を送信しない（正常系）。"""
+    # 準備
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """要求を覚えて、起こした文字を返却する。"""
+        requests.append(request)
+        return httpx.Response(
+            200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+        )
+
+    focus_audio = write_silent_wav(tmp_path / "me.wav", 1.0)
+    settings = _haas_settings(focus_audio=str(focus_audio))
+
+    # 実行
+    result = _transcribe(tmp_path, handler, settings=settings)
+
+    # 検証
+    assert "speaker_audio" not in _form_fields(requests[0])
+    assert result.text == "文字"
+
+
+def test_transcribe_when_focus_audio_unreadable(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """登録音声を読み込めなければ警告して送信しない（正常系）。"""
+    # 準備
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """要求を覚えて、起こした文字を返却する。"""
+        requests.append(request)
+        return httpx.Response(
+            200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+        )
+
+    caplog.set_level(logging.WARNING)
+    settings = _haas_settings(focus_audio=str(tmp_path / "missing.wav"))
+
+    # 実行
+    result = _transcribe(tmp_path, handler, settings=settings, allow_focus=True)
+
+    # 検証
+    assert "speaker_audio" not in _form_fields(requests[0])
+    assert result.text == "文字"
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+    assert "登録音声" in caplog.text

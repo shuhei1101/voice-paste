@@ -49,23 +49,33 @@ docs:
   - page: docs/guide/Claude Code から用語集を編集する.md
     new: true
     change: プラグインの入れ方・接続の設定・登録の流れ・警告の意味を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
   - page: docs/guide/MCP.md
     new: true
     change: MCP のツールの一覧（引数・返却する内容・断る条件）を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
   - page: docs/guide/index.yaml
     new: false
     change: 追加した 2 ページの行を追加する（README.md は再生成する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
   - page: docs/guide/files.yml
     new: false
     change: 追加した 2 ページの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
   - page: docs/guide/録音して貼り付ける.md
     new: false
     change: 用語集のセクションに、Claude Code から編集できることとページへのリンクを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: Claude Code と MCP の接続・常駐アプリの役割・API を許可する条件に MCP を追加する
@@ -118,6 +128,11 @@ docs:
     new: false
     change: プラグイン・マーケットプレイスの定義と MCP の説明文のファイルの行を追加する
     status: todo
+  - page: docs/guide/API.md
+    change: 同じポートの /mcp が MCP サーバーであることと、MCP のページへのリンクを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
 scope_out:
   - item: Claude Code からの用語集そのものの追加・削除・改名と、用語集のプリセットの編集・切り替え
     reason: 要望は用語集の一覧の参照と変換の編集で、用語集とプリセットの編集は設定画面でできるため対応しない

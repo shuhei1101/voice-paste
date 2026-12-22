@@ -20,6 +20,9 @@ scenarios:
         description: Claude Code の接続を、プラグインの .mcp.json と headersHelper のスクリプトを使用する MCP のクライアントに差し替える。スクリプトは WSL で実行する。常駐アプリを pytest のプロセスの中で、一時のデータの置き場所で起動する
       - name: ポート
         description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+      - name: トークンのファイル
+        description: 常駐アプリの一時のデータの置き場所にあるトークンのファイルの場所を、プラグインの環境変数で headersHelper に指定する
+        notes: 指定しないと、普段使いの常駐アプリのトークンのファイルを参照する
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 
@@ -50,6 +53,9 @@ scenarios:
         description: 正常シナリオ と同じ
       - name: ポート
         description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+      - name: トークンのファイル
+        description: 常駐アプリの一時のデータの置き場所にあるトークンのファイルの場所を、プラグインの環境変数で headersHelper に指定する
+        notes: 指定しないと、普段使いの常駐アプリのトークンのファイルを参照する
       - name: 再起動
         description: Claude Code を接続したまま常駐アプリを再起動し、トークンを変える
     flow: |-
@@ -83,6 +89,9 @@ scenarios:
         description: 正常シナリオ と同じ
       - name: ポート
         description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+      - name: トークンのファイル
+        description: 常駐アプリの一時のデータの置き場所にあるトークンのファイルの場所を、プラグインの環境変数で headersHelper に指定する
+        notes: 指定しないと、普段使いの常駐アプリのトークンのファイルを参照する
       - name: 接続
         description: サーバーからの通知を待つ接続を開いたままにする
     flow: |-
@@ -103,7 +112,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 非機能要件の決定値の時間内に、API の待ち受けのスレッドが終わっている
-      - 常駐アプリのプロセスが終わり、同じポートで次の常駐アプリを起動できる
+      - 常駐アプリの起動の関数（`main()`）が終了コード 0 で戻り、同じポートで次の常駐アプリを起動できる
     test: test_normal_when_app_quits_while_connected
   - name: 異常シナリオ（トークンが合わない）
     setup:
@@ -135,6 +144,8 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオ と同じ
+      - name: トークンのファイル
+        description: 一時のデータの置き場所にあるトークンのファイルの場所を、プラグインの環境変数で headersHelper に指定する
       - name: 常駐アプリ
         description: 起動していない。トークンのファイルが無い場合と、前の起動のファイルが残っている場合のそれぞれにする
         notes: parametrize で並べる

@@ -291,3 +291,6 @@ scope_out:
   - item: フォルダ構成の設計書 LAY-1 と実体の不一致（設計書の検証の 43 件の誤り）の解消
     reason: 設計書の検証が、ファイル名の決まりの不一致と実体の無いエントリーを誤りにする。develop にもある不一致で、今回の要望に含まれない
     plan: '#413'
+  - item: '`tests/unit/voice_paste/server/test_mcp_server.py` の import の並び（ruff の unsorted-imports）の修正'
+    reason: '#404 で入った既存の違反で、lint の層が違反 1 件で失敗する。今回の要望に含まれず、変更しないファイルにある'
+    plan: '#414'

@@ -764,6 +764,9 @@ nav:
             - page: er/ER-2
             - page: er/ER-1
             - auto: {document: er}
+        - group: LLM の呼び出し
+          items:
+            - auto: {document: llm_call}
         - group: 外部API
           items:
             - page: api/API-2

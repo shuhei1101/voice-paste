@@ -29,10 +29,10 @@ haas-asr の `acc614f` と `e8764a8`（2026-12-21 の先頭。1.5.0）の差分�
 | haas-asr | `rev` を v1.5 の推論コードを追加した [376be1f](https://github.com/third-intelligence/Haas-ASR/commit/376be1f86660af3e084a96d11d693c23f6227b74) 以降に上げ、`uv.lock` を更新する | PoC で確認した [e8764a8](https://github.com/third-intelligence/Haas-ASR/commit/e8764a8b01a3db66b1260eb43b424c3a3536828a) に固定する |
 | 既定モデル | `DEFAULT_MODEL_NAME` を `third-intelligence/Haas-ja-v1.5` にする | 起動の引数でモデルを指定する仕組みは変えない |
 | 表記 | POST /transcriptions に表記の項目を追加し、`transcribe` の `mode` に指定する。項目が無い要求は `verbatim` で起こす | `verbatim` は `mode` を指定せずに起こし、v1.0 でも動くようにする |
-| フォーカスモード | POST /transcriptions に登録音声の項目を追加し、声の特徴量を求めて `transcribe` の `speaker` に指定する。項目が無い要求はフォーカスモードを使用しない | 同じ登録音声の特徴量は使い回し、要求ごとに計算しない。復号できない音声と 0.5〜60 秒の範囲外は 400 |
+| フォーカスモード | POST /transcriptions に登録音声の項目を追加し、声の特徴量を求めて `transcribe` の `speaker` に指定する。項目が無い要求はフォーカスモードを使用しない | 最後に受けた登録音声の特徴量を 1 件だけ持って使い回す。復号できない音声と 0.5〜60 秒の範囲外は 400 |
 | 文の始まりの時刻 | 時刻を求める 2 回目の文字起こしも、1 回目と同じ表記・同じ話者で起こす | NeMo の `transcribe` を haas-asr の `use_mode`・`use_speaker` で囲む。条件が違うと 2 つの文字の対応が崩れ、文の始まりがずれる |
 | `alpha` が 0 の要求 | Vocabulary を作らずに起こす | 要求の範囲（0.0〜10.0）は変えない |
-| 新機能を持たないモデル | `未確定`（[要件](./要件.mark.md) の `## 要望`。決める工程: インターフェース定義設計） | - |
+| 新機能を持たないモデル | `intended` と登録音声を使用せずに起こして 200 を返却し、警告をログに残す | 機能を持つかは、モデルの `modes`・`has_speaker_condition` で読み込みの後に 1 回だけ確認する |
 
 ### PoC の成功条件
 

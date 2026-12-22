@@ -53,15 +53,21 @@ docs:
   - page: docs/library/LIB-30.yaml
     new: false
     change: haas_asr のバージョン・確認の記録を更新し、表記の指定・声の特徴量の計算・alpha の制約を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: docs/library/index.yaml
     new: false
     change: haas_asr の行のモデルの名前を更新する（README.md は再生成する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: transcription.haas.model の既定値と v1.0 の記載を更新し、表記と登録音声のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: サーバーの環境構築のモデルの取得のコマンドを v1.5 にする
@@ -69,15 +75,21 @@ docs:
   - page: docs/external-api/API-1.yaml
     new: false
     change: haas_asr が取得するモデルの名前を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: Haasの動作環境の制約のモデルの名前と、GPU のメモリ・起動の待ち時間・文字起こしのタイムアウトの実測を v1.5 で見直す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: Haas の文字起こしのサーバーの役割のモデルの名前を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:56:54.432097+00:00'
   - page: haas_server/src/files.yml
     new: false
     change: サーバーのパッケージの入口の説明のモデルの名前を更新する

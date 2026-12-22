@@ -19,5 +19,6 @@ check() {
 check "uv" uv --version
 check "サーバーの環境" test -x "$HOME/.local/share/voice-paste/haas_server/.venv/bin/python"
 check "PyPI" curl -sSf -o /dev/null -m 10 https://pypi.org/simple/av/
+check "Haas-ASR のリポジトリ" timeout 20 git ls-remote --exit-code https://github.com/third-intelligence/Haas-ASR HEAD
 
 exit "$FAILED"

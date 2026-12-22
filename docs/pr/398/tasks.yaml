@@ -1,0 +1,81 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの変更のため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: PoC 検証
+    status: todo
+    note: 新しい haas-asr と Haas-ja-v1.5 が WSL の RTX 5070 で動き、Vocabulary・文字ごとの時刻・表記の切り替え・フォーカスモードを組み合わせられるか。成功条件は Haas の文字起こしのサーバーの計画書の変更方針
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため（表記とフォーカスモードは単一ユースケースの中に収まる）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 設定画面の既存のタブへ欄を追加するのみで、欄の部品と配置は設定の型から決まり、名前と補助文は画面設計で決めるため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため（追加するのは設定のキーで、設定の設計書に記載する）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを変えないため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さないため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 音声認識モデルの差し替えで、LLM・意思決定モデルを使用するノードではないため（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を追加・変更しないため
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.901682+00:00'
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: 更新ドキュメント（requirements.yaml の docs）のページ
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

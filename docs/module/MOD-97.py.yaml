@@ -17,7 +17,7 @@ constants:
     container: integrations/haas/transcriber.py
     usecase: 録音を文字に起こす
     summary: 応答を待つ秒数
-    value: '180.0'
+    value: '200.0'
     refs:
       - to: NFR-1
         item: "requirements[Haasの文字起こしのタイムアウト]"
@@ -74,6 +74,12 @@ classes:
             default: None
             passing: keyword
             description: 受けるが使用しない（読みを持たないため、_get_vocabulary の組を送信する）
+          - name: allow_focus
+            type: bool
+            required: false
+            default: 'False'
+            passing: keyword
+            description: フォーカスモードを適用してよい録音か。真で、設定に登録音声があるときだけ登録音声を送信する
         returns:
           type: Transcript
           description: 起こした文字と、文ごとの行と始まりの時刻。起こした文字が空なら空文字と空の配列
@@ -82,8 +88,10 @@ classes:
             condition: 接続できない・タイムアウト・200 以外の応答・200 の応答の text か sentences が無いか型が違う
         process: |-
           1. _get_vocabulary を呼び、空でなければ `[{"written", "reading"}]` の JSON にする
-          2. _get_settings を呼び、要求ごとの調整の値（short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator）を multipart の項目の文字列にする（guard は `true` / `false`）。単語が無くても全て送信する
-          3. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する。本文は multipart の audio・調整の値と、単語があれば vocabulary
+          2. _get_settings を呼び、要求ごとの調整の値（short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator・mode）を multipart の項目の文字列にする（guard は `true` / `false`）。単語が無くても全て送信する
+             - allow_focus が真で focus_audio が空でない場合、read_focus_audio で登録音声を読み込む。FocusAudioError の場合は登録音声を送信しない
+               - `[WARNING]` 登録音声を読み込めず、フォーカスモードを使用しない（理由）
+          3. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する。本文は multipart の audio・調整の値と、単語があれば vocabulary、登録音声を読み込めていれば speaker_audio（ファイルの名前と中身）
           4. 応答を確認する
              - 200 の場合、text の前後の空白を除いた文字と、sentences の文ごとに text の前後の空白を除き空の文を除いた TranscriptLine（start_sec は文の start_sec）の並びを Transcript にして返却する
                - `[INFO]` Haas で起こした（音声のバイト数・かかった秒）
@@ -141,9 +149,27 @@ classes:
           - name: test_transcribe_when_tuning
             case: 正常
             summary: 調整の値を送信する
-            condition: _get_settings が short_audio_limit_sec=20・batch_size=8・alpha=3.0・guard=False・chunk_sec=15・search_sec=1・window_sec=0.05・separator=「。」の設定を返却する。単語は無い
+            condition: _get_settings が short_audio_limit_sec=20・batch_size=8・alpha=3.0・guard=False・chunk_sec=15・search_sec=1・window_sec=0.05・separator=「。」・mode=intended の設定を返却する。単語は無い
             mock: httpx.MockTransport
-            expected: multipart に short_audio_limit_sec=20.0・batch_size=8・alpha=3.0・guard=false・chunk_sec=15.0・search_sec=1.0・window_sec=0.05・separator=。が届いている
+            expected: multipart に short_audio_limit_sec=20.0・batch_size=8・alpha=3.0・guard=false・chunk_sec=15.0・search_sec=1.0・window_sec=0.05・separator=。・mode=intended が届いている
+          - name: test_transcribe_when_focus_audio
+            case: 正常
+            summary: '登録音声を送信する'
+            condition: '_get_settings が focus_audio に tmp_path の 1 秒の WAV を持つ設定を返却する。allow_focus=True'
+            mock: 'httpx.MockTransport'
+            expected: 'multipart に speaker_audio があり、中身が登録音声のファイルと同じ'
+          - name: test_transcribe_when_focus_not_allowed
+            case: 正常
+            summary: '適用しない録音では登録音声を送信しない'
+            condition: '_get_settings が focus_audio を持つ設定を返却する。allow_focus を省く'
+            mock: 'httpx.MockTransport'
+            expected: 'multipart に speaker_audio が無く、起こした文字が返る'
+          - name: test_transcribe_when_focus_audio_unreadable
+            case: 正常
+            summary: '登録音声を読み込めなければ警告して送信しない'
+            condition: '_get_settings が無いファイルの focus_audio を持つ設定を返却する。allow_focus=True'
+            mock: 'httpx.MockTransport'
+            expected: 'multipart に speaker_audio が無く、起こした文字が返り、[WARNING] のログが 1 件残る'
         status: planned
     refs:
       - to: IF-12
@@ -166,3 +192,5 @@ tags:
   - name: topic:タイムアウト
   - name: tool:haas-asr
   - name: tool:httpx
+  - name: topic:フォーカスモード
+  - name: topic:登録音声

@@ -204,7 +204,35 @@ data_models:
         type: list[TranscriptLine]
         description: 行ごとの文字と、エンジンが返却した始まりの時刻（話し声の始まりへ合わせる前）。無音なら空の配列
         notes: 行の文字を改行でつなぐと text と一致する。例外は Haas で話者分離・改行を指定しないときで、lines はサーバーの文ごとの行、text はサーバーの text（区切りを separator でつないだ文字）
+      - name: line_start_source
+        type: LineStartSource
+        default: '"engine"'
+        description: lines の始まりの時刻の求め方。行の始まりの合わせが、直前に始まった話し声へも合わせるかを決める
 enums:
+  - name: LineStartSource
+    title: 行の始まりの時刻の求め方
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    summary: 行の始まりの時刻が、エンジンの時刻か、区切った位置か（`Literal` の型エイリアス）。文字起こしが入れ、ブラウザの文字起こしが行の始まりの合わせへ引き渡す
+    values:
+      - value: engine
+        title: エンジンの時刻
+        description: エンジンが返却した時刻。話し始めより遅れることがある
+      - value: cut
+        title: 区切った位置
+        description: 話者の変わり目か無音の中点。話し始めより遅れない
+  - name: AudioSource
+    title: 音声の出所
+    container: shared/types.py
+    usecase: 録音を文字に起こす
+    summary: 起こす音声の出所（`Literal` の型エイリアス）。録音セッションが文字起こしへ引き渡し、フォーカスモードを適用してよいかを決める
+    values:
+      - value: microphone
+        title: マイクの録音
+        description: この端末のマイクの録音（連続録音の区間を含む）
+      - value: file
+        title: 音声ファイル
+        description: 指定した音声ファイルと、ブラウザから受けた音声
   - name: Entry
     title: 入口
     container: shared/types.py
@@ -319,4 +347,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | TranscriptLine | 行・時刻・start_sec・Line・Sentence | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | AudioSource | source・出所・入口・Entry | Entry（録音セッションを始めた入口。hotkey・tray・api・audio_file） | 別に新規作成する。文字起こしは入口を知らなくてよく、ブラウザの音声は録音セッションを持たず Entry の値が無い。マイクかファイルかだけを引き渡す |
+    | LineStartSource | 時刻・求め方・start・source | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | Transcript | 起こした文字・結果・Transcript | TranscriptionOutcome（出力先へ渡す結果の種類・補正した文字・連続録音の区間） | 別に新規作成する（TranscriptionOutcome は補正の後の届ける結果で、補正の前の行を持たない。意味が違う） |

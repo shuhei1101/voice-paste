@@ -7,7 +7,7 @@ constants:
     container: haas_server/src/haas_server/main.py
     usecase: 常駐アプリを起動する
     summary: 起動の引数にモデルが無いときに Hugging Face Hub から取得するモデル
-    value: '"third-intelligence/Haas-ja-v1.0"'
+    value: '"third-intelligence/Haas-ja-v1.5"'
     refs:
       - to: IF-13
         item: "constraints[起動の引数]"
@@ -107,9 +107,12 @@ functions:
          | 関数 | 呼ぶ処理 |
          | --- | --- |
          | split_audio | haas_asr.split_at_quiet_points(samples, chunk_seconds=options.chunk_sec, search_seconds=options.search_sec, window_seconds=options.window_sec) |
-         | transcribe_chunks | haas_asr.transcribe(model, chunks, batch_size=options.batch_size, vocabulary=vocabulary, guard=options.guard) |
-         | time_chunks | model.transcribe(chunks, batch_size=options.batch_size, verbose=False, timestamps=True) の区切りごとの timestamp["char"] の文字をつないだ文字と、文字ごとの start を CharTimes にする。要素の char が複数の文字なら、どの文字もその要素の start にする。終了した後（例外の場合も）、モデルの復号の設定の compute_timestamps を偽へ戻して change_decoding_strategy で反映する（timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため） |
+         | transcribe_chunks | haas_asr.transcribe(model, chunks, batch_size=options.batch_size, vocabulary=vocabulary, guard=options.guard, mode=…, speaker=speaker)。mode は options.mode が verbatim なら None（表記の選択を持たないモデルでも同じに動く） |
+         | time_chunks | model.transcribe(chunks, batch_size=options.batch_size, verbose=False, timestamps=True) を、haas_asr.modes の use_mode と haas_asr.speaker の use_speaker で囲んで（transcribe_chunks と同じ mode・speaker）呼び、区切りごとの timestamp["char"] の文字をつないだ文字と、文字ごとの start を CharTimes にする。要素の char が複数の文字なら、どの文字もその要素の start にする。終了した後（例外の場合も）、モデルの復号の設定の compute_timestamps を偽へ戻して change_decoding_strategy で反映する（timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため） |
          | build_vocabulary | haas_asr.Vocabulary(words, alpha=alpha) |
+         | embed_speaker | haas_asr.embed_speaker(model, samples)。モデルの has_speaker_condition が真のときだけ関数にし、偽か属性が無いモデル（Haas-ja-v1.0）は None |
+
+      3. supports_mode は、モデルの modes に intended があるかにする（modes の属性が無いモデルは偽）
     unit_tests:
       - name: test_load_engine
         case: 正常
@@ -136,6 +139,24 @@ functions:
         mock: haas_asr・torch・model
         expected: RuntimeError がそのまま送出され、change_decoding_strategy が compute_timestamps が偽の設定で呼ばれる
         exception: 時刻つきの復号が失敗する
+      - name: test_load_engine_when_mode_and_speaker
+        case: 正常
+        summary: '表記と話者を両方の呼び出しに適用する'
+        condition: 'modes が ["verbatim", "intended"]・has_speaker_condition が真のモデル。作った transcribe_chunks・time_chunks を mode=intended の TranscribeOptions と話者の特徴量で呼ぶ'
+        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker（sys.modules に差し替える）・torch・model'
+        expected: 'supports_mode が真、embed_speaker が関数。haas_asr.transcribe に mode=intended と speaker が渡り、use_mode と use_speaker が同じ値で呼ばれた中で model.transcribe が呼ばれる'
+      - name: test_load_engine_when_verbatim
+        case: 正常
+        summary: '逐語表記は表記を指定しない'
+        condition: '上と同じモデル。mode=verbatim・話者なしで transcribe_chunks・time_chunks を呼ぶ'
+        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker・torch・model'
+        expected: 'haas_asr.transcribe に mode=None・speaker=None が渡り、use_mode と use_speaker が None で呼ばれる'
+      - name: test_load_engine_when_features_missing
+        case: 正常
+        summary: '機能の属性が無いモデルでも読み込める'
+        condition: 'modes と has_speaker_condition の属性がどちらも無いモデル'
+        mock: 'haas_asr・torch・model'
+        expected: '例外を送出せず、supports_mode が偽、embed_speaker が None'
     status: planned
   - name: main
     title: サーバーの入口

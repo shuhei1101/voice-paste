@@ -61,6 +61,7 @@
 | [常駐アプリ / 外部連携 / display/adapter_linux.py](./MOD-103.py.yaml) | 常駐アプリ / 外部連携 / display/adapter_linux.py |
 | [常駐アプリ / 外部連携 / client.py](./MOD-67.py.yaml) | 常駐アプリ / 外部連携 / client.py |
 | [常駐アプリ / 外部連携 / diarization/client.py](./MOD-119.py.yaml) | 常駐アプリ / 外部連携 / diarization/client.py |
+| [常駐アプリ / 外部連携 / focus_audio.py](./MOD-158.py.yaml) | 常駐アプリ / 外部連携 / focus_audio.py |
 | [常駐アプリ / 外部連携 / audio/decode.py](./MOD-120.py.yaml) | 常駐アプリ / 外部連携 / audio/decode.py |
 | [話者分離ワーカー / ワーカー / protocol.py](./MOD-117.py.yaml) | 話者分離ワーカー / ワーカー / protocol.py |
 | [話者分離ワーカー / ワーカー / worker.py](./MOD-118.py.yaml) | 話者分離ワーカー / ワーカー / worker.py |
@@ -117,6 +118,6 @@
 | [常駐アプリ / 録音](./MOD-13.yaml) | マイクで録音し、録音中はシステム音量を下げて戻す。入口を問わず同じ録音を使用し、画面には触れない。連続録音では録音を止めずに無音で区切り、区間を区切った順に引き渡す。 |
 | [文字起こしワーカー / ワーカー](./MOD-14.yaml) | 常駐サービスの子プロセスとして faster-whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を文字に起こす。CUDA のクラッシュから常駐サービスを守るためにプロセスを分ける。 |
 | [話者分離ワーカー / ワーカー](./MOD-116.yaml) | 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。 |
-| [Haas の文字起こしのサーバー / サーバー](./MOD-98.yaml) | WSL の中で Haas-ja-v1.0 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。 |
+| [Haas の文字起こしのサーバー / サーバー](./MOD-98.yaml) | WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。 |
 
 <!-- /table -->

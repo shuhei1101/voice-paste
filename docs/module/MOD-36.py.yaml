@@ -84,15 +84,18 @@ classes:
           1. collect した値を Settings.model_validate に引き渡し、あわせて GlossaryPanel.row_errors で用語集の行（正しい表記が入っていて誤変換が空）を確認する
              - ValidationError か行の失敗がある場合、失敗ごとに to_field_message（defaults は UiDeps.default_settings）で欄ごとのエラーにし（行の失敗は「誤変換を入れてください。」）、エラーの一覧と欄の下のエラーを出して一覧へフォーカスを移し、False を返却する（入れた値は削除しない）
                - `[INFO]` 設定画面の値が確認に通らなかった（キーの一覧）
-          2. save_settings（UiDeps）に、確認した設定と GlossaryPanel.changed_rows（行を変えた用語集と追加した用語集の場所 → 行）を引き渡して書き込んで有効にする
+          2. 通った設定と今の設定（UiDeps.get_settings）を list_engine_file_errors に引き渡し、値を変えた項目が指すファイルを確認する
+             - 使用できない項目がある場合、1 と同じくエラーの一覧と欄の下のエラーを出して False を返却する
+               - `[INFO]` 設定画面の値が確認に通らなかった（キーの一覧）
+          3. save_settings（UiDeps）に、確認した設定と GlossaryPanel.changed_rows（行を変えた用語集と追加した用語集の場所 → 行）を引き渡して書き込んで有効にする
              - HotkeyError の場合、エラーの一覧に「ホットキーを受け付けられませんでした（{理由}）。別のキーにしてください。」を出し、False を返却する（settings.yaml も用語集の CSV も書き込まれていない）
                - `[WARNING]` 保存するホットキーを受け付けられなかった（理由）
              - OSError の場合、エラーの一覧に「設定ファイルを書けませんでした（{理由}）」を出し、False を返却する（用語集の CSV を書き込めないときも同じ文言で、理由にそのパスが出る）
                - `[ERROR]` 設定ファイルを書き込めなかった（logger.exception）
-          3. _clear_errors で前の保存で出したエラーの一覧と欄の下のエラーを削除し、GlossaryPanel.mark_saved で用語集の書き戻しの基準を保存した行へ置き直し、HintPresetPanel.mark_saved と種類ごとの PresetListPanel.mark_saved でプリセットの番号を保存した並びで振り直し、変えた欄の数えの基準（`_baseline`）を今の欄の値へ置き直す（「再起動で反映」の件数の基準は開いたときの値のまま）
-          4. saved を emit する
+          4. _clear_errors で前の保存で出したエラーの一覧と欄の下のエラーを削除し、GlossaryPanel.mark_saved で用語集の書き戻しの基準を保存した行へ置き直し、HintPresetPanel.mark_saved と種類ごとの PresetListPanel.mark_saved でプリセットの番号を保存した並びで振り直し、変えた欄の数えの基準（`_baseline`）を今の欄の値へ置き直す（「再起動で反映」の件数の基準は開いたときの値のまま）
+          5. saved を emit する
              - restart の場合、restart_requested を emit して窓を閉じ、True を返却する
-          5. 窓を開いたまま、保存したメッセージを出して、同じ文を `QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(メッセージ, 文))` で読み上げにも伝え、True を返却する（入れた値・選んでいたまとまり・欄のフォーカスはそのまま）
+          6. 窓を開いたまま、保存したメッセージを出して、同じ文を `QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(メッセージ, 文))` で読み上げにも伝え、True を返却する（入れた値・選んでいたまとまり・欄のフォーカスはそのまま）
              - 保存したメッセージの文は「保存しました。」
              - 開いたときの値から変わった「再起動で反映」の欄がある場合、「「再起動で反映」の設定 {件数} 件は、再起動するまで前の値で動きます。」を続け、今すぐ再起動のボタンを出して、再起動のメッセージと保存して再起動のボタンを隠す
              - 欄を変えると保存したメッセージ（と今すぐ再起動のボタン）を削除し、開いたときの値から数えた再起動のメッセージと保存して再起動のボタンを出し直す
@@ -110,6 +113,13 @@ classes:
             mock: UiDeps.save_settings
             expected: False。save_settings が呼ばれず、エラーの一覧に outputs[0].enter_delay_sec の行が出て、欄の値が abc のまま
             exception: 確認に通らない
+          - name: test_save_when_engine_file_unusable
+            case: 異常
+            summary: 'エンジンの設定が指すファイルを使用できなければ保存しない'
+            condition: 'transcription.haas.focus_audio に無いファイルの絶対パスを入れて save(restart=False)'
+            mock: 'UiDeps.save_settings'
+            expected: 'False。save_settings が呼ばれず、エラーの一覧と transcription.haas.focus_audio の欄の下に「ファイルが見つかりません。パスを確認してください。」が出て、入れた値がそのまま'
+            exception: 'ファイルを使用できない'
           - name: test_save_when_hotkey_unavailable
             case: 異常
             summary: ホットキーを受け付けられなければエラーを出し、保存したメッセージを出さない

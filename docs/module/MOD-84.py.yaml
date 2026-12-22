@@ -389,7 +389,7 @@ functions:
          - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags・environ を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
          - 文字起こしの transcribe に、load_mono_16k・この VAD のセッションを部分適用した StreamingVad を作る関数・DiarizationWorkerClient.diarize・SettingsStore.get の line_breaks.min_silence_sec を返却する関数を部分適用した split_audio を引き渡す
                - 文字起こしの align_line_starts に、load_mono_16k とこの VAD のセッションを部分適用した StreamingVad を作る関数を部分適用する
-               - 録音セッションへ引き渡す transcribe は、文字起こしの transcribe が返却した Transcript の text を返却する関数にする
+               - 録音セッションへ引き渡す transcribe は、受けた音声の出所を文字起こしの transcribe へ引き渡し、返却された Transcript の text を返却する関数にする（ブラウザの文字起こしは音声の出所を引き渡さず、既定の file で起こす）
       4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
       5. 出力先の deliver に、配線した OUTPUTS（wire_outputs）・配線した PRESET_KINDS（wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
          - 出力先とプリセットの種類には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied・adapters.open_app_window・SettingsStore.get の設定で read_enter_delay_sec を呼ぶ関数）を引き渡し、各出力先・各種類の inject が選ぶ

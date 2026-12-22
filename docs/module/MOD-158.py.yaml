@@ -1,0 +1,127 @@
+id: MOD-158
+visibility: internal
+title: 常駐アプリ / 外部連携 / focus_audio.py
+lead: フォーカスモードの登録音声のファイルを読み込み、使用できるかを確認する処理を受け持ち、登録音声の条件や確認の文言を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/integrations/haas/test_focus_audio.py
+constants:
+  - name: FOCUS_AUDIO_MIN_SEC
+    title: 登録音声の長さの下限
+    container: integrations/haas/focus_audio.py
+    usecase: 録音を文字に起こす
+    summary: 登録音声の長さの下限（秒）。Haas のサーバーの要求の制約と同じ
+    value: '0.5'
+    refs:
+      - to: IF-12
+        item: request[speaker_audio]
+        type: requires
+        when: 『音声を文字に起こす』の要求「speaker_audio」と突き合わせるとき。
+  - name: FOCUS_AUDIO_MAX_SEC
+    title: 登録音声の長さの上限
+    container: integrations/haas/focus_audio.py
+    usecase: 録音を文字に起こす
+    summary: 登録音声の長さの上限（秒）。Haas のサーバーの要求の制約と同じ
+    value: '60.0'
+    refs:
+      - to: IF-12
+        item: request[speaker_audio]
+        type: requires
+        when: 『音声を文字に起こす』の要求「speaker_audio」と突き合わせるとき。
+classes:
+  - name: FocusAudioError
+    title: 登録音声を使用できない
+    container: integrations/haas/focus_audio.py
+    usecase: 録音を文字に起こす
+    role: 例外
+    kind: クラス
+    inherits: Exception
+    summary: 登録音声のファイルを使用できない。文は設定画面の欄の下にそのまま出す
+functions:
+  - name: read_focus_audio
+    title: 登録音声の読み込み
+    kind: 関数
+    container: integrations/haas/focus_audio.py
+    usecase: 録音を文字に起こす
+    scope: public
+    summary: 登録音声のファイルを確認し、使用できれば中身のバイト列を返却する
+    args:
+      - name: path_text
+        type: str
+        required: true
+        passing: positional
+        description: 設定の focus_audio（空でない）
+    returns:
+      type: bytes
+      description: ファイルの中身（復号する前の形式のまま。サーバーへそのまま送信する）
+    process: |-
+      1. 絶対パスでない場合、FocusAudioError「ファイルの場所を、ドライブの名前から始まるパスで入れてください。」を送出する
+      2. ファイルが無い場合、FocusAudioError「ファイルが見つかりません。パスを確認してください。」を送出する
+      3. load_mono_16k（max_sec は FOCUS_AUDIO_MAX_SEC）で復号する
+         - AudioUnreadableError・OSError の場合、FocusAudioError「音声として読み込めませんでした。別の音声ファイルを入れてください。」を送出する
+      4. 長さ（配列の長さ ÷ TARGET_SAMPLE_RATE）が FOCUS_AUDIO_MIN_SEC 未満か FOCUS_AUDIO_MAX_SEC を超える場合、FocusAudioError「0.5〜60 秒の音声ファイルを入れてください。」を送出する
+      5. ファイルの中身を読み込んで返却する（OSError は 3 と同じ）
+    exceptions:
+      - name: FocusAudioError
+        condition: 絶対パスでない・ファイルが無い・音声として読み込めない・長さが範囲の外
+    unit_tests:
+      - name: test_read_focus_audio
+        case: 正常
+        summary: '使用できる登録音声の中身を返却する'
+        condition: 'tmp_path の 1 秒の 48 kHz の WAV'
+        mock: 'なし'
+        expected: 'ファイルの中身と同じバイト列'
+      - name: test_read_focus_audio_when_relative
+        case: 異常
+        summary: '絶対パスでない'
+        condition: 'path_text が voice/me.wav'
+        mock: 'なし'
+        expected: 'FocusAudioError。文が「ファイルの場所を、ドライブの名前から始まるパスで入れてください。」'
+        exception: '絶対パスでない'
+      - name: test_read_focus_audio_when_missing
+        case: 異常
+        summary: 'ファイルが無い'
+        condition: 'tmp_path の無いファイル'
+        mock: 'なし'
+        expected: 'FocusAudioError。文が「ファイルが見つかりません。パスを確認してください。」'
+        exception: 'ファイルが無い'
+      - name: test_read_focus_audio_when_not_audio
+        case: 異常
+        summary: '音声として読み込めない'
+        condition: '中身がテキストのファイル'
+        mock: 'なし'
+        expected: 'FocusAudioError。文が「音声として読み込めませんでした。別の音声ファイルを入れてください。」'
+        exception: '音声として読み込めない'
+      - name: test_read_focus_audio_when_too_short
+        case: 異常
+        summary: '短い'
+        condition: '0.3 秒の WAV'
+        mock: 'なし'
+        expected: 'FocusAudioError。文が「0.5〜60 秒の音声ファイルを入れてください。」'
+        exception: '長さが範囲の外'
+      - name: test_read_focus_audio_when_too_long
+        case: 異常
+        summary: '長い'
+        condition: '61 秒の WAV'
+        mock: 'なし'
+        expected: 'FocusAudioError。文が「0.5〜60 秒の音声ファイルを入れてください。」'
+        exception: '長さが範囲の外'
+    refs:
+      - to: SCR-9
+        type: requires
+        when: 『設定画面』の表示と振る舞いを確認するとき。
+      - to: SC-9
+        type: references
+        when: "『録音を文字に起こす』の流れと突き合わせるとき。"
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | read_focus_audio・FocusAudioError | focus・登録音声・probe・読み込み・AudioUnreadableError | probe_audio（形式・秒数を求める。復号せず、長さを持たない形式がある）・load_mono_16k（復号する） | 別に新規作成する。復号は load_mono_16k を広げて使用し、パスの確認・長さの範囲・画面に出す文は登録音声に固有 |
+    | FOCUS_AUDIO_MIN_SEC・FOCUS_AUDIO_MAX_SEC | 0.5・60・enrollment・長さ | LINE_START_SPEECH_TAIL_SEC（0.5。意味が違う）・サーバーの SPEAKER_AUDIO_SEC_RANGE（同じ意味） | 別に新規作成する。サーバーは別の Python の環境で動き、import できないため両方に持つ |
+tags:
+  - name: topic:フォーカスモード
+    main: true
+  - name: topic:登録音声
+  - name: topic:音声
+  - name: tool:haas-asr
+  - name: action:検証

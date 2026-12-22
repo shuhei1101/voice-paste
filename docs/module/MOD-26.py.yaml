@@ -231,7 +231,7 @@ function_types:
     title: 行の始まりの合わせ
     container: features/web_transcription/types.py
     usecase: 共通
-    summary: 音声のファイルと起こした行を受け、無音の中か話し声の末尾で始まる行の始まりを次の話し声の始まりへ合わせた行を返却する
+    summary: 音声のファイルと起こした文字と行（Transcript）を受け、行の始まりを、時刻の求め方（line_start_source）に応じて話し声の始まりへ合わせた行を返却する
     returns:
       type: list[TranscriptLine]
       description: 始まりの時刻を合わせた行

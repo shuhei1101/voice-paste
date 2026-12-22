@@ -48,7 +48,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T05:58:43.862146+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:11.985565+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: MCP サーバーの設計書を新規作成する（判定フローチャート『機能を呼ぶインターフェースの選び方』で、検証が要る書き込みのため MCP ツール）

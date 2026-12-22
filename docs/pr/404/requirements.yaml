@@ -69,15 +69,21 @@ docs:
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: Claude Code と MCP の接続・常駐アプリの役割・API を許可する条件に MCP を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
   - page: docs/library/LIB-58.yaml
     new: true
     change: 公式の MCP Python SDK（mcp）の、使用する部分の設計書を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
   - page: docs/library/index.yaml
     new: false
     change: mcp の行を追加する（README.md は再生成する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
   - page: docs/mcp-server/index.yaml
     new: true
     change: MCP サーバーの設計書のフォルダの目次を追加する
@@ -89,11 +95,15 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 影響の確認で参照する履歴の件数・返却する例の件数の上限と応答時間と、API サーバーの停止の猶予の秒数を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: api.port の説明に、MCP の接続先のポートでもあることを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
     change: プラグインのフォルダと MCP の説明文のファイルを追加する

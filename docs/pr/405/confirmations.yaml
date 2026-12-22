@@ -1,0 +1,7 @@
+confirmations:
+  - topic: ルール索引の配信を追加した後の開発ドキュメントの画面で進めてよいか
+    decision: '案 A: この画面で進め、サイドバーにルール索引の項目を追加しない（推奨案）。後続の Issue で構成が変わっても実施した方がよければ進めてよいとの返信を受け、#406 の変更は nav のみで今回の設定は残るため、進めると判断した'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: b340f8cf
+    thread: https://github.com/shuhei1101/voice-paste/pull/405#discussion_r5012719063

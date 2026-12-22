@@ -39,6 +39,7 @@ direct_commit:
     - evaluation
     - eval_criterion
     - eval_case
+    - rule_index
 documents:
   - id: data
     title: データ
@@ -459,6 +460,18 @@ documents:
       name: summary
       visibility: visibility
       tags: tags
+  - id: rule_index
+    title: ルール索引のエントリ
+    paths: [rules.yaml]
+    records: rules
+    schema:
+      source: rule-inject
+      path: src/rule_inject/features/index/check/index.schema.yaml
+      ref: v0.3.0
+    validators: [rule_index_entry]
+validators:
+  - id: rule_index_entry
+    run: [rule-inject-validate-entry, --index, rules.yaml]
 nav:
   tabs:
     - title: はじめに

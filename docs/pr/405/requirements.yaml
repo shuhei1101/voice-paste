@@ -2,15 +2,21 @@ docs:
   - page: files.yml
     new: false
     change: project-index.yaml の行の description に書き込みの検査を、tags に tool:rule-inject を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
     change: project-index.yaml のエントリの contents に、文書の書き込みの検査を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: 補足「画面の起動」の開発ドキュメントサーバーの手順で、重ねる設定に validators を、配信元にスキーマを参照する rule-inject を加える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
 scope_out:
   - item: nav（画面のタブとサイドバー）への rule_index の配置
     reason: 要望に含まれない。rules.yaml のページも nav に並べておらず、エントリが 0 件のため並べる文書が無い。同じ設定を追加した claude-balancer・mdmark も配置していない

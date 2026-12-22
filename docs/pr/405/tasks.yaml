@@ -85,16 +85,20 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:03:04.831677+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: files.yml・docs/layout/LAY-1.yaml・docs/test-procedure/TP-1.yaml を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:53.730945+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを変えない
     updated_by: planner
     updated_at: '2026-12-22T06:03:04.831677+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: project-index.yaml に配信する行・検査・直コミットの許可を追加し、反映作業のスクリプトを記載する
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:53.730945+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: コードを変えない

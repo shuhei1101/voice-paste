@@ -50,6 +50,7 @@ rule-inject は、索引エントリの直コミットを project-index の `wri
 | --- | --- | --- | --- |
 | `docs/layout/LAY-1.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/405/README.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/405/confirmations.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/405/requirements.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/405/tasks.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/405/テスト結果/20261222151454_01757ae_lint.log` | R7（参照する結合テストが無い） | - | - |

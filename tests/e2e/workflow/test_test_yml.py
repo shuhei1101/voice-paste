@@ -193,8 +193,12 @@ UNIT_SETUP_FAILED: dict[str, str] = {
 
 
 def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """正常系: 単体テストの層の全件が pass して成功で終わる。"""
-    result = dispatch(branch_factory(replace_layer("unit", PASS_BODY)), "unit")
+    """単体テストの層の全件が pass して成功で終わる（正常系）。"""
+    # 準備
+    branch = branch_factory(replace_layer("unit", PASS_BODY))
+    # 実行
+    result = dispatch(branch, "unit")
+    # 検証
     assert result.conclusion == "success"
     assert result.steps == UNIT_SUCCESS
     assert result.log is not None
@@ -202,10 +206,12 @@ def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
 
 
 def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """正常系（結合テストの層）: 結合テストの層のフォルダを指定し、層の全件が pass して成功で終わる。"""
-    result = dispatch(
-        branch_factory(replace_layer("integration", PASS_BODY)), "integration", "tests/integration"
-    )
+    """結合テストの層のフォルダを指定し、層の全件が pass して成功で終わる（正常系）。"""
+    # 準備
+    branch = branch_factory(replace_layer("integration", PASS_BODY))
+    # 実行
+    result = dispatch(branch, "integration", "tests/integration")
+    # 検証
     assert result.conclusion == "success"
     assert result.steps == INTEGRATION_SUCCESS
     assert result.log is not None
@@ -218,15 +224,17 @@ def add_fail_file(tree: Path) -> None:
 
 
 def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """正常系（テストのパスを指定）: 指定したテストのファイルだけを回し、全件 pass して成功で終わる。"""
+    """指定したテストのファイルだけを回し、全件 pass して成功で終わる（正常系）。"""
 
+    # 準備
     def _prepare(tree: Path) -> None:
         replace_layer("integration", PASS_BODY)(tree)
         add_fail_file(tree)
 
-    result = dispatch(
-        branch_factory(_prepare), "integration", "tests/integration/test_e2e_workflow.py"
-    )
+    branch = branch_factory(_prepare)
+    # 実行
+    result = dispatch(branch, "integration", "tests/integration/test_e2e_workflow.py")
+    # 検証
     assert result.conclusion == "success"
     assert result.steps == INTEGRATION_SUCCESS
     assert result.log is not None
@@ -236,8 +244,12 @@ def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -
 
 
 def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """異常系（テストの fail・failure）: 層の全件に fail があり、ログを上げて失敗で終わる。"""
-    result = dispatch(branch_factory(replace_layer("unit", FAIL_BODY)), "unit")
+    """層の全件に fail があり、ログを上げて失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(replace_layer("unit", FAIL_BODY))
+    # 実行
+    result = dispatch(branch, "unit")
+    # 検証
     assert result.conclusion == "failure"
     assert result.steps == UNIT_TEST_STEP_FAILED
     assert result.log is not None
@@ -246,8 +258,12 @@ def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> 
 
 
 def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """異常系（テストが上限の時間を超えた・failure）: テスト 1 件が上限の時間を超えて止められ、ログを上げて失敗で終わる。"""
-    result = dispatch(branch_factory(replace_layer("unit", SLEEP_BODY)), "unit")
+    """テスト 1 件が上限の時間を超えて止められ、ログを上げて失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(replace_layer("unit", SLEEP_BODY))
+    # 実行
+    result = dispatch(branch, "unit")
+    # 検証
     assert result.conclusion == "failure"
     assert result.steps == UNIT_TEST_STEP_FAILED
     assert result.log is not None
@@ -255,19 +271,25 @@ def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str])
 
 
 def test_error_when_setup_fails(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """異常系（道具の導入に失敗・failure）: Python の依存の導入に失敗し、層の全件を回さずにログを上げて失敗で終わる。"""
-    result = dispatch(branch_factory(break_lock), "unit")
+    """Python の依存の導入に失敗し、層の全件を回さずにログを上げて失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(break_lock)
+    # 実行
+    result = dispatch(branch, "unit")
+    # 検証
     assert result.conclusion == "failure"
     assert result.steps == UNIT_SETUP_FAILED
 
 
 def test_error_when_path_outside_layer(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """異常系（層の外のパス・failure）: 層のフォルダの外のパスを含めて指定され、テストを回さずにログを上げて失敗で終わる。"""
+    """層のフォルダの外のパスを含めて指定され、テストを回さずにログを上げて失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(replace_layer("integration", PASS_BODY))
+    # 実行
     result = dispatch(
-        branch_factory(replace_layer("integration", PASS_BODY)),
-        "integration",
-        "tests/integration/test_e2e_workflow.py tests/integration/../unit",
+        branch, "integration", "tests/integration/test_e2e_workflow.py tests/integration/../unit"
     )
+    # 検証
     assert result.conclusion == "failure"
     assert result.steps == INTEGRATION_TEST_STEP_FAILED
     assert result.log is not None
@@ -301,8 +323,12 @@ def replace_frontend_tests(tree: Path) -> None:
 
 
 def test_normal_when_frontend_unit(branch_factory: Callable[[PrepareTree], str]) -> None:
-    """正常系（画面の単体テストの層）: 画面の単体テストの層の全件が pass して成功で終わる。"""
-    result = dispatch(branch_factory(replace_frontend_tests), "frontend-unit")
+    """画面の単体テストの層の全件が pass して成功で終わる（正常系）。"""
+    # 準備
+    branch = branch_factory(replace_frontend_tests)
+    # 実行
+    result = dispatch(branch, "frontend-unit")
+    # 検証
     assert result.conclusion == "success"
     assert result.steps == FRONTEND_UNIT_SUCCESS
     assert result.log is not None

@@ -1,0 +1,20 @@
+# 実行環境: WSL の Linux の Python（uv sync --frozen で .venv-wsl に作成）。worktree に Windows の .venv が無いため、TL-6 の .venv/Scripts/python.exe の代わりに使用した
+$ .venv-wsl/bin/python -m pytest tests/e2e/workflow --run-e2e -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-ci-e2e-workflow-steps/.venv-wsl/bin/python
+rootdir: /home/shuhei2441/repo/voice-paste/.claude/worktrees/fix-ci-e2e-workflow-steps
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+collecting ... collected 8 items
+
+tests/e2e/workflow/test_test_yml.py::test_normal PASSED                  [ 12%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_integration PASSED [ 25%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_paths_given PASSED [ 37%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_fails PASSED   [ 50%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_test_times_out PASSED [ 62%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_setup_fails PASSED  [ 75%]
+tests/e2e/workflow/test_test_yml.py::test_error_when_path_outside_layer PASSED [ 87%]
+tests/e2e/workflow/test_test_yml.py::test_normal_when_frontend_unit PASSED [100%]
+
+======================== 8 passed in 919.12s (0:15:19) =========================
+exit=0

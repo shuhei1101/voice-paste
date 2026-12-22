@@ -11,9 +11,8 @@ from tests.unit.voice_paste.features.correction.helpers import BROKEN_CSV, make_
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from voice_paste.features.correction.types import SearchPage
-
     from tests.unit.voice_paste.features.correction.helpers import GlossaryEnv
+    from voice_paste.features.correction.types import SearchPage
 
 
 def _render(page: SearchPage) -> str:
@@ -36,7 +35,6 @@ def _search(env: GlossaryEnv, *, limit: int = 20, cursor: str | None = None) -> 
 def test_read_snapshot_when_unreadable(tmp_path: Path) -> None:
     """読み込めない CSV は理由を持つ（正常系）。"""
     from voice_paste.features.correction.query import read_snapshot
-
     from voice_paste.shared.settings import GlossarySettings
 
     # 準備
@@ -216,7 +214,7 @@ def test_search_entries_when_single_entry_too_long(tmp_path: Path) -> None:
     [
         pytest.param(None, 0, None, "100", id="limit_zero"),
         pytest.param(None, 101, None, "100", id="limit_too_large"),
-        pytest.param(None, 20, "abc", "cursor", id="cursor_not_number"),
+        pytest.param(None, 20, "abc", "cursor を省いて", id="cursor_not_number"),
         pytest.param("無い用語集", 20, None, "共通", id="glossary_not_found"),
     ],
 )
@@ -225,7 +223,6 @@ def test_search_entries_when_invalid_argument(
 ) -> None:
     """正しくない引数を断る（異常系）。"""
     from voice_paste.features.correction.query import search_entries
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備

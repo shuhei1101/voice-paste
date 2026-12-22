@@ -6,7 +6,7 @@ import dataclasses
 import logging
 import math
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 from voice_paste.features.transcription.splitter import SAMPLE_RATE
 from voice_paste.integrations.vad.adapter import SPEECH_THRESHOLD, VAD_WINDOW
@@ -59,12 +59,15 @@ def align_line_starts(
 
     # 3. 話し声の範囲を求め、行の始まりを合わせる
     spans = list_speech_spans(probabilities)
-    # エンジンの時刻の行: 話し始めより遅れた行を、直前の話し声へも合わせる
-    if transcript.line_start_source == "engine":
-        aligned = snap_engine_line_starts(lines, spans)
-    # 区切った位置の行: 話し始めより遅れないため、次の話し声へだけ合わせる
-    else:
-        aligned = snap_line_starts(lines, spans)
+    match transcript.line_start_source:
+        # エンジンの時刻の行: 話し始めより遅れた行を、直前の話し声へも合わせる
+        case "engine":
+            aligned = snap_engine_line_starts(lines, spans)
+        # 区切った位置の行: 話し始めより遅れないため、次の話し声へだけ合わせる
+        case "cut":
+            aligned = snap_line_starts(lines, spans)
+        case _:
+            assert_never(transcript.line_start_source)
     logger.info(
         "行の始まりを話し声の始まりへ合わせた（行 %s・合わせた行 %s・話し声の範囲 %s・%.1f 秒）",
         len(lines),

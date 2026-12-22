@@ -190,7 +190,7 @@ request:
     location: header
     description: 待ち受けのホスト。ゲートウェイは `localhost:{ポート}` に書き換えて引き渡す
     constraints: '`127.0.0.1:{ポート}` か `localhost:{ポート}`'
-    status: planned
+    status: implemented
   - name: Origin
     type: str
     required: false
@@ -198,14 +198,14 @@ request:
     location: header
     description: ブラウザが付ける要求元。画面と同じオリジンの GET には付かない
     constraints: 付いていれば設定の許す Origin（api.allowed_web_origins）にあること
-    status: planned
+    status: implemented
   - name: job_id
     type: str
     required: true
     location: path
     description: 音声を受け付ける が返却したジョブの ID
     example: q3Vb8sXk2mJf0tLw9eRzAg
-    status: planned
+    status: implemented
 response:
   - name: job_id
     type: str
@@ -223,8 +223,8 @@ response:
     notes: ジョブの状態によらず同じ値。常駐サービスの起動時の設定（`transcription.engine`。反映は再起動）で決まる。デスクトップの文字起こし中の表示と同じ判定
   - name: text
     type: str | None
-    description: 用語集と文頭・文末の文言で補正した起こした文字
-    notes: '`done` のときだけ文字列（話し声が無ければ空文字）。それ以外は null'
+    description: 文頭・文末の文言を削除した後に、用語集で補正した起こした文字
+    notes: '`done` のときだけ文字列（話し声が無ければ空文字）。それ以外は null。エンジンが `haas` で話者分離・改行を指定しない依頼は、文ごとに改行する（`lines` は 1 行が 1 文）'
   - name: error
     type: str | None
     description: 文字起こしに失敗した理由

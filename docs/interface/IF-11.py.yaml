@@ -387,7 +387,7 @@ request:
     location: header
     description: 待ち受けのホスト。ゲートウェイは `localhost:{ポート}` に書き換えて引き渡す
     constraints: '`127.0.0.1:{ポート}` か `localhost:{ポート}`'
-    status: planned
+    status: implemented
   - name: Origin
     type: str
     required: false
@@ -395,7 +395,7 @@ request:
     description: 画面を開いたオリジン。ブラウザは POST に必ず付け、同じ端末のほかのプロセスは付けない
     constraints: 付いていれば、設定の許す Origin（api.allowed_web_origins）にあること
     example: https://voice.example.com
-    status: planned
+    status: implemented
     default: なし（Origin を確認せずに通す）
   - name: Content-Length
     type: int
@@ -404,7 +404,7 @@ request:
     location: header
     description: 本文の大きさ。付いていれば本文を読み込む前に上限と比べる
     constraints: ブラウザの本文の上限未満
-    status: planned
+    status: implemented
   - name: audio
     type: UploadFile
     required: true
@@ -413,7 +413,7 @@ request:
     constraints: PyAV（faster-whisper）で音声のストリームを読み込める形式（webm・ogg・mp4・MP3・WAV など）
     format: binary
     notes: 形式は Content-Type やファイル名ではなく、中身を PyAV で開いて決める。一時のファイルの拡張子は PyAV が読み込んだ容れ物の形式から付ける
-    status: planned
+    status: implemented
   - name: glossary_preset
     type: str
     required: false
@@ -423,7 +423,7 @@ request:
     constraints: 設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）。空文字は指定なしとして扱う
     example: 会議
     notes: '`POST /sessions` の `glossary_preset` と同じ名前で指す'
-    status: planned
+    status: implemented
   - name: diarize
     type: bool
     required: false
@@ -514,6 +514,10 @@ constraints:
   - item: 使用できる OS
     constraint: 常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
     notes: OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
+  - item: OpenAI API が受けられない音声
+    constraint: エンジンが openai の場合は、ogg の音声と OpenAI へ送信する音声の上限を超える音声も受け付け、ジョブを失敗にする
+    decided_by: NFR-1#requirements[OpenAIへ送信する音声の上限]
+    notes: 失敗の理由は、文字起こしの結果の `error` で返却する
 test_file: tests/integration/test_accept_web_audio.py
 aliases:
   - POST /web/transcriptions

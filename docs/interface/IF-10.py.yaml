@@ -369,7 +369,7 @@ request:
     location: body
     description: 連続録音にするか。true なら、完了が来るまで録音を停止せず、無音で区切った区間ごとに起こした文字をコールバック先へ送信する。false なら、1 回の録音を確定してから 1 回だけ返す
     example: 'true'
-    status: planned
+    status: implemented
   - name: glossary_preset
     type: str
     required: false
@@ -378,7 +378,7 @@ request:
     description: この録音セッションの補正に使用する用語集のプリセットの名前。開始の時点で決まり、後から設定で選ぶプリセットを変えてもこの録音セッションは指定したプリセットで補正する。連続録音では区間ごとの文字に適用する
     constraints: 設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）
     example: 会議
-    status: planned
+    status: implemented
   - name: diarize
     type: bool
     required: false
@@ -449,9 +449,12 @@ constraints:
   - item: 区切り
     constraint: continuous が true のときだけ。話し声の後で、設定の区切る無音の長さ（api.continuous.min_silence_sec）以上無音が続いたところで区切る。無音が来ないまま区間が区間の最大の長さに達したら、直近の短い無音の中（無ければその位置）で区切る。話し声を含まない間は区間にしない
     decided_by: NFR-1#requirements[区間の最大の長さ]
-    notes: 話し声か無音かは常駐アプリに同梱の Silero VAD（faster-whisper 1.2.1 と同じモデル） で判定する。背景にノイズがあると区切りの無音をわずかに超える間では区切れず、区間が長くなることがある
+    notes: 話し声か無音かは常駐アプリに同梱の Silero VAD（faster-whisper 1.2.1 と同じモデル） で判定する。背景にノイズがあると区切りの無音をわずかに超える間では区切れず、区間が長くなることがある。背景の人の声（ゲームの台詞など）は話し声と見分けられず、続く間は区切れない
   - item: 話者分離・改行
     constraint: 開始の時点の指定を録音セッションに持たせ、確定した録音（連続録音は区切った区間ごと）を ブラウザの音声を文字に起こす と同じ区切りで起こす。指定の確認はマイクを開く前に行う
+  - item: 画面の消灯の抑止
+    constraint: 抑止するのは、常駐アプリが動く PC の画面のみ
+    notes: 呼び出し元の画面を別の端末のブラウザで開いて録音を操作する場合は、呼び出し元の画面が録音の間 Screen Wake Lock を取得し、録音を終えたら解放する
 test_file: tests/integration/test_start_session.py
 aliases:
   - POST /sessions

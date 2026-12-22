@@ -1,0 +1,121 @@
+id: MOD-164
+visibility: internal
+title: 常駐アプリ / 補正 / tools.py
+lead: 用語集の 4 つの MCP のツールの登録を受け持ち、ツールの引数か返却の方法を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/correction/test_tools.py
+functions:
+  - name: to_tool_result
+    title: ツールの結果の作成
+    kind: 関数
+    container: features/correction/tools.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 結果を、指定した形式のツールの結果にする
+    args:
+      - name: result
+        type: ResultT
+        required: true
+        passing: positional
+        description: 返却する DTO
+      - name: output_format
+        type: OutputFormat
+        required: true
+        passing: keyword
+        description: 形式
+      - name: render
+        type: Callable[[ResultT], str]
+        required: true
+        passing: keyword
+        description: Markdown を作る関数
+    returns:
+      type: mcp.types.CallToolResult
+      description: ツールの結果
+    process: |-
+      1. markdown なら、render した文を text に入れ、structuredContent を付けない
+      2. json なら、pydantic の TypeAdapter で JSON の値にし（日時は ISO 8601）、structuredContent と text に同じ内容を入れる
+    unit_tests:
+      - name: test_to_tool_result_when_json
+        case: 正常
+        summary: 同じ内容を 2 か所に入れる
+        condition: 日時と None を持つ結果・json
+        mock: なし
+        expected: structuredContent と、text を JSON として読み込んだ値が同じ
+      - name: test_to_tool_result_when_markdown
+        case: 正常
+        summary: text だけで返却する
+        condition: markdown
+        mock: なし
+        expected: structuredContent が None
+    status: planned
+  - name: register_glossary_tools
+    title: ツールの登録
+    kind: 関数
+    container: features/correction/tools.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 4 つのツールを、説明文を付けて MCP サーバーへ登録する
+    args:
+      - name: server
+        type: MCPServer
+        required: true
+        passing: positional
+        description: 登録先
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
+      - name: prompt
+        type: McpPrompt
+        required: true
+        passing: positional
+        description: 説明文
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. ツールの関数を、この関数の中で定義する。引数の説明は `Annotated[型, Field(description=prompt.tools[ツール].args[引数])]` で付ける
+         - list_glossaries: query の list_glossaries を呼ぶ
+         - search_glossary_entries: search_entries を、返却する形式の text を作る関数を引き渡して呼ぶ
+         - check_glossary_changes: schemas の to_changes で変え、editing の check_changes を呼ぶ
+         - apply_glossary_changes: editing の apply_changes を呼ぶ
+      2. ツールの中の GlossaryEditError は、メッセージのまま ToolError にする（`raise ... from`）
+      3. `MCPServer.add_tool` で、名前・タイトル・prompt の説明文・annotations を付けて登録する（`structured_output=False`）。apply_glossary_changes は `destructive_hint=True`、ほかは `read_only_hint=True` にする
+    unit_tests:
+      - name: test_register_glossary_tools
+        case: 正常
+        summary: 説明文と性質を付けて登録する
+        condition: 本物のプロンプトファイルで登録し、list_tools を呼ぶ
+        mock: なし
+        expected: 4 つのツールの名前・全ての引数の名前がプロンプトファイルと足りない・余るものなく一致し、全てに説明がある。read_only_hint が apply_glossary_changes 以外で True
+      - name: test_register_glossary_tools_when_edit_error
+        case: 正常
+        summary: 断った理由をツールの実行エラーにする
+        condition: 一覧に無い用語集で search_glossary_entries を SDK の Client から呼ぶ
+        mock: なし（一時フォルダ）
+        expected: is_error が True で、text に今ある用語集の名前が入る
+    status: planned
+notes:
+  登録の決まり: |-
+    ツールの関数は同期の関数にする。SDK が、同期のツールを AnyIO のワーカースレッドで並行に実行し、API のイベントループを止めない（mcp 2.4.0 で確認した）。
+    引数の説明は関数の中の値を参照するため、このファイルは `from __future__ import annotations` を使用しない（文字列の注釈では、SDK が関数の中の名前を解決できない）。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | to_tool_result | 応答・structured・CallToolResult | problem_response（HTTP のエラーの応答） | 別に新規作成する。意味が違う |
+    | register_glossary_tools | 登録・register・route | register_exception_handlers・features/session/route.py | 別に新規作成する。MCP のツールの登録は無い |
+refs:
+  - to: MCP-1
+    item: tools
+    type: references
+    when: ツールを追加・削除するとき。
+  - to: LIB-58
+    type: requires
+    when: 『mcp』の使い方と制約を確認するとき。
+tags:
+  - name: tool:mcp
+    main: true
+  - name: topic:用語集
+  - name: topic:ツール
+  - name: action:登録

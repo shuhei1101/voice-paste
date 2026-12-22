@@ -217,6 +217,46 @@ entries:
         name: tray_starting.png・tray_idle.png・tray_recording.png・tray_transcribing.png・tray_failed.png
         contents: トレイのアイコン（状態ごと）
   - type: folder
+    name: .claude-plugin
+    contents: Claude Code のマーケットプレイスの定義
+    content_types:
+      - manifest
+    children:
+      - type: file
+        name: marketplace.json
+        contents: このリポジトリが配るプラグインの一覧
+        content_types:
+          - manifest
+  - type: folder
+    name: plugins
+    contents: Claude Code のプラグイン（プラグインごとに 1 フォルダ）
+    content_types:
+      - manifest
+      - source
+    children:
+      - type: folder
+        name: voice-paste
+        contents: 常駐アプリの MCP サーバーへ接続するプラグイン。常駐アプリのコードは入れない
+        content_types:
+          - manifest
+          - source
+        children:
+          - type: folder
+            name: .claude-plugin
+            contents: プラグインの名前と説明（plugin.json）
+            content_types:
+              - manifest
+          - type: file
+            name: .mcp.json
+            contents: MCP サーバーの接続先と、ヘッダーを取得するスクリプトの指定
+            content_types:
+              - manifest
+          - type: folder
+            name: scripts
+            contents: 接続のヘッダーを出力するスクリプト
+            content_types:
+              - source
+  - type: folder
     name: content
     contents: 常駐アプリが読み込む、設定で上書きしない定義の原本
     content_types:

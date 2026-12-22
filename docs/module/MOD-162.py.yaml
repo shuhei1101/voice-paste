@@ -1,0 +1,579 @@
+id: MOD-162
+visibility: internal
+title: 常駐アプリ / 補正 / editing.py
+lead: 用語集の変更の検査・影響の確認・書き込みと、設定画面との排他・確認の控えを受け持ち、Claude Code からの書き込みの決まりを変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/correction/test_editing.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map: {"title": "用語集の編集"} -->
+
+      ```mermaid
+      flowchart LR
+        n1["影響の確認"]
+        n2["書き込み"]
+        n3["影響の確認の控え"]
+        n4["設定画面との排他"]
+        n5["変更の適用"]
+        n6["履歴への影響"]
+        n7["警告"]
+        n1 --> n5
+        n1 --> n6
+        n1 --> n7
+        n1 -->|控える| n3
+        n2 -->|取り出す・捨てる| n3
+        n2 -->|排他を取る| n4
+      ```
+
+      <!-- /map -->
+classes:
+  - name: GlossaryEditGate
+    title: 設定画面との排他
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    role: ランタイム
+    kind: クラス
+    summary: 設定画面を開いているかを持ち、書き込みの間に設定画面が開かないようにする
+    description: |-
+      長期に持つランタイム状態を持つためクラスにする。設定画面は、開いたときに読み込んだ変換を保存で丸ごと書き込む。書き込みの途中に設定画面が古い変換を読み込むと、保存で追加した変換が消えるため、設定画面を開く処理と書き込みを同じ `threading.Lock` で 1 つずつにする。
+      ツールは SDK のワーカースレッドで並行に呼ばれるため、この排他は同時に来た書き込みも 1 件ずつにする。
+      メインスレッドが待つのは、書き込み 1 件（用語集の読み込みと置き換え）の間だけ。
+    properties:
+      - name: _lock
+        type: threading.Lock
+        description: _is_settings_open と、書き込みの処理を守る
+        access: 内部 (_)
+      - name: _is_settings_open
+        type: bool
+        default: 'False'
+        description: 設定画面を開いているか
+        access: 内部 (_)
+    methods:
+      - name: open_settings
+        title: 設定画面を開く通知
+        kind: メソッド
+        scope: public
+        summary: 書き込みの終わりを待ってから、設定画面を開いている状態にする
+        returns:
+          type: None
+          description: なし
+        process: 1. 排他を取り、_is_settings_open を True にする
+        unit_tests:
+          - name: test_open_settings_when_writing
+            case: 正常
+            summary: 書き込みの間は待つ
+            condition: 別のスレッドで hold の中にいる間に open_settings を呼ぶ
+            mock: なし
+            expected: hold を抜けるまで戻らず、その後の hold が True を返却する
+      - name: close_settings
+        title: 設定画面を閉じた通知
+        kind: メソッド
+        scope: public
+        summary: 設定画面を閉じた状態にする
+        returns:
+          type: None
+          description: なし
+        process: 1. 排他を取り、_is_settings_open を False にする
+        unit_tests:
+          - name: test_close_settings
+            case: 正常
+            summary: 閉じた後は書き込める
+            condition: open_settings・close_settings の順に呼ぶ
+            mock: なし
+            expected: hold が False を返却する
+      - name: hold
+        title: 書き込みの排他
+        kind: メソッド
+        scope: public
+        summary: 排他を取ったまま処理を行うコンテキストマネージャ（`@contextmanager`）
+        returns:
+          type: Iterator[bool]
+          description: 設定画面を開いているか
+        process: |-
+          1. 排他を取り、_is_settings_open を引き渡す
+          2. 抜けるときに排他を放す（例外で抜けた場合も放す）
+        unit_tests:
+          - name: test_hold_when_error
+            case: 正常
+            summary: 例外で抜けても排他を放す
+            condition: hold の中で例外を送出した後に、もう一度 hold に入る
+            mock: なし
+            expected: 待たずに入れる
+    status: planned
+  - name: GlossaryCheckStore
+    title: 影響の確認の控え
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    role: ランタイム
+    kind: クラス
+    summary: 確認の ID ごとに書き込む内容を控える
+    description: 長期に持つランタイム状態を持つためクラスにする。ツールは並行に呼ばれるため、`collections.OrderedDict` を `threading.Lock` の中で読み書きする。
+    properties:
+      - name: _edits
+        type: OrderedDict[str, PreparedEdit]
+        description: 確認の ID → 書き込む内容（控えた順）
+        access: 内部 (_)
+      - name: _lock
+        type: threading.Lock
+        description: _edits を守る
+        access: 内部 (_)
+    methods:
+      - name: add
+        title: 控える
+        kind: メソッド
+        scope: public
+        summary: 書き込む内容を控え、確認の ID を返却する
+        args:
+          - name: edit
+            type: PreparedEdit
+            required: true
+            passing: positional
+            description: 書き込む内容
+        returns:
+          type: str
+          description: 確認の ID（`secrets.token_urlsafe(CHECK_ID_BYTES)`）
+        process: |-
+          1. 新しい ID で控える
+          2. CHECKS_KEPT を超えたら、最も古い控えを捨てる
+        unit_tests:
+          - name: test_add_when_full
+            case: 正常
+            summary: 上限を超えたら古い順に捨てる
+            condition: CHECKS_KEPT より 1 件多く控える
+            mock: なし
+            expected: 最初の ID が None、2 件目と最後の ID が控えを返却する
+      - name: get
+        title: 取り出す
+        kind: メソッド
+        scope: public
+        summary: 控えを返却する。控えは残す
+        args:
+          - name: check_id
+            type: str
+            required: true
+            passing: positional
+            description: 確認の ID
+        returns:
+          type: PreparedEdit | None
+          description: 控え。無ければ None
+        process: 1. ID の控えを返却する
+      - name: discard
+        title: 捨てる
+        kind: メソッド
+        scope: public
+        summary: 書き込んだ控えを捨てる
+        args:
+          - name: check_id
+            type: str
+            required: true
+            passing: positional
+            description: 確認の ID
+        returns:
+          type: None
+          description: なし
+        process: 1. ID の控えを除く（無ければ何もしない）
+        unit_tests:
+          - name: test_discard
+            case: 正常
+            summary: 捨てた控えは取り出せない
+            condition: add した ID を discard する
+            mock: なし
+            expected: get が None
+    status: planned
+functions:
+  - name: read_editing_state
+    title: 編集の状態の読み込み
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 書き込む用語集と、選んでいるプリセットの用語集を読み込む
+    args:
+      - &id001
+        name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
+      - name: glossary
+        type: str
+        required: true
+        passing: positional
+        description: 書き込む用語集の名前
+    returns:
+      type: EditingState
+      description: 確認と書き込みの間の変化を比べる状態
+    exceptions:
+      - name: GlossaryEditError
+        condition: 用語集が一覧に無い
+    process: |-
+      1. deps.get_settings の設定から用語集の一覧と選んでいるプリセットを取得する
+      2. glossary が一覧に無ければ、今ある名前を並べた GlossaryEditError を送出する
+      3. 書き込む用語集と、プリセットの用語集（list_preset_glossaries の順）を read_snapshot で読み込む。同じ用語集は 1 回だけ読み込む
+    unit_tests:
+      - name: test_read_editing_state_when_not_found
+        case: 異常
+        summary: 無い用語集を断る
+        condition: 一覧に無い名前
+        mock: なし（一時フォルダ）
+        expected: GlossaryEditError。今ある名前が入る
+        exception: 用語集が一覧に無い
+    status: planned
+  - name: plan_changes
+    title: 変更の適用
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 変更を検査して適用し、適用した後の行と、変更ごとの前と後を返却する。ファイルは書き換えない
+    args:
+      - name: rows
+        type: Sequence[GlossaryEntry]
+        required: true
+        passing: positional
+        description: 今の行
+      - name: changes
+        type: Sequence[AddChange | UpdateChange | DeleteChange]
+        required: true
+        passing: positional
+        description: 変更の並び
+    returns:
+      type: tuple[list[GlossaryEntry], list[ChangeOutcome]]
+      description: 適用した後の行と、変更の前と後
+    exceptions:
+      - name: GlossaryEditError
+        condition: 対象が無い・1 つに特定できない
+      - name: GlossaryEditError
+        condition: 値が正しくない
+      - name: GlossaryEditError
+        condition: 件数が範囲の外
+    process: |-
+      1. 件数が 1〜CHANGES_PER_REQUEST_LIMIT でなければ、受け付けられる件数を入れた GlossaryEditError を送出する
+      2. 修正・削除の対象を、今の行から探す
+         - position があれば、その行の誤変換が target.wrong と一致することを確認する。position が無ければ、誤変換が一致する行を探す
+         - 無い・一致しない場合は、変更の順番（`changes[0]`）を入れた GlossaryEditError を送出する
+         - 2 つ以上ある場合は、該当した行の position と正しい表記を並べた GlossaryEditError を送出する
+      3. 追加と、修正で指定した値を、前後の空白を除いて検査する。空の誤変換・改行を含む・ENTRY_TEXT_MAX_CHARS より長い・適用した後の誤変換と正しい表記が同じ・変わる項目が無い・同じ行への 2 つ目の変更は、変更の順番と理由を入れた GlossaryEditError を送出する
+      4. 修正は行の位置を保って置き換え、削除は除き、追加は並びの順に末尾へ加える
+      5. 変更ごとに、前の行の順番（今の行）と、後の行の順番（全ての変更を適用した後）を付ける
+    unit_tests:
+      - name: test_plan_changes
+        case: 正常
+        summary: まとめた変更を適用する
+        condition: 3 行に、1 行目の修正・2 行目の削除・2 つの追加
+        mock: なし
+        expected: 行が、修正した 1 行目・前の 3 行目・追加した 2 行の順。前の 3 行目の後の追加の position が 3・4
+      - name: test_plan_changes_when_ambiguous
+        case: 異常
+        summary: 1 つに特定できない対象を断る
+        condition: 同じ誤変換の 2 行と、position の無い削除
+        mock: なし
+        expected: GlossaryEditError。2 行の position が入る
+        exception: 対象が無い・1 つに特定できない
+      - name: test_plan_changes_when_position_mismatch
+        case: 異常
+        summary: 順番と誤変換が一致しない対象を断る
+        condition: position の行の誤変換が target.wrong と違う削除
+        mock: なし
+        expected: GlossaryEditError。changes[0] が入る
+        exception: 対象が無い・1 つに特定できない
+      - name: test_plan_changes_when_invalid
+        case: 異常
+        summary: 正しくない値を断る
+        condition: 空の誤変換・改行・51 字・誤変換と同じ正しい表記・変わる項目が無い修正・同じ行への 2 つの変更（parametrize で並べる）
+        mock: なし
+        expected: GlossaryEditError。変更の順番が入る
+        exception: 値が正しくない
+      - name: test_plan_changes_when_count_out_of_range
+        case: 異常
+        summary: 件数の範囲の外を断る
+        condition: 0 件と、上限より 1 件多い変更
+        mock: なし
+        expected: GlossaryEditError。9 件までと入る
+        exception: 件数が範囲の外
+    status: planned
+  - name: check_history
+    title: 履歴への影響
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 変更 1 件が履歴の文を置き換える件数と例を返却する
+    args:
+      - name: change
+        type: ChangeOutcome
+        required: true
+        passing: positional
+        description: 変更の前と後
+      - name: texts
+        type: Sequence[HistoryText]
+        required: true
+        passing: positional
+        description: 新しい順の履歴の文
+    returns:
+      type: CheckedChange
+      description: 履歴への影響を加えた変更
+    process: |-
+      1. 履歴から確認できるかを決める
+         - 後が無い・オフ・履歴が 0 件・オンのまま誤変換が変わらない場合は unavailable とし、affected_count を None にして終える
+         - 前が無いかオフなら checked、オンの変換の誤変換を変えるなら partial とする
+      2. 履歴ごとに文を行に分け、split_speaker_label で頭の話者のラベルを除いた文字に、後の誤変換を含むかを調べ、含む履歴を数える
+      3. 新しい順に EXAMPLE_LIMIT 件まで、最初に該当した行の、誤変換と前後 EXAMPLE_CONTEXT_CHARS 字を例にする。置き換わった後は、誤変換を正しい表記に置き換える
+    unit_tests:
+      - name: test_check_history
+        case: 正常
+        summary: 置き換わる件数と例を返却する
+        condition: 3 件のうち 2 件に「デブの位置」を含む履歴と、「dev1」への追加
+        mock: なし
+        expected: checked で affected_count が 2、例の after が「dev1」を含む
+      - name: test_check_history_when_speaker_label
+        case: 正常
+        summary: 話者のラベルを数えない
+        condition: '「話者A: 返事」だけの履歴と、誤変換「話者A」の追加'
+        mock: なし
+        expected: affected_count が 0
+      - name: test_check_history_when_many
+        case: 正常
+        summary: 例を上限までにする
+        condition: 該当する 4 件の履歴
+        mock: なし
+        expected: affected_count が 4、例が新しい 3 件
+      - name: test_check_history_when_not_checkable
+        case: 正常
+        summary: 確認できない変更を分ける
+        condition: 正しい表記の修正・オフ・削除・オフの追加・履歴 0 件での追加（parametrize で並べる）
+        mock: なし
+        expected: unavailable で affected_count が None
+      - name: test_check_history_when_wrong_changed
+        case: 正常
+        summary: 新しい誤変換だけを確認する
+        condition: オンの変換の誤変換の修正と、新しい誤変換を含む 1 件の履歴
+        mock: なし
+        expected: partial で affected_count が 1
+    status: planned
+  - name: list_warnings
+    title: 警告
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 変更を全て適用した後の変換から、警告を並べる
+    args:
+      - name: state
+        type: EditingState
+        required: true
+        passing: positional
+        description: 確認した状態
+      - name: rows
+        type: Sequence[GlossaryEntry]
+        required: true
+        passing: positional
+        description: 全ての変更を適用した後の、書き込む用語集の行
+      - name: changes
+        type: Sequence[ChangeOutcome]
+        required: true
+        passing: positional
+        description: 変更の前と後
+    returns:
+      type: list[ChangeWarning]
+      description: 警告（変更の順）
+    process: |-
+      1. 補正に適用される順の、オンの変換の並びを作る。書き込む用語集が使用中なら、プリセットの用語集を並びの順に 1 本につなぎ（書き込む用語集は rows に差し替える）、使用中でなければ rows だけにする
+      2. 使用中でなければ、not_in_use を、使用中の用語集の名前を入れて 1 つ加える（change_index は None）
+      3. 後がオンの追加・修正ごとに、並びの中の対象の変換自身を除いて調べる
+         - 誤変換が SHORT_WRONG_MAX_CHARS 以下なら short_wrong（前後の言葉を含めた長い言い回しでの登録を勧める）
+         - 正しい表記が空なら deletes_text
+         - 同じ誤変換の変換があれば duplicate。対象が全てより先に並ぶかを is_effective に入れる
+         - 先に並ぶ変換の正しい表記が、対象の誤変換を含めば replaces_result。final_text は、関係する変換の誤変換に並びを全て適用した表記
+         - 後に並ぶ変換の誤変換を、対象の正しい表記が含めば result_replaced。final_text は、対象の誤変換に並びを全て適用した表記
+      4. 関係する変換は、並びの順で最初の 1 件を related に、総数を related_count に入れる
+    unit_tests:
+      - name: test_list_warnings_when_related
+        case: 正常
+        summary: 重複と連鎖を区別する
+        condition: 「共通」（くろーど→クロード）と「会議」（アジェンだ→agenda）を使用し、「共通」へ追加した「アジェンだ」「クロード」「あじぇんだ」→「アジェンだ」のそれぞれ（parametrize で並べる）
+        mock: なし
+        expected: 順に duplicate（is_effective=True）・replaces_result（final_text「Claude」）・result_replaced（final_text「agenda」）
+      - name: test_list_warnings_when_same_request
+        case: 正常
+        summary: 同じ依頼の変更どうしを、適用した後の並びで判定する
+        condition: 同じ誤変換の削除と追加・正しい表記の修正・連鎖する 2 つの追加（parametrize で並べる）
+        mock: なし
+        expected: 前の 2 つに duplicate が無く、連鎖する追加の 1 件目に result_replaced が付く
+      - name: test_list_warnings_when_short
+        case: 正常
+        summary: 短い変換元の境界
+        condition: 4 字と 5 字の追加
+        mock: なし
+        expected: 4 字だけに short_wrong
+      - name: test_list_warnings_when_not_in_use
+        case: 正常
+        summary: 使用中でない用語集を示す
+        condition: 選んでいるプリセットに無い用語集への追加
+        mock: なし
+        expected: not_in_use が 1 つで、使用中の用語集の名前が入る
+      - name: test_list_warnings_when_disabled
+        case: 正常
+        summary: オフの変換に付けない
+        condition: 4 字以下のオフの追加
+        mock: なし
+        expected: 警告が無い
+    status: planned
+  - name: check_changes
+    title: 影響の確認
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 変更を書き込まずに検査し、影響と確認の ID を返却する
+    side_effects: deps.checks に書き込む内容を控える
+    args:
+      - *id001
+      - name: glossary
+        type: str
+        required: true
+        passing: positional
+        description: 書き込む用語集の名前
+      - name: changes
+        type: Sequence[AddChange | UpdateChange | DeleteChange]
+        required: true
+        passing: positional
+        description: 変更の並び
+    returns:
+      type: CheckResult
+      description: 影響の確認の結果
+    exceptions:
+      - name: GlossaryEditError
+        condition: 用語集が一覧に無い・読み込めない
+      - name: GlossaryEditError
+        condition: 変更を受け付けられない（plan_changes）
+    process: |-
+      1. read_editing_state で状態を読み込む。書き込む用語集を読み込めなければ、名前と理由を入れた GlossaryEditError を送出する
+      2. plan_changes で適用した後の行と、変更の前と後を作る
+      3. deps.read_history(CHECK_HISTORY_LIMIT) の文で、変更ごとに check_history を呼ぶ
+      4. list_warnings で警告を並べる
+      5. PreparedEdit を deps.checks に控え、確認の ID を取得する
+      6. 読み込めない使用中の別の用語集を skipped_glossaries に入れて、CheckResult にする
+         - before と related の誤変換・正しい表記・final_text は、ENTRY_TEXT_MAX_CHARS を超える分を切って末尾を `…` にする（控える内容は切らない）
+    unit_tests:
+      - name: test_check_changes
+        case: 正常
+        summary: 影響と確認の ID を返却し、書き込まない
+        condition: 使用中の用語集への追加と、該当する履歴
+        mock: read_history（一時フォルダ）
+        expected: check_id があり、CSV の中身が変わらない
+      - name: test_check_changes_when_long_existing_entry
+        case: 正常
+        summary: 設定画面で登録した長い値を切る
+        condition: 60 字の正しい表記の行の削除
+        mock: なし（一時フォルダ）
+        expected: before の right が 50 字で「…」で終わる
+      - name: test_check_changes_when_unreadable
+        case: 異常
+        summary: 書き込む用語集を読み込めなければ断る
+        condition: 見出しの列が無い CSV への追加
+        mock: なし（一時フォルダ）
+        expected: GlossaryEditError。名前と理由が入り、控えが増えない
+        exception: 書き込む用語集を読み込めない
+    status: planned
+  - name: apply_changes
+    title: 書き込み
+    kind: 関数
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 確認した変更を用語集へ書き込む
+    side_effects: 用語集の CSV を置き換え、控えを捨てる
+    args:
+      - *id001
+      - name: check_id
+        type: str
+        required: true
+        passing: positional
+        description: 確認の ID
+      - name: user_confirmed
+        type: bool
+        required: true
+        passing: keyword
+        description: ユーザーの確認を取ったか
+    returns:
+      type: ApplyResult
+      description: 書き込んだ変更
+    exceptions:
+      - name: GlossaryEditError
+        condition: 書き込みを断る
+      - name: GlossaryEditError
+        condition: CSV へ書き込めない
+    process: |-
+      1. user_confirmed が False なら、影響の確認結果をユーザーに示して確認を取ることを入れた GlossaryEditError を送出する
+      2. deps.edit_gate.hold で排他を取る。以降は排他の中で行う
+      3. deps.checks から控えを取り出す。無ければ、影響の確認からやり直すことを入れた GlossaryEditError を送出する
+      4. 設定画面を開いていれば、閉じてから呼び直すことを入れた GlossaryEditError を送出する
+      5. read_editing_state で今の状態を読み込み、控えた状態と比べる。違うか、用語集が一覧に無ければ、変わったことと影響の確認からやり直すことを入れた GlossaryEditError を送出する
+      6. save_glossary で控えた行を書き込む
+         - OSError の場合、書き込めない理由を入れた GlossaryEditError を送出する（`raise ... from`。控えは捨てない）
+           - `[ERROR]` Claude Code からの用語集の書き込みに失敗した（用語集の名前）
+      7. 控えを捨て、ApplyResult を返却する
+         - `[INFO]` Claude Code から用語集を書き込んだ（用語集の名前・変更の件数）
+    unit_tests:
+      - name: test_apply_changes
+        case: 正常
+        summary: 控えた行を書き込み、控えを捨てる
+        condition: check_changes の ID で書き込み、同じ ID でもう一度呼ぶ
+        mock: なし（一時フォルダ）
+        expected: CSV に追加した行があり、2 回目は GlossaryEditError
+      - name: test_apply_changes_when_rejected
+        case: 異常
+        summary: 断る場合は書き込まない
+        condition: user_confirmed=False・無い ID・設定画面を開いている・確認の後に行かプリセットを変えた（parametrize で並べる）
+        mock: なし（一時フォルダ）
+        expected: GlossaryEditError。CSV が変わらない
+        exception: 書き込みを断る
+      - name: test_apply_changes_when_retry_after_settings_closed
+        case: 正常
+        summary: 設定画面を閉じた後に同じ ID で書き込める
+        condition: 設定画面を開いている間に断られた後、close_settings して呼び直す
+        mock: なし（一時フォルダ）
+        expected: 書き込める
+      - name: test_apply_changes_when_write_failed
+        case: 異常
+        summary: 書き込めない場合は控えを残す
+        condition: os.replace が OSError
+        mock: os.replace
+        expected: GlossaryEditError の後、差し替えを戻して同じ ID で書き込める
+        exception: CSV へ書き込めない
+      - name: test_apply_changes_when_concurrent
+        case: 正常
+        summary: 同じ ID の同時の書き込みは 1 回だけ成功する
+        condition: 同じ ID で 2 つのスレッドから呼ぶ
+        mock: なし（一時フォルダ）
+        expected: 1 つが成功し、もう 1 つが GlossaryEditError
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | GlossaryEditGate | 排他・lock・gate・開いている | SingleInstanceLock・LinuxSingleInstanceLock（プロセスの単一インスタンスの排他） | 別に新規作成する。プロセスの間ではなく、画面とツールのスレッドの間の排他で意味が違う |
+    | GlossaryCheckStore | 控え・一覧・deque・上限で捨てる | WebJobQueue（終わったジョブを件数の上限で捨てる） | 別に新規作成する。待ち行列とスレッドを持たない。見た目が似た箇所は 2 か所のため共通化しない |
+    | plan_changes・check_history・list_warnings | 適用・置き換え・apply・重複・overlap | apply_glossary（全ての変換を適用する）・find_glossary_name_overlaps（用語集の名前の重なり） | 別に新規作成する。final_text は apply_glossary を呼んで求め、補正の決まりを 2 か所に記載しない |
+    | apply_changes | 保存・save・apply | save_glossary（CSV の書き込み）・main の apply_settings（設定画面の保存） | 別に新規作成する。書き込みは save_glossary を呼ぶ |
+refs:
+  - to: IF-20
+    type: references
+    when: 影響の確認の返却する項目・断る条件を確認するとき。
+  - to: IF-21
+    type: references
+    when: 書き込みを断る条件と、控えの扱いを確認するとき。
+  - to: MOD-30
+    item: classes[UiController]
+    type: change_together
+    when: 設定画面を開く・閉じるときに排他へ伝える箇所を変えるとき。
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:排他
+  - name: topic:スレッド
+  - name: tool:mcp
+  - name: action:検査
+  - name: action:書き込み

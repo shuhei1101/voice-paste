@@ -1,0 +1,143 @@
+id: MOD-160
+visibility: internal
+title: 常駐アプリ / 補正 / schemas.py
+lead: check_glossary_changes の引数 changes の入力の型を受け持ち、変更の種類か項目を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/correction/test_schemas.py
+data_models:
+  - name: EntryTargetInput
+    title: 対象の変換の入力
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    role: スキーマ
+    summary: 修正・削除の `target`
+    inherits: pydantic.BaseModel
+    properties:
+      - name: wrong
+        type: str
+        description: 今の誤変換
+      - name: position
+        type: int | None
+        default: None
+        description: 行の順番
+    status: planned
+  - name: EntrySetInput
+    title: 変える項目の入力
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    role: スキーマ
+    summary: 修正の `set`
+    inherits: pydantic.BaseModel
+    properties:
+      - name: wrong
+        type: str | None
+        default: None
+        description: 新しい誤変換
+      - name: right
+        type: str | None
+        default: None
+        description: 新しい正しい表記
+      - name: enabled
+        type: bool | None
+        default: None
+        description: オンにするか
+    status: planned
+  - name: AddChangeInput
+    title: 追加の入力
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    role: スキーマ
+    summary: '`op: add` の変更'
+    inherits: pydantic.BaseModel
+    properties:
+      - name: op
+        type: Literal['add']
+        description: 判別子
+      - name: wrong
+        type: str
+        description: 誤変換
+      - name: right
+        type: str
+        description: 正しい表記
+      - name: enabled
+        type: bool
+        default: 'True'
+        description: オンにするか
+    status: planned
+  - name: UpdateChangeInput
+    title: 修正の入力
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    role: スキーマ
+    summary: '`op: update` の変更'
+    inherits: pydantic.BaseModel
+    properties:
+      - name: op
+        type: Literal['update']
+        description: 判別子
+      - name: target
+        type: EntryTargetInput
+        description: 対象
+      - name: set
+        type: EntrySetInput
+        description: 変える項目
+    status: planned
+  - name: DeleteChangeInput
+    title: 削除の入力
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    role: スキーマ
+    summary: '`op: delete` の変更'
+    inherits: pydantic.BaseModel
+    properties:
+      - name: op
+        type: Literal['delete']
+        description: 判別子
+      - name: target
+        type: EntryTargetInput
+        description: 対象
+    status: planned
+functions:
+  - name: to_changes
+    title: 入力の変換
+    kind: 関数
+    container: features/correction/schemas.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 入力の並びを、編集が受け取る変更の並びに変える
+    args:
+      - name: inputs
+        type: Sequence[ChangeInput]
+        required: true
+        passing: positional
+        description: 検証済みの入力
+    returns:
+      type: list[AddChange | UpdateChange | DeleteChange]
+      description: 同じ並びの変更
+    process: 1. 種類ごとに AddChange・UpdateChange・DeleteChange を作る（値の検査は編集の check_changes が行う）
+    unit_tests:
+      - name: test_to_changes
+        case: 正常
+        summary: 3 種類の入力を同じ並びの変更にする
+        condition: 追加・修正（set は right だけ）・削除の入力
+        mock: なし
+        expected: 同じ並びの AddChange・UpdateChange（wrong と enabled が None）・DeleteChange が返る
+      - name: test_change_input_when_unknown_key
+        case: 異常
+        summary: 知らない項目を断る
+        condition: '`op: add` に `position` を付けた値を ChangeInput で検証する'
+        mock: なし
+        expected: ValidationError
+    status: planned
+notes:
+  判別共用体: '`type ChangeInput = Annotated[AddChangeInput | UpdateChangeInput | DeleteChangeInput, Field(discriminator="op")]` を同じファイルに配置し、ツールの引数 `changes` の要素の型にする。全てのモデルは `extra="forbid"` にし、綴りの違う項目を無視せずに断る。'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 入力のモデル | 入力・schemas・Request | web_transcription/schemas.py（ブラウザの API の応答） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:スキーマ
+  - name: tool:mcp
+  - name: tool:pydantic

@@ -2,6 +2,18 @@ summary: クラス / 関数 / 関数型 インデックス（単体テストの�
 items:
   - page: MOD-11.py.yaml
     summary: 用語集の CSV を読み書きし、補正に使用する用語集の誤変換を正しい表記へ置き換える。決まった入力に決まった出力を返却し、特性テストの基準になる。
+  - page: MOD-159.py.yaml
+    summary: 用語集を Claude Code から参照・編集するときに渡す型と上限の定数を受け持ち、ツールの返却する項目か上限を変えるときに参照する。
+  - page: MOD-160.py.yaml
+    summary: check_glossary_changes の引数 changes の入力の型を受け持ち、変更の種類か項目を変えるときに参照する。
+  - page: MOD-161.py.yaml
+    summary: 用語集の一覧と、変換の検索を受け持ち、Claude Code へ返却する用語集の参照の内容を変えるときに参照する。
+  - page: MOD-162.py.yaml
+    summary: 用語集の変更の検査・影響の確認・書き込みと、設定画面との排他・確認の控えを受け持ち、Claude Code からの書き込みの決まりを変えるときに参照する。
+  - page: MOD-163.py.yaml
+    summary: 用語集のツールの結果の Markdown を受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。
+  - page: MOD-164.py.yaml
+    summary: 用語集の 4 つの MCP のツールの登録を受け持ち、ツールの引数か返却の方法を変えるときに参照する。
   - page: MOD-9.py.yaml
     summary: 確定した録音と起こした文字を `%LOCALAPPDATA%\voice-paste\history\`（Linux は `~/.local/share/voice-paste/history/`）に残し、保持期間を過ぎたものを削除する。文字起こしの成否より先に録音を残す。
   - page: MOD-64.py.yaml
@@ -164,6 +176,8 @@ items:
     summary: 常駐アプリ / APIサーバー / body_limit.py
   - page: MOD-20.py.yaml
     summary: 常駐アプリ / APIサーバー / error_handlers.py
+  - page: MOD-165.py.yaml
+    summary: 用語集のツールを持つ MCP サーバーの組み立てを受け持ち、MCP サーバーの名前・ツールの集約・接続の提供範囲を変えるときに参照する。
   - page: MOD-15.py.yaml
     summary: 常駐アプリ / APIサーバー / middleware.py
   - page: MOD-16.py.yaml
@@ -316,3 +330,5 @@ items:
     summary: 外の端末の画面 / 文字起こしの画面 / use-glossary-presets.ts
   - page: MOD-157.ts.yaml
     summary: 外の端末の画面 / 文字起こしの画面 / use-kept-audio-restore.ts
+  - page: MOD-166.sh.yaml
+    summary: 常駐アプリの起動ごとのトークンを Authorization のヘッダーとして出力するスクリプトを受け持ち、トークンのファイルの探し方を変えるときに参照する。

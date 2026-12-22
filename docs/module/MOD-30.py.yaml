@@ -87,6 +87,12 @@ data_models:
       - name: switch_output
         type: Callable[[str], None]
         description: 文字起こし中に届ける出力先を差し替える（SessionManager.switch_output）。文字起こし中の表示の切り替えのボタンが呼ぶ
+      - name: begin_settings_editing
+        type: Callable[[], None]
+        description: 設定画面を作る前に呼ぶ。書き込み中の Claude Code からの用語集の書き込みの終わりを待ち、以降の書き込みを断る（GlossaryEditGate.open_settings）
+      - name: end_settings_editing
+        type: Callable[[], None]
+        description: 設定画面が閉じた後に呼ぶ（GlossaryEditGate.close_settings）
       - name: list_glossary_presets
         type: Callable[[], list[GlossaryPresetSettings]]
         description: 今の設定の用語集のプリセットの一覧（glossary_presets が空なら「既定」の 1 件。一覧に無い用語集の名前は除外する。resolve_glossary_presets）
@@ -360,7 +366,7 @@ classes:
         process: |-
           1. 設定画面が開いている場合、`setWindowState` で最小化を除き、`showNormal`・`raise_`・`activateWindow` で最前面に出す
              - group が None でなければ SettingsWindow.show_group(group, add_shortcut_row=add_shortcut_row) を呼ぶ
-          2. 開いていない場合、SettingsWindow を作って saved・restart_requested・closed・hotkey_capturing をつなぎ、show_group(group か 出力先, add_shortcut_row=add_shortcut_row) の後に表示して前面に出す
+          2. 開いていない場合、UiDeps.begin_settings_editing を呼んでから（SettingsWindow を作れずに例外になったら UiDeps.end_settings_editing を呼んで例外を伝える）、SettingsWindow を作って saved・restart_requested・closed・hotkey_capturing をつなぎ、show_group(group か 出力先, add_shortcut_row=add_shortcut_row) の後に表示して前面に出す
         returns:
           type: None
           description: なし
@@ -377,6 +383,18 @@ classes:
             condition: open_settings(group="ショートカット", add_shortcut_row=True)
             mock: UiDeps の全関数
             expected: 設定画面が「ショートカット」のまとまりを選び、ショートカットの一覧に行が 1 つある
+          - name: test_open_settings_when_editing_gate
+            case: 正常
+            summary: 開いている間を用語集の書き込みに伝える
+            condition: open_settings を呼び、開いたままもう一度呼んでから取り消しで閉じる
+            mock: UiDeps の全関数
+            expected: begin_settings_editing が read_glossary より先に 1 回、end_settings_editing が閉じた後に 1 回呼ばれる
+          - name: test_open_settings_when_window_fails
+            case: 異常
+            summary: 設定画面を作れなければ書き込みを断ったままにしない
+            condition: read_glossary が例外を送出する UiDeps で open_settings を呼ぶ
+            mock: UiDeps の全関数
+            expected: 例外が伝わり、end_settings_editing が 1 回呼ばれる
           - name: test_open_settings_when_minimized
             case: 正常
             summary: 最小化した設定画面を戻し、まとまりを切り替える
@@ -422,6 +440,7 @@ classes:
           1. UiDeps.set_hotkey_capturing(False) を呼ぶ
           2. 設定画面を手放し、deleteLater で破棄する（中のコンボボックスのポップアップの窓も一緒に消える）
              - 欄のシグナルに SettingsWindow のメソッドをつないでいるため、参照を手放しただけでは GC で消えず、トップレベルの窓が開くたびに積もる
+          3. UiDeps.end_settings_editing を呼ぶ
       - name: on_glossary_preset_switch_requested
         title: 用語集のプリセットの切り替え
         summary: UiBridge.glossary_preset_switch_requested のスロット（メインスレッド）。UiDeps.switch_glossary_preset で切り替え、切り替えられたらトレイに切り替えの通知を出す（Tray.show_glossary_preset_switched）。設定画面が開いていても、画面の「補正に使うプリセット」の選択は変えない
@@ -607,6 +626,10 @@ classes:
             mock: QFileDialog.getOpenFileName・UiDeps
             expected: start_audio_file が呼ばれない
     refs:
+      - to: MOD-162
+        item: classes[GlossaryEditGate]
+        type: change_together
+        when: 設定画面と Claude Code からの書き込みの排他を変えるとき。
       - to: SCR-10
         type: requires
         when: "『録音の画面』の表示と振る舞いを確認するとき。"

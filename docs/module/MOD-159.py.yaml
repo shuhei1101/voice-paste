@@ -1,0 +1,615 @@
+id: MOD-159
+visibility: internal
+title: 常駐アプリ / 補正 / types.py
+lead: 用語集を Claude Code から参照・編集するときに渡す型と上限の定数を受け持ち、ツールの返却する項目か上限を変えるときに参照する。
+constants:
+  - name: CHANGES_PER_REQUEST_LIMIT
+    title: 1 回の依頼で扱う変換の件数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: check_glossary_changes が受け付ける変更の件数の上限（NFR-43）
+    value: '9'
+    status: planned
+  - name: CHECK_HISTORY_LIMIT
+    title: 確認する履歴の件数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 影響の確認で参照する、新しい順の履歴の件数の上限（NFR-41）
+    value: '1000'
+    status: planned
+  - name: EXAMPLE_LIMIT
+    title: 例の件数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 変更ごとに返却する、置き換わる箇所の例の件数の上限（NFR-44）
+    value: '3'
+    status: planned
+  - name: EXAMPLE_CONTEXT_CHARS
+    title: 例の前後の字数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 置き換わる箇所の例に含める、前と後ろのそれぞれの字数（IF-20 の examples）
+    value: '20'
+    status: planned
+  - name: CHECKS_KEPT
+    title: 控えの件数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 影響の確認を控える件数の上限（NFR-45）
+    value: '100'
+    status: planned
+  - name: CHECK_ID_BYTES
+    title: 確認の ID の乱数のバイト数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: secrets.token_urlsafe に指定するバイト数（128 bit）
+    value: '16'
+    status: planned
+  - name: SHORT_WRONG_MAX_CHARS
+    title: 短い変換元の字数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: この字数以下の誤変換に警告を付ける（NFR-46）
+    value: '4'
+    status: planned
+  - name: ENTRY_TEXT_MAX_CHARS
+    title: 誤変換と正しい表記の長さ
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: Claude Code から追加・修正する誤変換と正しい表記の、それぞれの字数の上限（NFR-47）
+    value: '50'
+    status: planned
+  - name: SEARCH_LIMIT_DEFAULT
+    title: 検索の既定の件数
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: search_glossary_entries の limit を省いた場合の件数（IF-19）
+    value: '20'
+    status: planned
+  - name: SEARCH_LIMIT_MAX
+    title: 検索の件数の上限
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: search_glossary_entries の limit の上限（IF-19）
+    value: '100'
+    status: planned
+  - name: SEARCH_RESULT_MAX_CHARS
+    title: 検索結果の字数の上限
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: search_glossary_entries の 1 回の結果の字数の上限（IF-19 の制約「返却の量」）
+    value: '20000'
+    status: planned
+enums:
+  - name: OutputFormat
+    title: 返却する形式
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: ツールの結果の形式（`Literal` の型エイリアス）
+    values:
+      - value: markdown
+        title: Markdown
+        description: text だけで返却する
+      - value: json
+        title: JSON
+        description: structuredContent と text に同じ内容を入れる
+    status: planned
+  - name: HistoryCheck
+    title: 履歴の確認の結果
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 変更の影響を履歴から確認できたか（`Literal` の型エイリアス）
+    values:
+      - value: checked
+        title: 確認した
+        description: 追加と、オフからオンへの変更
+      - value: partial
+        title: 一部を確認した
+        description: オンの変換の誤変換を変える変更。新しい誤変換だけを確認した
+      - value: unavailable
+        title: 確認できない
+        description: それ以外の変更か、確認した履歴が 0 件
+    status: planned
+  - name: WarningKind
+    title: 警告の種類
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 影響の確認の警告の種類（`Literal` の型エイリアス）
+    values:
+      - value: short_wrong
+        title: 短い変換元
+        description: 誤変換が SHORT_WRONG_MAX_CHARS 以下
+      - value: duplicate
+        title: 重複
+        description: 同じ誤変換の変換がある
+      - value: replaces_result
+        title: 結果を置き換える
+        description: 先に適用される変換の結果を、対象の変換が置き換える
+      - value: result_replaced
+        title: 結果が置き換わる
+        description: 対象の変換の結果を、後に適用される変換が置き換える
+      - value: deletes_text
+        title: 文字の削除
+        description: 正しい表記が空
+      - value: not_in_use
+        title: 使用中でない
+        description: 書き込む用語集が、選んでいるプリセットに無い
+    status: planned
+data_models:
+  - name: GlossarySummary
+    title: 用語集の概要
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 一覧の 1 件
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: name
+        type: str
+        description: 用語集の名前
+      - name: in_use
+        type: bool
+        description: 選んでいるプリセットが使用するか
+      - name: presets
+        type: list[str]
+        description: 使用するプリセットの名前
+      - name: entry_count
+        type: int | None
+        description: 変換の件数。読み込めなければ None
+      - name: enabled_count
+        type: int | None
+        description: オンの変換の件数。読み込めなければ None
+      - name: error
+        type: str | None
+        description: 読み込めない理由
+    status: planned
+  - name: GlossaryOverview
+    title: 用語集の一覧
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: list_glossaries の結果
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: active_preset
+        type: str
+        description: 選んでいるプリセットの名前
+      - name: glossaries
+        type: list[GlossarySummary]
+        description: 設定の並びの用語集
+    status: planned
+  - name: SkippedGlossary
+    title: 飛ばした用語集
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 読み込めずに飛ばした用語集
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: name
+        type: str
+        description: 用語集の名前
+      - name: reason
+        type: str
+        description: 読み込めない理由
+    status: planned
+  - name: FoundEntry
+    title: 検索した変換
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 検索の結果の 1 件
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: glossary
+        type: str
+        description: 用語集の名前
+      - name: position
+        type: int
+        description: 用語集の中の行の順番（1 から）
+      - name: wrong
+        type: str
+        description: 誤変換
+      - name: right
+        type: str
+        description: 正しい表記
+      - name: enabled
+        type: bool
+        description: オンか
+    status: planned
+  - name: SearchPage
+    title: 検索の結果
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: search_glossary_entries の結果
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: entries
+        type: list[FoundEntry]
+        description: 該当した変換
+      - name: total
+        type: int
+        description: 該当した総数
+      - name: next_cursor
+        type: str | None
+        description: 続きの位置。無ければ None
+      - name: skipped_glossaries
+        type: list[SkippedGlossary]
+        description: 飛ばした用語集
+    status: planned
+  - name: EntryTarget
+    title: 対象の変換の指定
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 修正・削除する変換を指す
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: wrong
+        type: str
+        description: 今の誤変換
+      - name: position
+        type: int | None
+        default: None
+        description: 行の順番
+    status: planned
+  - name: AddChange
+    title: 追加の変更
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変換を末尾へ追加する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: wrong
+        type: str
+        description: 誤変換
+      - name: right
+        type: str
+        description: 正しい表記
+      - name: enabled
+        type: bool
+        default: 'True'
+        description: オンにするか
+    status: planned
+  - name: UpdateChange
+    title: 修正の変更
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変換の項目を変える。None の項目は変えない
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: target
+        type: EntryTarget
+        description: 対象
+      - name: wrong
+        type: str | None
+        default: None
+        description: 新しい誤変換
+      - name: right
+        type: str | None
+        default: None
+        description: 新しい正しい表記
+      - name: enabled
+        type: bool | None
+        default: None
+        description: オンにするか
+    status: planned
+  - name: DeleteChange
+    title: 削除の変更
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変換を削除する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: target
+        type: EntryTarget
+        description: 対象
+    status: planned
+  - name: PlacedEntry
+    title: 位置つきの変換
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変更の前か後の変換
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: position
+        type: int
+        description: 用語集の中の行の順番（1 から）
+      - name: wrong
+        type: str
+        description: 誤変換
+      - name: right
+        type: str
+        description: 正しい表記
+      - name: enabled
+        type: bool
+        description: オンか
+    status: planned
+  - name: RelatedEntry
+    title: 関係する変換
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 警告の対象と関係する変換
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: glossary
+        type: str
+        description: 用語集の名前
+      - name: position
+        type: int
+        description: 用語集の中の行の順番（1 から）。全ての変更を適用した後の順番
+      - name: wrong
+        type: str
+        description: 誤変換
+      - name: right
+        type: str
+        description: 正しい表記
+    status: planned
+  - name: HistoryExample
+    title: 置き換わる箇所の例
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 履歴の中で置き換わる箇所
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: recorded_at
+        type: datetime
+        description: 履歴の日時（端末の時刻。タイムゾーンを持たない）
+      - name: before
+        type: str
+        description: 置き換わる前の文
+      - name: after
+        type: str
+        description: 置き換わった後の文
+    status: planned
+  - name: ChangeOutcome
+    title: 書き込む変更
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変更の前と後
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: op
+        type: Literal['add', 'update', 'delete']
+        description: 変更の種類
+      - name: before
+        type: PlacedEntry | None
+        description: 変更の前。追加は None
+      - name: after
+        type: PlacedEntry | None
+        description: 変更の後。削除は None
+    status: planned
+  - name: CheckedChange
+    title: 確認した変更
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 変更の前と後と、履歴への影響
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: op
+        type: Literal['add', 'update', 'delete']
+        description: 変更の種類
+      - name: before
+        type: PlacedEntry | None
+        description: 変更の前。追加は None
+      - name: after
+        type: PlacedEntry | None
+        description: 変更の後。削除は None
+      - name: history_check
+        type: HistoryCheck
+        description: 履歴から確認できたか
+      - name: affected_count
+        type: int | None
+        description: 置き換わる履歴の件数
+      - name: examples
+        type: list[HistoryExample]
+        description: 例
+    status: planned
+  - name: CheckedHistory
+    title: 確認した履歴
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 確認した履歴の件数と期間
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: checked_count
+        type: int
+        description: 件数
+      - name: oldest_at
+        type: datetime | None
+        description: 最も古い履歴の日時
+      - name: newest_at
+        type: datetime | None
+        description: 最も新しい履歴の日時
+      - name: truncated
+        type: bool
+        description: 上限を超えて古い履歴を確認していないか
+    status: planned
+  - name: ChangeWarning
+    title: 警告
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 影響の確認の警告
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: kind
+        type: WarningKind
+        description: 種類
+      - name: change_index
+        type: int | None
+        description: 対象の変更の順番（0 から）
+      - name: message
+        type: str
+        description: 理由と勧めの文
+      - name: related
+        type: RelatedEntry | None
+        default: None
+        description: 関係する変換の 1 件目
+      - name: related_count
+        type: int
+        default: '0'
+        description: 関係する変換の総数
+      - name: is_effective
+        type: bool | None
+        default: None
+        description: 重複で、対象の変換が適用されるか
+      - name: final_text
+        type: str | None
+        default: None
+        description: 連鎖で、全ての変換を適用した後の表記
+    status: planned
+  - name: CheckResult
+    title: 影響の確認の結果
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: check_glossary_changes の結果
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: check_id
+        type: str
+        description: 確認の ID
+      - name: glossary
+        type: str
+        description: 用語集の名前
+      - name: applies_to_next_transcription
+        type: bool
+        description: 次の文字起こしから適用されるか
+      - name: changes
+        type: list[CheckedChange]
+        description: 変更ごとの結果
+      - name: history
+        type: CheckedHistory
+        description: 確認した履歴
+      - name: warnings
+        type: list[ChangeWarning]
+        description: 警告
+      - name: skipped_glossaries
+        type: list[SkippedGlossary]
+        description: 飛ばした用語集
+    status: planned
+  - name: ApplyResult
+    title: 書き込みの結果
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: apply_glossary_changes の結果
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: glossary
+        type: str
+        description: 用語集の名前
+      - name: applies_to_next_transcription
+        type: bool
+        description: 次の文字起こしから適用されるか
+      - name: changes
+        type: list[ChangeOutcome]
+        description: 書き込んだ変更
+    status: planned
+  - name: GlossarySnapshot
+    title: 用語集の中身
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 確認と書き込みの間の変化を、等しいかで比べる用語集 1 つの中身
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: name
+        type: str
+        description: 用語集の名前
+      - name: path
+        type: Path
+        description: CSV の場所
+      - name: rows
+        type: tuple[GlossaryEntry, ...]
+        description: 行。読み込めなければ空
+      - name: error
+        type: str | None
+        description: 読み込めない理由
+    status: planned
+  - name: EditingState
+    title: 確認に使用した状態
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 確認と書き込みの間の変化を、等しいかで比べる、用語集とプリセットの状態
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: preset_name
+        type: str
+        description: 選んでいるプリセットの名前
+      - name: target
+        type: GlossarySnapshot
+        description: 書き込む用語集
+      - name: active
+        type: tuple[GlossarySnapshot, ...]
+        description: 選んでいるプリセットの用語集（並びの順。target を含むことがある）
+    status: planned
+  - name: PreparedEdit
+    title: 書き込む内容の控え
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 確認の ID で取り出す、書き込みに必要な内容
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: state
+        type: EditingState
+        description: 確認したときの状態
+      - name: rows
+        type: tuple[GlossaryEntry, ...]
+        description: 全ての変更を適用した後の行
+      - name: changes
+        type: tuple[ChangeOutcome, ...]
+        description: 変更の前と後
+    status: planned
+  - name: GlossaryToolDeps
+    title: 用語集のツールの依存
+    container: features/correction/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: 依存の束
+    summary: ツールが使用する関数と長期の状態の束。main が組み立てる
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: get_settings
+        type: Callable[[], Settings]
+        description: 保存した最新の設定（SettingsStore.latest）
+      - name: settings_dir
+        type: Path
+        description: settings.yaml のフォルダ
+      - name: read_history
+        type: Callable[[int], RecentTexts]
+        description: 新しい順の履歴の文を、指定した件数まで読み込む（配置先を部分適用した read_recent_texts）
+      - name: edit_gate
+        type: GlossaryEditGate
+        description: 設定画面との排他
+      - name: checks
+        type: GlossaryCheckStore
+        description: 影響の確認の控え
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | GlossarySummary・GlossaryOverview | 一覧・概要・Choices・Overview | GlossaryPresetChoices（プリセットの名前の一覧と選んでいる名前） | 別に新規作成する。用語集ごとの件数と読み込めない理由を持ち、意味が違う |
+    | FoundEntry・PlacedEntry・RelatedEntry | 変換・行・position・Entry | GlossaryEntry（誤変換・正しい表記・オンか） | 別に新規作成する。CSV の 1 行に、用語集の名前か行の順番を添えた返却の項目で、CSV へ書き込む GlossaryEntry に順番を持たせない |
+    | GlossaryToolDeps | Deps・依存 | WebApiDeps・SessionApiDeps（route の依存の束） | 別に新規作成する。同じ構造の束で、持つ関数が違う |
+    | 上限の定数 | limit・max・上限 | WEB_QUEUE_LIMIT ほか（ブラウザの音声の上限） | 別に新規作成する。意味が違う。この feature だけが使用するため、shared/constants.py ではなく types.py に配置する |
+    | ほかの型 | 変更・影響・警告・snapshot・check | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:型
+  - name: topic:定数
+  - name: tool:mcp

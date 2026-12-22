@@ -17,6 +17,9 @@ data_models:
       - name: session_api
         type: SessionApiDeps
         description: API サーバーへ引き渡す録音セッションの API の依存（設定の許可ホストを部分適用したコールバック先の確認を含む）
+      - name: glossary_tools
+        type: GlossaryToolDeps
+        description: API サーバーへ引き渡す用語集の MCP のツールの依存。edit_gate は設定画面の開閉にも使用する
       - name: settings_store
         type: SettingsStore
         description: 今効いている設定。出力先・録音・画面はここから読み込むため、保存した immediate の項目が次の回から有効になる
@@ -398,6 +401,7 @@ functions:
       7. SessionDeps を組み（report_progress、起動時の設定の api.continuous.min_silence_sec を部分適用した Recorder.start_continuous、Recorder.stop_continuous、Recorder.restore_volume・lower_volume・clear、SettingsStore.get の recording.cancel_grace_sec を秒数にする get_cancel_grace、threading.Timer を daemon で始めて cancel を返す start_cancel_timer、ファイルを開いて probe_audio を呼ぶ probe_audio_file を含む）、API の録音セッションの上限時間と、起動時の設定の api.continuous.session_limit_sec の連続録音の上限時間と共に SessionManager を作る（api.continuous.* は再起動で有効になる）
       8. SessionManager と、設定の許可ホストを部分適用した is_callback_allowed と、SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した一覧にその名前があるかを返却する glossary_preset_exists と、そのたびに SettingsStore.get の設定で文字起こしの check_options を呼ぶ check_options を SessionApiDeps にまとめる
       9. start_local_session に SessionManager と notify を部分適用する
+         - SettingsStore.latest・settings.yaml のフォルダ・paths を部分適用した read_recent_texts・新しい GlossaryEditGate と GlossaryCheckStore を GlossaryToolDeps にまとめる（書き込みは次の文字起こしから有効にするため、録音中に固定した設定ではなく最新の設定を使用する）
       10. unavailable に Feature.WEB_TRANSCRIPTION があれば、ブラウザの文字起こしを配線せず web_api を None にする。無ければブラウザの文字起こしを配線する。WebTranscriptionDeps に、履歴を残すかをそのたびに SettingsStore.get から取得して引き渡す store_web_audio、3 で配線した文字起こしの transcribe（Transcript を返却する）・align_line_starts、6 の correct_lines（ジョブの用語集のプリセットの名前を受ける）・append_text・discard_temporary を部分適用して引き渡し、WebJobQueue を作る。WebJobQueue・probe_audio・`{tmp_dir}/web`・8 と同じ glossary_preset_exists・そのたびに SettingsStore の設定と settings.yaml のフォルダで resolve_glossary_presets した名前の一覧と pick_glossary_preset（requested なし）の名前を GlossaryPresetChoices で返却する list_glossary_preset_choices・2 で決まった動いているエンジンの EngineSpec.reports_progress（reports_progress。build_ui_deps の reports_progress と同じ判定）・8 と同じ check_options・そのたびに SettingsStore.get の設定で文字起こしの describe_engine を呼ぶ get_engine_info を WebApiDeps にまとめる（ワーカースレッドはまだ起動しない）
     exceptions:
       - name: StartupError
@@ -422,6 +426,12 @@ functions:
         condition: transcription.engine=haas、ENGINES を、haas の start が EngineError を送出し fallback が local_whisper、local_whisper の start が通る試しの一覧に差し替える
         mock: ENGINES の start・notify
         expected: active_engine が local_whisper、web_api の reports_progress が True
+      - name: test_build_handlers_when_glossary_tools_wired
+        case: 正常
+        summary: 用語集のツールが最新の設定と履歴を使用する
+        condition: build_handlers の後に settings_store を replace し、履歴のフォルダに文を 1 件配置する
+        mock: ENGINES の start・notify
+        expected: glossary_tools.get_settings が replace した設定、read_history が 1 件を返却する
       - name: test_build_handlers_when_diarization_not_started
         case: 正常
         summary: 配線では話者分離ワーカーを起動しない
@@ -454,7 +464,7 @@ functions:
          - StartupError の場合、トレイを失敗にして起動の失敗を通知し（Tray.set_failed(settings_enabled=True)・Tray.show_failure(engine_unavailable, 理由)）、「設定…」だけを押せるまま 11 へ（設定画面は読み込んだ設定で開き、保存は settings.yaml へ書き込むだけにする。Handlers が無いため、UiDeps のうち録音・ホットキーの関数（start・pause・resume・complete・cancel・current_session・level・set_hotkey_capturing・reload_hotkeys）は何もしない関数にし、設定画面で保存してもホットキーの受付を始めない）
            - `[ERROR]` 起動に失敗した（理由）
       8. ホットキーの受付を作り（PlatformAdapters.create_hotkey_listener(排他の名前, 3 で取った排他)）、UiController を作り（build_ui_deps）、UiBridge の通知の受け手につなぐ（notified → on_notified・progressed → on_progressed・copied → on_copied・glossary_preset_switch_requested → on_glossary_preset_switch_requested。9 で待ち受けを始められない通知を取りこぼさないよう、API より先に作る）
-      9. Handlers.web_api が None でなければブラウザの音声のキューを始め（WebJobQueue.start(`{tmp_dir}/web`)）、トークンを作り、API サーバーを起動する（create_token・build_fastapi（Handlers.web_api と設定の api.allowed_web_origins を引き渡す。web_api が None なら `/web/` の下のルートを持たない）・ApiServerRunner.start(API_START_TIMEOUT_SEC)）
+      9. Handlers.web_api が None でなければブラウザの音声のキューを始め（WebJobQueue.start(`{tmp_dir}/web`)）、トークンを作り、API サーバーを起動する（create_token・build_fastapi（Handlers.web_api・Handlers.glossary_tools と設定の api.allowed_web_origins を引き渡す。web_api が None なら `/web/` の下のルートを持たない）・ApiServerRunner.start(API_START_TIMEOUT_SEC)）
          - True の場合だけ、トークンのファイルを書き込む（write_token_file）
          - False の場合、トークンのファイルを書き込まずに api_unavailable を通知して続ける（ホットキーとトレイからの録音は使用できる）。理由は「ポート {ポート} で待ち受けを始められません」の 1 文にする
       10. ホットキーの受付を始め（8 で作った受付の start(build_hotkey_bindings(設定))。Wayland のセッションでは GNOME のカスタムショートカットへ登録する）、上限の打ち切りを RepeatingTimer で SESSION_LIMIT_CHECK_INTERVAL_SEC ごとに呼ぶ（SessionManager.truncate_if_expired）。使用されない話者分離ワーカーの停止を RepeatingTimer で IDLE_CHECK_INTERVAL_SEC ごとに呼ぶ（DiarizationWorkerClient.stop_if_idle）。古いログと履歴の削除を RepeatingTimer で PURGE_INTERVAL_SEC ごとに呼ぶ（purge_old_files。設定は呼ぶたびに SettingsStore.get から引き、設定画面で変えた保持期間・履歴を残すかを次の回から有効にする。処理中の録音セッションの ID は SessionManager.current から取得する）。トレイを待機中にする
@@ -1064,6 +1074,7 @@ functions:
       4. output_titles に、OUTPUTS のうち api_only でない出力先の ID → title、output_hints に同じ出力先の ID → hint、preset_kind_titles に PRESET_KINDS の kind → title（PRESET_KINDS の並び）を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       5. apply_theme に引数の apply_theme を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       6. list_glossaries に SettingsStore.get の設定と settings.yaml のフォルダで resolve_glossaries を呼ぶ関数、list_glossary_presets に同じ設定とフォルダで resolve_glossary_presets を呼ぶ関数、read_glossary に read_glossary_rows、new_glossary_path に settings.yaml のフォルダの `glossaries` を部分適用した next_glossary_path を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
+         - begin_settings_editing に GlossaryEditGate.open_settings、end_settings_editing に GlossaryEditGate.close_settings を引き渡す（エンジンを準備できなかった起動の UiDeps では、API サーバーが無いため何もしない関数）
       7. copy に copy_to_clipboard、reset_settings に引数の reset_settings、default_settings に paths.defaults_file と SETTINGS_MODEL で load_default_settings を呼ぶ関数を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS) をつないだ集合を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       9. reports_progress に、Handlers.active_engine の EngineSpec（find_engine）の reports_progress を引き渡す（切り戻した起動では切り戻した先の値。エンジンを準備できなかった起動の UiDeps は、このときの SettingsStore.get の transcription.engine の EngineSpec の reports_progress）

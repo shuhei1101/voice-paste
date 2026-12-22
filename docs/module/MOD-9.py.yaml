@@ -286,6 +286,60 @@ functions:
         type: references
         when: "『常駐アプリ / ブラウザの文字起こし / types.py』の関数の型「StoreWebAudioFn」の引数と戻り値を確認するとき。"
     status: planned
+  - name: read_recent_texts
+    title: 最近の履歴の文の読み込み
+    kind: 関数
+    container: features/history/service.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 起こした文字の履歴を、新しい順に指定した件数まで読み込む
+    args:
+      - name: limit
+        type: int
+        required: true
+        passing: positional
+        description: 読み込む件数の上限
+      - name: paths
+        type: AppPaths
+        required: true
+        passing: keyword
+        description: 配置先
+    returns:
+      type: RecentTexts
+      description: 新しい順の文と、上限を超えたか
+    process: |-
+      1. 履歴のフォルダが無ければ 0 件を返却する
+      2. 日付のフォルダを新しい順に、その中の `.txt` をファイル名の新しい順（先頭の日時）に確認する。日付でないフォルダと、先頭が日時（TIMESTAMP_FORMAT）でないファイルは飛ばす
+      3. 文を読み込む。空白だけの文は数えない
+         - 読み込めない場合（OSError・UnicodeDecodeError）、飛ばして続ける（保持期間の削除と同時に動くため）
+           - `[WARNING]` 履歴の文を読み込めなかった（パス・理由）
+      4. limit 件を超えて次の文があれば truncated を True にして終える
+    unit_tests:
+      - name: test_read_recent_texts
+        case: 正常
+        summary: 新しい順に読み込む
+        condition: 2 日分の 3 件の .txt と、文の無い .wav
+        mock: なし（一時フォルダ）
+        expected: 3 件が新しい順で、日時がファイル名の日時
+      - name: test_read_recent_texts_when_exceeds_limit
+        case: 正常
+        summary: 上限までにする
+        condition: 3 件の履歴と limit=2
+        mock: なし（一時フォルダ）
+        expected: 新しい 2 件で、truncated が True
+      - name: test_read_recent_texts_when_unreadable
+        case: 正常
+        summary: 読み込めない・空の文を飛ばす
+        condition: UTF-8 でない .txt・空の .txt・読み込める .txt が 1 つずつ
+        mock: なし（一時フォルダ）
+        expected: 1 件が返り、WARNING のログが 1 行出る
+      - name: test_read_recent_texts_when_no_history
+        case: 正常
+        summary: 履歴が無ければ 0 件
+        condition: 履歴のフォルダが無い
+        mock: なし（一時フォルダ）
+        expected: 0 件で truncated が False
+    status: planned
 tags:
   - name: topic:履歴
     main: true
@@ -293,3 +347,8 @@ tags:
   - name: topic:保持期間
   - name: action:保存
   - name: action:削除
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | read_recent_texts | 読み込み・read・iterdir・履歴 | _purge_expired_folders（日付のフォルダを順に確認する） | 別に新規作成する。日付の判定は既存の _parse_date_folder を使用する |

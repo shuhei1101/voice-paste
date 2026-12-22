@@ -63,6 +63,12 @@ classes:
             condition: start で True が返った後に stop を呼ぶ
             mock: なし（127.0.0.1 の空きポート）
             expected: スレッドが終わっており、同じポートを開き直せる
+          - name: test_stop_when_connection_open
+            case: 正常
+            summary: 開いたままの接続があっても、上限の中で止まる
+            condition: 応答を終えないストリーミングの要求を開いたまま stop を呼ぶ
+            mock: なし（応答を終えない小さな app・127.0.0.1 の空きポート）
+            expected: STOP_TIMEOUT_SEC の中でスレッドが終わっており、同じポートを開き直せる
           - name: test_stop_when_not_started
             case: 正常
             summary: 始めていなければ何もしない
@@ -83,7 +89,7 @@ classes:
         when: "『uvicorn』の使い方と制約を確認するとき。"
     status: implemented
     description: |-
-      app とポートを受けて `uvicorn.Server`（host は `127.0.0.1` 固定、アクセスログを出さない）を作る。
+      app とポートを受けて `uvicorn.Server`（host は `127.0.0.1` 固定、アクセスログを出さない、`timeout_graceful_shutdown` は STOP_GRACE_SEC）を作る。
       待ち受けの成否を戻り値で返却するのは、uvicorn が待ち受けに失敗しても例外を出さずスレッドを終えるため。
     properties:
       - name: _server
@@ -108,3 +114,12 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | is_alive（待ち受けのスレッドが動いているか） | alive・running・thread・is_alive | 同じクラスの _thread（スレッド）・runtime/timer.py の RepeatingTimer.is_alive（同じ構造のメソッド） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
+    | STOP_GRACE_SEC | 猶予・timeout・STOP | STOP_TIMEOUT_SEC（スレッドの終わりを待つ上限） | 別に新規作成する。uvicorn の中の待ちで、外側の STOP_TIMEOUT_SEC と意味が違う |
+constants:
+  - name: STOP_GRACE_SEC
+    title: 停止の猶予
+    container: server/runner.py
+    usecase: 常駐アプリを起動する
+    summary: 停止の際に、処理中の要求と開いたままの接続の終わりを uvicorn が待つ秒数（uvicorn の `timeout_graceful_shutdown`。NFR-40）。STOP_TIMEOUT_SEC（5 秒）より短くする
+    value: '3'
+    status: planned

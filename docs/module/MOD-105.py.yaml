@@ -80,6 +80,45 @@ functions:
         type: requires
         when: 『jinja2』の使い方と制約を確認するとき。
     status: implemented
+  - name: load_mcp_prompt
+    title: MCP の説明文の読み込み
+    kind: 関数
+    container: shared/prompts.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: '`kind: mcp` のプロンプトファイルから、注入する言語の説明文を読み込む。変数は入れない'
+    args:
+      - name: prompt_id
+        type: str
+        required: true
+        passing: positional
+        description: プロンプトファイルの ID
+    returns:
+      type: McpPrompt
+      description: 説明文
+    exceptions:
+      - name: PromptError
+        condition: ファイルが無い・読み込めない・kind が mcp でない・注入する言語の本文が無い
+    process: |-
+      1. render_prompt と同じく、ファイルを確認して read_yaml_mapping で読み込む（無い・読み込めない場合は PromptError）
+      2. `kind` が `mcp` でなければ PromptError を送出する
+      3. instructions・ツールごと・引数ごとに、トップレベルの lang と同じ lang の本文を選ぶ
+         - 選べない場合、PromptError を送出する（理由にプロンプトの ID と、ツール・引数の名前を含める）
+    unit_tests:
+      - name: test_load_mcp_prompt
+        case: 正常
+        summary: 説明文を読み込む
+        condition: prompt_id="mcp/voice-paste"
+        mock: なし
+        expected: instructions が空でなく、4 つのツールが説明を持つ
+      - name: test_load_mcp_prompt_when_invalid
+        case: 異常
+        summary: 使用できないファイルを断る
+        condition: 無い ID・kind が llm のファイル・注入する言語の本文が無い引数（parametrize で並べる）
+        mock: PROMPTS_DIR（一時フォルダ）
+        expected: PromptError
+        exception: ファイルが無い・読み込めない・kind が mcp でない・注入する言語の本文が無い
+    status: planned
 constants:
   - name: PROMPTS_DIR
     title: プロンプトファイルのフォルダ
@@ -93,3 +132,39 @@ tags:
     main: true
   - name: topic:llm
   - name: tool:jinja2
+data_models:
+  - name: McpToolPrompt
+    title: MCP のツールの説明文
+    container: shared/prompts.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: ツール 1 つの説明文
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: description
+        type: str
+        description: ツールの説明
+      - name: args
+        type: Mapping[str, str]
+        description: 引数の名前 → 説明
+    status: planned
+  - name: McpPrompt
+    title: MCP の説明文
+    container: shared/prompts.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: MCP サーバー 1 つの説明文
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: instructions
+        type: str
+        description: サーバーの instructions
+      - name: tools
+        type: Mapping[str, McpToolPrompt]
+        description: ツールの名前 → 説明文
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | load_mcp_prompt | プロンプト・読み込み・load・render | render_prompt（parts を描いて 1 つの文にする） | 別に新規作成する。mcp のファイルは parts と変数を持たず、ツールごとの説明文に分けて返却する。ファイルの確認と読み込みは内部の関数に取り出して両方から呼ぶ |

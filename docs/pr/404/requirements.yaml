@@ -129,6 +129,7 @@ docs:
     change: プラグイン・マーケットプレイスの定義と MCP の説明文のファイルの行を追加する
     status: todo
   - page: docs/guide/API.md
+    new: false
     change: 同じポートの /mcp が MCP サーバーであることと、MCP のページへのリンクを追加する
     status: done
     updated_by: planner

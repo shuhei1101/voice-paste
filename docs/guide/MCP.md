@@ -107,14 +107,28 @@ Claude Code などの MCP クライアントが、用語集を参照・編集す
 | --- | --- |
 | `check_id` | 確認の ID。書き込みのツールに指定する |
 | `glossary`・`applies_to_next_transcription` | 用語集の名前と、使用中の用語集のため次の文字起こしから適用されるか |
-| `changes[]` | 変更の前と後（`before`・`after`）と、履歴への影響（`history_check`・`affected_count`・`examples`） |
+| `changes[]` | 変更の前と後（`before`・`after`）と、履歴への影響（`history_check`・`affected_count`・`examples[]`） |
 | `history` | 確認した履歴の件数（`checked_count`。新しい順に 1,000 件まで）と期間（`oldest_at`・`newest_at`）、古い履歴を確認していないか（`truncated`） |
-| `warnings[]` | 警告の種類（`kind`）・対象の変更の順番（`change_index`。0 から）・文（`message`）・関係する変換（`related`）など |
+| `warnings[]` | 警告。項目は下の表のとおり |
 | `skipped_glossaries` | 読み込めずに飛ばした、使用中の別の用語集 |
 
 <!-- /table -->
 
-`history_check` は、履歴から影響を確認できたか。
+`changes[]` の項目は次のとおり。
+
+<!-- table: {"kind": "data"} -->
+
+| 項目 | 型 | 説明 |
+| --- | --- | --- |
+| `op` | str | `add`・`update`・`delete` |
+| `before`・`after` | object または null | 変更の前と後の変換（`position`・`wrong`・`right`・`enabled`）。追加の `before` と、削除の `after` は null。`after.position` は、全ての変更を適用した後の順番 |
+| `history_check` | str | 履歴から影響を確認できたか（下の表） |
+| `affected_count` | int または null | 置き換わる箇所がある履歴の件数 |
+| `examples[]` | list | 置き換わる箇所の例（新しい履歴から 3 件まで）。`recorded_at`（履歴の日時）・`before`・`after`（置き換わる前と後の、前後 20 字を含む文）を持つ |
+
+<!-- /table -->
+
+`history_check` の値は次のとおり。
 
 <!-- table: {"kind": "data"} -->
 
@@ -123,6 +137,22 @@ Claude Code などの MCP クライアントが、用語集を参照・編集す
 | `checked` | 確認した（追加と、オフからオンへの変更） |
 | `partial` | 新しい誤変換のみを確認した（オンの変換の誤変換を変える変更） |
 | `unavailable` | 確認できない（それ以外の変更か、履歴が 0 件）。`affected_count` は null |
+
+<!-- /table -->
+
+`warnings[]` の項目は次のとおり。
+
+<!-- table: {"kind": "data"} -->
+
+| 項目 | 型 | 説明 |
+| --- | --- | --- |
+| `kind` | str | 警告の種類（下の表） |
+| `change_index` | int または null | 対象の変更の順番（0 から）。`not_in_use` は null |
+| `message` | str | 理由と勧めの文 |
+| `related` | object または null | 関係する変換（`glossary`・`position`・`wrong`・`right`）のうち、適用される順で最初の 1 件 |
+| `related_count` | int | 関係する変換の総数 |
+| `is_effective` | bool または null | `duplicate` で、対象の変換が適用されるか。false なら `related` の変換が適用される。ほかの種類は null |
+| `final_text` | str または null | `replaces_result`・`result_replaced`・`shadowed`・`shadows_other` で、全ての変換を適用した後の表記。ほかの種類は null |
 
 <!-- /table -->
 

@@ -62,8 +62,8 @@ def break_lock(tree: Path) -> None:
     (tree / "uv.lock").write_text("broken = [\n", encoding="utf-8")
 
 
-POLL_INTERVAL_SEC: int = 10
-"""実行の状態を確かめる間隔（秒）。"""
+POLL_INTERVAL_SEC: int = 30
+"""実行の状態を確かめる間隔（秒）。GitHub API の上限（1 時間 5,000 回）をほかのリポジトリと共有するため、30 秒以上にする。"""
 
 COMPLETION_LIMIT_SEC: int = 90 * 60
 """実行が終わるまで待つ上限（秒）。ジョブの `timeout-minutes` の最大（`unit` の 82 分）より長くする。"""

@@ -92,9 +92,9 @@ GLOSSARY_PRESET_SWITCHED_BODY: str = "次の録音から「{name}」で補正し
 STARTUP_BODY_FORMATS: dict[str, str] = {
     "engine_unavailable": "文字起こしのエンジンを準備できませんでした（{reason}）。設定を修正して再起動してください。",
     "engine_fallback": "{reason}",
-    "engine_settings_mismatch": "動いている Haas のサーバーの{reason}が設定と違います。今のサーバーのまま起こします。設定の値を使うには、サーバーを止めてから再起動してください（使い方「起動と設定」）。",
+    "engine_settings_mismatch": "動いている Haas のサーバーの{reason}が設定と違います。今のサーバーのまま起こします。設定の値を使うには、サーバーを止めてから再起動してください（使い方「Haas で文字に起こす」）。",
     "settings_invalid": "設定ファイルを読み込めませんでした（{reason}）。{paths} を修正して再起動してください。",
-    "paste_unavailable": "貼り付けのキーを送信できません（{reason}）。/dev/uinput の権限を設定して PC を再起動してください（使い方「起動と設定」）。「コピーのみ」は使えます。",
+    "paste_unavailable": "貼り付けのキーを送信できません（{reason}）。/dev/uinput の権限を設定して PC を再起動してください（使い方「Wayland で貼り付けを使用できるようにする」）。「コピーのみ」は使えます。",
 }
 """起動に失敗したときの通知の本文（知らせの種類ごと）。"""
 

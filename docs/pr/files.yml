@@ -2866,3 +2866,9 @@ files:
   tags:
   - topic:pr
   - pr:418
+- path: 420/README.md
+  name: 'PR #420 目次と概要'
+  description: 'PR #420「workflow の E2E テストで、画面の単体テストの層のフローと全ての step の結論を確認する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:420

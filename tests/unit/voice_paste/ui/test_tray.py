@@ -214,7 +214,27 @@ def test_show_failure_when_paste_unavailable(
     show_message.assert_called_once()
     assert show_message.call_args.args[:2] == (
         "貼り付けを使用できません",
-        "貼り付けのキーを送信できません（Permission denied）。/dev/uinput の権限を設定して PC を再起動してください（使い方「起動と設定」）。「コピーのみ」は使えます。",
+        "貼り付けのキーを送信できません（Permission denied）。/dev/uinput の権限を設定して PC を再起動してください（使い方「Wayland で貼り付けを使用できるようにする」）。「コピーのみ」は使えます。",
+    )
+
+
+def test_show_failure_when_engine_settings_mismatch(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """動いている Haas のサーバーが設定と違うことを、設定の値を使う手順と共に通知する（正常系）。"""
+    # 準備
+    tray = make_tray(tmp_path)
+    show_message = MagicMock()
+    monkeypatch.setattr(QSystemTrayIcon, "showMessage", show_message)
+
+    # 実行
+    tray.show_failure("engine_settings_mismatch", "計算の精度・装置")
+
+    # 検証
+    show_message.assert_called_once()
+    assert show_message.call_args.args[:2] == (
+        "Haas の設定を反映できません",
+        "動いている Haas のサーバーの計算の精度・装置が設定と違います。今のサーバーのまま起こします。設定の値を使うには、サーバーを止めてから再起動してください（使い方「Haas で文字に起こす」）。",
     )
 
 

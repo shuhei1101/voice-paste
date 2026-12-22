@@ -101,7 +101,7 @@ entries:
       - version
   - type: file
     name: project-index.yaml
-    contents: dev-docs と project-index の配信元の設定（設計書の種類ごとの場所とスキーマ、開発ドキュメントのタブとサイドバーの構成）
+    contents: dev-docs と project-index の配信元の設定（設計書の種類ごとの場所とスキーマ、書き込みの前に実行する検査コマンド、開発ドキュメントのタブとサイドバーの構成）
     content_types:
       - tool_config
   - type: file

@@ -968,10 +968,12 @@ files:
       - tool:mantine
   - path: "project-index.yaml"
     name: "配信元の設定"
-    description: "配信元 voice-input の文書の行・スキーマ・画面のタブとサイドバーの構成を受け持ち、検索の対象や画面の構成を変えるときに参照する。"
+    description: "配信元 voice-input の文書の行・スキーマ・書き込み前の検査・画面のタブとサイドバーの構成を受け持ち、検索の対象・検査や画面の構成を変えるときに参照する。"
     tags:
       - topic:ドキュメント
       - topic:設定
+      - topic:検査
+      - tool:rule-inject
   - path: "rules.yaml"
     name: "ルールの索引"
     description: "rule-inject がファイルに当てるこのリポジトリ固有のルールの索引を受け持ち、リポジトリ固有のルールを足すときに参照する。"

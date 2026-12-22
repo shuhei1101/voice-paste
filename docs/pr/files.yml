@@ -2770,3 +2770,9 @@ files:
   tags:
   - topic:pr
   - pr:404
+- path: 408/README.md
+  name: 'PR #408 目次と概要'
+  description: 'PR #408「PoC: 常駐アプリへの MCP の組み込みと、起動ごとのトークンでの接続」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:408

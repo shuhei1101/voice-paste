@@ -40,8 +40,7 @@ functions:
     scope: public
     summary: 用語集ごとの件数・使用中か・読み込めない理由を返却する
     args:
-      - &id001
-        name: deps
+      - name: deps
         type: GlossaryToolDeps
         required: true
         passing: positional
@@ -74,7 +73,11 @@ functions:
     scope: public
     summary: 条件に該当する変換を、件数と字数の上限で区切って返却する
     args:
-      - *id001
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
       - name: query
         type: str | None
         required: true

@@ -190,8 +190,7 @@ functions:
     scope: public
     summary: 書き込む用語集と、選んでいるプリセットの用語集を読み込む
     args:
-      - &id001
-        name: deps
+      - name: deps
         type: GlossaryToolDeps
         required: true
         passing: positional
@@ -290,7 +289,7 @@ functions:
         summary: 件数の範囲の外を断る
         condition: 0 件と、上限より 1 件多い変更
         mock: なし
-        expected: GlossaryEditError。9 件までと入る
+        expected: GlossaryEditError。7 件までと入る
         exception: 件数が範囲の外
     status: planned
   - name: check_history
@@ -387,6 +386,8 @@ functions:
          - 同じ誤変換の変換があれば duplicate。対象が全てより先に並ぶかを is_effective に入れる
          - 先に並ぶ変換の正しい表記が、対象の誤変換を含めば replaces_result。final_text は、関係する変換の誤変換に並びを全て適用した表記
          - 後に並ぶ変換の誤変換を、対象の正しい表記が含めば result_replaced。final_text は、対象の誤変換に並びを全て適用した表記
+         - 先に並ぶ変換の誤変換が、対象の誤変換に含まれ、同じでなければ shadowed。final_text は、対象の誤変換に並びを全て適用した表記。文に、関係する変換を削除し、対象の変換より後に追加し直す変更を同じ依頼に加える方法を入れる（関係する変換が別の用語集なら、その用語集の変換の修正か削除を勧める）
+         - 対象の誤変換が、後に並ぶ変換の誤変換に含まれ、同じでなければ shadows_other。final_text は、関係する変換の誤変換に並びを全て適用した表記
       4. 関係する変換は、並びの順で最初の 1 件を related に、総数を related_count に入れる
     unit_tests:
       - name: test_list_warnings_when_related
@@ -395,6 +396,12 @@ functions:
         condition: 「共通」（くろーど→クロード）と「会議」（アジェンだ→agenda）を使用し、「共通」へ追加した「アジェンだ」「クロード」「あじぇんだ」→「アジェンだ」のそれぞれ（parametrize で並べる）
         mock: なし
         expected: 順に duplicate（is_effective=True）・replaces_result（final_text「Claude」）・result_replaced（final_text「agenda」）
+      - name: test_list_warnings_when_shadowed
+        case: 正常
+        summary: 並びの順で適用されない変換を示す
+        condition: 「デブ」→「dev」の後への「デブの位置」→「dev1」の追加・「浅いなの一覧」を持つ後の用語集がある「浅いな」の追加・「デブ」の削除と「デブの位置」「デブ」の順の追加・先の用語集に「デブ」がある追加（parametrize で並べる）
+        mock: なし
+        expected: 順に shadowed（final_text「devの位置」）・shadows_other・どちらも無し・shadowed で文が別の用語集の修正か削除を勧める
       - name: test_list_warnings_when_same_request
         case: 正常
         summary: 同じ依頼の変更どうしを、適用した後の並びで判定する
@@ -429,7 +436,11 @@ functions:
     summary: 変更を書き込まずに検査し、影響と確認の ID を返却する
     side_effects: deps.checks に書き込む内容を控える
     args:
-      - *id001
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
       - name: glossary
         type: str
         required: true
@@ -486,7 +497,11 @@ functions:
     summary: 確認した変更を用語集へ書き込む
     side_effects: 用語集の CSV を置き換え、控えを捨てる
     args:
-      - *id001
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
       - name: check_id
         type: str
         required: true

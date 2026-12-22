@@ -33,9 +33,9 @@ functions:
       - name: PromptError
         condition: 説明文を読み込めない
     process: |-
-      1. load_mcp_prompt(`mcp/{MCP_SERVER_NAME}`) で説明文を読み込む（PromptError はそのまま送出する）
+      1. load_mcp_prompt(`mcp/{MCP_SERVER_NAME}`) で説明文を読み込む（PromptError はそのまま送出し、呼び出し側の build_fastapi が受ける）
       2. MCPServer を、名前・instructions・`subscriptions=False` で作る（サーバーからの通知を待つ接続があると、API サーバーの停止が猶予の秒数まで終わらないため、提供しない）
-      3. register_glossary_tools でツールを登録する
+      3. register_glossary_tools でツールを登録する（説明の無いツール・引数の PromptError も、同じくそのまま送出する）
     unit_tests:
       - name: test_build_mcp_server
         case: 正常

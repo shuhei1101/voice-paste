@@ -124,6 +124,35 @@ flows:
       - 「あじぇんだ」に result_replaced が付き、related に「アジェンだ」の変換、final_text に「agenda」が入っている
       - 「えーっと」に deletes_text が付いている
     test: test_normal_when_related_entries
+  - name: 正常系（先に並ぶ短い変換がある）
+    summary: 登録しても適用されない変換と、既存の変換を適用されなくする変換を警告する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中のプリセットが「共通」「会議」の順に使用する。「共通」に「デブ」→「dev」、「会議」に「浅いなの一覧」→「assignee の一覧」がある
+      - name: 引数
+        description: 次の依頼を 1 つずつ確認する。「共通」への「デブの位置」→「dev1」の追加・「共通」への「浅いな」→「assignee」の追加・「共通」の「デブ」の削除と「デブの位置」→「dev1」の追加と「デブ」→「dev」の追加
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常系（先に並ぶ短い変換がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes（1〜3 件）
+        IF->>IF: 全ての変更を適用した後の並びで、誤変換が含まれる関係を調べる
+        IF-->>C: warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - 「デブの位置」に shadowed が付き、related に「デブ」の変換、final_text に「devの位置」が入っている。警告の文に、関係する変換を削除して後に追加し直す方法が入っている
+      - 「浅いな」に shadows_other が付き、related に「浅いなの一覧」の変換が入っている
+      - 並べ替える 3 件目の依頼には、shadowed と shadows_other が付いていない
+    test: test_normal_when_shorter_entry_precedes
   - name: 正常系（同じ依頼の変更どうしの関係）
     summary: 重複と連鎖を、全ての変更を適用した後の並びで判定する
     setup:
@@ -577,7 +606,7 @@ response:
     example: 共通
   - name: applies_to_next_transcription
     type: bool
-    description: 書き込むと、プリセットを指定しない次の文字起こしから適用されるか（使用中の用語集か）
+    description: 書き込むと、プリセットを指定しない次の文字起こしから適用されるか（使用中の用語集か）。先に並ぶ変換のため適用されない変換は、`warnings` の `shadowed` で示す
   - name: changes
     type: list[object]
     description: 変更ごとの結果。依頼の並びのまま
@@ -632,8 +661,8 @@ response:
     type: list[object]
     description: 注意が要ること。無ければ空
   - name: warnings[].kind
-    type: Literal['short_wrong', 'duplicate', 'replaces_result', 'result_replaced', 'deletes_text', 'not_in_use']
-    description: 種類。順に、短い変換元・同じ誤変換の変換がある・ほかの変換の結果を置き換える・結果がほかの変換で置き換わる・誤変換を文字から削除する・使用中でない用語集
+    type: Literal['short_wrong', 'duplicate', 'replaces_result', 'result_replaced', 'shadowed', 'shadows_other', 'deletes_text', 'not_in_use']
+    description: 種類。順に、短い変換元・同じ誤変換の変換がある・ほかの変換の結果を置き換える・結果がほかの変換で置き換わる・先に並ぶ変換が誤変換の一部を置き換えるため適用されない・後に並ぶ変換の誤変換の一部を置き換えるため、その変換が適用されなくなる・誤変換を文字から削除する・使用中でない用語集
   - name: warnings[].change_index
     type: int | None
     description: 対象の変更の順番（0 から）。`not_in_use` は `null`
@@ -654,7 +683,7 @@ response:
     description: '`duplicate` で、対象の変換が先に並び、実際に適用されるか。`false` なら related の変換が適用される。ほかの種類は `null`'
   - name: warnings[].final_text
     type: str | None
-    description: '`replaces_result`・`result_replaced` で、全ての変換を適用した後の表記。ほかの種類は `null`'
+    description: '`replaces_result`・`result_replaced`・`shadowed`・`shadows_other` で、全ての変換を適用した後の表記。ほかの種類は `null`'
     constraints: 非機能要件の「誤変換と正しい表記の長さ」まで。超えた分は `…` に置き換える
     example: agenda
   - name: skipped_glossaries
@@ -736,6 +765,9 @@ constraints:
     constraint: 影響の確認を控える件数まで。超えたら最も古い控えを捨てる。時間では捨てない
     decided_by: NFR-1#requirements[影響の確認を控える件数]
     notes: 用語集かプリセットが変わった控えは、書き込みのときに断る
+  - item: 適用されない変換の判定
+    constraint: 補正は変換を並びの順に置き換えるため、先に並ぶ変換の誤変換が、後に並ぶ変換の誤変換に含まれると、後の変換は適用されない。対象の変換が後なら `shadowed`、先なら `shadows_other` を付ける。判定に使用する並びは「重複と連鎖の判定」と同じにし、誤変換が同じ場合は `duplicate` だけにする
+    notes: 履歴は補正した後の文字のため、この状態は履歴への影響に表れない（0 件になる）。`shadowed` の警告の文で、関係する変換の削除と、対象の変換より後への追加を、同じ依頼に加える方法を示す
   - item: 重複と連鎖の判定
     constraint: 依頼の全ての変更を適用した後の変換で判定し、対象の変換自身は除く。書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換を、使用中でなければ、書き込む用語集のオンの変換だけを使用する。削除と、変更の後がオフの変換には付けない
   - item: レート制限

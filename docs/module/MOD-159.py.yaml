@@ -8,7 +8,7 @@ constants:
     container: features/correction/types.py
     usecase: 用語集を Claude Code から編集する
     summary: check_glossary_changes が受け付ける変更の件数の上限（NFR-43）
-    value: '9'
+    value: '7'
     status: planned
   - name: CHECK_HISTORY_LIMIT
     title: 確認する履歴の件数
@@ -128,6 +128,12 @@ enums:
       - value: result_replaced
         title: 結果が置き換わる
         description: 対象の変換の結果を、後に適用される変換が置き換える
+      - value: shadowed
+        title: 適用されない
+        description: 先に並ぶ変換の誤変換が、対象の誤変換に含まれる
+      - value: shadows_other
+        title: ほかの変換が適用されない
+        description: 対象の誤変換が、後に並ぶ変換の誤変換に含まれる
       - value: deletes_text
         title: 文字の削除
         description: 正しい表記が空
@@ -467,7 +473,7 @@ data_models:
       - name: final_text
         type: str | None
         default: None
-        description: 連鎖で、全ての変換を適用した後の表記
+        description: 連鎖と、適用されない変換の警告で、全ての変換を適用した後の表記
     status: planned
   - name: CheckResult
     title: 影響の確認の結果

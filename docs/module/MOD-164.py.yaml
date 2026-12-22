@@ -74,6 +74,9 @@ functions:
     returns:
       type: None
       description: なし
+    exceptions:
+      - name: PromptError
+        condition: ツールか引数の説明が無い
     process: |-
       1. ツールの関数を、この関数の中で定義する。引数の説明は `Annotated[型, Field(description=prompt.tools[ツール].args[引数])]` で付ける
          - list_glossaries: query の list_glossaries を呼ぶ
@@ -82,6 +85,7 @@ functions:
          - apply_glossary_changes: editing の apply_changes を呼ぶ
       2. ツールの中の GlossaryEditError は、メッセージのまま ToolError にする（`raise ... from`）
       3. `MCPServer.add_tool` で、名前・タイトル・prompt の説明文・annotations を付けて登録する（`structured_output=False`）。apply_glossary_changes は `destructive_hint=True`、ほかは `read_only_hint=True` にする
+         - prompt にツールか引数の説明が無ければ、名前を入れた PromptError を送出する
     unit_tests:
       - name: test_register_glossary_tools
         case: 正常
@@ -95,6 +99,13 @@ functions:
         condition: 一覧に無い用語集で search_glossary_entries を SDK の Client から呼ぶ
         mock: なし（一時フォルダ）
         expected: is_error が True で、text に今ある用語集の名前が入る
+      - name: test_register_glossary_tools_when_description_missing
+        case: 異常
+        summary: 説明の無い引数を見逃さない
+        condition: check_id の説明を除いた McpPrompt で登録する
+        mock: GlossaryToolDeps
+        expected: PromptError。check_id が入る
+        exception: ツールか引数の説明が無い
     status: planned
 notes:
   登録の決まり: |-

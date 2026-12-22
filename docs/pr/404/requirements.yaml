@@ -88,7 +88,7 @@ docs:
     status: todo
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: 影響の確認で参照する履歴の件数・返却する例の件数の上限と応答時間を追加する
+    change: 影響の確認で参照する履歴の件数・返却する例の件数の上限と応答時間と、API サーバーの停止の猶予の秒数を追加する
     status: todo
   - page: docs/config/CFG-1.yaml
     new: false

@@ -17,6 +17,7 @@ from tests.integration.haas_server.helpers import (
     FAKE_SENTENCES,
     FAKE_TEXT,
     MODEL_RATE,
+    PLAIN_MODEL_NAME,
     TOLERANCE_SAMPLES,
     FakeModel,
     make_wav,
@@ -31,6 +32,7 @@ SHORT_SECONDS = 3
 LONG_SECONDS = 40
 TUNING_SECONDS = 25
 DEFAULT_SHORT_AUDIO_LIMIT_SEC = 30
+SPEAKER_SECONDS = 10
 SECOND_SENTENCE_PLAIN_INDEX = FAKE_PLAIN_TEXT.index("とつごうの")
 """2 つ目の文の最初の文字「突」が対応する、Vocabulary 無しの文字の位置。"""
 
@@ -41,13 +43,15 @@ def _post(
     *,
     vocabulary: str | None = None,
     tuning: dict[str, str] | None = None,
+    speaker_audio: bytes | None = None,
     headers: dict[str, str] | None = None,
 ) -> httpx.Response:
-    """音声と手がかりと調整の値を multipart で送信する。"""
+    """音声と手がかりと調整の値と登録音声を multipart で送信する。"""
     data = ({} if vocabulary is None else {"vocabulary": vocabulary}) | (tuning or {})
-    return client.post(
-        "/transcriptions", files={"audio": ("audio", audio)}, data=data, headers=headers
-    )
+    files = {"audio": ("audio", audio)}
+    if speaker_audio is not None:
+        files["speaker_audio"] = ("speaker_audio", speaker_audio)
+    return client.post("/transcriptions", files=files, data=data, headers=headers)
 
 
 def test_normal(client: TestClient, model: FakeModel) -> None:
@@ -289,3 +293,109 @@ def test_error_when_timestamp_transcription_failed(
     errors = [record for record in caplog.records if record.levelno == logging.ERROR]
     assert len(errors) == 1
     assert errors[0].exc_info is not None
+
+
+def test_normal_when_mode_and_speaker_audio(client: TestClient, model: FakeModel) -> None:
+    """表記と登録音声を両方の呼び出しに適用し、次の要求に残さない（正常系）。"""
+    # 準備
+    audio = make_wav(SHORT_SECONDS)
+    speaker_audio = make_wav(SPEAKER_SECONDS)
+    intended = {"mode": "intended"}
+
+    # 実行
+    responses = [
+        _post(client, audio, tuning=intended, speaker_audio=speaker_audio),
+        _post(client, audio, tuning=intended, speaker_audio=speaker_audio),
+        _post(client, audio),
+    ]
+
+    # 検証
+    assert [response.status_code for response in responses] == [200, 200, 200]
+    assert [response.json()["text"] for response in responses] == [FAKE_TEXT] * 3
+    assert [
+        [sentence["text"] for sentence in response.json()["sentences"]] for response in responses
+    ] == [list(FAKE_SENTENCES)] * 3
+    # 1 回目に求めた特徴量を 2 回目も使用し、3 回目は表記と話者を指定しない
+    expected = [("intended", "speaker-1"), ("intended", "speaker-1"), (None, None)]
+    assert model.conditions == expected
+    assert model.asr.timed_conditions == expected
+    assert len(model.speaker_samples) == 1
+    assert model.speaker_samples[0].ndim == 1
+    assert abs(len(model.speaker_samples[0]) - MODEL_RATE * SPEAKER_SECONDS) < TOLERANCE_SAMPLES
+
+
+def test_normal_when_model_lacks_features(
+    plain_client: TestClient, plain_model: FakeModel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """表記の選択とフォーカスモードを持たないモデルでは、指定を使用せずに起こして警告を残す（正常系）。"""
+    # 準備
+    caplog.set_level(logging.WARNING)
+
+    # 実行
+    response = _post(
+        plain_client,
+        make_wav(SHORT_SECONDS),
+        tuning={"mode": "intended"},
+        speaker_audio=make_wav(SPEAKER_SECONDS),
+    )
+
+    # 検証
+    assert response.status_code == 200
+    assert response.json()["text"] == FAKE_TEXT
+    assert plain_model.conditions == [(None, None)]
+    assert plain_model.asr.timed_conditions == [(None, None)]
+    assert plain_model.speaker_samples == []
+    warnings = [
+        record.getMessage() for record in caplog.records if record.levelno == logging.WARNING
+    ]
+    assert any("mode" in line and PLAIN_MODEL_NAME in line for line in warnings)
+    assert any("speaker_audio" in line and PLAIN_MODEL_NAME in line for line in warnings)
+
+
+def test_normal_when_alpha_zero(client: TestClient, model: FakeModel) -> None:
+    """alpha が 0 の要求は、手がかりを指定せずに起こす（正常系）。"""
+    # 準備
+    vocabulary = json.dumps([{"written": "突合", "reading": "とつごう"}])
+
+    # 実行
+    response = _post(
+        client, make_wav(SHORT_SECONDS), vocabulary=vocabulary, tuning={"alpha": "0.0"}
+    )
+
+    # 検証
+    assert response.status_code == 200
+    assert response.json()["text"] == FAKE_TEXT
+    assert model.vocabularies == [None]
+
+
+@pytest.mark.parametrize(
+    ("speaker_audio", "reason"),
+    [
+        pytest.param("音声ではない".encode(), "音声を読めない", id="not_audio"),
+        pytest.param(make_wav(0.3), "0.5 秒以上 60.0 秒以下ではない", id="too_short"),
+        pytest.param(make_wav(61), "0.5 秒以上 60.0 秒以下ではない", id="too_long"),
+    ],
+)
+def test_error_when_speaker_audio_unusable(
+    client: TestClient,
+    model: FakeModel,
+    caplog: pytest.LogCaptureFixture,
+    speaker_audio: bytes,
+    reason: str,
+) -> None:
+    """復号できないか、長さが範囲の外の登録音声を持つ要求を、起こさずに断る（異常系）。"""
+    # 準備
+    caplog.set_level(logging.WARNING)
+
+    # 実行
+    response = _post(client, make_wav(SHORT_SECONDS), speaker_audio=speaker_audio)
+
+    # 検証
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "speaker_audio" in response.json()["detail"]
+    assert reason in response.json()["detail"]
+    assert model.samples == []
+    assert model.asr.timed_chunks == []
+    assert model.speaker_samples == []
+    assert "speaker_audio" in caplog.text

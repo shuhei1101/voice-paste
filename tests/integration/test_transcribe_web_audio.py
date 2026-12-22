@@ -42,14 +42,24 @@ SPEECH_START_SEC = SILENT_WINDOWS * VAD_WINDOW / SAMPLE_RATE
 """行の始まりを合わせる話し声の始まり（無音の窓の数 × 窓の秒）。"""
 FIRST_LINE_START_SEC = 0.1
 SECOND_LINE_START_SEC = 0.6
-SILENCE_START_SEC = 1.5
-SILENCE_END_SEC = 2.7
-PIECE_START_TOLERANCE_SEC = 0.05
+WINDOW_SEC = VAD_WINDOW / SAMPLE_RATE
+"""話し声の始まりの許容差（検出の窓の長さ）。"""
 THREE_TURNS = [(0.0, 1 / 3, 0), (1 / 3, 2 / 3, 1), (2 / 3, 1.0, 0)]
 """12 秒の音声で A（0〜4 秒）・B（4〜8 秒）・A（8〜12 秒）になる話者の範囲（音声の長さに対する割合）。"""
 
 SILENCE_AT_1_5_SEC = ((1.0, windows(1.5)), (0.0, windows(1.2)))
 """1.5〜2.7 秒を無音にする話し声の確率の並び（後ろは tail の話し声）。"""
+
+
+def _speech_phases(*spans: tuple[float, float]) -> tuple[tuple[float, int], ...]:
+    """話し声の（始まり, 終了）の秒の並びを、窓ごとの話し声の確率の並びにする（窓の数の丸めの誤差を重ねない）。"""
+    phases: list[tuple[float, int]] = []
+    position = 0
+    for start_sec, end_sec in spans:
+        start, end = round(start_sec / WINDOW_SEC), round(end_sec / WINDOW_SEC)
+        phases += [(0.0, start - position), (1.0, end - start)]
+        position = end
+    return tuple(phases)
 
 
 @pytest.fixture
@@ -222,16 +232,38 @@ def test_normal_when_glossary_preset(web_stack: Callable[..., Stack], tmp_path: 
     assert stack.web.settings.active_glossary_preset == "既定"
 
 
+def test_normal_when_segment_start_late(stack: Stack, tmp_path: Path) -> None:
+    """直前に始まった話し声へ行の始まりを合わせ、前の行が始まりにした話し声へは合わせない（正常系）。"""
+    # 準備: 1 つ目と 2 つ目の区間は 1 つ目の話し声の末尾、3 つ目の区間は短い途切れを持つ話し声の中で始まる
+    stack.engine.segments = ["一つ目", "二つ目", "三つ目"]
+    stack.engine.starts = [1.3, 1.35, 3.8]
+    stack.line_vad.phases = _speech_phases((1.0, 1.4), (2.5, 3.4), (3.45, 5.0))
+    job_id = stack.submit_audio(make_audio("webm", tmp_path, seconds=5.0))
+
+    # 実行
+    assert stack.wait_for_job(job_id, "done")
+
+    # 検証: 3 行目は区間の始まりのまま（途切れの後の 3.45 秒へ合わせない）
+    lines = stack.get_job(job_id).json()["lines"]
+    assert [line["text"] for line in lines] == ["一つ目", "二つ目", "三つ目"]
+    assert [line["start_sec"] for line in lines] == [
+        pytest.approx(1.0, abs=WINDOW_SEC),
+        pytest.approx(2.5, abs=WINDOW_SEC),
+        pytest.approx(3.8),
+    ]
+
+
 def test_normal_when_diarize_and_line_breaks(stack: Stack, tmp_path: Path) -> None:
     """話者の変わり目と無音の位置で音声を区切ってから起こし、話者のラベルと改行を付けて補正する（正常系）。"""
     # 準備: 話者は A・B・A、無音は 1.5〜2.7 秒、区切った音声ごとに文を返し、用語集は文の言葉とラベルの言葉を置き換える行を持つ
-    # 行の始まりを合わせる話し声は SPEECH_START_SEC から最後まで続く
+    # 行の始まりを合わせる話し声は、話者の変わり目（4.0 秒）の直前に短い話し声（3.7〜4.0 秒）を持つ
     diarizer = FakeDiarizer([THREE_TURNS])
     stack.diarization.diarize = diarizer
     stack.split_vad.phases = SILENCE_AT_1_5_SEC
     stack.split_vad.tail = 1.0
-    stack.line_vad.phases = ((0.0, SILENT_WINDOWS),)
-    stack.line_vad.tail = 1.0
+    stack.line_vad.phases = _speech_phases(
+        (0.3, 1.5), (2.7, 3.4), (3.7, 4.0), (4.3, 7.9), (8.2, 11.8)
+    )
     stack.engine.responses = [["今日は晴れ"], ["です"], ["話者の発言"], ["ありがとう"]]
     stack.web.glossary = [
         GlossaryEntry(wrong="晴れ", right="快晴"),
@@ -260,12 +292,10 @@ def test_normal_when_diarize_and_line_breaks(stack: Stack, tmp_path: Path) -> No
     assert [path.exists() for path in [*diarizer.audio_paths, *stack.engine.audio_paths]] == [
         False
     ] * 5
-    # 行の始まりは行の最初の区切った音声の始まり。音声の先頭で始まる 1 行目だけが無音の中にあり、話し声の始まりへ合わせる
+    # 行の始まりは、行の最初の区切った音声の始まりの後の話し声の始まり。話者B の行を、直前の話者A の短い話し声（3.7 秒）へ合わせない
     starts = [line["start_sec"] for line in body["lines"]]
     assert [line["text"] for line in body["lines"]] == body["text"].split("\n")
-    assert starts[0] == pytest.approx(SPEECH_START_SEC)
-    assert SILENCE_START_SEC <= starts[1] <= SILENCE_END_SEC
-    assert starts[2:] == pytest.approx([4.0, 8.0], abs=PIECE_START_TOLERANCE_SEC)
+    assert starts == pytest.approx([0.3, 2.7, 4.3, 8.2], abs=WINDOW_SEC)
 
 
 def test_normal_when_line_breaks_only(stack: Stack, tmp_path: Path) -> None:

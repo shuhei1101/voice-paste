@@ -46,7 +46,7 @@ def _engine_settings(engine: str, server: CallbackReceiver) -> Settings:
     [
         pytest.param("local_whisper", "large-v3", id="local_whisper"),
         pytest.param("openai", "gpt-transcribe", id="openai"),
-        pytest.param("haas", "third-intelligence/Haas-ja-v1.0", id="haas"),
+        pytest.param("haas", "third-intelligence/Haas-ja-v1.5", id="haas"),
     ],
 )
 def test_normal(

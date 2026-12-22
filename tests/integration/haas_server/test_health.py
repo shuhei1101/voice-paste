@@ -19,7 +19,7 @@ def test_normal(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "ok": True,
-        "model": "third-intelligence/Haas-ja-v1.0",
+        "model": "third-intelligence/Haas-ja-v1.5",
         "dtype": "auto",
         "device": "cuda",
     }

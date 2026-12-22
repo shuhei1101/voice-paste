@@ -2848,3 +2848,9 @@ files:
   tags:
   - topic:pr
   - pr:416
+- path: 418/README.md
+  name: 'PR #418 目次と概要'
+  description: 'PR #418「workflow の E2E テストが実行の完了を待つ確認間隔を 30 秒に広げる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:418

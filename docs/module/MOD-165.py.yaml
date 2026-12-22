@@ -11,7 +11,6 @@ constants:
     usecase: 用語集を Claude Code から編集する
     summary: MCP サーバーの名前（MCP-1 の server）。プロンプトファイルの ID `mcp/{名前}` にも使用する
     value: '"voice-paste"'
-    status: planned
 functions:
   - name: build_mcp_server
     title: MCP サーバーの組み立て
@@ -47,7 +46,6 @@ functions:
       - to: LIB-58
         type: requires
         when: 『mcp』の使い方と制約を確認するとき。
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

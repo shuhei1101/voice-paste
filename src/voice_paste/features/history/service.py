@@ -1,4 +1,4 @@
-"""録音の保存・ブラウザの音声の保存・起こした文字の追記・一時の音声の削除・古い履歴の削除。"""
+"""録音の保存・ブラウザの音声の保存・起こした文字の追記と読み込み・一時の音声の削除・古い履歴の削除。"""
 
 from __future__ import annotations
 
@@ -9,8 +9,10 @@ from typing import TYPE_CHECKING
 
 from scipy.io import wavfile
 
+from voice_paste.shared.types import HistoryText, RecentTexts
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from voice_paste.shared.constants import AppPaths
@@ -187,3 +189,51 @@ def purge_expired(
     # 2. 取り残された一時の音声のうち、処理中の録音セッションでないものを削除する
     _purge_leftover_temporary(paths, active_session_ids())
     return removed
+
+
+def read_recent_texts(limit: int, *, paths: AppPaths) -> RecentTexts:
+    """起こした文字の履歴を、新しい順に limit 件まで読み込む。"""
+    texts: list[HistoryText] = []
+    for recorded_at, path in _iter_text_files(paths.history_dir):
+        # 3. 文を読み込む（保持期間の削除と同時に動くため、読み込めなければ飛ばす）
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            logger.warning("履歴の文を読み込めなかった（%s・%s）", path, error)
+            continue
+        # 空白だけの文は数えない
+        if not text.strip():
+            continue
+        # 4. 上限を超えて次の文があれば、古い履歴を残して終える
+        if len(texts) == limit:
+            return RecentTexts(texts=tuple(texts), truncated=True)
+        texts.append(HistoryText(recorded_at=recorded_at, text=text))
+    return RecentTexts(texts=tuple(texts), truncated=False)
+
+
+def _iter_text_files(history_dir: Path) -> Iterator[tuple[datetime, Path]]:
+    """起こした文字のファイルを、録音の日時とともに新しい順に返す。"""
+    # 1. 履歴のフォルダが無ければ終える
+    if not history_dir.exists():
+        return
+    # 2. 日付のフォルダとファイルを名前の新しい順に確認し、日付・日時でない名前は飛ばす
+    for folder in sorted(history_dir.iterdir(), key=lambda path: path.name, reverse=True):
+        if _parse_date_folder(folder.name) is None or not folder.is_dir():
+            continue
+        files = folder.glob(f"*{TEXT_SUFFIX}")
+        for path in sorted(files, key=lambda path: path.name, reverse=True):
+            recorded_at = _parse_timestamp(path.name)
+            if recorded_at is not None:
+                yield recorded_at, path
+
+
+def _parse_timestamp(name: str) -> datetime | None:
+    """履歴のファイル名の先頭の日時（`YYYYMMDDhhmmss`）を返す。日時でなければ None を返す。"""
+    head = name[: len("YYYYMMDDhhmmss")]
+    # strptime は桁の足りない日時も受けるため、桁数も確かめる
+    if len(head) != len("YYYYMMDDhhmmss") or not head.isdecimal():
+        return None
+    try:
+        return datetime.strptime(head, TIMESTAMP_FORMAT)  # noqa: DTZ007 端末の時刻のまま返す
+    except ValueError:
+        return None

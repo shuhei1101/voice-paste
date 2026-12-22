@@ -20,7 +20,6 @@ functions:
       2. `/proc/version` に `microsoft` があれば（大文字小文字を区別しない）、WSL とみなす。`/mnt/c` から `/mnt/c/Windows/System32/cmd.exe /d /c 'echo %LOCALAPPDATA%'` で Windows のフォルダを取得し、`wslpath -u` で変えて `voice-paste` を加える
          - `timeout 5` を付け、応答が無い場合に Claude Code の打ち切り（10 秒）より前に終える
       3. どちらでもなければ `${XDG_DATA_HOME:-$HOME/.local/share}/voice-paste` を出す
-    status: planned
   - name: main
     title: ヘッダーの出力
     kind: 関数
@@ -54,7 +53,6 @@ functions:
         condition: '`token` の無い JSON のファイルを指定して実行する'
         mock: なし（bash で実行する。Windows では飛ばす）
         expected: 1 で終わり、標準出力が空
-    status: planned
 notes:
   プラグインの構成: |-
     <!-- table: {"kind": "data"} -->

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "voice-paste": {
+      "type": "http",
+      "url": "http://127.0.0.1:${VOICE_PASTE_PORT:-47823}/mcp",
+      "headersHelper": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/auth-headers.sh\""
+    }
+  }
+}

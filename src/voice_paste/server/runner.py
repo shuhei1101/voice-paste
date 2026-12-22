@@ -24,6 +24,9 @@ POLL_INTERVAL_SEC: float = 0.01
 STOP_TIMEOUT_SEC: float = 5.0
 """止めるときにスレッドの終わりを待つ上限。"""
 
+STOP_GRACE_SEC: int = 3
+"""止めるときに、処理中の要求と開いたままの接続の終わりを uvicorn が待つ秒数。STOP_TIMEOUT_SEC より短くする。"""
+
 THREAD_NAME: str = "api-server"
 """uvicorn を動かすスレッドの名前。"""
 
@@ -35,7 +38,14 @@ class ApiServerRunner:
         """app と待ち受けのポートから、127.0.0.1 固定でアクセスログを出さない uvicorn のサーバーを作る。"""
         self._port = port
         # log_config=None: uvicorn のログの設定は使わず、アプリのログの設定（setup_logging）に任せる
-        config = uvicorn.Config(app, host=LISTEN_HOST, port=port, access_log=False, log_config=None)
+        config = uvicorn.Config(
+            app,
+            host=LISTEN_HOST,
+            port=port,
+            access_log=False,
+            log_config=None,
+            timeout_graceful_shutdown=STOP_GRACE_SEC,
+        )
         self._server = uvicorn.Server(config)
         self._thread: threading.Thread | None = None
 

@@ -47,7 +47,6 @@ functions:
         condition: markdown
         mock: なし
         expected: structuredContent が None
-    status: planned
   - name: register_glossary_tools
     title: ツールの登録
     kind: 関数
@@ -106,7 +105,6 @@ functions:
         mock: GlossaryToolDeps
         expected: PromptError。check_id が入る
         exception: ツールか引数の説明が無い
-    status: planned
 notes:
   登録の決まり: |-
     ツールの関数は同期の関数にする。SDK が、同期のツールを AnyIO のワーカースレッドで並行に実行し、API のイベントループを止めない（mcp 2.4.0 で確認した）。

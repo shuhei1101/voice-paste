@@ -774,7 +774,6 @@ functions:
         condition: '「話者A: 返事」と「返事」（parametrize で並べる）'
         mock: なし
         expected: '「話者A: 」と「返事」、空文字と「返事」'
-    status: planned
 tags:
   - name: topic:補正
     main: true

@@ -192,6 +192,28 @@ class GlossaryEntry:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HistoryText:
+    """起こした文字の履歴 1 件。履歴が読み込み、補正が影響の確認に使用する。"""
+
+    recorded_at: datetime
+    """録音の日時（ファイル名の日時。端末の時刻で、タイムゾーンを持たない）。"""
+
+    text: str
+    """補正した後の文。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RecentTexts:
+    """新しい順に、上限の件数まで読み込んだ履歴の文。"""
+
+    texts: tuple[HistoryText, ...]
+    """新しい順の文。"""
+
+    truncated: bool
+    """上限を超えて、読み込んでいない古い履歴があるか。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Recording:
     """止めた録音の音と形式。"""
 

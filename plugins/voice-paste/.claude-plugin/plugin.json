@@ -1,0 +1,5 @@
+{
+  "name": "voice-paste",
+  "description": "voice-paste の用語集を Claude Code から参照・編集する MCP サーバーへ接続する",
+  "author": { "name": "shuhei1101" }
+}

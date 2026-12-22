@@ -4,6 +4,13 @@ title: 常駐アプリ / 補正 / markdown.py
 lead: 用語集のツールの結果の Markdown を受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。
 test_files:
   - tests/unit/voice_paste/features/correction/test_markdown.py
+constants:
+  - name: OP_LABELS
+    title: 変更の種類の表示
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 変更の種類 → Markdown に出す名前（追加・修正・削除）
+    value: '{"add": "追加", "update": "修正", "delete": "削除"}'
 functions:
   - name: render_overview
     title: 一覧の Markdown
@@ -29,7 +36,6 @@ functions:
         condition: 使用中の用語集と、読み込めない用語集
         mock: なし
         expected: 表に 2 行あり、読み込めない理由が入る
-    status: planned
   - name: render_search_page
     title: 検索の Markdown
     kind: 関数
@@ -56,7 +62,6 @@ functions:
         condition: 正しい表記に `|` を含む変換
         mock: なし
         expected: '`\|` に置き換わり、列の数が変わらない'
-    status: planned
   - name: render_check_result
     title: 影響の確認の Markdown
     kind: 関数
@@ -92,7 +97,6 @@ functions:
         condition: history_check が unavailable の変更
         mock: なし
         expected: 履歴から確認できないことが入り、「0 件」が入らない
-    status: planned
   - name: render_apply_result
     title: 書き込みの Markdown
     kind: 関数
@@ -119,7 +123,6 @@ functions:
         condition: applies_to_next_transcription が False の結果
         mock: なし
         expected: 使用中でないため適用されないことが入る
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

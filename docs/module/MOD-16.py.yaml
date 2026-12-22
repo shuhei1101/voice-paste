@@ -122,4 +122,3 @@ constants:
     usecase: 常駐アプリを起動する
     summary: 停止の際に、処理中の要求と開いたままの接続の終わりを uvicorn が待つ秒数（uvicorn の `timeout_graceful_shutdown`。NFR-40）。STOP_TIMEOUT_SEC（5 秒）より短くする
     value: '3'
-    status: planned

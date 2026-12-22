@@ -118,7 +118,6 @@ functions:
         mock: PROMPTS_DIR（一時フォルダ）
         expected: PromptError
         exception: ファイルが無い・読み込めない・kind が mcp でない・注入する言語の本文が無い
-    status: planned
 constants:
   - name: PROMPTS_DIR
     title: プロンプトファイルのフォルダ
@@ -147,7 +146,6 @@ data_models:
       - name: args
         type: Mapping[str, str]
         description: 引数の名前 → 説明
-    status: planned
   - name: McpPrompt
     title: MCP の説明文
     container: shared/prompts.py
@@ -162,7 +160,6 @@ data_models:
       - name: tools
         type: Mapping[str, McpToolPrompt]
         description: ツールの名前 → 説明文
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

@@ -282,7 +282,6 @@ external_systems:
     detail: SC-20#
     notes:
       事前確認: 不要。常駐アプリは Claude Code へ問い合わせない（受ける側のため）。接続できるかは Claude Code が接続のたびに確認し、接続できなくても常駐アプリの動作には影響しない。
-    status: planned
 constraints: |-
   - Windows で動かす（トレイ・ホットキー・クリップボード・キー入力・システムの音量を Windows の機能で扱う）
   - Linux（Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）でも起動できる。OS で分かれる実装は配線で選び、Linux ではシステムの音量を変えず、ローカルの文字起こしの既定は CPU にする

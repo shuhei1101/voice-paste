@@ -20,6 +20,9 @@ from PySide6.QtCore import QMetaObject, QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from voice_paste.features.correction import (
+    GlossaryCheckStore,
+    GlossaryEditGate,
+    GlossaryToolDeps,
     apply_glossary_lines,
     list_preset_glossaries,
     load_glossary,
@@ -35,6 +38,7 @@ from voice_paste.features.history import (
     append_text,
     discard_temporary,
     purge_expired,
+    read_recent_texts,
     save_recording,
     store_web_audio,
 )
@@ -319,6 +323,9 @@ class Handlers:
 
     session_api: SessionApiDeps
     """API サーバーへ渡す録音セッションの API の依存（設定の許可ホストを部分適用したコールバック先の確かめを含む）。"""
+
+    glossary_tools: GlossaryToolDeps
+    """API サーバーへ渡す用語集の MCP のツールの依存。edit_gate は設定画面の開閉にも使用する。"""
 
     web_api: WebApiDeps | None
     """API サーバーへ渡すブラウザの API の依存（WebJobQueue・probe_audio・一時のフォルダ）。WebJobQueue の開始と終了は main が呼ぶ。外の端末のブラウザの機能を使えない OS では None。"""
@@ -820,10 +827,20 @@ def build_handlers(
         )
     )
 
+    # 9a. 用語集の MCP のツールの依存を束ねる（書き込みは次の文字起こしから効くため、録音中に固定した設定ではなく最新の設定を使用する）
+    glossary_tools = GlossaryToolDeps(
+        get_settings=store.latest,
+        settings_dir=paths.settings_file.parent,
+        read_history=partial(read_recent_texts, paths=paths),
+        edit_gate=GlossaryEditGate(),
+        checks=GlossaryCheckStore(),
+    )
+
     # 10. start_local_session に SessionManager と notify を部分適用する
     return Handlers(
         session_manager=session_manager,
         session_api=session_api,
+        glossary_tools=glossary_tools,
         web_api=web_api,
         settings_store=store,
         start_local_session=partial(
@@ -1248,6 +1265,8 @@ def build_ui_deps(
         output_hints=_output_hints(),
         preset_kind_titles=_preset_kind_titles(),
         apply_theme=apply_theme,
+        begin_settings_editing=handlers.glossary_tools.edit_gate.open_settings,
+        end_settings_editing=handlers.glossary_tools.edit_gate.close_settings,
         list_glossaries=lambda: resolve_glossaries(store.latest(), paths.settings_file.parent),
         list_glossary_presets=lambda: resolve_glossary_presets(
             store.latest(), paths.settings_file.parent
@@ -1325,6 +1344,8 @@ def _build_idle_ui_deps(
         output_hints=_output_hints(),
         preset_kind_titles=_preset_kind_titles(),
         apply_theme=partial(_apply_current_theme, app, store.latest, image_dir=paths.ui_image_dir),
+        begin_settings_editing=do_nothing,
+        end_settings_editing=do_nothing,
         list_glossaries=lambda: resolve_glossaries(store.latest(), paths.settings_file.parent),
         list_glossary_presets=lambda: resolve_glossary_presets(
             store.latest(), paths.settings_file.parent
@@ -1762,6 +1783,7 @@ def _finish_startup(
         handlers.session_api,
         token,
         port,
+        glossary_tools=handlers.glossary_tools,
         web_api=handlers.web_api,
         allowed_web_origins=settings.api.allowed_web_origins,
     )

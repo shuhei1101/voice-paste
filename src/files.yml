@@ -1,5 +1,42 @@
 # yaml-language-server: $schema=../schemas/files.schema.yaml
 files:
+  - path: voice_paste/features/correction/editing.py
+    description: "用語集の変更の検査・影響の確認・書き込みと、設定画面との排他・確認の控えを受け持ち、Claude Code からの書き込みの決まりを変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - topic:排他
+      - tool:mcp
+    related:
+      - to: MOD-162
+        type: implements
+  - path: voice_paste/features/correction/markdown.py
+    description: "用語集のツールの結果の Markdown を受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - tool:markdown
+      - tool:mcp
+    related:
+      - to: MOD-163
+        type: implements
+  - path: voice_paste/features/correction/query.py
+    description: "用語集の一覧と変換の検索を受け持ち、Claude Code へ返却する用語集の参照の内容を変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - topic:プリセット
+      - tool:mcp
+    related:
+      - to: MOD-161
+        type: implements
+  - path: voice_paste/features/correction/schemas.py
+    description: "影響の確認のツールの変更の入力の型を受け持ち、変更の種類か項目を変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - topic:スキーマ
+      - tool:mcp
+      - tool:pydantic
+    related:
+      - to: MOD-160
+        type: implements
   - path: voice_paste/features/correction/service.py
     description: "用語集の CSV の読み書きと、誤変換を正しい表記へ置き換える補正を受け持ち、用語集や補正の決まりを変えるときに参照する。"
     tags:
@@ -12,6 +49,24 @@ files:
       - to: MOD-11
         type: implements
       - to: ER-2
+        type: implements
+  - path: voice_paste/features/correction/tools.py
+    description: "用語集の 4 つの MCP のツールの登録を受け持ち、ツールの引数か返却の方法を変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - topic:ツール
+      - tool:mcp
+    related:
+      - to: MOD-164
+        type: implements
+  - path: voice_paste/features/correction/types.py
+    description: "用語集のツールが渡す型と上限の定数を受け持ち、ツールの返却する項目か上限を変えるときに参照する。"
+    tags:
+      - topic:用語集
+      - topic:型
+      - tool:mcp
+    related:
+      - to: MOD-159
         type: implements
   - path: voice_paste/features/history/service.py
     description: "確定した録音と起こした文字の履歴への保存と、保持期間を過ぎた履歴の削除を受け持ち、履歴の残し方や削除を変えるときに参照する。"
@@ -646,6 +701,14 @@ files:
       - topic:api
     related:
       - to: MOD-20
+        type: implements
+  - path: voice_paste/server/mcp_server.py
+    description: "用語集のツールを持つ MCP サーバーの組み立てを受け持ち、MCP サーバーの名前・ツールの集約・接続の提供範囲を変えるときに参照する。"
+    tags:
+      - topic:サーバー
+      - tool:mcp
+    related:
+      - to: MOD-165
         type: implements
   - path: voice_paste/server/middleware.py
     description: "全ての要求の Host・Origin・トークンを確認して断る middleware を受け持ち、API の要求を許可する条件を変えるときに参照する。"

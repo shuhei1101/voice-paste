@@ -261,15 +261,21 @@ def apply_glossary_lines(
     ]
 
 
+def split_speaker_label(text: str) -> tuple[str, str]:
+    """1 行の文字を、頭の話者のラベル（無ければ空文字）と、残りの文字に分ける。"""
+    matched = SPEAKER_LABEL_PATTERN.match(text)
+    label = matched.group() if matched else ""
+    return label, text[len(label) :]
+
+
 def _split_line_labels(lines: list[TranscriptLine]) -> tuple[list[str], list[str]]:
     """行ごとの頭の話者のラベル（無ければ空文字）と、ラベルを除いた文字に分ける。"""
     labels: list[str] = []
     bodies: list[str] = []
     for line in lines:
-        matched = SPEAKER_LABEL_PATTERN.match(line.text)
-        label = matched.group() if matched else ""
+        label, body = split_speaker_label(line.text)
         labels.append(label)
-        bodies.append(line.text[len(label) :])
+        bodies.append(body)
     return labels, bodies
 
 

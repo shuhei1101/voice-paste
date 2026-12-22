@@ -27,6 +27,19 @@ diagrams:
       ```
 
       <!-- /map -->
+constants:
+  - name: ELLIPSIS
+    title: 省略の文字
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 長い文字を切ったことを示す末尾の文字
+    value: '"…"'
+  - name: GLOSSARY_NAME_MAX_CHARS
+    title: 警告に入れる用語集の名前の長さ
+    container: features/correction/editing.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 警告の文に入れる用語集の名前の字数の上限。名前が長くても、勧めの文が WARNING_MESSAGE_MAX_CHARS で切れないようにする
+    value: '20'
 classes:
   - name: GlossaryEditGate
     title: 設定画面との排他
@@ -100,7 +113,6 @@ classes:
             condition: hold の中で例外を送出した後に、もう一度 hold に入る
             mock: なし
             expected: 待たずに入れる
-    status: planned
   - name: GlossaryCheckStore
     title: 影響の確認の控え
     container: features/correction/editing.py
@@ -180,7 +192,6 @@ classes:
             condition: add した ID を discard する
             mock: なし
             expected: get が None
-    status: planned
 functions:
   - name: read_editing_state
     title: 編集の状態の読み込み
@@ -208,7 +219,7 @@ functions:
         condition: 用語集が一覧に無い
     process: |-
       1. deps.get_settings の設定から用語集の一覧と選んでいるプリセットを取得する
-      2. glossary が一覧に無ければ、今ある名前を並べた GlossaryEditError を送出する
+      2. find_glossary で書き込む用語集を選ぶ（一覧に無ければ GlossaryEditError）
       3. 書き込む用語集と、プリセットの用語集（list_preset_glossaries の順）を read_snapshot で読み込む。同じ用語集は 1 回だけ読み込む
     unit_tests:
       - name: test_read_editing_state_when_not_found
@@ -218,7 +229,6 @@ functions:
         mock: なし（一時フォルダ）
         expected: GlossaryEditError。今ある名前が入る
         exception: 用語集が一覧に無い
-    status: planned
   - name: plan_changes
     title: 変更の適用
     kind: 関数
@@ -291,7 +301,6 @@ functions:
         mock: なし
         expected: GlossaryEditError。7 件までと入る
         exception: 件数が範囲の外
-    status: planned
   - name: check_history
     title: 履歴への影響
     kind: 関数
@@ -350,7 +359,6 @@ functions:
         condition: オンの変換の誤変換の修正と、新しい誤変換を含む 1 件の履歴
         mock: なし
         expected: partial で affected_count が 1
-    status: planned
   - name: list_warnings
     title: 警告
     kind: 関数
@@ -388,7 +396,7 @@ functions:
          - 後に並ぶ変換の誤変換を、対象の正しい表記が含めば result_replaced。final_text は、対象の誤変換に並びを全て適用した表記
          - 先に並ぶ変換の誤変換が、対象の誤変換に含まれ、同じでなければ shadowed。final_text は、対象の誤変換に並びを全て適用した表記。文に、関係する変換を削除し、対象の変換より後に追加し直す変更を同じ依頼に加える方法を入れる（関係する変換が別の用語集なら、その用語集の変換の修正か削除を勧める）
          - 対象の誤変換が、後に並ぶ変換の誤変換に含まれ、同じでなければ shadows_other。final_text は、関係する変換の誤変換に並びを全て適用した表記
-      4. 関係する変換は、並びの順で最初の 1 件を related に、総数を related_count に入れる
+      4. 文は WARNING_MESSAGE_MAX_CHARS までにする。関係する変換は、並びの順で最初の 1 件を related に、総数を related_count に入れる
     unit_tests:
       - name: test_list_warnings_when_related
         case: 正常
@@ -426,7 +434,6 @@ functions:
         condition: 4 字以下のオフの追加
         mock: なし
         expected: 警告が無い
-    status: planned
   - name: check_changes
     title: 影響の確認
     kind: 関数
@@ -487,7 +494,6 @@ functions:
         mock: なし（一時フォルダ）
         expected: GlossaryEditError。名前と理由が入り、控えが増えない
         exception: 書き込む用語集を読み込めない
-    status: planned
   - name: apply_changes
     title: 書き込み
     kind: 関数
@@ -564,7 +570,6 @@ functions:
         condition: 同じ ID で 2 つのスレッドから呼ぶ
         mock: なし（一時フォルダ）
         expected: 1 つが成功し、もう 1 つが GlossaryEditError
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

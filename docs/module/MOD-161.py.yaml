@@ -31,7 +31,31 @@ functions:
         condition: 見出しの列が無い CSV
         mock: なし（一時フォルダ）
         expected: rows が空で、error が GlossaryReadError のメッセージ
-    status: planned
+  - name: find_glossary
+    title: 用語集の選択
+    kind: 関数
+    container: features/correction/query.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 一覧から名前の用語集を選ぶ。検索と、編集の状態の読み込みが使用する
+    args:
+      - name: glossaries
+        type: Sequence[GlossarySettings]
+        required: true
+        passing: positional
+        description: 用語集の一覧
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 用語集の名前
+    returns:
+      type: GlossarySettings
+      description: 名前の用語集
+    exceptions:
+      - name: GlossaryEditError
+        condition: 一覧に無い
+    process: 1. 名前が一致する用語集を返却する。無ければ今ある名前を並べた GlossaryEditError を送出する（単体テストは search_entries と read_editing_state のテストが受け持つ）
   - name: list_glossaries
     title: 用語集の一覧
     kind: 関数
@@ -64,7 +88,6 @@ functions:
         condition: 見出しの列が無い CSV の用語集
         mock: なし（一時フォルダ）
         expected: 件数が None で、error に理由が入る
-    status: planned
   - name: search_entries
     title: 変換の検索
     kind: 関数
@@ -112,7 +135,7 @@ functions:
     process: |-
       1. limit が 1〜SEARCH_LIMIT_MAX でなければ GlossaryEditError を送出する
       2. cursor を始まりの位置（10 進の数字だけの文字列。無ければ 0）にする。数字でなければ GlossaryEditError を送出する
-      3. glossary を指定した場合、resolve_glossaries の一覧から選ぶ。無ければ今ある名前を並べた GlossaryEditError を送出する
+      3. glossary を指定した場合、resolve_glossaries の一覧から find_glossary で選ぶ
       4. 用語集の並びで read_snapshot し、読み込めない用語集は skipped_glossaries に入れる
       5. query と、誤変換・正しい表記を NFKC と casefold でそろえ、どちらかに含む行を、行の順番つきで集める
       6. 始まりの位置から limit 件を取り、続きがあれば次の位置を next_cursor にした SearchPage を作る
@@ -149,12 +172,12 @@ functions:
         mock: なし（一時フォルダ）
         expected: GlossaryEditError。無い用語集のメッセージには今ある名前が入る
         exception: limit・cursor・glossary が正しくない
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | read_snapshot | 読み込み・load・read・rows | load_glossary（読み込めなければ空・オフを除く）・read_glossary_rows（例外を送出する） | 別に新規作成する。read_glossary_rows を呼び、読み込めない理由を値として持つ |
+    | find_glossary | 用語集・選ぶ・find・name | list_preset_glossaries（プリセットの用語集を並べる） | 別に新規作成する。名前が無い場合に断る文を持ち、検索と編集の 2 か所で使用する |
     | list_glossaries | 一覧・list・glossaries | resolve_glossaries（設定から一覧を解決する） | 別に新規作成する。resolve_glossaries を呼び、CSV の件数を加える |
     | search_entries | 検索・search・find・casefold | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
 tags:

@@ -23,7 +23,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-6.yaml
     impact: run_only
-    detail: 設定画面で用語集を編集して保存する流れは同じ。Claude Code からの書き込みと重なった場合の扱いは SC-19 で決める
+    detail: 設定画面で用語集を編集して保存する流れは同じ。設定画面を開いている間は、Claude Code からの書き込みを断る（SC-19）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-5.yaml

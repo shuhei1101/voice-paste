@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 def test_build_mcp_server() -> None:
     """instructions とツールを持つ（正常系）。"""
     from mcp.client.client import Client
-    from voice_paste.server.mcp_server import build_mcp_server
 
+    from voice_paste.server.mcp_server import build_mcp_server
     from voice_paste.shared.prompts import load_mcp_prompt
 
     # 準備

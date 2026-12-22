@@ -42,6 +42,16 @@ files:
   - action:送信
   - topic:話者分離
   - topic:改行
+- path: Claude Code から用語集を編集する.md
+  visibility: public
+  category: 使い方
+  description: Claude Code にプラグインを入れて用語集の変換を登録・修正・削除する操作と、影響の確認で出る警告の意味を記載し、会話の中で気付いた誤認識を登録するときに参照する。
+  tags:
+  - topic:用語集
+  - topic:プラグイン
+  - tool:claude-code
+  - tool:mcp
+  - action:登録
 - path: API.md
   visibility: public
   category: リファレンス
@@ -51,6 +61,16 @@ files:
   - topic:エンドポイント
   - action:録音
   - topic:http
+- path: MCP.md
+  visibility: public
+  category: リファレンス
+  description: 用語集を参照・編集する MCP のツールの引数・返却する内容・断る条件を記載し、MCP クライアントから用語集を編集するときに参照する。
+  tags:
+  - topic:用語集
+  - topic:ツール
+  - tool:mcp
+  - action:検索
+  - action:編集
 - path: はじめに.md
   name: はじめにの目次
   visibility: public

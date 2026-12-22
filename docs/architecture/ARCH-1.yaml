@@ -146,12 +146,12 @@ subsystems:
   - name: 常駐アプリ
     scope: desktop-app
     role: ショートカットから起動する 1 つの常駐サービス。ホットキー・トレイ・API のどの入口からも同じ録音セッション（録音 → 文字起こし → 補正 → 出力先）を同時に 1 つだけ動かし、画面とトレイを出す（ローカルの文字起こしは文字起こしワーカーに任せる）
-    runtime: Python 3.11
+    runtime: Python 3.14
     runs_on: ユーザーの端末（Windows。Linux は Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）
   - name: 文字起こしワーカー
     scope: transcription-worker
     role: 常駐アプリの子プロセスとしてローカルの Whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を文字に起こす
-    runtime: Python 3.11
+    runtime: Python 3.14
     runs_on: ユーザーの端末（Windows か Linux。常駐アプリが起動し、落ちたら再起動する）
   - name: Haas の文字起こしのサーバー
     scope: haas-server
@@ -167,7 +167,7 @@ subsystems:
   - name: 話者分離ワーカー
     scope: diarization-worker
     role: 常駐アプリの子プロセスとして transformers で話者分離のモデル（Nemotron-3-Diarization）を持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。話者分離を指定した最初の依頼で起動し、使用されない時間が設定の分数続いたら止める
-    runtime: Python 3.11
+    runtime: Python 3.14
     runs_on: ユーザーの端末（Windows か Linux。常駐アプリが起動し、落ちたら次の依頼で 1 回だけ再起動する）
 lead: voice-paste のサブシステムと、ユーザー・貼り付け先のアプリ・文字起こしのモデルの取得元との境界。
 external_systems:

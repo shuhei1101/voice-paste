@@ -75,14 +75,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: 画面設計
-    status: todo
-    note: トレイの通知（SCR-2）2 件の文言。project-index.yaml の knowledge のスキーマの ref を全ての行で更新し、書式が変わる SCR-3・SCR-4・SCR-5・SCR-8 の値と同じ commit にする
+    status: done
+    note: トレイの通知（SCR-2）2 件の文言と、knowledge のスキーマの ref の更新（design-schemas/v14.1.2）に合わせた SCR-3・SCR-4・SCR-5・SCR-8 の値
+    updated_by: planner
+    updated_at: '2026-12-22T11:36:22.148876+00:00'
   - process: モジュール構成設計
     status: todo
     note: 手順書の変換スクリプトの新規作成と、トレイ（MOD-31）の期待値
   - process: ドキュメント修正
     status: todo
-    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加する
+    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加し、files_docs の exclude から docs/_theme/ の 2 件を削除する
   - process: 単体テスト作成
     status: todo
   - process: 実装

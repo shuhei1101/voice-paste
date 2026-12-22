@@ -61,8 +61,8 @@ WSL の RTX 5070 で、サーバーと同じ依存の環境を別のフォルダ
 | 検証構成 | 成功条件 | 結果 | PoC PR | 補足 |
 | --- | --- | --- | --- | --- |
 | 1. v1.5 の文字起こし | 全件を起こせる | ✅ 全件 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 今のサーバーのコードも、モデルの引数を v1.5 にするのみで動いた |
-| 1. GPU のメモリ | 5 GB 以下 | ✅ 4788 MiB | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `nvidia-smi` の増分のピーク（5 GB = 5120 MiB で判定）。同じ計り方の v1.0 は 4661 MiB のため、非機能要件の「約 4 GB」は見直す |
-| 1. 起動 | 60 秒以内 | ✅ 20.5 秒 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `wsl.exe` の起動から `/health` の応答まで。モデルは取得済み |
+| 1. GPU のメモリ | 5 GB 以下 | ✅ 4793 MiB | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `nvidia-smi` の増分のピーク（5 GB = 5120 MiB で判定）。同じ計り方の v1.0 は 4710 MiB のため、非機能要件の「約 4 GB」は見直す。[スクリプト](./poc/measure_server.sh)と[出力](./poc/measure_server.log) |
+| 1. 起動 | 60 秒以内 | ✅ 18.3 秒 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | サーバーのプロセスの起動から `/health` の応答まで（`wsl.exe` の起動から計った 1 回は 20.5 秒）。モデルは取得済み |
 | 2. v1.0 との比較（会話 218 秒） | v1.0 の CER + 1 ポイント以内 | ✅ 1.86% | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | v1.0 は 2.15%。句読点の数は正解 81・v1.5 77・v1.0 78 |
 | 3. Vocabulary つきと時刻つきを交互に呼ぶ | 失敗しない | ✅ | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `compute_timestamps` を戻す今の方法のまま動く |
 | 3. 文の始まり（今の補正） | 全ての文で 1.0 秒以内 | ❌ 34/38（最大 1.79 秒） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | v1.0 は 38/38。補正の前は v1.5 も 38/38（最大 0.40 秒） |
@@ -84,7 +84,43 @@ v1.5 が返却する文字の時刻は、実際の話し始めより平均 0.26 
 「はい。」「分かりました。」のような短い冒頭では、時刻が話し声の末尾 0.5 秒の中か直後の無音に入り、今の補正が次の話し声へ合わせてしまう。
 
 合成音声の小さい標本のため、公表値の精度は再現していない。
-補正の修正案がローカルの Whisper に与える影響は未確認で、テストと実装の工程で確認する。
+
+### ほかのエンジンへの影響
+
+直前の話し声を優先する最初の修正案は、前の発話が短い話し声で終わる音声でローカルの Whisper を悪化させた。
+条件を足した改良案は、どの音声・エンジンでも今の補正を下回らず、Haas-ja-v1.5 のずれを修正できるため、改良案を採用する。
+
+- 最初の修正案: 直前 0.5 秒以内に始まった話し声へ合わせる
+- 改良案: 最初の修正案に、0.1 秒以内の途切れを 1 つの話し声として扱うことと、前の行が始まりにした話し声を対象から除くことを足す
+
+成功条件は、[#385](https://github.com/shuhei1101/voice-paste/pull/385) と同じ 1.0 秒以内に入る行の数が、全てのエンジンで今の補正を下回らないこと。
+
+<!-- table: {"kind": "data"} -->
+
+| 音声 | エンジン | 今の補正 | 最初の修正案 | 改良案 |
+| --- | --- | --- | --- | --- |
+| 会話 218 秒 | ローカルの Whisper | 38/38（最大 0.13 秒） | 38/38（最大 0.55 秒） | ✅ 38/38（最大 0.09 秒） |
+| 会話 218 秒 | OpenAI `whisper-1` | 35/38 | 35/38 | ✅ 35/38 |
+| 会話 218 秒 | Haas-ja-v1.0 | 38/38 | 38/38 | ✅ 38/38 |
+| 会話 218 秒 | Haas-ja-v1.5 | 34/38 | 38/38 | ✅ 38/38 |
+| 会話を 3 回つないだ 656 秒 | ローカルの Whisper | 113/114 | 113/114 | ✅ 113/114 |
+| 発話が短い「はい。」で終わる 215 秒 | ローカルの Whisper | 22/26 | ❌ 11/26 | ✅ 22/26 |
+| 発話が短い「はい。」で終わる 215 秒 | OpenAI `whisper-1` | 18/20 | 18/20 | ✅ 19/20 |
+| 発話が短い「はい。」で終わる 215 秒 | Haas-ja-v1.0 | 22/23 | 22/23 | ✅ 22/23 |
+| 発話が短い「はい。」で終わる 215 秒 | Haas-ja-v1.5 | 21/22 | 22/22 | ✅ 22/22 |
+| フィラーを含む 90 秒（逐語表記） | Haas-ja-v1.5 | 17/20 | 20/20 | ✅ 20/20 |
+| フィラーを含む 90 秒（意図表記） | Haas-ja-v1.5 | 14/20 | 19/20 | ✅ 19/20 |
+
+<!-- /table -->
+
+- 分母は、発話の先頭から始まる行の数。エンジンが行を分ける位置で変わる
+- 意図表記の 1 件は、除かれずに残った「うん、」の始まりへ合わせた行で、正解をフィラーの後の話し声にしたため外れに数えた
+- 今の補正でも残る外れは、エンジンの時刻そのもののずれで、この変更の対象にしない
+- `whisper-1` は、アプリの既定の経路では使用しない（`gpt-transcribe` は時刻を返却しない）。656 秒の音声は、文字の突き合わせが崩れて比べられないため表から除いた
+- フィラーの音声は合成し直したもので、上の表の検証 4 とは別の音声
+- 前の発話の最後の短い話し声が、前の行の途中に含まれる場合は、改良案でもその話し声へ合わせることがある（測定した音声では、今の補正より悪化した行は無い）
+
+[スクリプト](./poc/line_start_engines.py)と[結果](./poc/line_start_engines_result.json)。費用は約 21 円（`whisper-1` と音声の合成）。
 
 最小再現コードの要点（[run_haas.py](https://github.com/shuhei1101/voice-paste/blob/0cc723e90d71d12014974f5322c1e2d844a525bc/poc/haas_v15/run_haas.py)・[score.py](https://github.com/shuhei1101/voice-paste/blob/0cc723e90d71d12014974f5322c1e2d844a525bc/poc/haas_v15/score.py)）:
 
@@ -97,8 +133,9 @@ texts = haas_asr.transcribe(
 with use_mode(model, "intended"), use_speaker(model, voice):
     hypotheses = model.transcribe(chunks, batch_size=64, verbose=False, timestamps=True)
 
-# 補正の修正案: 直前 0.5 秒以内に話し声が始まっていれば、その話し声の始まりへ合わせる
-recent = next((begin for begin, _ in reversed(spans) if 0 <= start - begin <= 0.5), None)
+# 補正の改良案: joined は 0.1 秒以内の途切れをつないだ話し声、previous は前の行の合わせた後の始まり
+recent = next((begin for begin, _ in reversed(joined) if 0 <= start - begin <= 0.5), None)
+use_recent = recent is not None and recent > previous
 ```
 
 ## テスト結果

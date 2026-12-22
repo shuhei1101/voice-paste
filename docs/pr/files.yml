@@ -2698,3 +2698,9 @@ files:
   tags:
   - topic:pr
   - pr:396
+- path: 398/README.md
+  name: 'PR #398 目次と概要'
+  description: 'PR #398「Haas の既定モデルを Haas-ja-v1.5 に上げ、表記の切り替えとフォーカスモードを設定から選べるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:398

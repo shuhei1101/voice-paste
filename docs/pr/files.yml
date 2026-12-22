@@ -2722,3 +2722,9 @@ files:
   tags:
   - topic:pr
   - pr:398
+- path: 399/README.md
+  name: 'PR #399 目次と概要'
+  description: 'PR #399「PoC: Haas-ja-v1.5 と Vocabulary・時刻・表記の切り替え・フォーカスモードの組み合わせ」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:399

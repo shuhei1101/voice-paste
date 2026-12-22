@@ -70,9 +70,9 @@ functions:
       - name: test_align_line_starts
         case: 正常
         summary: 無音の中で始まる行だけを話し声の始まりへ合わせる
-        condition: 5 秒の音声。話し声の関数が 1.5–2.5 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。lines の始まりが 1.0・3.5
+        condition: 5 秒の音声。話し声の関数が 1.5–2.5 秒・3.0–4.5 秒で 0.9、それ以外で 0.1 を返却する。line_start_source が engine で、lines の始まりが 1.0・3.8
         mock: load_audio・create_speech_detector
-        expected: 始まりが約 1.5・3.5（窓の長さの誤差の範囲）の行が返り、文字は lines のまま
+        expected: 始まりが約 1.5・3.8（窓の長さの誤差の範囲）の行が返り、文字は lines のまま
       - name: test_align_line_starts_when_no_time
         case: 正常
         summary: 始まりの時刻が無ければ音声を読み込まない

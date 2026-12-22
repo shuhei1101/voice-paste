@@ -15,7 +15,14 @@ callers:
   - SC-19#scenarios[正常シナリオ]
   - SC-19#scenarios[正常シナリオ（警告を受けて変換元を変える）]
   - SC-19#scenarios[正常シナリオ（影響を確認して取りやめる）]
+  - SC-19#scenarios[正常シナリオ（変換をまとめて修正・削除する）]
   - SC-19#scenarios[正常シナリオ（注意が要る変換の影響を確認する）]
+  - SC-19#scenarios[正常シナリオ（補正に使用中でない用語集へ登録する）]
+  - SC-19#scenarios[正常シナリオ（履歴が無い）]
+  - SC-19#scenarios[異常シナリオ（確認の後に用語集が変わる）]
+  - SC-19#scenarios[異常シナリオ（設定画面を開いている）]
+  - SC-19#scenarios[異常シナリオ（読み込めない用語集へ登録する）]
+  - SC-19#scenarios[異常シナリオ（用語集のファイルへ書き込めない）]
   - SC-19#scenarios[異常シナリオ（受け付けられない内容を指定する）]
 flows:
   - name: 正常系
@@ -112,11 +119,39 @@ flows:
 
       <!-- /map -->
     expected:
-      - 「アジェンだ」に duplicate が付き、related に「会議」の変換、effective_entry に先に並ぶ「共通」の変換が入っている
+      - 「アジェンだ」に duplicate が付き、related に「会議」の変換が入り、先に並ぶため is_effective が true
       - 「クロード」に replaces_result が付き、related に「くろーど」の変換、final_text に「Claude」が入っている
       - 「あじぇんだ」に result_replaced が付き、related に「アジェンだ」の変換、final_text に「agenda」が入っている
       - 「えーっと」に deletes_text が付いている
     test: test_normal_when_related_entries
+  - name: 正常系（同じ依頼の変更どうしの関係）
+    summary: 重複と連鎖を、全ての変更を適用した後の並びで判定する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に「くろーど」→「クロード」だけがある
+      - name: 引数
+        description: 次の依頼を 1 つずつ確認する。「くろーど」の削除と「くろーど」→「Claude」の追加・「くろーど」の正しい表記の修正・「あじぇんだ」→「アジェンだ」と「アジェンだ」→「agenda」の追加
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常系（同じ依頼の変更どうしの関係）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes（1〜2 件）
+        IF->>IF: 全ての変更を適用した後の並びを作り、対象の変換自身を除いて判定する
+        IF-->>C: warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - 削除と追加・修正の依頼には、duplicate が付いていない
+      - 2 つの追加の依頼では、1 件目に result_replaced が付き、related に 2 件目の変換、final_text に「agenda」が入っている
+    test: test_normal_when_changes_related_each_other
   - name: 正常系（修正・オフ・削除）
     summary: 変更の前と後を返却し、履歴から確認できない変更を区別する
     setup:
@@ -293,9 +328,9 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 用語集
-        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+        description: 「壊れた表」は見出しの列が無い CSV
       - name: 引数
-        description: 見出しの列が無い CSV の用語集を `glossary` に指定する
+        description: '`glossary: 壊れた表` への追加'
     flow: |-
       <!-- map: {"title": "異常系（書き込む用語集を読み込めない・ToolError）"} -->
 
@@ -346,9 +381,9 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: 用語集
-        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+        description: 使用中の「共通」に、「くろーど」→「Claude」と「くろーど」→「クロード」がある
       - name: 引数
-        description: 同じ誤変換の変換が 2 つある用語集で、`target.wrong` だけを指定した削除
+        description: '`target.wrong: くろーど` だけを指定した削除'
     flow: |-
       <!-- map: {"title": "異常系（対象を 1 つに特定できない・ToolError）"} -->
 
@@ -358,12 +393,12 @@ flows:
         participant IF as check_glossary_changes
 
         C->>IF: glossary・changes
-        IF-->>C: isError: true（該当した全ての変換と position）
+        IF-->>C: isError: true（該当した全ての変換と、その position）
       ```
 
       <!-- /map -->
     expected:
-      - '結果が isError: true で、該当した全ての変換と positionが入っている'
+      - '結果が isError: true で、該当した全ての変換と、その position が入っている'
       - check_id が返らず、用語集のファイルが変わっていない
     test: test_error_when_entry_ambiguous
   - name: 異常系（内容が正しくない・ToolError）
@@ -444,7 +479,7 @@ request:
     condition: 'op: add'
     location: argument
     description: 追加する誤変換
-    constraints: 前後の空白を除いて 1〜100 字。改行を含まない
+    constraints: 前後の空白を除いて 1 字以上、非機能要件の「誤変換と正しい表記の長さ」以下。改行を含まない
     example: デブの位置
   - name: changes[].right
     type: str
@@ -452,7 +487,7 @@ request:
     condition: 'op: add'
     location: argument
     description: 追加する正しい表記。空文字は、誤変換を文字から削除する変換になる
-    constraints: 前後の空白を除いて 0〜100 字。改行を含まず、誤変換と違うこと
+    constraints: 前後の空白を除いて、非機能要件の「誤変換と正しい表記の長さ」以下。改行を含まず、誤変換と違うこと
     example: dev1
   - name: changes[].enabled
     type: bool
@@ -552,6 +587,7 @@ response:
   - name: changes[].before
     type: object | None
     description: 変更の前の変換（position・wrong・right・enabled）。追加は `null`
+    notes: 設定画面で登録した、長さの上限を超える wrong・right は、上限までで切って末尾を `…` にする（warnings の related も同じ）
   - name: changes[].after
     type: object | None
     description: 変更の後の変換（position・wrong・right・enabled）。position は全ての変更を適用した後の順番。削除は `null`
@@ -561,7 +597,7 @@ response:
     notes: 履歴は補正した後の文字のため、オンの変換の誤変換は履歴に残らない。オフのままの変換の変更も `unavailable` にする
   - name: changes[].affected_count
     type: int | None
-    description: 置き換わる箇所がある履歴の件数。`unavailable` は `null`
+    description: 置き換わる箇所がある履歴の件数。examples の件数より多ければ、残りの例は省いている。`unavailable` は `null`
     example: '2'
   - name: changes[].examples
     type: list[object]
@@ -605,15 +641,21 @@ response:
   - name: warnings[].message
     type: str
     description: ユーザーに示せる、理由と勧めの文
+    constraints: 80 字以下
   - name: warnings[].related
-    type: list[object]
-    description: 関係する既存の変換（glossary・position・wrong・right）。無ければ空
-  - name: warnings[].effective_entry
     type: object | None
-    description: '`duplicate` で、先に並ぶため実際に適用される変換（glossary・position・wrong・right）。ほかの種類は `null`'
+    description: 関係する変換（glossary・position・wrong・right）のうち、適用される順で最初の 1 件。同じ依頼で追加・修正する変換も含む。position は全ての変更を適用した後の順番。関係する変換が無い種類は `null`
+  - name: warnings[].related_count
+    type: int
+    description: 関係する変換の総数
+    example: '1'
+  - name: warnings[].is_effective
+    type: bool | None
+    description: '`duplicate` で、対象の変換が先に並び、実際に適用されるか。`false` なら related の変換が適用される。ほかの種類は `null`'
   - name: warnings[].final_text
     type: str | None
     description: '`replaces_result`・`result_replaced` で、全ての変換を適用した後の表記。ほかの種類は `null`'
+    constraints: 非機能要件の「誤変換と正しい表記の長さ」まで。超えた分は `…` に置き換える
     example: agenda
   - name: skipped_glossaries
     type: list[object]
@@ -662,7 +704,7 @@ exceptions:
     condition: 変更の内容が正しくない（空・改行・誤変換と同じ正しい表記・長さの上限・変える項目が無い・同じ変換への 2 つの変更）
   - name: ToolError
     condition: 変更が 0 件か、上限より多い
-error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する。1 件でも受け付けられない変更があれば、check_id を返却しない'
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型の誤りは、SDK の検証が英語の文で返却する。`op` の値の誤りも SDK の検証が返却する。1 件でも受け付けられない変更があれば、check_id を返却しない'
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
@@ -678,8 +720,14 @@ constraints:
   - item: 確認する履歴
     constraint: 新しい順に、影響の確認で参照する履歴の件数まで。音声だけが残る（起こした文字が無い）録音は数えない
     decided_by: NFR-1#requirements[影響の確認で参照する履歴の件数]
+  - item: 履歴への影響の数え方
+    constraint: 変更ごとに、その変更の後の変換だけを履歴の文に適用して数える。同じ依頼のほかの変更と、既存の変換は適用しない
+    notes: ほかの変換との関係は、警告の連鎖で示す
+  - item: 変換の長さ
+    constraint: 誤変換と正しい表記の長さ以下
+    decided_by: NFR-1#requirements[誤変換と正しい表記の長さ]
   - item: 例の件数
-    constraint: 影響の確認結果に入れる例の件数以下
+    constraint: 変更ごとに、影響の確認結果に入れる例の件数以下。全体の上限は設けない（変更の件数の上限が、全ての変更に例が付いた場合の量を含む）
     decided_by: NFR-1#requirements[影響の確認結果に入れる例の件数]
   - item: 短い変換元
     constraint: 追加する誤変換と、修正した後の誤変換の長さが、短い変換元とみなす文字数以下なら警告する
@@ -689,7 +737,7 @@ constraints:
     decided_by: NFR-1#requirements[影響の確認を控える件数]
     notes: 用語集かプリセットが変わった控えは、書き込みのときに断る
   - item: 重複と連鎖の判定
-    constraint: 書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換で判定する。使用中でなければ、書き込む用語集の中だけで判定する
+    constraint: 依頼の全ての変更を適用した後の変換で判定し、対象の変換自身は除く。書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換を、使用中でなければ、書き込む用語集のオンの変換だけを使用する。削除と、変更の後がオフの変換には付けない
   - item: レート制限
     constraint: 制限なし
 refs:

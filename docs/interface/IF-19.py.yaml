@@ -44,6 +44,32 @@ flows:
       - どちらも glossary が「共通」で、position が用語集の中の行の順番（2 と 3）
       - total が 2、next_cursor が null
     test: test_normal
+  - name: 正常系（長い変換がある）
+    summary: 結果の文字数の上限で、limit より前で区切る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に、正しい表記が 5,000 字の変換が 5 つある（CSV へ直接書き込む）
+      - name: 引数
+        description: '`glossary: 共通`・`limit: 5`'
+    flow: |-
+      <!-- map: {"title": "正常系（長い変換がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+
+        C->>IF: glossary・limit=5
+        IF-->>C: 5 件より少ない entries・total=5・next_cursor
+      ```
+
+      <!-- /map -->
+    expected:
+      - entries が 5 件より少なく、next_cursor が null でない
+      - text が 20,000 字以内で、続きを取得すると残りの変換が全て返る
+    test: test_normal_when_long_entries
   - name: 正常系（該当が無い）
     summary: 該当する変換が無ければ 0 件を返却する
     setup:
@@ -272,15 +298,16 @@ exceptions:
     condition: 指定した用語集が一覧に無い
   - name: ToolError
     condition: cursor がこのツールの返却した値でない
-error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する'
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型の誤りは、SDK の検証が英語の文で返却する'
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
   - item: 認可
     constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
     notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
-  - item: 件数
-    constraint: 1 回の返却は limit まで。続きは next_cursor で取得する
+  - item: 返却の量
+    constraint: 1 回の返却は limit まで。結果が 20,000 字を超える場合は limit より前で区切り、続きを next_cursor で取得する（1 件目は長さによらず返却する）
+    notes: 20,000 字は、非機能要件の「1 回の依頼で扱う変換の件数」と同じ結果の上限から導いた値。長さの上限の変換（値 100 字・項目名 70 字）は 117 件まで収まるため、limit の上限を 100 件にした。設定画面で登録した変換には長さの上限が無いため、文字数でも区切る
   - item: レート制限
     constraint: 制限なし
 test_file: tests/integration/test_search_glossary_entries.py

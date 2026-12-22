@@ -14,7 +14,9 @@ side_effects: 用語集の CSV を置き換える。設定・履歴は書き換�
 exclusivity: 書き込みは 1 件ずつ処理する。設定画面を開いている間は断る（設定画面の保存が、開いたときの変換で用語集を丸ごと書き込むため）。録音セッションの処理中は書き込め、処理中の文字起こしは、補正を始めた時点の用語集で補正する
 callers:
   - SC-19#scenarios[正常シナリオ]
+  - SC-19#scenarios[正常シナリオ（警告を受けて変換元を変える）]
   - SC-19#scenarios[正常シナリオ（変換をまとめて修正・削除する）]
+  - SC-19#scenarios[正常シナリオ（補正に使用中でない用語集へ登録する）]
   - SC-19#scenarios[異常シナリオ（影響を確認せずに書き込む）]
   - SC-19#scenarios[異常シナリオ（確認の後に用語集が変わる）]
   - SC-19#scenarios[異常シナリオ（設定画面を開いている）]
@@ -311,7 +313,7 @@ exceptions:
     condition: 設定画面を開いている
   - name: ToolError
     condition: 用語集のファイルへ書き込めない
-error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する。断った場合と失敗した場合は、控えを使用済みにしない'
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型の誤りは、SDK の検証が英語の文で返却する。断った場合と失敗した場合は、控えを使用済みにしない'
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）

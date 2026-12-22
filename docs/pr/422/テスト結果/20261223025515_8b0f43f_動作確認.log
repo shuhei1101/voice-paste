@@ -1,0 +1,71 @@
+# 1. gh・sleep・date を置き換えた模擬実行（TP-1 の run_runner を抽出して実行）
+# normal: 途中停止なし / resume: gh run watch が 2 回途中停止（1 回目は状態の取得も失敗） / fail: 途中停止の後に conclusion が failure / over: 上限の超過
+# dlretry: 成果物の取得が 2 回失敗 / noart: 成果物なし・conclusion が failure / nolog: 成果物も --log-failed も取得できない
+TL-1 normal rc=0 out=[TESTLOG] watch=1 dl=1 sleep30=0 elapsed=0 err=[]
+TL-1 resume rc=0 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-1 fail rc=1 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-1 over rc=1 out=[] watch=6 dl=0 sleep30=5 elapsed=5550 err=[実行 990004 が 5220 秒で終わりません]
+TL-1 dlretry rc=0 out=[TESTLOG] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-1 noart rc=1 out=[LOGFAILED] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-1 nolog rc=1 out=[] watch=3 dl=3 sleep30=4 elapsed=120 err=[実行 990007 のログを取得できません]
+TL-2 normal rc=0 out=[TESTLOG] watch=1 dl=1 sleep30=0 elapsed=0 err=[]
+TL-2 resume rc=0 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-2 fail rc=1 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-2 over rc=1 out=[] watch=3 dl=0 sleep30=2 elapsed=2760 err=[実行 9900011 が 1860 秒で終わりません]
+TL-2 dlretry rc=0 out=[TESTLOG] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-2 noart rc=1 out=[LOGFAILED] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-2 nolog rc=1 out=[] watch=3 dl=3 sleep30=4 elapsed=120 err=[実行 9900014 のログを取得できません]
+TL-7 normal rc=0 out=[TESTLOG] watch=1 dl=1 sleep30=0 elapsed=0 err=[]
+TL-7 resume rc=0 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-7 fail rc=1 out=[TESTLOG] watch=3 dl=1 sleep30=2 elapsed=60 err=[HTTP 404]
+TL-7 over rc=1 out=[] watch=2 dl=0 sleep30=1 elapsed=1830 err=[実行 9900018 が 1200 秒で終わりません]
+TL-7 dlretry rc=0 out=[TESTLOG] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-7 noart rc=1 out=[LOGFAILED] watch=3 dl=3 sleep30=4 elapsed=120 err=[HTTP 404]
+TL-7 nolog rc=1 out=[] watch=3 dl=3 sleep30=4 elapsed=120 err=[実行 9900021 のログを取得できません]
+
+# 2. ランナーでの実行（TL-2 の run_runner）
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/test_list_glossaries.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 1860 秒は、workflow の timeout-minutes（26 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 1860))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 1860 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until timeout -k 30 120 gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then break; fi
+    sleep 30
+  done
+  if [ $n -lt 3 ]; then
+    cat "/tmp/test-log-$run_id/test.log"
+  else
+    log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+    if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+    printf '%s\n' "$log"
+  fi
+  [ "$result" = "completed success" ]
+)
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 5 items
+
+tests/integration/test_list_glossaries.py::test_normal PASSED            [ 20%]
+tests/integration/test_list_glossaries.py::test_normal_when_markdown PASSED [ 40%]
+tests/integration/test_list_glossaries.py::test_error_when_token_mismatch[no_token] PASSED [ 60%]
+tests/integration/test_list_glossaries.py::test_error_when_token_mismatch[other_token] PASSED [ 80%]
+tests/integration/test_list_glossaries.py::test_error_when_origin_present PASSED [100%]
+
+============================== 5 passed in 1.64s ==============================
+終了コード: 0
+実行: https://github.com/shuhei1101/voice-paste/actions/runs/51128694280

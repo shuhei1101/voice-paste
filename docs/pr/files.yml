@@ -2884,3 +2884,21 @@ files:
   tags:
   - topic:pr
   - pr:420
+- path: 422/README.md
+  name: 'PR #422 目次と概要'
+  description: 'PR #422「`gh run watch` が途中で停止しても、テスト実行方法の `run_runner` が実行の終了まで待機を再開してから結果を取得する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:422
+- path: 422/CI.mark.md
+  name: 'PR #422 CIの計画書'
+  description: 'PR #422「`gh run watch` が途中で停止しても、テスト実行方法の `run_runner` が実行の終了まで待機を再開してから結果を取得する」のCIの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:422
+- path: 422/要件.mark.md
+  name: 'PR #422 要件と変更箇所の由来'
+  description: 'PR #422「`gh run watch` が途中で停止しても、テスト実行方法の `run_runner` が実行の終了まで待機を再開してから結果を取得する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:422

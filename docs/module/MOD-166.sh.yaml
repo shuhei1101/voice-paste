@@ -18,6 +18,7 @@ functions:
     process: |-
       1. 環境変数 `VOICE_PASTE_DATA_DIR` があれば、その値を出す
       2. `/proc/version` に `microsoft` があれば（大文字小文字を区別しない）、WSL とみなす。`/mnt/c` から `/mnt/c/Windows/System32/cmd.exe /d /c 'echo %LOCALAPPDATA%'` で Windows のフォルダを取得し、`wslpath -u` で変えて `voice-paste` を加える
+         - `cmd.exe` を実行できない・打ち切った・値が空の場合は、フォルダを出さずに 1 で終わる
          - `timeout 5` を付け、応答が無い場合に Claude Code の打ち切り（10 秒）より前に終える
       3. どちらでもなければ `${XDG_DATA_HOME:-$HOME/.local/share}/voice-paste` を出す
   - name: main
@@ -31,7 +32,7 @@ functions:
       type: int
       description: 終了コード
     process: |-
-      1. resolve_data_dir のフォルダの `api_token` を参照する。無いか読み込めなければ、常駐アプリを起動することを標準エラーに出し、1 で終わる
+      1. resolve_data_dir が失敗した場合、WSL から Windows のコマンドを実行できるかの確認を案内する文を標準エラーに出し、1 で終わる。成功した場合、フォルダの `api_token` を参照する。無いか読み込めなければ、常駐アプリを起動することを標準エラーに出し、1 で終わる
       2. JSON の `token` を取り出す。取り出せなければ、同じく標準エラーに出して 1 で終わる
       3. `{"Authorization": "Bearer {トークン}"}` を標準出力に出す（トークンを標準エラーには出さない）
     unit_tests:
@@ -47,6 +48,12 @@ functions:
         condition: 空のフォルダを指定して実行する
         mock: なし（bash で実行する。Windows では飛ばす）
         expected: 1 で終わり、標準エラーに常駐アプリの起動の案内があり、標準出力が空
+      - name: test_auth_headers_when_windows_unreachable
+        case: 異常
+        summary: WSL から Windows のフォルダを取得できなければ、その理由を出す
+        condition: WSL と判定させる grep と、124 で終わる timeout を PATH の先頭に配置し、フォルダを指定せずに実行する
+        mock: grep・timeout（bash で実行する。Windows では飛ばす）
+        expected: 1 で終わり、標準エラーに Windows のコマンドの確認の案内があり、常駐アプリの起動の案内が無く、標準出力が空
       - name: test_auth_headers_when_broken
         case: 異常
         summary: 壊れたファイルは理由を出す

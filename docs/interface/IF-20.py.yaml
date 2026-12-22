@@ -620,6 +620,7 @@ response:
   - name: changes[].after
     type: object | None
     description: 変更の後の変換（position・wrong・right・enabled）。position は全ての変更を適用した後の順番。削除は `null`
+    notes: 長い wrong・right は、`changes[].before` と同じく切る
   - name: changes[].history_check
     type: Literal['checked', 'partial', 'unavailable']
     description: 履歴から影響を確認できたか。`checked` は追加とオフからオンへの変更、`partial` はオンの変換の誤変換を変える変更（新しい誤変換だけを確認した）、`unavailable` はそれ以外の変更か、確認した履歴が 0 件
@@ -638,11 +639,11 @@ response:
     example: 2026-12-22T14:05:09
   - name: changes[].examples[].before
     type: str
-    description: 置き換わる前の、誤変換と前後 20 字
+    description: 置き換わる前の、誤変換と前後 20 字。長い誤変換は `changes[].before` と同じく切る
     example: デブの位置を確認して
   - name: changes[].examples[].after
     type: str
-    description: 置き換わった後の、正しい表記と前後 20 字
+    description: 置き換わった後の、正しい表記と前後 20 字。長い正しい表記は `changes[].before` と同じく切る
     example: dev1を確認して
   - name: history.checked_count
     type: int

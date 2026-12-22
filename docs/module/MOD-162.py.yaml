@@ -327,7 +327,7 @@ functions:
          - 後が無い・オフ・履歴が 0 件・オンのまま誤変換が変わらない場合は unavailable とし、affected_count を None にして終える
          - 前が無いかオフなら checked、オンの変換の誤変換を変えるなら partial とする
       2. 履歴ごとに文を行に分け、split_speaker_label で頭の話者のラベルを除いた文字に、後の誤変換を含むかを調べ、含む履歴を数える
-      3. 新しい順に EXAMPLE_LIMIT 件まで、最初に該当した行の、誤変換と前後 EXAMPLE_CONTEXT_CHARS 字を例にする。置き換わった後は、誤変換を正しい表記に置き換える
+      3. 新しい順に EXAMPLE_LIMIT 件まで、最初に該当した行の、誤変換と前後 EXAMPLE_CONTEXT_CHARS 字を例にする。置き換わった後は、誤変換を正しい表記に置き換える。誤変換と正しい表記は、ENTRY_TEXT_MAX_CHARS を超える分を切る
     unit_tests:
       - name: test_check_history
         case: 正常
@@ -473,7 +473,7 @@ functions:
       4. list_warnings で警告を並べる
       5. PreparedEdit を deps.checks に控え、確認の ID を取得する
       6. 読み込めない使用中の別の用語集を skipped_glossaries に入れて、CheckResult にする
-         - before と related の誤変換・正しい表記・final_text は、ENTRY_TEXT_MAX_CHARS を超える分を切って末尾を `…` にする（控える内容は切らない）
+         - before・after・related の誤変換・正しい表記と final_text は、ENTRY_TEXT_MAX_CHARS を超える分を切って末尾を `…` にする（控える内容は切らない）
     unit_tests:
       - name: test_check_changes
         case: 正常
@@ -487,6 +487,12 @@ functions:
         condition: 60 字の正しい表記の行の削除
         mock: なし（一時フォルダ）
         expected: before の right が 50 字で「…」で終わる
+      - name: test_check_changes_when_long_entry_enabled
+        case: 正常
+        summary: オンにした長い変換は、変更の後と例も切る
+        condition: 誤変換と正しい表記が 60 字のオフの行をオンにし、誤変換を含む履歴が 1 件
+        mock: read_history（一時フォルダ）
+        expected: after と例の値が 50 字で「…」で終わり、控えた行は 60 字のまま
       - name: test_check_changes_when_unreadable
         case: 異常
         summary: 書き込む用語集を読み込めなければ断る
@@ -535,7 +541,7 @@ functions:
       6. save_glossary で控えた行を書き込む
          - OSError の場合、書き込めない理由を入れた GlossaryEditError を送出する（`raise ... from`。控えは捨てない）
            - `[ERROR]` Claude Code からの用語集の書き込みに失敗した（用語集の名前）
-      7. 控えを捨て、ApplyResult を返却する
+      7. 控えを捨て、ApplyResult を返却する（changes の誤変換と正しい表記は、check_changes と同じく切る）
          - `[INFO]` Claude Code から用語集を書き込んだ（用語集の名前・変更の件数）
     unit_tests:
       - name: test_apply_changes
@@ -544,6 +550,12 @@ functions:
         condition: check_changes の ID で書き込み、同じ ID でもう一度呼ぶ
         mock: なし（一時フォルダ）
         expected: CSV に追加した行があり、2 回目は GlossaryEditError
+      - name: test_apply_changes_when_long_existing_entry
+        case: 正常
+        summary: 長い値は切って返却し、CSV には切らずに書き込む
+        condition: 60 字の正しい表記の行をオフにする
+        mock: なし（一時フォルダ）
+        expected: before と after の right が 50 字で「…」で終わり、CSV は 60 字のまま
       - name: test_apply_changes_when_rejected
         case: 異常
         summary: 断る場合は書き込まない
@@ -576,7 +588,7 @@ notes:
     | --- | --- | --- | --- |
     | GlossaryEditGate | 排他・lock・gate・開いている | SingleInstanceLock・LinuxSingleInstanceLock（プロセスの単一インスタンスの排他） | 別に新規作成する。プロセスの間ではなく、画面とツールのスレッドの間の排他で意味が違う |
     | GlossaryCheckStore | 控え・一覧・deque・上限で捨てる | WebJobQueue（終わったジョブを件数の上限で捨てる） | 別に新規作成する。待ち行列とスレッドを持たない。見た目が似た箇所は 2 か所のため共通化しない |
-    | plan_changes・check_history・list_warnings | 適用・置き換え・apply・重複・overlap | apply_glossary（全ての変換を適用する）・find_glossary_name_overlaps（用語集の名前の重なり） | 別に新規作成する。final_text は apply_glossary を呼んで求め、補正の決まりを 2 か所に記載しない |
+    | plan_changes・check_history・list_warnings | 適用・置き換え・apply・重複・overlap | replace_glossary（全ての変換を適用する）・find_glossary_name_overlaps（用語集の名前の重なり） | 別に新規作成する。final_text は、補正と同じ replace_glossary を呼んで求め（ログを出さない）、補正の決まりを 2 か所に記載しない |
     | apply_changes | 保存・save・apply | save_glossary（CSV の書き込み）・main の apply_settings（設定画面の保存） | 別に新規作成する。書き込みは save_glossary を呼ぶ |
 refs:
   - to: IF-20

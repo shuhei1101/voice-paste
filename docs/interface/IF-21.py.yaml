@@ -284,7 +284,7 @@ response:
     description: プリセットを指定しない次の文字起こしから適用されるか。`false` なら、使用中でない用語集のため適用されない
   - name: changes
     type: list[object]
-    description: 書き込んだ変更（op・before・after）。影響の確認の結果と同じ書式
+    description: 書き込んだ変更（op・before・after）。影響の確認の結果と同じ書式で、長い wrong・right も同じく切る（用語集には切らずに書き込む）
 response_example: |-
   ```json
   {

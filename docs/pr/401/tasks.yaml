@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T02:48:10.961228+00:00'
   - process: 結合テスト作成
-    status: todo
-    note: 新規の結合テストは作らず、音声を PyAV で復号する経路の既存の結合テストを回帰として実行する
+    status: done
+    note: 新規の結合テストは作らず、音声を PyAV で復号する経路の既存の結合テスト 7 ファイルを回帰として実行し、478 passed・1 skipped
+    updated_by: planner
+    updated_at: '2026-12-22T03:01:34.416582+00:00'

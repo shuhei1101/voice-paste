@@ -11,7 +11,7 @@ files:
     notes: git で管理する。3 レイヤーの 1 つ目で、エンジンの設定（`transcription.{エンジン}`）とプリセットの種類のオプション（`preset_options.{種類}`）を除く全てのキーを持つ（欠けていれば起動時に設定を読み込めない扱い）。エンジンの設定の既定値は `src/voice_paste/integrations/{エンジン}/settings.py`、オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py` の設定のモデルが持ち、どのレイヤーにも無いキーを補う。OS ごとに違う既定値は、エンジンの設定のキーでも `os_overrides` に持つ（`transcription.local_whisper.device`・`compute_type`）。`os_overrides` の中は動いている OS の分だけを共通の既定値に重ねる（表はキーごと、一覧は丸ごと）。
   - file: settings.yaml
     manages: 環境の値（この端末で既定値から変えたキー）
-    notes: git の管理外。3 レイヤーの 2 つ目。既定は `%APPDATA%\voice-paste\settings.yaml`（Linux は `~/.config/voice-paste/settings.yaml`）、`--data-dir` を引き渡したときはその下。起動では作らない（`settings.toml` だけがあるときに移すのを除く）。設定画面の保存は、変えたキーのうち既定値と違うものを書き込み、既定値と同じにしたキーは除外する（コメントは保つ）。「既定に戻す」は全てのキーを除外する。ファイルを直接書き換えた値は、再起動してから有効になる。録音中に設定画面で保存した値は、ホットキーを除いて次の録音から有効になる。
+    notes: git の管理外。3 レイヤーの 2 つ目。既定は `%APPDATA%\voice-paste\settings.yaml`（Linux は `~/.config/voice-paste/settings.yaml`）、`--data-dir` を引き渡したときはその下。起動では作らない（`settings.toml` だけがあるときに移すのを除く）。設定画面の保存は、変えたキーのうち既定値と違うものを書き込み、既定値と同じにしたキーは除外する（コメントは保つ）。「既定に戻す」は全てのキーを除外する。ファイルを直接書き換えた値は、再起動してから有効になる。録音の開始時に読む値（出力先・録音・文字起こし・表記のヒント・用語集と用語集のプリセット・文頭と文末の文言）は、`reload` が `immediate` でも、録音中に設定画面で保存した値をその回には使用せず、次の録音から使用する。
   - file: settings.local.yaml
     manages: checkout の上書き（この checkout でだけ変えたいキー）
     notes: git の管理外。リポジトリの直下に配置する 3 レイヤーの 3 つ目で、settings.yaml の値に勝つ（設定画面で保存しても、このファイルにあるキーはこのファイルの値で動く）。`--data-dir` を引き渡した起動では読み込まない。常駐アプリは書き込まない。

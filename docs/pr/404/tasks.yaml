@@ -52,8 +52,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T07:05:11.985565+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
     note: MCP サーバーの設計書を新規作成する（判定フローチャート『機能を呼ぶインターフェースの選び方』で、検証が要る書き込みのため MCP ツール）
+    updated_by: planner
+    updated_at: '2026-12-22T07:18:07.186690+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
     reason: LLM を呼び出さず、エージェントに複数の工程の手順を指定しないため（判定フローチャート『機能を呼ぶインターフェースの選び方』）

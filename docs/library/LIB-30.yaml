@@ -48,7 +48,8 @@ catalogs:
         verified_at: '2026-12-22T09:00:00+09:00'
       - name: モデルの modes・has_speaker_condition
         kind: 属性
-        purpose: 表記の一覧（modes）と、フォーカスモードを持つか（has_speaker_condition）を返却する。Haas-ja-v1.0 のモデルは modes を持たない
+        purpose: 表記の一覧（modes）と、フォーカスモードを持つか（has_speaker_condition）を返却する。Haas-ja-v1.0 のモデルは `modes` も `has_speaker_condition` も持たない
+        description: 属性そのものが無く、参照すると AttributeError になる。属性が無いモデルは、その機能を持たないものとして扱う
       - name: ASRModel.transcribe（timestamps=True）
         kind: メソッド
         purpose: load_model が返却した NeMo のモデルで Vocabulary 無しで起こし、仮説の timestamp["char"] に文字ごとの始まりの時刻（秒）を返却する

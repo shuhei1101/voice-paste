@@ -22,7 +22,12 @@ if TYPE_CHECKING:
         EngineOutput,
         SplitAudioFn,
     )
-    from voice_paste.shared.types import ProgressFn, TranscriptionOptions
+    from voice_paste.shared.types import (
+        AudioSource,
+        LineStartSource,
+        ProgressFn,
+        TranscriptionOptions,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +36,7 @@ def transcribe(
     audio_path: Path,
     on_progress: ProgressFn | None = None,
     options: TranscriptionOptions | None = None,
+    source: AudioSource = "file",
     *,
     engine: EngineFn,
     get_hint: Callable[[], str | None],
@@ -39,6 +45,7 @@ def transcribe(
     """今の手がかりを添えてエンジンで録音を起こし、区間を改行でつないだ文字と行ごとの始まりの時刻を返却する。
 
     話者分離・改行を指定されたら、音声を区切ってから起こし、話者のラベルと無音の位置の改行でつなぐ。
+    source は音声の出所で、マイクの録音だけにフォーカスモードを適用する。
     """
     started = time.perf_counter()
 
@@ -46,10 +53,15 @@ def transcribe(
     hint = get_hint()
     if hint is not None:
         logger.info("手がかりを渡す（%s バイト）", len(hint.encode("utf-8")))
+    # 話者分離は全ての話者を起こすため、マイクの録音でもフォーカスモードを適用しない
+    allow_focus = source == "microphone" and not (options is not None and options.diarize)
+    line_start_source: LineStartSource = "engine"
 
     # 2. 指定が無ければ、録音をそのままエンジンに渡して区間を改行でつなぐ
     if options is None or not (options.diarize or options.line_breaks):
-        output = _run_engine(engine, audio_path, on_progress=on_progress, hint=hint)
+        output = _run_engine(
+            engine, audio_path, on_progress=on_progress, hint=hint, allow_focus=allow_focus
+        )
         kept = [segment.strip() for segment in output.segments if segment.strip()]
         text = "\n".join(kept)
         # 行は時刻つきの文字の前後の空白を除き、空になった行を除く
@@ -67,10 +79,12 @@ def transcribe(
                 Path(out_dir),
                 engine=engine,
                 hint=hint,
+                allow_focus=allow_focus,
                 on_progress=on_progress,
                 split_audio=split_audio,
             )
         text = "\n".join(line.text for line in lines)
+        line_start_source = "cut"
 
     logger.info(
         "文字に起こした（行 %s・%s 文字・%.1f 秒）",
@@ -78,15 +92,20 @@ def transcribe(
         len(text),
         time.perf_counter() - started,
     )
-    return Transcript(text=text, lines=lines)
+    return Transcript(text=text, lines=lines, line_start_source=line_start_source)
 
 
 def _run_engine(
-    engine: EngineFn, audio_path: Path, *, on_progress: ProgressFn | None, hint: str | None
+    engine: EngineFn,
+    audio_path: Path,
+    *,
+    on_progress: ProgressFn | None,
+    hint: str | None,
+    allow_focus: bool,
 ) -> EngineOutput:
     """エンジンで音声を起こす。エンジンの失敗は理由を持たせた TranscriptionError にする。"""
     try:
-        return engine(audio_path, on_progress=on_progress, hint=hint)
+        return engine(audio_path, on_progress=on_progress, hint=hint, allow_focus=allow_focus)
     except EngineError as error:
         msg = f"文字起こしに失敗した（{error}）"
         raise TranscriptionError(msg) from error
@@ -99,6 +118,7 @@ def _transcribe_pieces(
     *,
     engine: EngineFn,
     hint: str | None,
+    allow_focus: bool,
     on_progress: ProgressFn | None,
     split_audio: SplitAudioFn,
 ) -> list[TranscriptLine]:
@@ -113,7 +133,9 @@ def _transcribe_pieces(
     # 区切った音声ごとに起こし、区間の文字の前後の空白を除いて間を空けずにつなぐ
     texts: list[tuple[AudioPiece, str]] = []
     for index, piece in enumerate(pieces, start=1):
-        output = _run_engine(engine, piece.path, on_progress=None, hint=hint)
+        output = _run_engine(
+            engine, piece.path, on_progress=None, hint=hint, allow_focus=allow_focus
+        )
         texts.append((piece, "".join(segment.strip() for segment in output.segments)))
         if on_progress is not None:
             on_progress(index, len(pieces))

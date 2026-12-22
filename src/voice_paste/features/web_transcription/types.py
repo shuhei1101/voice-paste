@@ -29,8 +29,8 @@ type TranscribeFn = Callable[[Path, ProgressFn, TranscriptionOptions | None], Tr
 type CorrectLinesFn = Callable[[list[TranscriptLine], str | None], list[TranscriptLine]]
 """起こした行と用語集のプリセットの名前（None は補正の時点で設定で選んでいるプリセット）を受け、そのプリセットの用語集と文頭・文末の文言で行ごとに補正し、始まりの時刻をそのまま残して返却する（文頭・文末の文言で空になった行は除く）。設定から消えた名前は設定で選んでいるプリセットで補正する。"""
 
-type AlignLineStartsFn = Callable[[Path, list[TranscriptLine]], list[TranscriptLine]]
-"""音声のファイルと起こした行を受け、無音の中か話し声の末尾で始まる行の始まりを次の話し声の始まりへ合わせた行を返却する。"""
+type AlignLineStartsFn = Callable[[Path, Transcript], list[TranscriptLine]]
+"""音声のファイルと起こした文字と行を受け、行の始まりを、時刻の求め方（line_start_source）に応じて話し声の始まりへ合わせた行を返却する。"""
 
 type AppendTextFn = Callable[[Path, str], None]
 """音声のパスと起こした文字を受け、同じ名前の .txt に書く（一時のファイルなら何もしない）。"""

@@ -301,6 +301,17 @@ files:
     related:
       - to: MOD-114
         type: implements
+  - path: voice_paste/integrations/haas/focus_audio.py
+    description: "フォーカスモードの登録音声のファイルを読み込み、使用できるかを確認する処理を受け持ち、登録音声の条件や確認の文言を変えるときに参照する。"
+    tags:
+      - topic:フォーカスモード
+      - topic:登録音声
+      - topic:音声
+      - tool:haas-asr
+      - action:検証
+    related:
+      - to: MOD-158
+        type: implements
   - path: voice_paste/integrations/haas/settings.py
     description: "Haas の文字起こしのエンジンの設定のモデルと項目の確認を受け持ち、そのエンジンの設定のキーを変えるときに参照する。"
     tags:

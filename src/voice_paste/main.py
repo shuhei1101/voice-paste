@@ -133,6 +133,7 @@ from voice_paste.shared.settings import (
     save_settings,
 )
 from voice_paste.shared.types import (
+    AudioSource,
     Entry,
     GlossaryEntry,
     ProgressFn,
@@ -675,9 +676,10 @@ def build_handlers(
         audio_path: Path,
         on_progress: ProgressFn | None = None,
         options: TranscriptionOptions | None = None,
+        source: AudioSource = "file",
     ) -> str:
         """録音セッションへ引き渡す、起こした文字だけを返却する文字起こし。"""
-        return transcribe_lines(audio_path, on_progress, options).text
+        return transcribe_lines(audio_path, on_progress, options, source).text
 
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
     # 音量を下げる機能を使えない OS か

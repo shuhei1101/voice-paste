@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import (
@@ -244,6 +244,13 @@ class EngineSettingsBase(_SettingsModel):
 
     model_field: ClassVar[str] = "model"
     """モデルの名前を持つ項目の名前。文字起こしの describe_engine がこの項目の値をエンジンの情報の model にする。"""
+
+    def list_file_errors(self, previous: EngineSettingsBase) -> list[tuple[str, str]]:
+        """保存の前の設定から変えた項目が指すファイルを確認し、使用できない（項目の名前, 画面に出す文）を返却する。
+
+        基底はファイルを指す項目を持たないため、空の配列を返却する。
+        """
+        return []
 
 
 class TranscriptionSettings(_SettingsModel):
@@ -931,6 +938,26 @@ def _engine_port_fields(transcription: TranscriptionSettings) -> list[tuple[str,
         if isinstance(value := getattr(transcription, name), EngineSettingsBase)
         and value.port_field is not None
     ]
+
+
+def list_engine_file_errors(settings: Settings, previous: Settings) -> list[tuple[str, str]]:
+    """全てのエンジンの設定が指すファイルを確認し、使用できない（設定のキー, 画面に出す文）をエンジンの登録の順に返却する。"""
+    before = dict(_engine_settings(previous.transcription))
+    return [
+        (f"transcription.{name}.{field}", message)
+        for name, engine in _engine_settings(settings.transcription)
+        for field, message in engine.list_file_errors(before[name])
+    ]
+
+
+def _engine_settings(
+    transcription: TranscriptionSettings,
+) -> Iterator[tuple[str, EngineSettingsBase]]:
+    """transcription のエンジンの項目を、（エンジンの名前, 設定）でエンジンの登録の順に返却する。"""
+    for name in type(transcription).model_fields:
+        value = cast("object", getattr(transcription, name))
+        if isinstance(value, EngineSettingsBase):
+            yield name, value
 
 
 @dataclass(frozen=True, slots=True)

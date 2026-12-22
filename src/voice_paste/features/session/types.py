@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from voice_paste.shared.types import (
+    AudioSource,
     Entry,
     OnContinuousFailedFn,
     OnSegmentFn,
@@ -106,8 +107,10 @@ type StartContinuousRecordingFn = Callable[[OnSegmentFn, OnContinuousFailedFn], 
 type StartCancelTimerFn = Callable[[float, Callable[[], None]], Callable[[], None]]
 """delay_sec 秒後に新しいスレッドで callback を 1 回呼ぶタイマーを始め、予約を取りやめる関数を返す（配線では threading.Timer）。"""
 
-type TranscribeFn = Callable[[Path, ProgressFn | None, TranscriptionOptions | None], str]
-"""録音のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）を受け、起こした文字を返す。失敗は TranscriptionError。"""
+type TranscribeFn = Callable[
+    [Path, ProgressFn | None, TranscriptionOptions | None, AudioSource], str
+]
+"""録音のファイル・進みを知らせる関数・話者分離と改行の指定（None はどちらも指定しない）・音声の出所を受け、起こした文字を返す。失敗は TranscriptionError。"""
 
 type AppendTextFn = Callable[[Path, str], None]
 """保存した録音のパスと起こした文字を受け、録音と同じ履歴に追記する。"""

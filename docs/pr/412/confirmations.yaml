@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5016141849
+  - topic: トレイの通知 2 件の文言を変更してよいか
+    decision: 案内先を移動先の手順書の名前に変更する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c2e535c
+    thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5016452712

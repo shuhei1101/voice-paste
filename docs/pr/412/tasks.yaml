@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 手順書の変換は claude-balancer で稼働中の方式で、未検証の技術機構に依存しない
+    reason: 手順書の変換は media-transcript で稼働中の方式で、未検証の技術機構に依存しない
     updated_by: planner
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: 複合ユースケース設計
@@ -80,16 +80,19 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:36:22.148876+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 手順書の変換スクリプトの新規作成と、トレイ（MOD-31）の期待値
+    status: done
+    note: トレイ（MOD-31）の通知 2 件の期待値。手順書の変換は knowledge のスクリプトを使用するため、新規のモジュールは無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:48:18.409526+00:00'
   - process: ドキュメント修正
     status: todo
-    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加し、files_docs の exclude から docs/_theme/ の 2 件を削除する
+    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行と converters を追加する。nav は、Markdown の削除と同じ commit で変更する。files_docs の exclude から docs/_theme/ の 2 件を削除する
   - process: 単体テスト作成
     status: todo
+    note: トレイの通知 2 件（既存 1 件の期待値の変更と、新規 1 件）
   - process: 実装
     status: todo
-    note: 変換スクリプト・トレイの通知・反映作業のスクリプト。project-index.yaml の nav の変更と converters の登録は、変換スクリプトと同じ commit にする
+    note: トレイの通知と、反映作業のスクリプト
   - process: 結合テスト作成
     status: todo
     note: トレイ通知の結合テストの期待値

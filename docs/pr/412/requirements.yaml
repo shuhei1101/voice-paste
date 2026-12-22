@@ -19,7 +19,7 @@ docs:
     status: todo
   - page: files.yml
     new: false
-    change: README.md の行の名前を「概要」にし、ai-monitor-theme.yaml の行の削除と、LICENSE・手順書の変換スクリプトの行の追加をする
+    change: README.md の行の名前を「概要」にし、ai-monitor-theme.yaml の行の削除と LICENSE の行の追加をする
     status: todo
   - page: docs/files.yml
     new: false
@@ -165,7 +165,7 @@ docs:
     status: todo
   - page: docs/layout/LAY-1.yaml
     new: false
-    change: docs/guide/ の機能のフォルダ・scripts/・LICENSE を追加し、廃止する公開サイトのファイルと生成した README.md の記述を削除する
+    change: docs/guide/ の機能のフォルダ・LICENSE を追加し、廃止する公開サイトのファイルと生成した README.md の記述を削除する
     status: todo
   - page: docs/dev-command/CMD-1.yaml
     new: false

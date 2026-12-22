@@ -23,7 +23,7 @@
 
 
 # 出力
-Resolved 112 packages in 2ms
+Resolved 112 packages in 0.94ms
 
 ╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
 ╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
@@ -79,7 +79,7 @@ src/voice_paste/server/web/assets/index-Bpw6es1U.js     546.86 kB │ gzip: 169.
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 1.21s
+✓ built in 1.25s
 
 > theme:css
 > node frontend/scripts/write-theme-css.ts

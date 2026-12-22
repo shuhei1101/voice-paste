@@ -1,7 +1,7 @@
 # 回したコマンド（docs/test-procedure/TP-1.yaml の TL-1 の run_runner）
 run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && echo "run $run_url" >&2 && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; if gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; then cat "/tmp/test-log-$run_id/test.log"; else gh run view "$run_id" --log-failed; fi; exit $rc)
 
-run https://github.com/shuhei1101/voice-paste/actions/runs/50949374648
+run https://github.com/shuhei1101/voice-paste/actions/runs/50950206768（commit 1855583。コードは 01e1060 と同じ）
 ============================= test session starts =============================
 platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
 rootdir: D:\a\voice-paste\voice-paste
@@ -1200,4 +1200,4 @@ tests/unit/voice_paste/ui/windows/test_window_parts.py::test_icon_button_set_lab
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========== 1124 passed, 57 skipped, 1 warning in 670.99s (0:11:10) ===========
+=========== 1124 passed, 57 skipped, 1 warning in 477.51s (0:07:57) ===========

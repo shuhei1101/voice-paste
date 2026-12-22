@@ -1,0 +1,713 @@
+id: IF-20
+visibility: internal
+title: 変換の変更の影響を確認する
+lead: 用語集への追加・修正・削除を書き込まずに検査し、履歴への影響・ほかの変換との関係・書き込みに使用する確認の ID を返却する。
+entry:
+  kind: mcp_tool
+  value: check_glossary_changes
+identifier: check_glossary_changes
+permissions: 今回の起動のトークン
+idempotent: true
+read_only: true
+side_effects: 用語集・履歴・設定のファイルは書き換えない。確認した内容を常駐アプリのメモリに控える（常駐アプリの再起動で消える）
+exclusivity: 制限なし（設定画面を開いている間・録音セッションの処理中も確認できる）
+callers:
+  - SC-19#scenarios[正常シナリオ]
+  - SC-19#scenarios[正常シナリオ（警告を受けて変換元を変える）]
+  - SC-19#scenarios[正常シナリオ（影響を確認して取りやめる）]
+  - SC-19#scenarios[正常シナリオ（注意が要る変換の影響を確認する）]
+  - SC-19#scenarios[異常シナリオ（受け付けられない内容を指定する）]
+flows:
+  - name: 正常系
+    summary: 書き込まずに、履歴で置き換わる箇所と確認の ID を返却する
+    setup:
+      - name: Mock
+        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 履歴
+        description: 起こした文字の履歴が 3 件あり、2 件に「デブの位置」が入っている
+      - name: 引数
+        description: '`glossary: 共通`・`changes: [{"op": "add", "wrong": "デブの位置", "right": "dev1"}]`・`format: json`'
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+        participant S as 設定
+        participant GL as 用語集のファイル
+        participant H as 履歴
+        participant CK as 影響の確認の控え
+
+        C->>IF: glossary・changes・format
+        IF->>S: 使用中のプリセットの用語集の並びを読み込む
+        IF->>GL: 用語集を読み込む
+        IF->>H: 新しい順に、起こした文字を読み込む
+        IF->>IF: 変換を適用して、置き換わる箇所と警告を求める
+        IF->>CK: 変更の内容と、確認に使用した用語集・プリセットの中身を控える
+        IF-->>C: check_id・changes・history・warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - check_id が空でない
+      - changes が 1 件で、before が null、after が「デブの位置」→「dev1」・enabled=true・position=3
+      - changes[0].history_check が checked、affected_count が 2 で、examples に置き換わる前と後の文が入っている
+      - history.checked_count が 3 で、oldest_at・newest_at が最も古い履歴と新しい履歴の日時
+      - warnings が空で、applies_to_next_transcription が true
+      - 用語集のファイルの中身と更新日時が変わっていない
+    test: test_normal
+  - name: 正常系（短い変換元）
+    summary: 決定値以下の長さの誤変換に警告を付ける
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 誤変換の長さが決定値と同じ追加と、決定値より 1 字長い追加
+        notes: 1 回の依頼に 2 つ並べる
+    flow: |-
+      <!-- map: {"title": "正常系（短い変換元）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes（2 件）
+        IF-->>C: warnings（1 件目だけ short_wrong）
+      ```
+
+      <!-- /map -->
+    expected:
+      - warnings に、1 件目を指す short_wrong が 1 つだけある
+      - 警告の文に、前後の言葉を含めた長い言い回しで登録する勧めが入っている
+    test: test_normal_when_short_wrong
+  - name: 正常系（重複・連鎖・削除になる変換）
+    summary: ほかの変換との関係と、誤変換を削除することに警告を付ける
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中のプリセットが「共通」「会議」の順に使用する。「共通」に「くろーど」→「クロード」、「会議」に「アジェンだ」→「agenda」がある
+      - name: 引数
+        description: 「共通」への次の追加を 1 つずつ確認する。「アジェンだ」→「議題」・「クロード」→「Claude」・「あじぇんだ」→「アジェンだ」・「えーっと」→空文字
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常系（重複・連鎖・削除になる変換）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+        participant GL as 用語集のファイル
+
+        C->>IF: glossary・changes
+        IF->>GL: 使用中の用語集を並びの順に読み込む
+        IF-->>C: warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - 「アジェンだ」に duplicate が付き、related に「会議」の変換、effective_entry に先に並ぶ「共通」の変換が入っている
+      - 「クロード」に replaces_result が付き、related に「くろーど」の変換、final_text に「Claude」が入っている
+      - 「あじぇんだ」に result_replaced が付き、related に「アジェンだ」の変換、final_text に「agenda」が入っている
+      - 「えーっと」に deletes_text が付いている
+    test: test_normal_when_related_entries
+  - name: 正常系（修正・オフ・削除）
+    summary: 変更の前と後を返却し、履歴から確認できない変更を区別する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」にオンの変換が 4 つある
+      - name: 引数
+        description: 1 つ目の正しい表記の修正・2 つ目のオフ・3 つ目の削除・4 つ目の誤変換の修正を、1 回の依頼に並べる
+      - name: 履歴
+        description: 4 つ目の新しい誤変換を含む文が 1 件ある
+    flow: |-
+      <!-- map: {"title": "正常系（修正・オフ・削除）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes（4 件）
+        IF-->>C: changes（前と後・history_check）
+      ```
+
+      <!-- /map -->
+    expected:
+      - changes の並びが依頼の並びのままで、それぞれ before と after が入り、削除の after が null
+      - 1〜3 件目の history_check が unavailable で、affected_count が null
+      - 4 件目の history_check が partial で、affected_count が 1
+    test: test_normal_when_update_and_delete
+  - name: 正常系（履歴が無い）
+    summary: 確認した履歴が 0 件であることを、置き換わる箇所が無いことと区別する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 履歴
+        description: 1 件も無い
+      - name: 引数
+        description: 正常系と同じ
+    flow: |-
+      <!-- map: {"title": "正常系（履歴が無い）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+        participant H as 履歴
+
+        C->>IF: glossary・changes
+        IF->>H: 起こした文字を探す
+        IF-->>C: history（checked_count=0）
+      ```
+
+      <!-- /map -->
+    expected:
+      - history.checked_count が 0、oldest_at・newest_at が null
+      - changes[0].history_check が unavailable、affected_count が null
+      - check_id が返っている
+    test: test_normal_when_no_history
+  - name: 正常系（履歴が上限を超える）
+    summary: 新しい履歴から決定値の件数だけを確認する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 履歴
+        description: 決定値より 1 件多い履歴があり、最も古い 1 件だけに誤変換が入っている
+      - name: 引数
+        description: 正常系と同じ
+    flow: |-
+      <!-- map: {"title": "正常系（履歴が上限を超える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+        participant H as 履歴
+
+        C->>IF: glossary・changes
+        IF->>H: 新しい順に、決定値の件数だけ読み込む
+        IF-->>C: history（truncated=true）
+      ```
+
+      <!-- /map -->
+    expected:
+      - history.checked_count が決定値で、truncated が true
+      - changes[0].affected_count が 0
+    test: test_normal_when_history_exceeds_limit
+  - name: 正常系（使用中でない用語集）
+    summary: 補正に適用されないことを返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 選んでいるプリセットが使用しない「会議」がある
+      - name: 引数
+        description: '`glossary: 会議` への追加'
+    flow: |-
+      <!-- map: {"title": "正常系（使用中でない用語集）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary（使用中でない）・changes
+        IF-->>C: applies_to_next_transcription=false・warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - applies_to_next_transcription が false
+      - warnings に not_in_use があり、使用中の用語集の名前が入っている
+    test: test_normal_when_glossary_not_in_use
+  - name: 正常系（読み込めない別の用語集がある）
+    summary: 補正と同じく飛ばして確認を続ける
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中のプリセットが「共通」と、見出しの列が無い「壊れた表」を使用する
+      - name: 引数
+        description: 「共通」への追加
+    flow: |-
+      <!-- map: {"title": "正常系（読み込めない別の用語集がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+        participant GL as 用語集のファイル
+
+        C->>IF: glossary・changes
+        IF->>GL: 使用中の用語集を読み込む
+        IF-->>C: check_id・skipped_glossaries
+      ```
+
+      <!-- /map -->
+    expected:
+      - check_id が返っている
+      - skipped_glossaries に「壊れた表」と理由が入っている
+    test: test_normal_when_other_glossary_unreadable
+  - name: 異常系（無い用語集を指定する・ToolError）
+    summary: 一覧に無い用語集の名前を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 一覧に無い `glossary`
+    flow: |-
+      <!-- map: {"title": "異常系（無い用語集を指定する・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（用語集が無いことと、今ある名前）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、用語集が無いことと、今ある名前が入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_glossary_not_found
+  - name: 異常系（書き込む用語集を読み込めない・ToolError）
+    summary: 読み込めない用語集への変更を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 見出しの列が無い CSV の用語集を `glossary` に指定する
+    flow: |-
+      <!-- map: {"title": "異常系（書き込む用語集を読み込めない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（用語集の名前と読み込めない理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、用語集の名前と読み込めない理由が入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_glossary_unreadable
+  - name: 異常系（対象の変換が無い・ToolError）
+    summary: 該当する変換が無い修正・削除を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 無い誤変換の修正・削除と、`position` の変換の誤変換が `target.wrong` と違う指定
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常系（対象の変換が無い・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（該当する変換が無いことと、変更の順番）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、該当する変換が無いことと、変更の順番が入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_entry_not_found
+  - name: 異常系（対象を 1 つに特定できない・ToolError）
+    summary: 同じ誤変換の変換が 2 つ以上ある場合に、position の無い指定を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 同じ誤変換の変換が 2 つある用語集で、`target.wrong` だけを指定した削除
+    flow: |-
+      <!-- map: {"title": "異常系（対象を 1 つに特定できない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（該当した全ての変換と position）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、該当した全ての変換と positionが入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_entry_ambiguous
+  - name: 異常系（内容が正しくない・ToolError）
+    summary: 補正に使用できない変換を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 空の誤変換・改行を含む値・誤変換と同じ正しい表記・上限より長い値・変える項目が無い修正・同じ変換への 2 つの変更のそれぞれ
+        notes: parametrize で並べる。正しい追加を 1 つ、同じ依頼に含める
+    flow: |-
+      <!-- map: {"title": "異常系（内容が正しくない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（正しくない変更の順番と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、正しくない変更の順番と理由が入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_change_invalid
+  - name: 異常系（変更の件数が範囲の外・ToolError）
+    summary: 0 件か、上限より多い変更を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 0 件と、上限より 1 件多い `changes`
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常系（変更の件数が範囲の外・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as check_glossary_changes
+
+        C->>IF: glossary・changes
+        IF-->>C: isError: true（受け付けられる件数）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、受け付けられる件数が入っている'
+      - check_id が返らず、用語集のファイルが変わっていない
+    test: test_error_when_too_many_changes
+request:
+  - name: glossary
+    type: str
+    required: true
+    location: argument
+    description: 変更する用語集の名前。1 回の依頼で変えられる用語集は 1 つ
+    example: 共通
+  - name: changes
+    type: list[object]
+    required: true
+    location: argument
+    description: 変更の並び。書き込むときも、この並びの順に適用する
+    constraints: 1 件以上、非機能要件の「1 回の依頼で扱う変換の件数」以下
+  - name: changes[].op
+    type: Literal['add', 'update', 'delete']
+    required: true
+    location: argument
+    description: 変更の種類（追加・修正・削除）
+  - name: changes[].wrong
+    type: str
+    required: true
+    condition: 'op: add'
+    location: argument
+    description: 追加する誤変換
+    constraints: 前後の空白を除いて 1〜100 字。改行を含まない
+    example: デブの位置
+  - name: changes[].right
+    type: str
+    required: true
+    condition: 'op: add'
+    location: argument
+    description: 追加する正しい表記。空文字は、誤変換を文字から削除する変換になる
+    constraints: 前後の空白を除いて 0〜100 字。改行を含まず、誤変換と違うこと
+    example: dev1
+  - name: changes[].enabled
+    type: bool
+    required: false
+    condition: 'op: add'
+    default: 'true'
+    location: argument
+    description: 追加する変換をオンにするか
+  - name: changes[].target
+    type: object
+    required: true
+    condition: 'op: update / delete'
+    location: argument
+    description: 修正・削除する変換
+  - name: changes[].target.wrong
+    type: str
+    required: true
+    condition: 'op: update / delete'
+    location: argument
+    description: 対象の誤変換（今の値と完全に一致）
+    example: くろーど
+  - name: changes[].target.position
+    type: int | None
+    required: false
+    condition: 'op: update / delete'
+    default: なし（同じ誤変換の変換が 1 つだけのときに省ける）
+    location: argument
+    description: 対象の行の順番（変換を検索した結果の `position`）
+    constraints: その行の誤変換が `target.wrong` と一致すること
+    notes: どの変更の `position` も、依頼の前の並びの順番で指定する
+  - name: changes[].set
+    type: object
+    required: true
+    condition: 'op: update'
+    location: argument
+    description: 変える項目と新しい値。指定しない項目は変えない
+    constraints: 1 項目以上
+  - name: changes[].set.wrong
+    type: str | None
+    required: false
+    condition: 'op: update'
+    default: なし（変えない）
+    location: argument
+    description: 新しい誤変換
+    constraints: '`changes[].wrong` と同じ'
+  - name: changes[].set.right
+    type: str | None
+    required: false
+    condition: 'op: update'
+    default: なし（変えない）
+    location: argument
+    description: 新しい正しい表記
+    constraints: '`changes[].right` と同じ'
+  - name: changes[].set.enabled
+    type: bool | None
+    required: false
+    condition: 'op: update'
+    default: なし（変えない）
+    location: argument
+    description: オンにするか
+  - name: format
+    type: Literal['markdown', 'json']
+    required: false
+    default: markdown
+    location: argument
+    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+request_example: |-
+  ```json
+  {
+    "glossary": "共通",
+    "changes": [
+      {"op": "add", "wrong": "デブの位置", "right": "dev1"},
+      {"op": "update", "target": {"wrong": "くろーど"}, "set": {"right": "Claude Code"}},
+      {"op": "delete", "target": {"wrong": "浅いな", "position": 2}}
+    ],
+    "format": "json"
+  }
+  ```
+response:
+  - name: check_id
+    type: str
+    description: 確認の ID。ユーザーの確認を取った後に、書き込みのツールへ指定する
+    constraints: 推測できない値
+  - name: glossary
+    type: str
+    description: 変更する用語集の名前
+    example: 共通
+  - name: applies_to_next_transcription
+    type: bool
+    description: 書き込むと、プリセットを指定しない次の文字起こしから適用されるか（使用中の用語集か）
+  - name: changes
+    type: list[object]
+    description: 変更ごとの結果。依頼の並びのまま
+  - name: changes[].op
+    type: Literal['add', 'update', 'delete']
+    description: 変更の種類
+  - name: changes[].before
+    type: object | None
+    description: 変更の前の変換（position・wrong・right・enabled）。追加は `null`
+  - name: changes[].after
+    type: object | None
+    description: 変更の後の変換（position・wrong・right・enabled）。position は全ての変更を適用した後の順番。削除は `null`
+  - name: changes[].history_check
+    type: Literal['checked', 'partial', 'unavailable']
+    description: 履歴から影響を確認できたか。`checked` は追加とオフからオンへの変更、`partial` はオンの変換の誤変換を変える変更（新しい誤変換だけを確認した）、`unavailable` はそれ以外の変更か、確認した履歴が 0 件
+    notes: 履歴は補正した後の文字のため、オンの変換の誤変換は履歴に残らない。オフのままの変換の変更も `unavailable` にする
+  - name: changes[].affected_count
+    type: int | None
+    description: 置き換わる箇所がある履歴の件数。`unavailable` は `null`
+    example: '2'
+  - name: changes[].examples
+    type: list[object]
+    description: 置き換わる箇所の例。新しい履歴から並べる
+    constraints: 非機能要件の「影響の確認結果に入れる例の件数」以下
+  - name: changes[].examples[].recorded_at
+    type: str
+    description: 履歴の日時
+    example: 2026-12-22T14:05:09
+  - name: changes[].examples[].before
+    type: str
+    description: 置き換わる前の、誤変換と前後 20 字
+    example: デブの位置を確認して
+  - name: changes[].examples[].after
+    type: str
+    description: 置き換わった後の、正しい表記と前後 20 字
+    example: dev1を確認して
+  - name: history.checked_count
+    type: int
+    description: 確認した履歴の件数
+    example: '3'
+  - name: history.oldest_at
+    type: str | None
+    description: 確認した最も古い履歴の日時。0 件なら `null`
+  - name: history.newest_at
+    type: str | None
+    description: 確認した最も新しい履歴の日時。0 件なら `null`
+  - name: history.truncated
+    type: bool
+    description: 上限を超えたため、古い履歴を確認していないか
+  - name: warnings
+    type: list[object]
+    description: 注意が要ること。無ければ空
+  - name: warnings[].kind
+    type: Literal['short_wrong', 'duplicate', 'replaces_result', 'result_replaced', 'deletes_text', 'not_in_use']
+    description: 種類。順に、短い変換元・同じ誤変換の変換がある・ほかの変換の結果を置き換える・結果がほかの変換で置き換わる・誤変換を文字から削除する・使用中でない用語集
+  - name: warnings[].change_index
+    type: int | None
+    description: 対象の変更の順番（0 から）。`not_in_use` は `null`
+    example: '0'
+  - name: warnings[].message
+    type: str
+    description: ユーザーに示せる、理由と勧めの文
+  - name: warnings[].related
+    type: list[object]
+    description: 関係する既存の変換（glossary・position・wrong・right）。無ければ空
+  - name: warnings[].effective_entry
+    type: object | None
+    description: '`duplicate` で、先に並ぶため実際に適用される変換（glossary・position・wrong・right）。ほかの種類は `null`'
+  - name: warnings[].final_text
+    type: str | None
+    description: '`replaces_result`・`result_replaced` で、全ての変換を適用した後の表記。ほかの種類は `null`'
+    example: agenda
+  - name: skipped_glossaries
+    type: list[object]
+    description: 読み込めずに飛ばした、使用中の別の用語集（name・reason）。無ければ空
+response_example: |-
+  ```json
+  {
+    "check_id": "q3V0…",
+    "glossary": "共通",
+    "applies_to_next_transcription": true,
+    "changes": [
+      {
+        "op": "add",
+        "before": null,
+        "after": {"position": 3, "wrong": "デブの位置", "right": "dev1", "enabled": true},
+        "history_check": "checked",
+        "affected_count": 2,
+        "examples": [
+          {"recorded_at": "2026-12-22T14:05:09", "before": "デブの位置を確認して", "after": "dev1を確認して"}
+        ]
+      }
+    ],
+    "history": {
+      "checked_count": 3,
+      "oldest_at": "2026-12-21T09:12:44",
+      "newest_at": "2026-12-22T14:05:09",
+      "truncated": false
+    },
+    "warnings": [],
+    "skipped_glossaries": []
+  }
+  ```
+response_notes: 警告があっても check_id を返却し、登録するかはユーザーが決める。Markdown の返却には、ユーザーの確認を取ってから書き込むことを添える。
+exceptions:
+  - name: なし（正常終了）
+    condition: 結果を返却した
+  - name: ToolError
+    condition: 指定した用語集が一覧に無い
+  - name: ToolError
+    condition: 書き込む用語集を読み込めない
+  - name: ToolError
+    condition: 修正・削除の対象の変換が無いか、position の変換の誤変換が一致しない
+  - name: ToolError
+    condition: 修正・削除の対象を 1 つに特定できない
+  - name: ToolError
+    condition: 変更の内容が正しくない（空・改行・誤変換と同じ正しい表記・長さの上限・変える項目が無い・同じ変換への 2 つの変更）
+  - name: ToolError
+    condition: 変更が 0 件か、上限より多い
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する。1 件でも受け付けられない変更があれば、check_id を返却しない'
+constraints:
+  - item: 待ち受け
+    constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
+  - item: 認可
+    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
+    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+  - item: 応答時間
+    constraint: 影響の確認の応答時間以内
+    decided_by: NFR-1#requirements[影響の確認の応答時間]
+  - item: 変更の件数
+    constraint: 1 回の依頼で扱う変換の件数以下
+    decided_by: NFR-1#requirements[1 回の依頼で扱う変換の件数]
+  - item: 確認する履歴
+    constraint: 新しい順に、影響の確認で参照する履歴の件数まで。音声だけが残る（起こした文字が無い）録音は数えない
+    decided_by: NFR-1#requirements[影響の確認で参照する履歴の件数]
+  - item: 例の件数
+    constraint: 影響の確認結果に入れる例の件数以下
+    decided_by: NFR-1#requirements[影響の確認結果に入れる例の件数]
+  - item: 短い変換元
+    constraint: 追加する誤変換と、修正した後の誤変換の長さが、短い変換元とみなす文字数以下なら警告する
+    decided_by: NFR-1#requirements[短い変換元とみなす文字数]
+  - item: 確認の控え
+    constraint: 影響の確認を控える件数まで。超えたら最も古い控えを捨てる。時間では捨てない
+    decided_by: NFR-1#requirements[影響の確認を控える件数]
+    notes: 用語集かプリセットが変わった控えは、書き込みのときに断る
+  - item: 重複と連鎖の判定
+    constraint: 書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換で判定する。使用中でなければ、書き込む用語集の中だけで判定する
+  - item: レート制限
+    constraint: 制限なし
+refs:
+  - to: SC-9
+    item: scenarios[正常シナリオ].notes[用語集の重なり]
+    type: requires
+    when: 重複と連鎖の判定を、補正で変換を適用する順に合わせるとき。
+  - to: DATA-6
+    type: requires
+    when: 影響の確認で参照する履歴の書式を確認するとき。
+test_file: tests/integration/test_check_glossary_changes.py
+aliases:
+  - check_glossary_changes
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:履歴
+  - name: topic:補正
+  - name: tool:mcp
+  - name: action:確認
+  - name: action:検証

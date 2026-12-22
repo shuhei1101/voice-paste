@@ -114,3 +114,5 @@ items:
     summary: 外部の端末の画面の import の向きを ESLint で検査する
   - page: LIB-57.yaml
     summary: GitHub Actions のジョブに Node.js を入れる
+  - page: LIB-58.yaml
+    summary: MCP サーバーを常駐アプリの API に組み込む

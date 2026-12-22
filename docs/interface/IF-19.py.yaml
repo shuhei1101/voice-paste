@@ -1,0 +1,293 @@
+id: IF-19
+visibility: internal
+title: 変換を検索する
+lead: 用語集の変換を、言葉と用語集の名前で絞って返却する。
+entry:
+  kind: mcp_tool
+  value: search_glossary_entries
+identifier: search_glossary_entries
+permissions: 今回の起動のトークン
+idempotent: true
+read_only: true
+side_effects: なし（用語集のファイルを読み込むだけで書き換えない）
+exclusivity: 制限なし（設定画面を開いている間・録音セッションの処理中も返却する）
+callers:
+  - SC-19#scenarios[正常シナリオ（用語集の一覧と変換を参照する）]
+  - SC-19#scenarios[正常シナリオ（変換をまとめて修正・削除する）]
+flows:
+  - name: 正常系
+    summary: 誤変換と正しい表記のどちらかに言葉を含む変換を、オフも含めて返却する
+    setup:
+      - name: Mock
+        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+      - name: 用語集
+        description: 「共通」に 3 つの変換（「くろーど」→「Claude」・「エリアス」→「alias」・オフの「浅いな」→「assignee」）、「会議」に 1 つの変換（「アジェンだ」→「agenda」）がある
+      - name: 引数
+        description: '`query: 「As」`（正しい表記の「alias」「assignee」に、大文字小文字を区別せずに一致する）・`format: json`'
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+        participant GL as 用語集のファイル
+
+        C->>IF: query・format
+        IF->>GL: 用語集を全て読み込む
+        IF-->>C: entries・total・next_cursor
+      ```
+
+      <!-- /map -->
+    expected:
+      - entries が「エリアス」（enabled=true）と「浅いな」（enabled=false）の 2 件で、用語集の並び・行の順になっている
+      - どちらも glossary が「共通」で、position が用語集の中の行の順番（2 と 3）
+      - total が 2、next_cursor が null
+    test: test_normal
+  - name: 正常系（該当が無い）
+    summary: 該当する変換が無ければ 0 件を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に 3 つの変換（「くろーど」→「Claude」・「エリアス」→「alias」・オフの「浅いな」→「assignee」）、「会議」に 1 つの変換（「アジェンだ」→「agenda」）がある
+      - name: 引数
+        description: どの変換にも含まれない `query`
+    flow: |-
+      <!-- map: {"title": "正常系（該当が無い）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+
+        C->>IF: query
+        IF-->>C: entries=[]・total=0
+      ```
+
+      <!-- /map -->
+    expected:
+      - entries が空、total が 0 で、エラーになっていない
+    test: test_normal_when_no_match
+  - name: 正常系（続きを取得する）
+    summary: 件数の上限を超えた分を、next_cursor で続きから返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に変換が 5 つある
+      - name: 引数
+        description: '`glossary: 共通`・`limit: 2` で呼び、返った `cursor` で最後まで呼ぶ'
+    flow: |-
+      <!-- map: {"title": "正常系（続きを取得する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+
+        C->>IF: glossary・limit=2
+        IF-->>C: 2 件・total=5・next_cursor
+        C->>IF: 同じ引数と cursor
+        IF-->>C: 続きの 2 件・next_cursor
+        C->>IF: 同じ引数と cursor
+        IF-->>C: 最後の 1 件・next_cursor=null
+      ```
+
+      <!-- /map -->
+    expected:
+      - 3 回で 5 つの変換が重複せずに行の順で返っている
+      - どの応答も total が 5
+    test: test_normal_when_paginated
+  - name: 正常系（読み込めない用語集がある）
+    summary: 読み込めない用語集を飛ばし、名前と理由を添える
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に変換が 1 つあり、「壊れた表」は見出しの列が無い CSV
+      - name: 引数
+        description: 無し
+    flow: |-
+      <!-- map: {"title": "正常系（読み込めない用語集がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+        participant GL as 用語集のファイル
+
+        C->>IF: 引数なし
+        IF->>GL: 用語集を全て読み込む
+        IF-->>C: 「共通」の変換・skipped_glossaries
+      ```
+
+      <!-- /map -->
+    expected:
+      - entries が「共通」の 1 件
+      - skipped_glossaries に「壊れた表」と理由が入っている
+    test: test_normal_when_unreadable_glossary_exists
+  - name: 異常系（無い用語集を指定する・ToolError）
+    summary: 一覧に無い用語集の名前を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に 3 つの変換（「くろーど」→「Claude」・「エリアス」→「alias」・オフの「浅いな」→「assignee」）、「会議」に 1 つの変換（「アジェンだ」→「agenda」）がある
+      - name: 引数
+        description: 一覧に無い `glossary`
+    flow: |-
+      <!-- map: {"title": "異常系（無い用語集を指定する・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+
+        C->>IF: glossary（一覧に無い名前）
+        IF-->>C: isError: true（用語集が無いことと、今ある名前）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、今ある用語集の名前が入っている'
+    test: test_error_when_glossary_not_found
+  - name: 異常系（cursor が正しくない・ToolError）
+    summary: このツールが返却していない cursor を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に 3 つの変換（「くろーど」→「Claude」・「エリアス」→「alias」・オフの「浅いな」→「assignee」）、「会議」に 1 つの変換（「アジェンだ」→「agenda」）がある
+      - name: 引数
+        description: '`cursor: 「abc」`'
+    flow: |-
+      <!-- map: {"title": "異常系（cursor が正しくない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as search_glossary_entries
+
+        C->>IF: cursor（正しくない値）
+        IF-->>C: isError: true（始めから検索し直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、cursor を省いて呼び直すことが入っている'
+    test: test_error_when_cursor_invalid
+request:
+  - name: query
+    type: str | None
+    required: false
+    default: なし（全ての変換を返却する）
+    location: argument
+    description: 誤変換か正しい表記に含む言葉
+    constraints: NFKC と大文字小文字をそろえて、部分一致で比べる
+    example: クロード
+  - name: glossary
+    type: str | None
+    required: false
+    default: なし（全ての用語集を検索する）
+    location: argument
+    description: 絞り込む用語集の名前
+    example: 共通
+  - name: limit
+    type: int
+    required: false
+    default: '20'
+    location: argument
+    description: 返却する件数の上限
+    constraints: 1〜100
+  - name: cursor
+    type: str | None
+    required: false
+    default: なし（始めから返却する）
+    location: argument
+    description: 前回の `next_cursor`。同じ `query`・`glossary` と一緒に指定する
+  - name: format
+    type: Literal['markdown', 'json']
+    required: false
+    default: markdown
+    location: argument
+    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+response:
+  - name: entries
+    type: list[object]
+    description: 該当した変換。用語集の並び・行の順
+  - name: entries[].glossary
+    type: str
+    description: 用語集の名前
+    example: 共通
+  - name: entries[].position
+    type: int
+    description: 用語集の中の行の順番（1 から）。同じ誤変換の変換が 2 つ以上あるときに、修正・削除の対象を特定するために指定する
+    example: '2'
+  - name: entries[].wrong
+    type: str
+    description: 誤変換
+    example: エリアス
+  - name: entries[].right
+    type: str
+    description: 正しい表記。空文字は、誤変換を文字から削除する変換
+    example: alias
+  - name: entries[].enabled
+    type: bool
+    description: 補正に使用するか（オンか）
+    example: 'true'
+  - name: total
+    type: int
+    description: 該当した変換の総数
+    example: '2'
+  - name: next_cursor
+    type: str | None
+    description: 続きがあるときに、次の呼び出しの `cursor` に指定する値。無ければ `null`
+  - name: skipped_glossaries
+    type: list[object]
+    description: 読み込めずに飛ばした用語集。無ければ空
+  - name: skipped_glossaries[].name
+    type: str
+    description: 用語集の名前
+    example: 壊れた表
+  - name: skipped_glossaries[].reason
+    type: str
+    description: 読み込めない理由
+response_example: |-
+  ```json
+  {
+    "entries": [
+      {"glossary": "共通", "position": 2, "wrong": "エリアス", "right": "alias", "enabled": true}
+    ],
+    "total": 1,
+    "next_cursor": null,
+    "skipped_glossaries": []
+  }
+  ```
+response_notes: 呼ぶたびに用語集を読み込む。続きを取得する間に用語集が変わると、重複や抜けが起きることがある。
+exceptions:
+  - name: なし（正常終了）
+    condition: 結果を返却した
+  - name: ToolError
+    condition: 指定した用語集が一覧に無い
+  - name: ToolError
+    condition: cursor がこのツールの返却した値でない
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する'
+constraints:
+  - item: 待ち受け
+    constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
+  - item: 認可
+    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
+    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+  - item: 件数
+    constraint: 1 回の返却は limit まで。続きは next_cursor で取得する
+  - item: レート制限
+    constraint: 制限なし
+test_file: tests/integration/test_search_glossary_entries.py
+aliases:
+  - search_glossary_entries
+tags:
+  - name: topic:用語集
+    main: true
+  - name: tool:mcp
+  - name: action:検索

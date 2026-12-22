@@ -1,0 +1,347 @@
+id: IF-21
+visibility: internal
+title: 確認した変更を用語集へ書き込む
+lead: 影響の確認で確認した変更を、ユーザーの確認を取った後に用語集へ書き込む。
+entry:
+  kind: mcp_tool
+  value: apply_glossary_changes
+identifier: apply_glossary_changes
+permissions: 今回の起動のトークン
+idempotent: false
+read_only: false
+destructive: true
+side_effects: 用語集の CSV を置き換える。設定・履歴は書き換えない
+exclusivity: 書き込みは 1 件ずつ処理する。設定画面を開いている間は断る（設定画面の保存が、開いたときの変換で用語集を丸ごと書き込むため）。録音セッションの処理中は書き込め、処理中の文字起こしは、補正を始めた時点の用語集で補正する
+callers:
+  - SC-19#scenarios[正常シナリオ]
+  - SC-19#scenarios[正常シナリオ（変換をまとめて修正・削除する）]
+  - SC-19#scenarios[異常シナリオ（影響を確認せずに書き込む）]
+  - SC-19#scenarios[異常シナリオ（確認の後に用語集が変わる）]
+  - SC-19#scenarios[異常シナリオ（設定画面を開いている）]
+  - SC-19#scenarios[異常シナリオ（用語集のファイルへ書き込めない）]
+flows:
+  - name: 正常系
+    summary: 確認した変更を用語集へ書き込み、次の補正から適用する
+    setup:
+      - name: Mock
+        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 影響の確認
+        description: '[変換の変更の影響を確認する](id:IF-20) で、「共通」への追加の check_id を取得する'
+      - name: 引数
+        description: '`check_id`・`user_confirmed: true`・`format: json`'
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant CK as 影響の確認の控え
+        participant SW as 設定画面
+        participant GL as 用語集のファイル
+
+        C->>IF: check_id・user_confirmed・format
+        IF->>CK: 確認した内容を取得する
+        IF->>SW: 開いていないことを確認する
+        IF->>GL: 用語集を読み込み、確認のときと比べる
+        IF->>GL: 変更を適用して書き込む
+        IF->>CK: 使用済みにする
+        IF-->>C: glossary・changes・applies_to_next_transcription
+      ```
+
+      <!-- /map -->
+    expected:
+      - changes が影響の確認の結果の before・after と同じ
+      - 用語集のファイルで、前からある 2 つの変換がオン・オフと並び順を保って残り、追加した変換が末尾にある
+      - 同じ常駐アプリの補正に文字を引き渡すと、追加した変換で置き換わる
+      - ログに、書き込んだ用語集の名前と変更の件数が書き込まれている
+    test: test_normal
+  - name: 正常系（まとめた変更を書き込む）
+    summary: 追加・修正・削除を 1 回の置き換えで書き込む
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 「共通」に変換が 3 つある
+      - name: 影響の確認
+        description: 1 つ目の修正・2 つ目の削除・2 つの追加をまとめて確認する
+      - name: 引数
+        description: '`check_id`・`user_confirmed: true`'
+    flow: |-
+      <!-- map: {"title": "正常系（まとめた変更を書き込む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant GL as 用語集のファイル
+
+        C->>IF: check_id・user_confirmed
+        IF->>GL: 4 つの変更を適用して、1 回で書き込む
+        IF-->>C: changes（4 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 用語集のファイルが、修正した 1 つ目・前の 3 つ目・追加した 2 つの順になっている
+    test: test_normal_when_multiple_changes
+  - name: 異常系（ユーザーの確認を示していない・ToolError）
+    summary: user_confirmed が true でない書き込みを断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 影響の確認
+        description: '[変換の変更の影響を確認する](id:IF-20) で、「共通」への追加の check_id を取得する'
+      - name: 引数
+        description: '`check_id`・`user_confirmed: false`'
+    flow: |-
+      <!-- map: {"title": "異常系（ユーザーの確認を示していない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+
+        C->>IF: check_id・user_confirmed=false
+        IF-->>C: isError: true（ユーザーの確認を取ること）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、影響の確認結果を示してユーザーの確認を取ることが入っている'
+      - 用語集のファイルが変わっていない
+      - '`user_confirmed: true` で呼び直すと書き込める'
+    test: test_error_when_not_confirmed
+  - name: 異常系（確認の ID が無効・ToolError）
+    summary: 控えの無い check_id を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 引数
+        description: 発行していない ID・使用済みの ID・控えの件数を超えて捨てられた ID のそれぞれ
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常系（確認の ID が無効・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant CK as 影響の確認の控え
+
+        C->>IF: check_id・user_confirmed
+        IF->>CK: 確認した内容を探す
+        IF-->>C: isError: true（影響の確認からやり直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、影響の確認からやり直すことが入っている'
+      - 用語集のファイルが変わっていない
+    test: test_error_when_check_id_invalid
+  - name: 異常系（確認の後に用語集が変わった・ToolError）
+    summary: 確認に使用した中身が変わっていれば断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 影響の確認
+        description: '[変換の変更の影響を確認する](id:IF-20) で、「共通」への追加の check_id を取得する'
+      - name: 確認の後の変更
+        description: 書き込む用語集の変換・使用中の別の用語集の変換・選んでいるプリセット・用語集の削除のそれぞれを変える
+        notes: parametrize で並べる
+      - name: 引数
+        description: '`check_id`・`user_confirmed: true`'
+    flow: |-
+      <!-- map: {"title": "異常系（確認の後に用語集が変わった・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant S as 設定
+        participant GL as 用語集のファイル
+
+        C->>IF: check_id・user_confirmed
+        IF->>S: 使用中のプリセットの用語集の並びを読み込む
+        IF->>GL: 用語集を読み込み、確認のときと比べる
+        IF-->>C: isError: true（変わったことと、影響の確認からやり直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、変わったことと、影響の確認からやり直すことが入っている'
+      - 用語集のファイルに、追加しようとした変換が無く、確認の後の変更が残っている
+    test: test_error_when_glossary_changed
+  - name: 異常系（設定画面を開いている・ToolError）
+    summary: 設定画面を開いている間の書き込みを断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 影響の確認
+        description: '[変換の変更の影響を確認する](id:IF-20) で、「共通」への追加の check_id を取得する'
+      - name: 設定画面
+        description: 開いている状態にする
+      - name: 引数
+        description: '`check_id`・`user_confirmed: true`'
+    flow: |-
+      <!-- map: {"title": "異常系（設定画面を開いている・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant SW as 設定画面
+
+        C->>IF: check_id・user_confirmed
+        IF->>SW: 開いているかを確認する
+        IF-->>C: isError: true（設定画面を閉じてから呼び直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、設定画面を閉じてから呼び直すことが入っている'
+      - 用語集のファイルが変わっていない
+      - 設定画面を閉じた後に、同じ check_id で書き込める
+    test: test_error_when_settings_open
+  - name: 異常系（用語集へ書き込めない・ToolError）
+    summary: 書き込みの失敗を返却し、元の中身を保つ
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
+      - name: 影響の確認
+        description: '[変換の変更の影響を確認する](id:IF-20) で、「共通」への追加の check_id を取得する'
+      - name: 書き込みの失敗
+        description: 用語集のファイルの置き換えが OSError になる状態にする
+      - name: 引数
+        description: '`check_id`・`user_confirmed: true`'
+    flow: |-
+      <!-- map: {"title": "異常系（用語集へ書き込めない・ToolError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as apply_glossary_changes
+        participant GL as 用語集のファイル
+
+        C->>IF: check_id・user_confirmed
+        IF->>GL: 置き換えに失敗する
+        IF-->>C: isError: true（書き込めない理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が isError: true で、書き込めない理由が入っている'
+      - 用語集のファイルの中身が元のままで、一時のファイルが残っていない
+      - 失敗の原因を除いた後に、同じ check_id で書き込める
+    test: test_error_when_write_failed
+request:
+  - name: check_id
+    type: str
+    required: true
+    location: argument
+    description: '[変換の変更の影響を確認する](id:IF-20) が返却した確認の ID。1 回書き込むと使用できなくなる'
+  - name: user_confirmed
+    type: bool
+    required: true
+    location: argument
+    description: 影響の確認結果をユーザーに示し、書き込んでよいと回答を得たか
+    constraints: '`true` だけを受け付ける'
+    notes: 呼び出し側の申告で、常駐アプリは実際に確認したかを検証できない
+  - name: format
+    type: Literal['markdown', 'json']
+    required: false
+    default: markdown
+    location: argument
+    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+request_example: |-
+  ```json
+  {
+    "check_id": "q3V0…",
+    "user_confirmed": true
+  }
+  ```
+response:
+  - name: glossary
+    type: str
+    description: 書き込んだ用語集の名前
+    example: 共通
+  - name: applies_to_next_transcription
+    type: bool
+    description: プリセットを指定しない次の文字起こしから適用されるか。`false` なら、使用中でない用語集のため適用されない
+  - name: changes
+    type: list[object]
+    description: 書き込んだ変更（op・before・after）。影響の確認の結果と同じ書式
+response_example: |-
+  ```json
+  {
+    "glossary": "共通",
+    "applies_to_next_transcription": true,
+    "changes": [
+      {
+        "op": "add",
+        "before": null,
+        "after": {"position": 3, "wrong": "デブの位置", "right": "dev1", "enabled": true}
+      }
+    ]
+  }
+  ```
+response_notes: 書き込む内容は check_id の控えから決まり、このツールでは変えられない。内容を変える場合は、影響の確認からやり直す。
+exceptions:
+  - name: なし（正常終了）
+    condition: 結果を返却した
+  - name: ToolError
+    condition: user_confirmed が true でない
+  - name: ToolError
+    condition: check_id の控えが無い（発行していない・使用済み・捨てられた・常駐アプリの再起動の前）
+  - name: ToolError
+    condition: 影響の確認の後に、書き込む用語集か、確認に使用した用語集・プリセットの構成が変わった
+  - name: ToolError
+    condition: 設定画面を開いている
+  - name: ToolError
+    condition: 用語集のファイルへ書き込めない
+error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型と `op` の値の誤りは、SDK の検証が英語の文で返却する。断った場合と失敗した場合は、控えを使用済みにしない'
+constraints:
+  - item: 待ち受け
+    constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
+  - item: 認可
+    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
+    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+  - item: 書き込みの単位
+    constraint: 1 回の依頼の変更を全て書き込むか、1 つも書き込まない（一時のファイルに書き込んでから置き換える）
+  - item: 再試行
+    constraint: 呼び出し側は、設定画面を閉じた後と、書き込めない原因を除いた後に、同じ check_id で呼び直してよい
+    notes: 書き込みの成功の応答を受け取れなかった場合の呼び直しは、控えが使用済みのため断られる。変換を検索して書き込まれたかを確認する
+  - item: CSV の書式
+    constraint: 今の用語集の書き込みと同じ（UTF-8・BOM あり。両方が空の行は書き込まない）
+  - item: レート制限
+    constraint: 制限なし
+refs:
+  - to: DATA-11
+    type: requires
+    when: 用語集の CSV の列と書式を確認するとき。
+  - to: SC-6
+    item: scenarios[正常シナリオ（用語集の行を編集する）]
+    type: references
+    when: 設定画面の保存と重なった場合の扱いを揃えるとき。
+test_file: tests/integration/test_apply_glossary_changes.py
+aliases:
+  - apply_glossary_changes
+tags:
+  - name: topic:用語集
+    main: true
+  - name: tool:mcp
+  - name: action:登録
+  - name: action:編集
+  - name: action:削除

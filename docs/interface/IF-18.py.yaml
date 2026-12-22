@@ -1,0 +1,200 @@
+id: IF-18
+visibility: internal
+title: 用語集の一覧を返す
+lead: 設定にある用語集の名前・変換の件数・補正に使用中かと、読み込めない用語集の理由を返却する。
+entry:
+  kind: mcp_tool
+  value: list_glossaries
+identifier: list_glossaries
+permissions: 今回の起動のトークン
+idempotent: true
+read_only: true
+side_effects: なし（設定と用語集のファイルを読み込むだけで書き換えない）
+exclusivity: 制限なし（設定画面を開いている間・録音セッションの処理中も返却する）
+callers:
+  - SC-19#scenarios[正常シナリオ（用語集の一覧と変換を参照する）]
+  - SC-20#scenarios[正常シナリオ]
+flows:
+  - name: 正常系
+    summary: 用語集ごとの件数と、使用中かと、読み込めない理由を返却する
+    setup:
+      - name: Mock
+        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+      - name: 用語集
+        description: 用語集が 3 つある。「共通」は変換が 3 つ（1 つはオフ）、「会議」は変換が 1 つ、「壊れた表」は見出しの列が無い CSV
+      - name: 用語集のプリセット
+        description: 「既定」が「共通」と「壊れた表」を、「会議用」が「会議」を使用し、「既定」を選んでいる
+      - name: 引数
+        description: '`format: json`'
+    flow: |-
+      <!-- map: {"title": "正常系"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as list_glossaries
+        participant S as 設定
+        participant GL as 用語集のファイル
+
+        C->>IF: format
+        IF->>S: 用語集の一覧とプリセットを読み込む
+        IF->>GL: 用語集を全て読み込む
+        IF-->>C: active_preset・glossaries
+      ```
+
+      <!-- /map -->
+    expected:
+      - glossaries が設定の並びのまま 3 件で、active_preset が「既定」
+      - 「共通」が in_use=true・entry_count=3・enabled_count=2・presets=["既定"]
+      - 「会議」が in_use=false・presets=["会議用"]
+      - 「壊れた表」が in_use=true で、entry_count と enabled_count が null、error に理由が入っている
+      - structuredContent と text の JSON が同じ内容
+    test: test_normal
+  - name: 正常系（Markdown で返却する）
+    summary: format を省くと、同じ内容を Markdown で返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 用語集
+        description: 正常系と同じ
+      - name: 引数
+        description: 無し
+    flow: |-
+      <!-- map: {"title": "正常系（Markdown で返却する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as list_glossaries
+
+        C->>IF: 引数なし
+        IF-->>C: 用語集の表（Markdown）
+      ```
+
+      <!-- /map -->
+    expected:
+      - text の表に、3 つの用語集の名前・件数・使用中か・読み込めない理由が入っている
+      - structuredContent が無い
+    test: test_normal_when_markdown
+  - name: 異常系（トークンが合わない・401）
+    summary: 今回の起動のトークンでない要求を、ツールに届く前に断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 要求のヘッダー
+        description: '`Authorization` が無い要求と、違うトークンの要求を `/mcp` へ送信する'
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常系（トークンが合わない・401）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as list_glossaries
+
+        C->>IF: POST /mcp（合わないトークン）
+        IF-->>C: 401（problem+json）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 401 の problem+json が返り、用語集の名前を含まない
+    test: test_error_when_token_mismatch
+  - name: 異常系（Origin が付いている・403）
+    summary: ブラウザのページからの要求を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 要求のヘッダー
+        description: '合うトークンと `Origin: http://evil.example` を付ける'
+    flow: |-
+      <!-- map: {"title": "異常系（Origin が付いている・403）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant IF as list_glossaries
+
+        C->>IF: POST /mcp（Origin あり）
+        IF-->>C: 403（problem+json）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 403 の problem+json が返り、用語集の名前を含まない
+    test: test_error_when_origin_present
+request:
+  - name: format
+    type: Literal['markdown', 'json']
+    required: false
+    default: markdown
+    location: argument
+    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+response:
+  - name: active_preset
+    type: str
+    description: 設定で選んでいる用語集のプリセットの名前
+    example: 既定
+  - name: glossaries
+    type: list[object]
+    description: 用語集の一覧。設定の並びのまま
+    constraints: 1 件以上
+  - name: glossaries[].name
+    type: str
+    description: 用語集の名前。ほかのツールの `glossary` に指定する
+    example: 共通
+  - name: glossaries[].in_use
+    type: bool
+    description: active_preset が使用する用語集か。`true` の用語集だけが、プリセットを指定しない文字起こしの補正に適用される
+    example: 'true'
+  - name: glossaries[].presets
+    type: list[str]
+    description: この用語集を使用するプリセットの名前
+    example: '["既定"]'
+  - name: glossaries[].entry_count
+    type: int | None
+    description: 変換の件数（オフを含む）。読み込めない用語集は `null`
+    example: '3'
+  - name: glossaries[].enabled_count
+    type: int | None
+    description: オンの変換の件数。読み込めない用語集は `null`
+    example: '2'
+  - name: glossaries[].error
+    type: str | None
+    description: 読み込めない理由。読み込めた用語集は `null`
+    example: 見出しに「誤変換」「正しい表記」の列がありません
+response_example: |-
+  ```json
+  {
+    "active_preset": "既定",
+    "glossaries": [
+      {"name": "共通", "in_use": true, "presets": ["既定"], "entry_count": 3, "enabled_count": 2, "error": null}
+    ]
+  }
+  ```
+response_notes: 呼ぶたびに今の設定と用語集を読み込む。用語集のファイルが無い場合は 0 件として返却する（補正と同じ扱い）。CSV の場所は返却しない。
+exceptions:
+  - name: なし（正常終了）
+    condition: 結果を返却した
+error_format: 要求の守りで断る場合は RFC 9457 の `application/problem+json`（今の API と同じ）。
+constraints:
+  - item: 待ち受け
+    constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
+  - item: 認可
+    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
+    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+  - item: ページ分け
+    constraint: 分けない。用語集は設定画面で手で追加する件数のため、全件を返却する
+  - item: レート制限
+    constraint: 制限なし
+  - item: 使用できる OS
+    constraint: 制限なし（Windows・Linux）
+test_file: tests/integration/test_list_glossaries.py
+aliases:
+  - list_glossaries
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:プリセット
+  - name: tool:mcp
+  - name: action:取得

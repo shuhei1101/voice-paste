@@ -46,5 +46,6 @@
 | [actions/upload-artifact](./LIB-36.yaml) | GitHub Actions のジョブのテストのログを成果物に上げる |
 | [actionlint](./LIB-37.yaml) | lint で GitHub Actions の workflow のファイルを検査する |
 | [pytest-timeout](./LIB-38.yaml) | ランナーでの全件実行で、テスト 1 件の上限の時間を設ける |
+| [mcp](./LIB-58.yaml) | MCP サーバーを常駐アプリの API に組み込む |
 
 <!-- /table -->

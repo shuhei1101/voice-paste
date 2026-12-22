@@ -409,7 +409,7 @@ settings:
     file: settings.yaml
     type: int
     default: '47823'
-    description: 127.0.0.1 で待ち受けるポート。
+    description: 127.0.0.1 で待ち受けるポート。Claude Code が接続する MCP サーバー（`/mcp`）も同じポートで待ち受けるため、変えた場合はプラグインの環境変数にも同じ値を指定する。
     reload: restart
     status: implemented
     allowed: 1024〜65535

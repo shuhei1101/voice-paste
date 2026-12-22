@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, assert_never
 
 from voice_paste.features.correction.query import find_glossary, read_snapshot
 from voice_paste.features.correction.service import (
-    apply_glossary,
     list_preset_glossaries,
     pick_glossary_preset,
+    replace_glossary,
     resolve_glossaries,
     save_glossary,
     split_speaker_label,
@@ -323,8 +323,9 @@ def check_history(change: ChangeOutcome, texts: Sequence[HistoryText]) -> Checke
             examples.append(
                 HistoryExample(
                     recorded_at=item.recorded_at,
-                    before=excerpt,
-                    after=excerpt.replace(change.after.wrong, change.after.right),
+                    # 設定画面で登録した長い値は切る
+                    before=excerpt.replace(change.after.wrong, _clip(change.after.wrong)),
+                    after=excerpt.replace(change.after.wrong, _clip(change.after.right)),
                 )
             )
     return CheckedChange(
@@ -452,6 +453,12 @@ def _make_warning(
     )
 
 
+def _final_text(text: str, entries: Sequence[GlossaryEntry]) -> str:
+    """文字に、並びの変換を全て適用した後の表記を返す。"""
+    final, _applied = replace_glossary(text, entries)
+    return final
+
+
 def _list_entry_warnings(
     ordered: Sequence[_OrderedEntry], place: int, change_index: int
 ) -> list[ChangeWarning]:
@@ -510,7 +517,7 @@ def _list_order_warnings(
                 change_index,
                 "先に適用される変換の結果を、この変換がさらに置き換えます。最終の表記を確認してください",
                 related=related,
-                final_text=apply_glossary(related[0].entry.wrong, entries),
+                final_text=_final_text(related[0].entry.wrong, entries),
             )
         )
     # 結果を後に並ぶ変換が置き換える
@@ -521,7 +528,7 @@ def _list_order_warnings(
                 change_index,
                 "この変換の結果を、後に適用される変換がさらに置き換えます。最終の表記を確認してください",
                 related=related,
-                final_text=apply_glossary(wrong, entries),
+                final_text=_final_text(wrong, entries),
             )
         )
     # 先に並ぶ短い変換が、誤変換の一部を置き換える
@@ -537,7 +544,7 @@ def _list_order_warnings(
                 if first.glossary == target.glossary
                 else f"先に並ぶ用語集「{_clip(first.glossary, GLOSSARY_NAME_MAX_CHARS)}」の短い変換のため適用されません。その変換の修正か削除を勧めます",
                 related=related,
-                final_text=apply_glossary(wrong, entries),
+                final_text=_final_text(wrong, entries),
             )
         )
     # 後に並ぶ長い変換の、誤変換の一部を先に置き換える
@@ -550,7 +557,7 @@ def _list_order_warnings(
                 change_index,
                 "後に並ぶ長い変換の誤変換の一部を先に置き換えるため、その変換が適用されなくなります",
                 related=related,
-                final_text=apply_glossary(related[0].entry.wrong, entries),
+                final_text=_final_text(related[0].entry.wrong, entries),
             )
         )
     return warnings
@@ -585,7 +592,10 @@ def check_changes(
         check_id=check_id,
         glossary=glossary,
         applies_to_next_transcription=_is_in_use(state),
-        changes=[replace(change, before=_clip_placed(change.before)) for change in checked],
+        changes=[
+            replace(change, before=_clip_placed(change.before), after=_clip_placed(change.after))
+            for change in checked
+        ],
         history=_summarize_history(history),
         warnings=[_clip_warning(warning) for warning in warnings],
         skipped_glossaries=[
@@ -672,7 +682,11 @@ def apply_changes(deps: GlossaryToolDeps, check_id: str, *, user_confirmed: bool
     return ApplyResult(
         glossary=name,
         applies_to_next_transcription=_is_in_use(edit.state),
-        changes=list(edit.changes),
+        # 影響の確認と同じく、設定画面で登録した長い値を切って返却する
+        changes=[
+            replace(change, before=_clip_placed(change.before), after=_clip_placed(change.after))
+            for change in edit.changes
+        ],
     )
 
 

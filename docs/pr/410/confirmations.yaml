@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 開発ドキュメントのタブとサイドバーを、変更後の画面にしてよいか
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/410#discussion_r5013268871

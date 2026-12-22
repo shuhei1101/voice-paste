@@ -3,7 +3,6 @@
 import copy
 import difflib
 import json
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -25,11 +24,14 @@ def plan_settings(settings: dict, port: str) -> dict:
     return planned
 
 
-def run_step(step: str, *args: str) -> int:
-    """claude のコマンドで変える手順を 1 つ行う。"""
-    result = common.run_claude(*args)
+def run_step(step: str, is_done, *args: str) -> int:
+    """GitHub と通信する claude のコマンドで変える手順を 1 つ行う。"""
+    try:
+        result = common.run_network(["claude", *args], is_done)
+    except common.COMMAND_ERRORS as error:
+        return common.fail(step, repr(error))
     if result.returncode != 0:
-        return common.fail(step, f"claude {' '.join(args)}\n{result.stdout}{result.stderr}")
+        return common.fail(step, common.describe(result))
     print(f"{step}: changed")
     return 0
 
@@ -47,14 +49,14 @@ def main() -> int:
             path: json.loads(path.read_text(encoding="utf-8")) for path in common.SETTINGS_FILES
         }
         is_added, is_installed = common.is_marketplace_added(), common.is_plugin_installed()
-    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        found = common.has_marketplace_file()
+    except common.COMMAND_ERRORS as error:
         return common.fail("前提確認", repr(error))
-    found = common.has_marketplace_file()
     if found.returncode == 0:
         print("前提確認: ok")
     else:
         failed = common.fail(
-            "前提確認（既定のブランチのマーケットプレイスの定義）", found.stderr.strip()
+            "前提確認（既定のブランチのマーケットプレイスの定義）", common.describe(found)
         )
         # 計画は、マージの前の dry-run でも確認できるように続ける
         if not is_dry_run:
@@ -80,19 +82,22 @@ def main() -> int:
         return failed
 
     # 適用
-    try:
-        if is_added:
-            print("マーケットプレイスの登録: skipped")
-        elif run_step(
-            "マーケットプレイスの登録", "plugin", "marketplace", "add", common.MARKETPLACE_URL
-        ):
-            return 1
-        if is_installed:
-            print("プラグインの導入: skipped")
-        elif run_step("プラグインの導入", "plugin", "install", common.PLUGIN):
-            return 1
-    except subprocess.TimeoutExpired as error:
-        return common.fail("claude のコマンド", repr(error))
+    if is_added:
+        print("マーケットプレイスの登録: skipped")
+    elif run_step(
+        "マーケットプレイスの登録",
+        common.is_marketplace_added,
+        *("plugin", "marketplace", "add", common.MARKETPLACE_URL),
+    ):
+        return 1
+    if is_installed:
+        print("プラグインの導入: skipped")
+    elif run_step(
+        "プラグインの導入",
+        common.is_plugin_installed,
+        *("plugin", "install", common.PLUGIN),
+    ):
+        return 1
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     for path in current:
         # claude のコマンドが設定を書き換えるため、読み直してから入れる

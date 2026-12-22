@@ -1,7 +1,6 @@
 """claude のコマンド・設定のファイル・常駐アプリのポート・GitHub に、読み取りだけでつながるかを確認する。"""
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -18,7 +17,7 @@ def main() -> int:
         common.is_plugin_installed()
         common.is_marketplace_added()
         print("claude のコマンド: ok")
-    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+    except common.COMMAND_ERRORS as error:
         failed |= common.fail("claude のコマンド", str(error))
     for path in common.SETTINGS_FILES:
         try:
@@ -30,11 +29,16 @@ def main() -> int:
         print(f"常駐アプリのポート（{common.read_port()}）: ok")
     except (OSError, ValueError, KeyError) as error:
         failed |= common.fail("常駐アプリのポート", repr(error))
-    found = common.has_marketplace_file()
+    try:
+        found = common.has_marketplace_file()
+    except common.COMMAND_ERRORS as error:
+        return common.fail("既定のブランチのマーケットプレイスの定義", repr(error))
     if found.returncode == 0:
         print("既定のブランチのマーケットプレイスの定義: ok")
     else:
-        failed |= common.fail("既定のブランチのマーケットプレイスの定義", found.stderr.strip())
+        failed |= common.fail(
+            "既定のブランチのマーケットプレイスの定義", common.describe(found)
+        )
     return failed
 
 

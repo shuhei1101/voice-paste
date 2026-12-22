@@ -1,7 +1,6 @@
 """登録した項目だけを全アカウントの設定から除き、プラグインとマーケットプレイスを外す。"""
 
 import json
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -18,18 +17,18 @@ def main() -> int:
         if common.is_plugin_installed():
             result = common.run_claude("plugin", "uninstall", common.PLUGIN)
             if result.returncode != 0:
-                return common.fail("プラグインの除去", result.stdout + result.stderr)
+                return common.fail("プラグインの除去", common.describe(result))
             print("プラグインの除去: changed")
         else:
             print("プラグインの除去: skipped")
         if common.is_marketplace_added():
             result = common.run_claude("plugin", "marketplace", "remove", common.MARKETPLACE)
             if result.returncode != 0:
-                return common.fail("マーケットプレイスの除去", result.stdout + result.stderr)
+                return common.fail("マーケットプレイスの除去", common.describe(result))
             print("マーケットプレイスの除去: changed")
         else:
             print("マーケットプレイスの除去: skipped")
-    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+    except common.COMMAND_ERRORS as error:
         return common.fail("claude のコマンド", repr(error))
     # 後から入ったほかの変更を残すため、退避したファイルでは戻さず、足した項目だけを除く
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

@@ -2,11 +2,41 @@
 
 import json
 import os
+import random
+import re
 import subprocess
+import time
 from pathlib import Path
 
-CLAUDE_TIMEOUT_SEC = 60
-"""claude のコマンド 1 回の待ちの上限。マーケットプレイスの clone を含む。"""
+# 待ちの合計は、tester がスクリプトを実行する待ちの上限（300 秒）に収める（2026-12-22 に実測）
+#   通信 1 件: 25 秒 × 2 回 + 間隔 3 秒 = 53 秒。3 件（定義の確認・登録・導入）で 159 秒
+#   手元の一覧: 8 秒 × 4 回（前提確認の 2 回と、再試行の前の確認の 2 回）= 32 秒
+#   合計 191 秒に、入れ子の待ちの余裕 50% を加えて 287 秒
+NETWORK_TIMEOUT_SEC = 25
+"""GitHub と通信するコマンド 1 回の待ちの上限。最も重いリポジトリの clone の実測の最大 2.45 秒の 10 倍。"""
+
+LOCAL_TIMEOUT_SEC = 8
+"""手元の一覧を出す claude のコマンド 1 回の待ちの上限。実測の最大 0.76 秒の 10 倍。"""
+
+MAX_ATTEMPTS = 2
+"""GitHub と通信するコマンドを実行する回数の上限（再試行は 1 回）。"""
+
+RETRY_INTERVAL_SEC = 2
+"""再試行の前の間隔。回数ごとに 2 倍にし、0〜1 秒のゆらぎを加える。"""
+
+TIMEOUT_EXIT_CODE = 124
+"""待ちの上限で打ち切ったことを示す終了コード。"""
+
+TRANSIENT_ERROR = re.compile(
+    r"HTTP 5\d\d|returned error: 5\d\d|timed? ?out|could not resolve host|error connecting"
+    r"|connection (?:reset|refused|closed)|temporary failure|TLS handshake|early EOF"
+    r"|unexpected disconnect|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT",
+    re.IGNORECASE,
+)
+"""一時的な通信エラーの文。404 などの恒久的なエラーは含めない。"""
+
+COMMAND_ERRORS = (OSError, ValueError, KeyError, RuntimeError)
+"""コマンドの実行と結果の読み取りで起きる、`failed` にする例外。"""
 
 MARKETPLACE = "voice-paste"
 PLUGIN = "voice-paste@voice-paste"
@@ -47,25 +77,57 @@ def read_port() -> str:
     return str(json.loads(TOKEN_FILE.read_text(encoding="utf-8"))["port"])
 
 
-def run_claude(*args: str) -> subprocess.CompletedProcess:
-    """既定の設定のフォルダ（~/.claude）で claude のコマンドを実行する。"""
+def _run(command: list, timeout_sec: float) -> subprocess.CompletedProcess:
+    """既定の設定のフォルダ（~/.claude）でコマンドを実行する。打ち切った場合も、終了コードと理由を持つ結果にする。"""
     env = {name: value for name, value in os.environ.items() if name != "CLAUDE_CONFIG_DIR"}
-    return subprocess.run(
-        ["claude", *args],
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=CLAUDE_TIMEOUT_SEC,
-        check=False,
-    )
+    try:
+        return subprocess.run(
+            command,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        reason = f"{timeout_sec} 秒で打ち切りました（timeout）"
+        return subprocess.CompletedProcess(command, TIMEOUT_EXIT_CODE, "", reason)
+
+
+def describe(result: subprocess.CompletedProcess) -> str:
+    """実行したコマンドと出力を、失敗の理由にする。"""
+    return f"{' '.join(result.args)}\n{result.stdout}{result.stderr}".rstrip()
+
+
+def run_claude(*args: str) -> subprocess.CompletedProcess:
+    """手元だけで終わる claude のコマンドを実行する。"""
+    return _run(["claude", *args], LOCAL_TIMEOUT_SEC)
+
+
+def run_network(command: list, is_done=None) -> subprocess.CompletedProcess:
+    """GitHub と通信するコマンドを、一時的な通信エラーのときだけ上限まで再試行する。
+
+    書き込むコマンドは is_done を渡し、再試行の前に適用済みかを確認する。適用済みなら成功として返却する。
+    """
+    result = _run(command, NETWORK_TIMEOUT_SEC)
+    for attempt in range(1, MAX_ATTEMPTS):
+        is_transient = TRANSIENT_ERROR.search(result.stdout + result.stderr) is not None
+        if result.returncode == 0 or not is_transient:
+            return result
+        print(f"一時的な通信エラーのため再試行します（{attempt} 回目の失敗）: {describe(result)}")
+        time.sleep(RETRY_INTERVAL_SEC * 2 ** (attempt - 1) + random.random())
+        if is_done is not None and is_done():
+            return subprocess.CompletedProcess(command, 0, "", "")
+        result = _run(command, NETWORK_TIMEOUT_SEC)
+    return result
 
 
 def list_names(key: str, *args: str) -> set:
     """claude の一覧のコマンドの JSON から、key の値の集まりを返却する。"""
     result = run_claude(*args, "--json")
     if result.returncode != 0:
-        raise RuntimeError(f"claude {' '.join(args)} --json\n{result.stderr}")
+        raise RuntimeError(describe(result))
     return {item[key] for item in json.loads(result.stdout)}
 
 
@@ -81,20 +143,8 @@ def is_plugin_installed() -> bool:
 
 def has_marketplace_file() -> subprocess.CompletedProcess:
     """既定のブランチに、マーケットプレイスの定義があるかを GitHub に問い合わせる。"""
-    return subprocess.run(
-        [
-            "gh",
-            "api",
-            "repos/shuhei1101/voice-paste/contents/.claude-plugin/marketplace.json",
-            "--jq",
-            ".path",
-        ],
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=CLAUDE_TIMEOUT_SEC,
-        check=False,
-    )
+    path = "repos/shuhei1101/voice-paste/contents/.claude-plugin/marketplace.json"
+    return run_network(["gh", "api", path, "--jq", ".path"])
 
 
 def dump(settings: dict) -> str:

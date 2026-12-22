@@ -1,7 +1,6 @@
 """プラグインが有効で、全アカウントの設定のポートが、稼働中の常駐アプリのポートと一致するかを確認する。"""
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -18,7 +17,7 @@ def main() -> int:
         port = common.read_port()
         result = common.run_claude("plugin", "list", "--json")
         plugins = {item["id"]: item["enabled"] for item in json.loads(result.stdout)}
-    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
+    except common.COMMAND_ERRORS as error:
         return common.fail("claude plugin list", repr(error))
     # 導入した一覧に、有効として出ているか
     if plugins.get(common.PLUGIN) is True:

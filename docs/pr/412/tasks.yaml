@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:48:18.409526+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行と converters を追加する。nav は、Markdown の削除と同じ commit で変更する。files_docs の exclude から docs/_theme/ の 2 件を削除する
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:22.396770+00:00'
   - process: 単体テスト作成
     status: todo
     note: トレイの通知 2 件（既存 1 件の期待値の変更と、新規 1 件）

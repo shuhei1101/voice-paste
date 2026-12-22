@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-correction-glossary-claude-code
+kind: guide
+name: Claude Code から用語集を編集する
+description: Claude Code にプラグインを入れて用語集の変換を登録・修正・削除する手順と、影響の確認で出る警告の意味を示し、会話の中で気付いた誤認識を登録するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:用語集
+    main: true
+  - name: topic:プラグイン
+  - name: topic:補正
+  - name: tool:claude-code
+  - name: tool:mcp
+  - name: tool:wsl
+  - name: action:登録
+  - name: action:編集
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  Claude Code にプラグインを入れ、会話の中で気付いた誤認識を用語集へ登録・修正・削除します。
+  登録した変換は、常駐アプリを再起動せずに、次に始める録音の補正から適用されます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "用語集の編集で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        app[常駐アプリ]
+        csv[(用語集)]
+        history[(文字起こしの履歴)]
+      end
+
+      admin([用語集の管理者])
+
+      user -->|登録を依頼する| cc
+      cc -->|確認・書き込み| app
+      app -->|書き込む| csv
+      app -->|参照する| history
+      csv ---|内容を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 書き込みは必ず 2 段階になる。Claude Code は始めに影響のみを確認し、利用者が書き込んでよいと回答した後に書き込む
+    - 履歴の文は、影響の例として Claude Code の会話に入る。例は、置き換わる箇所と前後 20 字である
+    - 外の端末へ公開している URL からは使用できない
+prerequisites:
+  - item: 常駐アプリ
+    description: Claude Code と同じ端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: WSL2 のネットワーク
+    description: Windows の常駐アプリを使用する場合は、Claude Code を WSL2 で動かし、ネットワークを `mirrored` のモードにしてある（設定方法は [Haas で文字に起こす](id:guide-engine-haas) の手順）
+  - item: Claude Code
+    description: '`claude` のコマンドを使用できる'
+steps:
+  - body: |-
+      マーケットプレイスを登録し、プラグインを入れる。
+
+      ```bash
+      claude plugin marketplace add shuhei1101/voice-paste
+      claude plugin install voice-paste@voice-paste
+      ```
+  - body: |-
+      設定の `api.port` を既定の 47823 から変えている場合のみ、`~/.claude/settings.json` の `env` に同じポートを記載する。
+
+      ```json
+      {
+        "env": { "VOICE_PASTE_PORT": "27823" }
+      }
+      ```
+  - body: Claude Code を起動し直し、`/mcp` で `voice-paste` が接続済みになっていることを確認する。
+  - body: '登録したい誤認識を伝える。例: 「『デブの位置』は dev1 のこと。用語集に登録して」'
+  - body: Claude Code が示した影響（警告・置き換わる履歴の例）を確認し、書き込んでよいかを回答する。
+  - body: 登録した言葉を含めて録音し、正しい表記で届くことを確認する。
+tips:
+  - title: 警告の意味
+    body: |-
+      変換は、文脈を判断せずに、一致した文字を全て置き換えます。影響の確認で、次の警告が出ます。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 警告 | 意味 | 対処 |
+      | --- | --- | --- |
+      | 短い誤変換 | 4 字以下で、普段の言葉まで置き換わるおそれがある | 前後の言葉を含めた長い言い回しで登録する（「デブ」ではなく「デブの位置」） |
+      | 重複 | 同じ誤変換の変換が既にある。適用されるのは先に並ぶ変換のみ | 既存の変換を修正する |
+      | 連鎖 | ほかの変換の結果をさらに置き換えるか、この変換の結果がほかの変換で置き換わる | 示された最終の表記が正しいかを確認する |
+      | 並びの順で適用されない | 先に並ぶ短い変換が誤変換の一部を置き換えるため、登録しても適用されない。逆に、既存の長い変換が適用されなくなる場合もある | 短い変換が同じ用語集にある場合は、短い変換を削除し、長い変換の後に追加し直すことを、まとめて依頼する。別の用語集にある場合は、先にその用語集の短い変換の修正か削除を依頼する |
+      | 文字の削除 | 正しい表記が空で、誤変換を文字から削除する | 削除してよい文言かを確認する |
+      | 使用中でない用語集 | 選んでいる用語集のプリセットに無い用語集のため、補正に適用されない | 使用中の用語集へ登録するか、プリセットに追加する |
+
+      <!-- /table -->
+
+      履歴で置き換わる件数が 0 件でも、影響が無いとは限りません。
+      確認するのは残っている履歴のみで、履歴の保持期間は既定で 1 日です。
+      履歴は補正した後の文字のため、登録済みの変換の修正・オフ・削除の影響は確認できません。
+  - title: まとめて登録する
+    body: |-
+      1 回の依頼に、同じ用語集への追加・修正・削除を 7 件までまとめられます。
+      まとめた変更は、全て書き込まれるか、1 つも書き込まれないかのどちらかです。
+  - title: 元に戻す
+    body: 「さっき登録した変換を削除して」と依頼するか、[設定画面で用語集を編集する](id:guide-correction-glossary) の手順で行を削除してください。
+  - title: トークンの設定
+    body: |-
+      トークンの設定は要りません。常駐アプリを再起動してトークンが変わっても、プラグインが接続のたびに読み込みます。
+      ツールごとの引数と返却する内容は [voice-paste の MCP](id:MCP-1) にあります。
+troubleshooting:
+  - problem: '`/mcp` で接続に失敗する'
+    solution: 常駐アプリが起動していない。起動してから、`/mcp` で接続し直す
+  - problem: 常駐アプリが起動しているのに接続できない
+    solution: ポートが合っていない。設定の `api.port` と `VOICE_PASTE_PORT` を同じ値にし、Claude Code を起動し直す
+  - problem: 設定画面を閉じるように示されて書き込めない
+    solution: 設定画面の保存で登録した変換が消えるのを防ぐため、開いている間は書き込まない。設定画面を閉じてから、もう一度依頼する
+  - problem: 用語集が変わったため書き込めない
+    solution: 影響を確認した後に、用語集かプリセットが変わった。影響の確認からやり直す
+  - problem: 登録したのに置き換わらない
+    solution: 使用中でない用語集に登録したか、先に並ぶ変換のため適用されていない。Claude Code に理由の確認を依頼する

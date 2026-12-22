@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-correction-glossary
+kind: guide
+name: 設定画面で用語集を編集する
+description: 誤変換と正しい表記の組を設定画面で用語集に登録する手順と、用語集のプリセットの使用方法を示し、同じ誤認識を繰り返さないようにするときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:用語集
+    main: true
+  - name: topic:補正
+  - name: topic:プリセット
+  - name: topic:設定
+  - name: tool:csv
+  - name: action:編集
+  - name: action:登録
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 誤って起こされた言葉を用語集に登録し、次の録音から正しい表記に置き換えます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "用語集の編集で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面<br>用語集]
+        app[常駐アプリ]
+        csv[(用語集<br>CSV)]
+      end
+
+      admin([用語集の管理者])
+
+      user -->|行を追加する| window
+      window -->|保存する| csv
+      user -->|録音する| app
+      app -->|録音のたびに読み込んで置き換える| csv
+      csv ---|内容を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 用語集は、文字起こしの後に、一致した文字を必ず置き換える
+    - 補正には、選んだ用語集のプリセットに入っている用語集のみを使用する
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: トレイのアイコンを右クリックし、「用語集の設定…」を選ぶ。
+  - body: 「用語集の一覧」で、行を追加する用語集の名前を押す。
+  - body: |-
+      「行追加」を押し、「誤変換」と「正しい表記」を入力して「保存」を押す。
+
+      ![設定画面の用語集の行と「行追加」](../../images/settings-glossary.png)
+  - body: 登録した言葉を含めて録音し、正しい表記で届くことを確認する。
+tips:
+  - title: 話していない言葉を削除する
+    body: |-
+      「正しい表記」を空にして登録すると、「誤変換」に一致した文字を削除します。
+      文頭と文末に付く文言は、[文頭と文末の文言を削除する](id:guide-correction-edge-phrase) の手順で削除してください。
+  - title: 用語集を使い分ける
+    body: |-
+      会議用と日常用などで用語集を分け、「用語集のプリセット」でまとめて切り替えられます。
+      「補正に使う」を選んだプリセットの用語集を、並んでいる順に適用します。
+
+      ![設定画面の用語集のプリセット](../../images/settings-glossary-preset.png)
+
+      プリセットに用語集を追加するには、「追加する用語集」で選んで「追加」を押してください。
+      順番は、左端を掴むか `Alt+↑` / `Alt+↓` で変更できます。
+  - title: 行を一時的に使用しない
+    body: 行の「使う」をオフにすると、行を残したまま補正に使用しなくなります。
+  - title: CSV を直接編集する
+    body: |-
+      用語集は UTF-8 の CSV で、列は `誤変換`・`正しい表記`・`使う`（`0` の行は使用しない）です。
+      設定画面で追加した用語集は、`settings.yaml` と同じフォルダの `glossaries` にあります。
+      設定画面で用語集を削除しても、CSV のファイルは残ります。
+  - title: 会話から登録する
+    body: '[Claude Code から用語集を編集する](id:guide-correction-glossary-claude-code) の手順で、影響を確認しながら登録できます。'
+troubleshooting:
+  - problem: 登録したのに置き換わらない
+    solution: 使用中のプリセットに入っていない用語集に登録したか、先に並ぶ行が誤変換の一部を置き換えている。プリセットの用語集と、行の順番を確認する
+  - problem: 関係のない言葉まで置き換わる
+    solution: 短い誤変換が、普段の言葉に一致している。前後の言葉を含めた長い言い回しで登録し直す
+  - problem: 「読めません」と表示される
+    solution: 用語集の CSV を読み込めない。ファイルの場所と文字コード（UTF-8）を確認する。保存しても、この CSV は書き換わらない

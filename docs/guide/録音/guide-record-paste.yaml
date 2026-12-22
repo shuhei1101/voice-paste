@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-record-paste
+kind: guide
+name: 録音して貼り付ける
+description: ホットキーかトレイから録音し、起こした文字を出力先へ届ける手順と、一時停止・取り消し・出力先の切り替えの操作を示し、声で文字を入力するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:録音
+    main: true
+  - name: topic:貼り付け
+  - name: topic:ホットキー
+  - name: topic:出力先
+  - name: topic:画面
+  - name: topic:クリップボード
+  - name: action:録音
+  - name: action:貼り付け
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 話した内容を文字に起こし、入力中のアプリへ貼り付けます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "録音と貼り付けで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        app[常駐アプリ<br>録音の画面]
+        engine[文字起こしのエンジン]
+        target[貼り付け先のアプリ]
+        history[(履歴)]
+      end
+
+      admin([エンジンの提供者])
+
+      user -->|ホットキーを押して話す| app
+      app -->|録音を送信する| engine
+      app -->|補正した文字を貼り付ける| target
+      app -->|録音と文字を残す| history
+      engine ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 起こした文字は、文頭・文末の文言の削除、用語集での補正の順に処理してから届ける'
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: 貼り付けたいアプリの入力欄にカーソルを合わせる。
+  - body: |-
+      `Ctrl+Alt+D`（Linux は `Super+Alt+D`）を押す。
+
+      トレイのメニューの「録音を開始」でも始められる。
+
+      ![トレイのメニューの「録音を開始」](../../images/tray-menu-start.png)
+  - body: 録音の画面に「録音中」と表示されたら、話す。
+  - body: |-
+      話し終えたら、出力先のボタンかホットキーを押す。
+
+      ![録音の画面の出力先のボタン](../../images/record-window-output.png)
+
+      | 出力先 | 既定のホットキー | 動作 |
+      | --- | --- | --- |
+      | 貼り付けて送信 | `Ctrl+Alt+D`（Linux は `Super+Alt+D`） | 貼り付けた後に Enter を送信する |
+      | 貼り付けのみ | `Ctrl+Alt+V`（Linux は `Super+Alt+V`） | 貼り付ける。Enter は送信しない |
+      | コピーのみ | `Ctrl+Alt+C`（Linux は `Super+Alt+C`） | クリップボードへコピーする。貼り付けない |
+  - body: 起こした文字が、入力欄に貼り付けられたことを確認する。「コピーのみ」の場合は「コピーしました」と通知される。
+tips:
+  - title: 録音の画面の操作
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 操作 | 既定のホットキー | 動作 |
+      | --- | --- | --- |
+      | 一時停止・再開 | `Ctrl+Alt+Z`（Linux は `Super+Alt+Z`） | 一時停止の間の声は録音せず、経過時間も止まる |
+      | 取り消し・× | `Ctrl+Alt+Q`（Linux は `Super+Alt+Q`） | 録音を破棄して画面を閉じる |
+      | 見出しの横線 | なし | 録音を続けたまま、画面を非表示にする |
+      | 見出しのドラッグ | なし | 画面を動かす。次の録音では設定の位置に戻る |
+
+      <!-- /table -->
+  - title: 非表示にした画面を再表示する
+    body: |-
+      トレイのアイコンを左クリックするか、メニューの「録音の画面を表示」を選んでください。
+      非表示の間も、ホットキーで一時停止・取り消し・確定ができます。
+  - title: すぐに録音し直す
+    body: |-
+      録音を始めてから 5 秒以内（`recording.cancel_grace_sec`）に取り消すと、画面がすぐに閉じます。
+      続けて録音を始めると、取り消す前の声を含まない新しい録音になります。
+  - title: 文字起こし中に出力先を切り替える
+    body: |-
+      文字起こし中の表示で、別の出力先のボタンかホットキーを押してください。届け始めるまで切り替えられます。
+      [カスタムプリセット](id:guide-record-preset)で確定した録音は切り替えられません。
+  - title: もう一度コピーする
+    body: 「コピーのみ」の後に表示される通知を押すと、同じ文字をもう一度コピーします。
+  - title: 改行のキーと組み合わせて送信する
+    body: 送信に `Ctrl+Enter` などを使用するアプリでは、設定画面の「出力先」の「Enter と一緒に押す修飾キー」をオンにしてください。
+  - title: 画面を表示せずに録音する
+    body: 設定の `recording.hide_window` をオンにすると、録音の画面も文字起こし中の表示も表示しません。ホットキーとトレイのみで操作します。
+  - title: 録音中の画面の消灯と音量
+    body: |-
+      録音中は、PC の画面が自動で暗くなりません（`recording.keep_display_on`。既定はオン）。
+      Windows では、録音中にシステムの音量を下げ、録音を終えると戻します（`recording.lower_volume`。既定はオン）。
+troubleshooting:
+  - problem: 「録音を開始できませんでした」と通知される
+    solution: マイクを使用できない。マイクの接続と、ほかのアプリがマイクを使用していないかを確認する
+  - problem: 処理中のダイアログが表示されて、録音を始められない
+    solution: ほかのシステムからの録音か、前の録音の文字起こしが終わっていない。終わってから始める
+  - problem: 「文字起こしできませんでした」と通知される
+    solution: 録音は履歴に残っている。[音声ファイルを文字に起こす](id:guide-record-file) の手順で、もう一度文字に起こす
+  - problem: 「届けられませんでした」と通知される
+    solution: クリップボードをほかのアプリが使用しているなどの理由で、届けられなかった。起こした文字は履歴に残っている（[voice-paste の履歴とログを確認する](id:guide-app-history)）
+  - problem: 文字が貼り付けられない
+    solution: 貼り付ける時点で、入力欄がアクティブになっていない。貼り付けが終わるまで、ほかのウィンドウを選択しない。Linux の Wayland の場合は [Wayland で貼り付けを使用できるようにする](id:guide-setup-wayland-paste) を確認する

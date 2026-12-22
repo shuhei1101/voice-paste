@@ -41,17 +41,16 @@ files:
     description: "エージェントに読ませるリポジトリの概要とドキュメントの索引の引き方を受け持ち、エージェントの作業の前提を変えるときに参照する。"
     tags:
       - topic:ドキュメント
+  - path: "LICENSE"
+    name: "ライセンス"
+    description: "MIT のライセンスの条文を受け持ち、コードの利用・配布の条件を確認するときに参照する。"
+    tags:
+      - topic:ライセンス
   - path: "README.md"
-    name: "リポジトリの案内"
-    description: "リポジトリの概要と公開ドキュメントへの入口を受け持ち、GitHub でリポジトリを開いたときに参照する。"
+    name: "概要"
+    description: "voice-paste の一言・主な機能・仕組み・導入のコマンドと文書への入口を受け持ち、GitHub か開発ドキュメントでリポジトリを最初に開いたときに参照する。"
     tags:
       - topic:ドキュメント
-  - path: "ai-monitor-theme.yaml"
-    name: "AI Monitor の配布物のテーマの取り込みの指定"
-    description: "AI Monitor から取り込むドキュメントのテーマの方法とバージョンを受け持ち、テーマの取り込みを更新するときに参照する。"
-    tags:
-      - topic:テーマ
-      - topic:バージョン
   - path: "ai-monitor-version.ini"
     name: "追従している AI Monitor のバージョン"
     description: "追従している AI Monitor の配布物のバージョンを受け持ち、AI Monitor の版上げに追従するときに参照する。"

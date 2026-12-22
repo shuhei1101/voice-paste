@@ -36,8 +36,6 @@ items:
   - page: design-policy.md
     summary: voice-paste の画面全体に通すデザインの方向性
   - page: guide/
-    summary: voice-paste の使用方法（はじめに・使い方・リファレンス）
-  - page: index.md
-    summary: Pages のトップページ
+    summary: 機能ごとの手順書と、変更履歴
   - page: glossary/
     summary: voice-paste のドメイン用語と、使用しない言い方の一覧

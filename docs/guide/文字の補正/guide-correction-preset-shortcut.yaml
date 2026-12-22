@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-correction-preset-shortcut
+kind: guide
+name: 用語集のプリセットをショートカットで切り替える
+description: 補正に使用する用語集のプリセットを切り替えるキーを登録する手順を示し、場面ごとに用語集を素早く切り替えたいときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ショートカット
+    main: true
+  - name: topic:用語集
+  - name: topic:プリセット
+  - name: topic:ホットキー
+  - name: topic:設定
+  - name: action:切り替え
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: キーを押すのみで、補正に使用する用語集のプリセットを切り替えられるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "プリセットの切り替えで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面<br>ショートカット]
+        app[常駐アプリ]
+        preset[(用語集のプリセット)]
+      end
+
+      admin([用語集の管理者])
+
+      user -->|キーを登録する| window
+      window -->|保存する| app
+      user -->|キーを押す| app
+      app -->|補正に使用するプリセットを切り替える| preset
+      preset ---|内容を管理する| admin
+    ```
+
+    <!-- /map -->
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: 用語集のプリセット
+    description: 2 つ以上ある（[設定画面で用語集を編集する](id:guide-correction-glossary)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「ショートカットの設定…」を選ぶ。
+
+      ![トレイのメニューの「ショートカットの設定…」](../../images/tray-menu-shortcut.png)
+
+      設定画面の「ショートカット」が開き、行が 1 つ追加される。
+  - body: |-
+      追加された行で、キーの組み合わせと、切り替える用語集のプリセットを選んで「保存」を押す。
+
+      ![設定画面のショートカットの行](../../images/settings-shortcut.png)
+  - body: 登録したキーを押し、「用語集のプリセットを切り替えました」と通知されることを確認する。
+tips:
+  - title: キーの初期値
+    body: |-
+      追加した行には、`Ctrl+Alt+S`（Linux は `Super+Alt+G`）と、今補正に使用しているプリセットが入ります。
+      ほかのホットキーと重なる場合は、キーが空になります。別の組み合わせを押してください。
+  - title: プリセットごとに登録する
+    body: 「行追加」で行を増やすと、プリセットごとに別のキーを登録できます。
+troubleshooting:
+  - problem: 録音中にキーを押しても、その録音に反映されない
+    solution: 録音は、始めたときのプリセットで補正する。次の録音から反映される

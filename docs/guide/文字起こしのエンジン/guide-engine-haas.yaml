@@ -1,0 +1,155 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-engine-haas
+kind: guide
+name: Haas で文字に起こす
+description: WSL に Haas の文字起こしのサーバーの環境を作り、エンジンを Haas に切り替える手順と、更新・停止・削除の方法を示し、Haas を使用し始めるときと、サーバーが設定と違うと通知されたときに参照する。
+tags:
+  - name: scope:使い方
+  - name: tool:haas-asr
+    main: true
+  - name: topic:エンジン
+  - name: topic:文字起こし
+  - name: topic:サーバー
+  - name: topic:セットアップ
+  - name: topic:gpu
+  - name: topic:windows
+  - name: tool:wsl
+  - name: action:更新
+  - name: action:削除
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  WSL で動く日本語の音声認識モデル Haas-ja-v1.5 で、録音を文字に起こすようにします。
+  Windows の常駐アプリでのみ使用できます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "Haas での文字起こしで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Windows の端末]
+        app[常駐アプリ]
+        subgraph wsl[WSL2]
+          server[Haas の文字起こしの<br>サーバー]
+          env[(サーバーの環境)]
+        end
+      end
+
+      hub[(Hugging Face Hub<br>Haas のモデル)]
+      admin([モデルの提供者])
+
+      user -->|環境を作る| env
+      user -->|エンジンを選ぶ・録音する| app
+      app -->|起動・停止する| server
+      app -->|音声を送信する| server
+      server --> env
+      env -->|モデルを取得する| hub
+      hub ---|公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 常駐アプリは、起動時にサーバーを起動し、終了・再起動でサーバーを停止する
+    - 起動の前から動いているサーバーは、そのまま使用し、停止しない
+    - 音声を端末の外へ送信しない
+prerequisites:
+  - item: 常駐アプリ
+    description: Windows に導入してある（[Windows に voice-paste を導入する](id:guide-setup-windows)）
+  - item: NVIDIA の GPU
+    description: GPU のメモリの空きが約 5 GB ある
+  - item: WSL2
+    description: Windows 11 22H2 以降で使用できる
+  - item: uv
+    description: WSL の中に入っている。Windows の uv とは別に入れる
+steps:
+  - body: |-
+      Windows の `%USERPROFILE%\.wslconfig` に次を記載し、WSL2 のネットワークを `mirrored` のモードにする。
+
+      ```ini
+      [wsl2]
+      networkingMode=mirrored
+      ```
+  - body: |-
+      PowerShell で WSL を停止する。次に WSL を開くと、設定が反映される。
+
+      動いている WSL の処理が全て終わるため、作業中のものを保存してから実行する。
+
+      ```powershell
+      wsl --shutdown
+      ```
+  - body: |-
+      WSL を開き、常駐アプリを動かすリポジトリの `haas_server` へ移動する。パスは自分の環境に合わせる。
+
+      ```bash
+      cd /mnt/c/Users/{ユーザー}/repo/voice-paste/haas_server
+      ```
+  - body: |-
+      サーバーの環境を作り、モデルを取得する。
+
+      ```bash
+      export UV_PROJECT_ENVIRONMENT="$HOME/.local/share/voice-paste/haas_server/.venv"
+      uv sync --frozen
+      uv run python -c "import haas_asr; haas_asr.load_model('third-intelligence/Haas-ja-v1.5')"
+      ```
+
+      依存は数 GB のダウンロードになり、モデルの取得には約 2 分かかる。
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで「文字起こし」を選び、「使用する文字起こしのエンジン」を「Haas（WSL）」にして「保存して再起動」を押す。
+
+      ![設定画面の「使用する文字起こしのエンジン」と「保存して再起動」](../../images/settings-engine-haas.png)
+  - body: トレイのアイコンが待機中になってから録音し、起こした文字が届くことを確認する。
+tips:
+  - title: 起こし方を調整する
+    body: |-
+      「Haas（WSL）」のタブで変更できます。よく変更する項目は次のとおりで、全ての項目は [設定](id:CFG-1) にあります。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 項目 | 変わる動作 |
+      | --- | --- |
+      | フィラーの扱い | 「えーと」などを残すか、除いて起こすか |
+      | 手がかりの強さ | [表記のヒント](id:guide-correction-hint)の単語を、どの程度優先するか |
+      | フォーカスモードの登録音声 | 自分の声を優先して起こす（[フォーカスモードを使用する](id:guide-engine-haas-focus)） |
+
+      <!-- /table -->
+  - title: 動いているサーバーを停止する
+    body: |-
+      WSL の中で次を実行してください。`47824` は、設定の `transcription.haas.port` の既定値です。
+
+      ```bash
+      curl -X POST http://127.0.0.1:47824/shutdown
+      ```
+  - title: 更新する
+    body: |-
+      常駐アプリを更新したときは、サーバーの環境も更新してください。
+
+      1. 動いているサーバーがあれば、停止する
+      2. 手順の「サーバーの環境を作り、モデルを取得する」のコマンドを、もう一度実行する
+      3. トレイの「再起動」を選ぶ
+  - title: 削除する
+    body: |-
+      エンジンをほかのものに変更してから、WSL の中で次の順に実行してください。
+      モデルは Hugging Face のほかのツールと共有するフォルダにあるため、フォルダを直接削除せず、`hf` のコマンドで削除します。
+
+      ```bash
+      ~/.local/share/voice-paste/haas_server/.venv/bin/hf cache rm model/third-intelligence/Haas-ja-v1.5
+      rm -rf ~/.local/share/voice-paste/haas_server
+      rm ~/.local/state/voice-paste/haas_server.log*
+      ```
+
+      前のバージョンの Haas-ja-v1.0 のモデルのみを削除する場合は、1 行目の `v1.5` を `v1.0` に変えて、1 行目のみを実行してください。
+troubleshooting:
+  - problem: 「Haas の設定を反映できません」と通知される
+    solution: 起動の前から動いているサーバーの、モデル・計算の精度・装置のどれかが設定と違う。今のサーバーのまま起こすため、設定の値を使用するには、Tips の「動いているサーバーを停止する」のコマンドで停止してから、トレイの「再起動」を選ぶ
+  - problem: 「Haas を使用できません」と通知される
+    solution: サーバーに接続できず、終了するまでローカルの Whisper で起こす。WSL の中の `~/.local/state/voice-paste/haas_server.log` で理由を確認し、修正してから、トレイの「再起動」を選ぶ
+  - problem: サーバーは起動しているのに接続できない
+    solution: WSL2 のネットワークが `mirrored` のモードになっていない。`.wslconfig` を確認し、WSL を停止してから開き直す

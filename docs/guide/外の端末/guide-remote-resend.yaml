@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-remote-resend
+kind: guide
+name: 送信に失敗した音声を再送信する
+description: 外の端末で録音した音声が PC に届かなかったときや、文字起こしに失敗したときに、端末に残っている音声を再送信・保存する手順を示し、「送信失敗」「未送信」「文字起こし前」と表示されたときに参照する。
+tags:
+  - name: scope:使い方
+  - name: action:送信
+    main: true
+  - name: topic:ブラウザ
+  - name: topic:端末
+  - name: topic:エラー
+  - name: topic:音声
+  - name: topic:リトライ
+  - name: action:ダウンロード
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 外の端末で録音した音声のうち、文字にできなかったものを、録音し直さずにもう一度送信します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "再送信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph remote[外の端末]
+        browser[ブラウザ<br>文字起こしの画面]
+        kept[(端末内の音声<br>直近の 1 件)]
+      end
+
+      gateway[ゲートウェイ<br>Cloudflare Access の認証]
+
+      subgraph pc[Windows の端末]
+        app[常駐アプリ]
+        history[(履歴)]
+      end
+
+      admin([ゲートウェイの管理者])
+
+      user -->|再送信する| browser
+      browser -->|読み込む| kept
+      browser -->|音声を送信する・結果を取得する| gateway
+      gateway --> app
+      app -->|音声と文字を残す| history
+      gateway ---|公開と認証を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 端末に残るのは、画面で録音した直近の 1 件のみである。「ファイル送信」で選んだファイルは残らない'
+prerequisites:
+  - item: 常駐アプリ
+    description: Windows の端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: 端末内の音声
+    description: 文字起こしの画面の「端末内の音声」に、録音が残っている
+steps:
+  - body: 画面の上に表示されたエラーと、「端末内の音声」の状態を確認する。
+  - body: PC の常駐アプリが起動していることを確認する。
+  - body: |-
+      「再送信」を押す。
+
+      ![端末内の音声の「ダウンロード」と「再送信」](../../images/web-resend.png)
+  - body: 「結果」の先頭に、起こした文字が表示されることを確認する。失敗した前の件は消える。
+tips:
+  - title: 「端末内の音声」の状態
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 状態 | 意味 |
+      | --- | --- |
+      | 送信失敗 | PC に届かなかった |
+      | 未送信 | 選んだプリセットが PC から削除されたか、指定した話者分離・改行に今のエンジンが対応していないため、PC が受け付けなかった |
+      | 文字起こし前 | PC が受け付けた後に、文字起こしに失敗したか、結果が無くなった |
+
+      <!-- /table -->
+  - title: 音声をファイルに保存する
+    body: |-
+      「ダウンロード」を押すと、音声を端末に保存できます。
+      次に録音を終えると、端末内の音声は置き換わります。残したい場合は、先に保存してください。
+troubleshooting:
+  - problem: 「選択したプリセットが見つかりません」と表示される
+    solution: 選んだプリセットが PC の設定から削除されている。選択は「設定に従う」に戻る。プリセットを確認して再送信する
+  - problem: 「非対応のオプション」と表示される
+    solution: 話者分離か改行に、PC の今のエンジンが対応していない。残っているチェックを確認して再送信する
+  - problem: 再送信しても「送信失敗」になる
+    solution: PC の常駐アプリが停止しているか、文字起こしを待つ音声が 10 件ある。起動を確認し、時間を置いて再送信する
+  - problem: 「録音開始」を押すと、置換の確認が表示される
+    solution: 文字にできていない音声が端末に残っている。残す場合は「キャンセル」を押し、「ダウンロード」で保存してから録音する

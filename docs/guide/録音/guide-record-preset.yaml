@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-record-preset
+kind: guide
+name: カスタムプリセットを追加する
+description: 起こした文字を Web サービスの画面か HTTP のエンドポイントへ届けるカスタムプリセットを追加する手順を示し、録音の画面に出力先を増やすときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:プリセット
+    main: true
+  - name: topic:出力先
+  - name: topic:ブラウザ
+  - name: topic:エンドポイント
+  - name: topic:ホットキー
+  - name: topic:設定
+  - name: action:送信
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 録音の画面に、Web サービスの画面か HTTP のエンドポイントへ文字を届けるボタンを追加します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "カスタムプリセットで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面]
+        app[常駐アプリ<br>録音の画面]
+        browser[ブラウザ]
+      end
+
+      web[Web サービスの画面]
+      endpoint[HTTP のエンドポイント]
+      admin([届け先の管理者])
+
+      user -->|プリセットを追加する| window
+      user -->|ボタンを押す| app
+      app -->|URL を開いて貼り付ける| browser
+      browser --> web
+      app -->|文字を送信する| endpoint
+      web ---|運営する| admin
+      endpoint ---|運営する| admin
+    ```
+
+    <!-- /map -->
+  body: '- ホットキーかトレイから始めた録音でのみ使用できる。ほかのシステムから始めた録音では使用できない'
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで、届け方に合わせて「ブラウザ添付」か「エンドポイントへ送信」を選び、「プリセット追加」を押す。
+
+      ![設定画面の「ブラウザ添付」と「プリセット追加」](../../images/settings-preset-browser.png)
+  - body: |-
+      プリセットの欄を入力する。
+
+      | 欄 | 入力する値 |
+      | --- | --- |
+      | タイトル | 録音の画面のボタンに表示する名前 |
+      | URL | 開く画面か送信先。`http://` か `https://` で始める |
+      | Enter まで送信（ブラウザ添付） | 貼り付けた後に送信まで行う場合はオンにする。既定はオン |
+      | `Authorization`（エンドポイントへ送信） | 送信先が認証を求める場合のヘッダーの値。空の場合は付けない |
+      | 確定のホットキー | 省略できる。空の場合は、録音の画面のボタンでのみ選べる |
+  - body: 「保存」を押す。
+  - body: 録音を始め、録音の画面の「カスタムプリセット」に追加したボタンが表示されることを確認する。
+tips:
+  - title: 届け方の違い
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 種類 | 動作 |
+      | --- | --- |
+      | ブラウザ添付 | 文字をクリップボードへコピーし、URL をブラウザのアプリのウィンドウで開き、3 秒待って貼り付ける |
+      | エンドポイントへ送信 | 文字を URL へ JSON で 1 回 POST する。1.5 秒以内に届かない場合は、再送せずに通知する |
+
+      <!-- /table -->
+
+      待つ秒数は、設定画面の同じまとまりの下の欄で変更できます。送信する JSON の形式は [設定のエンドポイントへ送信する](id:IF-7) にあります。
+  - title: ボタンを一時的に外す
+    body: プリセットの「有効」をオフにすると、設定を残したまま、ボタンもホットキーも使用しなくなります。
+  - title: 使用するブラウザ
+    body: |-
+      Windows では Microsoft Edge、Linux では Google Chrome・Chromium・Microsoft Edge のうち見つかったものを使用します。
+      見つからない場合は、既定のブラウザで開きます。
+troubleshooting:
+  - problem: ブラウザで開いた画面に文字が貼り付けられない
+    solution: 画面の読み込みが終わる前に貼り付けている。設定画面の「画面を開いてから貼り付けるまで待つ秒数」を長くする
+  - problem: 保存するときに「同じキーです」と表示される
+    solution: ほかのホットキーと重なっている。別の組み合わせにするか、「空にする」を押す
+  - problem: エンドポイントへ届かなかったと通知される
+    solution: 送信先が動いているかと、URL・`Authorization` の値を確認する。応答が遅い場合は、タイムアウトを 10 秒までの範囲で長くする

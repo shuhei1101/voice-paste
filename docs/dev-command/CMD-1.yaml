@@ -50,7 +50,7 @@ categories:
     prerequisites:
       - Node.js（LTS）と npm を入れておく
       - リポジトリの直下で `npm ci` を実行し、`package-lock.json` のバージョンで外の端末の画面の依存（React・Mantine・Vite・ESLint・Stylelint・Vitest など）を `node_modules/` に入れる
-      - 5・6 は、AI Monitor をクローンし、その場所を環境変数 `AI_MONITOR_HOME` に設定しておく（WSL・Linux の uv で実行する）
+      - 5 は、AI Monitor をクローンし、その場所を環境変数 `AI_MONITOR_HOME` に設定しておく（WSL・Linux の uv で実行する）
     commands: |-
       1. 外の端末の画面（`frontend/`）を Vite でビルドし、`src/voice_paste/server/web/` へ `index.html` と `assets/` を出力する（前の出力は削除する。出力はコミットする）
 
@@ -77,26 +77,20 @@ categories:
       npm install --save-dev {パッケージ}
       ```
 
-      5. `docs/index.yaml`・`docs/{種類}/index.yaml` から `docs/README.md`・`docs/{種類}/README.md` を、`docs/guide/` の文書の分類から `docs/_theme/_data/nav.project.yml` と分類のトップページ `docs/guide/{分類}.md` を書き出し、文書の公開範囲から `docs/_config.yml` の `exclude` を書き換える（書き出したファイルはコミットする。`--check` を付けると書き換えずに、書き換えが要るファイルを出す）
-
-      ```bash
-      cd "$AI_MONITOR_HOME" && PYTHONPATH=src uv run python -m ai_monitor.design_docs publish --root {voice-paste の作業ツリーの直下}
-      ```
-
-      6. YAML の設計書から `docs/generated/` の Markdown を生成する（`docs/generated/` は Git で管理しない）
+      5. YAML の設計書から `docs/generated/` の Markdown を生成する（`docs/generated/` は Git で管理しない）
 
       ```bash
       cd "$AI_MONITOR_HOME" && PYTHONPATH=src uv run python -m ai_monitor.design_docs generate --root {voice-paste の作業ツリーの直下}
       ```
 
-      7. basedpyright の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）を再度書き出す（WSL の lint の環境で実行し、書き出したファイルはコミットする）
+      6. basedpyright の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）を再度書き出す（WSL の lint の環境で実行し、書き出したファイルはコミットする）
 
       ```bash
       UV_PROJECT_ENVIRONMENT=.venv-wsl uv run --frozen basedpyright --writebaseline
       UV_PROJECT_ENVIRONMENT=.venv-wsl uv run --frozen basedpyright -p haas_server --writebaseline
       ```
 
-      8. ESLint の既存の違反を修正したら、不要になった一括の抑止（`eslint-suppressions.json`）を除く（書き出したファイルはコミットする）
+      7. ESLint の既存の違反を修正したら、不要になった一括の抑止（`eslint-suppressions.json`）を除く（書き出したファイルはコミットする）
 
       ```bash
       npx eslint frontend *.config.mjs vite.config.ts --prune-suppressions
@@ -104,7 +98,7 @@ categories:
     verification:
       state: 済
       date: '2026-12-18'
-      detail: '1〜4 は 2026-12-17 に PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリー（WSL・Node.js v24.14.0）で、`npm install --save-dev` で Stylelint・eslint-plugin-boundaries を追加して `package.json` と `package-lock.json` が書き換わり、`npm run build` が `src/voice_paste/server/web/` へ `index.html` と `assets/` を出力し、`npm run theme:css` が `frontend/theme.gen.css` を書き出し（どちらも再実行しても差分が出ない）、`npm run dev`（`vite`）が `/web/` で画面を返却することを確認した。API の転送は、WSL で常駐アプリが待ち受けていなかったため確認していない。5・6 は 2026-11-14 に PR [#310](https://github.com/shuhei1101/voice-paste/pull/310) の作業ツリーを `--root` に指定して実行し、`publish --check` が書き換えが要る `docs/{種類}/README.md` を出して終了コード 1 で終わること（書き換えが要るファイルがあるときの終了コード）と、`generate` が `docs/generated/` へ 185 件を生成し、Git の差分が出ないことを確認した。7・8 は 2026-12-18 に PR [#391](https://github.com/shuhei1101/voice-paste/pull/391) の作業ツリー（WSL・basedpyright 1.40.2・ESLint 10.13.0）で、規則を追加した状態の `basedpyright --writebaseline` がベースラインを書き出し（未記録の違反がある場合は書き出した上で終了コード 1）、記録と同じ違反の場合は差分を出さず終了コード 0 で終わることと、`--prune-suppressions` が不要な抑止の無い状態で差分を出さず終了コード 0 で終わることを確認した'
+      detail: '1〜4 は 2026-12-17 に PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリー（WSL・Node.js v24.14.0）で、`npm install --save-dev` で Stylelint・eslint-plugin-boundaries を追加して `package.json` と `package-lock.json` が書き換わり、`npm run build` が `src/voice_paste/server/web/` へ `index.html` と `assets/` を出力し、`npm run theme:css` が `frontend/theme.gen.css` を書き出し（どちらも再実行しても差分が出ない）、`npm run dev`（`vite`）が `/web/` で画面を返却することを確認した。API の転送は、WSL で常駐アプリが待ち受けていなかったため確認していない。5 は 2026-11-14 に PR [#310](https://github.com/shuhei1101/voice-paste/pull/310) の作業ツリーを `--root` に指定して実行し、`generate` が `docs/generated/` へ 185 件を生成し、Git の差分が出ないことを確認した。6・7 は 2026-12-18 に PR [#391](https://github.com/shuhei1101/voice-paste/pull/391) の作業ツリー（WSL・basedpyright 1.40.2・ESLint 10.13.0）で、規則を追加した状態の `basedpyright --writebaseline` がベースラインを書き出し（未記録の違反がある場合は書き出した上で終了コード 1）、記録と同じ違反の場合は差分を出さず終了コード 0 で終わることと、`--prune-suppressions` が不要な抑止の無い状態で差分を出さず終了コード 0 で終わることを確認した'
   - name: 環境構築（クローン直後）
     prerequisites:
       - クローンしたリポジトリの直下で実行する

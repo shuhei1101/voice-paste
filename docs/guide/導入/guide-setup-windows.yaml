@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-setup-windows
+kind: guide
+name: Windows に voice-paste を導入する
+description: Windows の端末にリポジトリをクローンし、ショートカットから常駐アプリを起動して録音できるようにする手順を示し、Windows で voice-paste を初めて使用するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ
+    main: true
+  - name: topic:windows
+  - name: topic:常駐
+  - name: topic:依存
+  - name: tool:uv
+  - name: action:起動
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: Windows の端末に voice-paste を入れて常駐アプリを起動し、録音を始められるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Windows の端末]
+        shortcut[ショートカット<br>voice-paste.bat]
+        app[常駐アプリ<br>トレイのアイコン]
+        env[(Python の環境<br>.venv)]
+      end
+
+      hub[(Hugging Face Hub<br>文字起こしのモデル)]
+      admin([モデルの提供者])
+
+      user -->|開く| shortcut
+      shortcut -->|依存を入れる| env
+      shortcut -->|起動する| app
+      app -->|初回にモデルを取得する| hub
+      hub ---|公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - `voice-paste.bat` は、起動のたびに `.venv/` を `uv.lock` に合わせてから常駐アプリを起動する
+    - 文字起こしは既定で端末の中のローカルの Whisper が処理し、音声を端末の外へ送信しない
+prerequisites:
+  - item: Git
+    description: 端末に入っている
+  - item: uv
+    description: Windows 版が `PATH` か `%USERPROFILE%\.local\bin\uv.exe` にある（[uv のインストール](https://docs.astral.sh/uv/getting-started/installation/)）
+  - item: NVIDIA の GPU
+    description: ローカルの Whisper を既定の設定（CUDA）で使用する場合のみ必要。無い場合は、起動した後に Tips の「GPU が無い端末で使用する」のとおり設定する
+steps:
+  - body: |-
+      PowerShell でリポジトリをクローンする。
+
+      ```powershell
+      git clone https://github.com/shuhei1101/voice-paste.git
+      ```
+  - body: クローンしたフォルダの `voice-paste.bat` のショートカットを、デスクトップかスタートメニューに作成する。
+  - body: |-
+      作成したショートカットを開く。
+
+      コンソールに `Syncing .venv with uv sync --frozen.` と表示され、依存のダウンロードが終わるとコンソールが閉じる。初回は数分以上かかる場合がある。
+  - body: |-
+      トレイの voice-paste のアイコンが、準備中から待機中に変わるまで待つ。
+
+      初回は、文字起こしのモデルの取得にも時間がかかる。
+  - body: |-
+      入力欄のあるアプリを開いて `Ctrl+Alt+D` を押し、録音の画面が表示されることを確認する。
+
+      続きの操作は [録音して貼り付ける](id:guide-record-paste) を参照する。
+tips:
+  - title: GPU が無い端末で使用する
+    body: |-
+      既定の設定は GPU（CUDA）で動かすため、GPU が無い端末では文字起こしを準備できません。
+      [voice-paste の設定を変更する](id:guide-app-settings) の手順で設定画面の「文字起こし」を開き、次のどちらかに変更してください。
+
+      - 「ローカルの Whisper」のタブで、動かすデバイスを `cpu`、計算の精度を `int8` にする
+      - エンジンを OpenAI API にする（[OpenAI API で文字に起こす](id:guide-engine-openai)）
+  - title: 環境のみを先に作成する
+    body: |-
+      リポジトリの直下で次を実行すると、起動せずに `.venv/` を作成できます。
+
+      ```bash
+      uv sync --frozen --extra local-whisper --extra diarization
+      ```
+
+      `local-whisper` はローカルの Whisper、`diarization` は話者分離に必要な依存です。
+  - title: 更新する
+    body: |-
+      リポジトリの直下で `git pull` を実行し、ショートカットをもう一度開いてください。
+      変わった依存を入れ直してから、新しい常駐アプリに入れ替わります。
+troubleshooting:
+  - problem: コンソールに `[ERROR]` で始まる行が表示されて止まる
+    solution: Python の環境を作成できていない。[常駐アプリを起動する](id:guide-app-start) のトラブルシューティングで、表示された行の対処を確認する
+  - problem: 「起動できませんでした」と通知される
+    solution: 文字起こしのエンジンを準備できていない。GPU が無い場合は Tips の「GPU が無い端末で使用する」のとおり設定し、トレイの「再起動」を選ぶ

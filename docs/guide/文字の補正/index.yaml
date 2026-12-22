@@ -1,0 +1,12 @@
+summary: 用語集・文頭と文末の文言・表記のヒント
+items:
+  - page: guide-correction-glossary.yaml
+    summary: 設定画面で、誤変換と正しい表記を登録する
+  - page: guide-correction-glossary-claude-code.yaml
+    summary: Claude Code との会話から、用語集を登録・修正・削除する
+  - page: guide-correction-preset-shortcut.yaml
+    summary: 用語集のプリセットを切り替えるキーを登録する
+  - page: guide-correction-edge-phrase.yaml
+    summary: 話していない文言を、文頭と文末から削除する
+  - page: guide-correction-hint.yaml
+    summary: 正しい表記をエンジンに引き渡し、起こされやすくする

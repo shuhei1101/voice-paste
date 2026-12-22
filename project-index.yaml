@@ -27,6 +27,7 @@ direct_commit:
     - files_repo
     - files_docs
     - files_guide
+    - guide
     - files_mock
     - files_src
     - files_haas_server
@@ -40,6 +41,10 @@ direct_commit:
     - eval_criterion
     - eval_case
     - rule_index
+converters:
+  - id: knowledge-markdown
+    run: [sh, -c, 'exec uv run --directory "$KNOWLEDGE_ROOT" --frozen --script "$KNOWLEDGE_ROOT/scripts/knowledge_markdown.py"']
+    cache: false
 documents:
   - id: data
     title: データ
@@ -250,7 +255,7 @@ documents:
     alias_type: term
   - id: index
     title: 目次
-    paths: ["docs/index.yaml", "docs/*/index.yaml"]
+    paths: ["docs/index.yaml", "docs/*/index.yaml", "docs/guide/*/index.yaml"]
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
@@ -270,7 +275,7 @@ documents:
   - id: files_docs
     title: docs の目次・画面の設定と直下のページ
     paths: ["docs/files.yml"]
-    exclude: ["docs/pr/**", "docs/_theme/assets/vendor/**", "docs/_theme/search.json"]
+    exclude: ["docs/pr/**", "docs/images/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
@@ -296,6 +301,19 @@ documents:
       source: ai-monitor
       path: schemas/pr-tasks.schema.yaml
       ref: 35f31504bee41fd940b50014314c205b091d910d
+  - id: guide
+    title: 手順書
+    alias_type: doc
+    paths: ["docs/guide/*/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/guide.schema.yaml
+      ref: design-schemas/v14.1.2
+    converter: knowledge-markdown
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: files_guide
     title: 公開ドキュメントの Markdown
     paths: ["docs/guide/files.yml"]
@@ -479,13 +497,9 @@ nav:
         - page: files_repo/README.md
           title: 概要
         - page: files_guide/docs/guide/変更履歴.md
-        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [はじめに]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
     - title: 使い方
       items:
-        - page: files_guide/docs/guide/起動と設定.md
-        - page: files_guide/docs/guide/録音して貼り付ける.md
-        - page: files_guide/docs/guide/外の端末から文字に起こす.md
-        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [使い方]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
+        - auto: {document: guide, group_by: "@folder", filter: {not: {field: kind, op: eq, values: [index]}}}
     - title: 設計書
       items:
         - group: アーキテクチャ図
@@ -861,8 +875,26 @@ nav:
       items:
         - page: config/CFG-1
           title: 設定
-        - page: files_guide/docs/guide/API.md
-        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [リファレンス]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
+        - group: 録音の API
+          items:
+            - page: interface/IF-10
+            - page: interface/IF-8
+            - page: interface/IF-9
+            - page: interface/IF-3
+        - group: 外の端末の API
+          items:
+            - page: interface/IF-6
+            - page: interface/IF-5
+            - page: interface/IF-16
+            - page: interface/IF-11
+            - page: interface/IF-4
+        - group: MCP
+          items:
+            - page: mcp_server/MCP-1
+            - page: interface/IF-18
+            - page: interface/IF-19
+            - page: interface/IF-20
+            - page: interface/IF-21
         - group: 用語集
           items:
             - auto: {document: glossary}

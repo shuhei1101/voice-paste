@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-remote-publish
+kind: guide
+name: 外の端末へ公開する
+description: ゲートウェイで常駐アプリの文字起こしの画面を公開し、許す Origin を設定する手順を示し、スマホやほかの PC のブラウザから使用できるようにするときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ゲートウェイ
+    main: true
+  - name: topic:ブラウザ
+  - name: topic:端末
+  - name: topic:設定
+  - name: topic:セキュリティ
+  - name: topic:windows
+  - name: action:公開
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  スマホやほかの PC のブラウザから、文字起こしの画面を使用できるようにします。
+  常駐アプリが Windows で動いている場合のみ公開できます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "公開で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph remote[外の端末]
+        browser[ブラウザ]
+      end
+
+      access[Cloudflare Access<br>ログイン]
+
+      subgraph pc[利用者の端末]
+        gateway[ゲートウェイ<br>shuhdev-gateway]
+        app[常駐アプリ<br>/web/]
+      end
+
+      admin([ゲートウェイの管理者])
+
+      user -->|公開 URL を開く| browser
+      browser --> access
+      access --> gateway
+      gateway -->|転送する| app
+      gateway ---|公開を登録する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 外からの認証は、ゲートウェイの Cloudflare Access が受け持つ
+    - 常駐アプリは、許す Origin の一覧にある画面からの要求のみを、`/web/` の下で受け付ける
+prerequisites:
+  - item: 常駐アプリ
+    description: Windows の端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: ゲートウェイ
+    description: '[shuhdev-gateway](https://github.com/shuhei1101/shuhdev-gateway) が動いている'
+steps:
+  - body: |-
+      ゲートウェイの設定 `~/.config/shuhdev-gateway/settings.toml` に、voice-paste の固定の登録を追加する。`port` は、設定の `api.port` と同じ値にする。
+
+      ```toml
+      [[fixed_registrations]]
+      name = "voice-paste"
+      port = 47823
+      title = "voice-paste"
+      path = "/web/"
+      rewrite_origin = false
+      ```
+  - body: |-
+      ゲートウェイを再起動し、`gw ls` に `voice-paste` があることと、公開 URL を確認する。
+
+      ```bash
+      gw ls
+      ```
+  - body: |-
+      常駐アプリの設定画面で「API」を選び、「外の端末に許す Origin」に公開 URL を入力して「保存して再起動」を押す。
+
+      ![設定画面の「外の端末に許す Origin」](../../images/settings-api-origin.png)
+
+      `https://voice-paste.example.com` のように、末尾の `/` とパスを付けずに入力する。複数ある場合は 1 行に 1 つずつ入力する。
+  - body: 外の端末のブラウザで、公開 URL の末尾に `/web/` を付けて開き、Cloudflare Access のログインの後に、文字起こしの画面が表示されることを確認する。
+tips:
+  - title: 常駐アプリを再起動した後の操作
+    body: 固定の登録は、常駐アプリを停止しても残ります。再起動した後に、登録し直す必要はありません。
+  - title: 使用方法
+    body: 公開した後の操作は、[外の端末で録音して文字に起こす](id:guide-remote-record) と [外の端末から音声ファイルを送信する](id:guide-remote-file) にあります。
+  - title: 公開をやめる
+    body: ゲートウェイの設定から固定の登録を削除して再起動し、「外の端末に許す Origin」を空にしてください。
+troubleshooting:
+  - problem: 画面は開くが、音声を送信すると失敗する（`403`）
+    solution: 許す Origin と公開 URL が一致していないか、ゲートウェイの `rewrite_origin` が `true` になっている。両方を確認し、変更した側を再起動する
+  - problem: 画面が `404` になる
+    solution: 常駐アプリが Linux で動いているか、URL の末尾に `/web/` が無い

@@ -1,0 +1,175 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-integration-record
+kind: guide
+name: ほかのシステムから録音して文字を受け取る
+description: ほかのシステムから API で録音を開始・完了し、起こした文字をコールバック先で受け取る手順と例を示し、自分のシステムに音声入力を組み込むときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:api
+    main: true
+  - name: topic:録音
+  - name: topic:コールバック
+  - name: topic:トークン
+  - name: topic:連続録音
+  - name: topic:話者分離
+  - name: action:送信
+  - name: action:受信
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 同じ端末で動くほかのシステムから録音を操作し、起こした文字を HTTP で受け取ります。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "ほかのシステムとの連携で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      dev([呼び出す側の<br>システムの開発者])
+
+      subgraph pc[利用者の端末]
+        caller[呼び出す側のシステム]
+        token[(トークンのファイル)]
+        app[常駐アプリ<br>API]
+      end
+
+      admin([常駐アプリの管理者])
+
+      dev -->|呼び出しを組み込む| caller
+      caller -->|読み込む| token
+      caller -->|録音を開始・完了する| app
+      app -->|起動のたびに書き込む| token
+      app -->|起こした文字を送信する| caller
+      app ---|設定を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 録音の画面は表示されず、起こした文字は応答ではなくコールバック先に届く
+    - 録音は、ホットキーとトレイからの録音も含めて、同時に 1 つのみ動く
+prerequisites:
+  - item: 常駐アプリ
+    description: 呼び出す側のシステムと同じ端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: Python
+    description: 例のコードを実行する場合のみ必要。標準ライブラリのみを使用する
+steps:
+  - body: |-
+      結果を受け取るコールバック先を用意する。次の例は、受け取った内容を表示する。
+
+      ```python
+      # receiver.py
+      from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+      class Handler(BaseHTTPRequestHandler):
+          def do_POST(self):
+              body = self.rfile.read(int(self.headers["Content-Length"]))
+              self.send_response(204)
+              self.end_headers()
+              print(body.decode("utf-8"), flush=True)
+
+
+      HTTPServer(("127.0.0.1", 9000), Handler).serve_forever()
+      ```
+
+      ```bash
+      python receiver.py
+      ```
+  - body: |-
+      別の端末で、録音を開始して完了する例を実行し、5 秒の間に話す。
+
+      ```python
+      # record.py
+      import json
+      import os
+      import sys
+      import time
+      import urllib.request
+      from pathlib import Path
+
+      # トークンとポートは、常駐アプリが起動のたびに書き込む
+      if sys.platform == "win32":
+          token_path = Path(os.environ["LOCALAPPDATA"]) / "voice-paste" / "api_token"
+      else:
+          token_path = Path.home() / ".local" / "share" / "voice-paste" / "api_token"
+      info = json.loads(token_path.read_text(encoding="utf-8"))
+
+
+      def post(path, body=None):
+          request = urllib.request.Request(
+              f"http://127.0.0.1:{info['port']}{path}",
+              data=json.dumps(body).encode() if body is not None else b"",
+              headers={"Authorization": f"Bearer {info['token']}", "Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(request) as response:
+              return response.read()
+
+
+      started = json.loads(post("/sessions", {"callback_url": "http://127.0.0.1:9000/voice-paste/result"}))
+      print("録音中", started["session_id"])
+      time.sleep(5)
+      post(f"/sessions/{started['session_id']}/complete")
+      ```
+
+      ```bash
+      python record.py
+      ```
+  - body: |-
+      コールバック先に、起こした文字が届いたことを確認する。`result` が `transcribed` の場合に、`text` に文字が入る。
+
+      ```json
+      {
+        "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
+        "result": "transcribed",
+        "text": "今日の会議は 15 時からです。",
+        "error": null,
+        "segment_number": null,
+        "segment_count": null,
+        "started_at": null,
+        "ended_at": null
+      }
+      ```
+  - body: '`result` が `failed`（文字起こしの失敗）と `truncated`（上限の 600 秒での打ち切り）の場合の処理を、呼び出す側に追加する。'
+tips:
+  - title: API の一覧
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 操作 | API |
+      | --- | --- |
+      | 録音を開始する | [`POST /sessions`](id:IF-10) |
+      | 録音を停止する | [`POST /sessions/{session_id}/stop`](id:IF-8) |
+      | 録音を完了する | [`POST /sessions/{session_id}/complete`](id:IF-9) |
+      | 結果を受け取る | [コールバック先への `POST`](id:IF-3) |
+
+      <!-- /table -->
+
+      トークン・`Host`・`Origin` などの共通の決まりは [アーキテクチャ図](id:ARCH-1) にあります。
+  - title: 区切りごとに文字を受け取る
+    body: |-
+      開始の本文に `"continuous": true` を指定すると、話の切れ目で区切り、区切った分の文字を順に受け取れます。
+      終わりは `result` の `completed` で判断してください。区間の番号と時刻の決まりは [呼び出し元へ返す](id:IF-3) にあります。
+  - title: 用語集・話者分離・改行を指定する
+    body: 開始の本文に、`glossary_preset`（用語集のプリセットの名前）・`diarize`（話者分離）・`line_breaks`（無音での改行）を指定できます。
+  - title: コールバック先の作り方
+    body: |-
+      受け取ってから 1 秒以内に `2xx` を返却し、時間のかかる処理はその後に実行してください。
+      1.5 秒以内に応答が無い場合は、同じ内容を最大 3 回再送します。`session_id` と `segment_number` で重複を判定してください。
+  - title: ほかの端末で結果を受け取る
+    body: |-
+      コールバック先は、同じ端末のアドレスのみを指定できます。
+      ほかの端末を指定する場合は、設定画面の「API」の「loopback のほかに返送を許すホスト」に追加し、再起動してください。
+troubleshooting:
+  - problem: '`401` が返却される'
+    solution: トークンが今回の起動のものと違う。トークンは起動のたびに変わるため、呼び出す直前にファイルを読み込む
+  - problem: '`403` が返却される'
+    solution: '`Origin` が付いているか、`Host` が `127.0.0.1` か `localhost` でない。ブラウザのページからは呼び出せないため、サーバーの処理から呼び出す'
+  - problem: '`409` が返却される'
+    solution: ほかの録音か文字起こしの処理中である。終わってから開始する
+  - problem: '`422` が返却される'
+    solution: 今のエンジンが、指定した `diarize` か `line_breaks` に対応していない。指定を外すか、エンジンを変更する
+  - problem: 初めて `diarize` を指定した録音の結果が `failed` になる
+    solution: 話者分離のモデルを取得している間に、準備の上限の 140 秒を超えた。もう一度録音すると、取得済みの分の続きから取得する
+  - problem: 結果が届かない
+    solution: 録音の途中で常駐アプリが終了したか、コールバック先に接続できなかった。後の場合は、文字が PC の履歴に残っている

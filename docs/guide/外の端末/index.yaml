@@ -1,0 +1,10 @@
+summary: スマホやほかの PC のブラウザでの使用
+items:
+  - page: guide-remote-publish.yaml
+    summary: ゲートウェイで画面を公開し、許す Origin を設定する
+  - page: guide-remote-record.yaml
+    summary: ブラウザで録音し、起こした文字をコピーする
+  - page: guide-remote-file.yaml
+    summary: 音声ファイルを送信し、起こした文字をコピーする
+  - page: guide-remote-resend.yaml
+    summary: 端末に残っている音声を、もう一度送信する

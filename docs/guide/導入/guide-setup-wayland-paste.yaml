@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-setup-wayland-paste
+kind: guide
+name: Wayland で貼り付けを使用できるようにする
+description: Linux の Wayland のセッションで、貼り付けのキーを送信する権限と端末アプリを見分ける拡張を設定する手順を示し、「貼り付けを使用できません」と通知されたときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:wayland
+    main: true
+  - name: topic:貼り付け
+  - name: topic:linux
+  - name: topic:キーボード
+  - name: topic:セットアップ
+  - name: tool:evdev
+  - name: tool:focused-window-d-bus
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  Wayland のセッションで、起こした文字を貼り付けて送信できるようにします。
+  設定は端末ごとに 1 回のみで、Xorg のセッションでは必要ありません。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "Wayland の貼り付けで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Ubuntu の端末]
+        app[常駐アプリ]
+        uinput[仮想のキーボード<br>/dev/uinput]
+        ext[GNOME Shell の拡張<br>Focused Window D-Bus]
+        target[貼り付け先のアプリ]
+      end
+
+      admin([端末の管理者])
+
+      user -->|出力先を選ぶ| app
+      app -->|貼り付け先が端末アプリかを確認する| ext
+      app -->|貼り付けのキーを送信する| uinput
+      uinput --> target
+      uinput ---|権限を設定する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 権限が無い間も録音はでき、「コピーのみ」でクリップボードにコピーできる'
+prerequisites:
+  - item: voice-paste
+    description: 導入してある（[Linux に voice-paste を導入する](id:guide-setup-linux)）
+  - item: sudo の権限
+    description: 使用できる
+steps:
+  - body: |-
+      `/dev/uinput` を `input` グループに許可し、利用者をグループに追加する。
+
+      ```bash
+      echo 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-voice-paste-uinput.rules
+      sudo usermod -aG input "$USER"
+      ```
+  - body: |-
+      PC を再起動する。
+
+      グループへの追加は、ログアウトしてログインし直しても反映されない。
+  - body: |-
+      GNOME Shell の拡張 [Focused Window D-Bus](https://extensions.gnome.org/extension/5592/focused-window-d-bus/) を、拡張のページか「拡張機能マネージャー」で入れて有効にする。
+
+      端末アプリへ貼り付けない場合は、この手順を飛ばせる。
+  - body: 常駐アプリを起動し、「貼り付けを使用できません」と通知されないことを確認する。
+  - body: '[録音して貼り付ける](id:guide-record-paste) の手順で録音し、「貼り付けのみ」を選んで文字が貼り付けられることを確認する。'
+tips:
+  - title: Wayland のホットキー
+    body: |-
+      ホットキーは、常駐アプリが GNOME のカスタムショートカットへ登録し、終了すると解除します。
+      設定画面のホットキーの欄でキーを待っている間のみ、登録を解除します。
+  - title: 元に戻す方法
+    body: |-
+      権限の設定を削除し、グループから外してから、PC を再起動してください。
+      `input` グループをほかの用途でも使用している場合は、2 行目を実行しないでください。
+
+      ```bash
+      sudo rm /etc/udev/rules.d/99-voice-paste-uinput.rules
+      sudo gpasswd -d "$USER" input
+      ```
+troubleshooting:
+  - problem: 設定した後も「貼り付けを使用できません」と通知される
+    solution: グループへの追加が反映されていない。PC を再起動し、`groups` の結果に `input` があることを確認する
+  - problem: 端末アプリにのみ貼り付けられない
+    solution: 拡張が入っていないか無効のため、端末アプリにも `Ctrl+V` を送信している。拡張を有効にする。使用中の GNOME Shell に対応しているかは、拡張のページで確認する

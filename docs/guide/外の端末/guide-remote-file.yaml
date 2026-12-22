@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-remote-file
+kind: guide
+name: 外の端末から音声ファイルを送信する
+description: 外の端末にある音声ファイルをブラウザから PC へ送信して文字に起こす手順と、送信できる形式・大きさを示し、録音済みの音声を外の端末から文字にするときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ファイル
+    main: true
+  - name: topic:ブラウザ
+  - name: topic:端末
+  - name: topic:音声
+  - name: topic:上限
+  - name: action:送信
+  - name: action:アップロード
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: スマホやほかの PC にある音声ファイルを送信し、起こした文字をコピーします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "音声ファイルの送信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph remote[外の端末]
+        browser[ブラウザ<br>文字起こしの画面]
+      end
+
+      gateway[ゲートウェイ<br>Cloudflare Access の認証]
+
+      subgraph pc[Windows の端末]
+        app[常駐アプリ]
+        history[(履歴)]
+      end
+
+      admin([ゲートウェイの管理者])
+
+      user -->|ファイルを選ぶ・コピーする| browser
+      browser -->|音声を送信する・結果を取得する| gateway
+      gateway --> app
+      app -->|音声と文字を残す| history
+      gateway ---|公開と認証を管理する| admin
+    ```
+
+    <!-- /map -->
+prerequisites:
+  - item: 公開した URL
+    description: 外の端末へ公開してある（[外の端末へ公開する](id:guide-remote-publish)）
+  - item: 常駐アプリ
+    description: Windows の端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: 音声ファイル
+    description: WAV・MP3・WebM・OGG・MP4 などの形式で、100 MB 未満である
+steps:
+  - body: 外の端末のブラウザで、公開 URL の末尾に `/web/` を付けて開き、Cloudflare Access にログインする。
+  - body: 補正に使用する用語集のプリセットを選び、必要な場合は「話者分離」と「改行」をオンにする。
+  - body: |-
+      「ファイル送信」を押し、音声ファイルを選ぶ。選ぶとすぐに送信が始まる。
+
+      ![文字起こしの画面の「ファイル送信」](../../images/web-file-send.png)
+  - body: |-
+      「結果」の先頭に起こした文字が表示されたら、コピーのボタンを押す。
+
+      ![結果のコピーのボタン](../../images/web-result-copy.png)
+tips:
+  - title: エンジンが OpenAI API の場合の制限
+    body: OGG のファイルと、26,204,569 バイト（約 26 MB）を超えるファイルは、文字起こしに失敗します。MP3 などに変換して送信してください。
+  - title: 画面の項目の意味
+    body: 話者分離・改行・結果の表示の意味は、[外の端末で録音して文字に起こす](id:guide-remote-record) の Tips にあります。
+troubleshooting:
+  - problem: 「非対応形式」と表示される
+    solution: PC が音声として読み込めない。WAV・MP3・WebM・OGG・MP4 のファイルを選び直す
+  - problem: 「ファイルサイズ超過」と表示される
+    solution: 100 MB 以上である。MP3 などに圧縮して選び直す
+  - problem: 「送信失敗」と表示される
+    solution: PC の常駐アプリに接続できないか、文字起こしを待つ音声が 10 件ある。PC の起動を確認し、時間を置いて選び直す。選んだファイルは、端末内の音声には残らない

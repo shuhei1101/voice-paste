@@ -1,16 +1,18 @@
-summary: voice-paste の使用方法（はじめに・使い方・リファレンス）
+summary: 機能ごとの手順書と、変更履歴
 items:
   - page: 変更履歴.md
     summary: バージョンごとの変更の一覧
-  - page: 起動と設定.md
-    summary: ショートカットからの起動と終了、Linux の起動と自動起動、設定・履歴・ログの配置先
-  - page: 録音して貼り付ける.md
-    summary: ホットキー・トレイ・録音の画面で録音し、出力先を選んで起こした文字を届ける操作と、音声ファイルを文字に起こして届ける操作
-  - page: 外の端末から文字に起こす.md
-    summary: 外の端末のブラウザで画面を開き、録音かファイルで音声を送信して、起こした文字をコピーする操作
-  - page: Claude Code から用語集を編集する.md
-    summary: Claude Code にプラグインを入れ、会話の中で気付いた誤認識を用語集へ登録・修正・削除する操作
-  - page: API.md
-    summary: ほかのプロセスが録音を始めて確定し、起こした文字を受け取る API の一覧
-  - page: MCP.md
-    summary: Claude Code などの MCP クライアントが、用語集を参照・編集するツールの一覧
+  - page: 導入/
+    summary: 導入と、Wayland での貼り付けの設定
+  - page: 常駐アプリ/
+    summary: 常駐アプリの起動・設定と、履歴・ログの確認
+  - page: 録音/
+    summary: 録音と音声ファイルの文字起こし、出力先の追加
+  - page: 文字の補正/
+    summary: 用語集・文頭と文末の文言・表記のヒント
+  - page: 文字起こしのエンジン/
+    summary: OpenAI API と Haas への切り替え
+  - page: 外の端末/
+    summary: スマホやほかの PC のブラウザでの使用
+  - page: ほかのシステムとの連携/
+    summary: API での録音の操作

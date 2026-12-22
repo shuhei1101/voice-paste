@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-correction-edge-phrase
+kind: guide
+name: 文頭と文末の文言を削除する
+description: 文字起こしが文頭・文末に追加する、話していない文言を一覧に登録して削除する手順を示し、「ご視聴ありがとうございました」などが付くときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ハルシネーション
+    main: true
+  - name: topic:補正
+  - name: topic:設定
+  - name: action:削除
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 文字起こしが文頭と文末に追加する、話していない文言を削除します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "文言の削除で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面<br>ハルシネーション]
+        app[常駐アプリ]
+        engine[文字起こしのエンジン]
+      end
+
+      admin([エンジンの提供者])
+
+      user -->|文言を登録する| window
+      window -->|保存する| app
+      engine -->|起こした文字を返却する| app
+      engine ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 削除は、用語集での補正の前に実行する
+    - 文頭と文末以外にある同じ文言は削除しない
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで「ハルシネーション」を選び、「行追加」を押して、削除する文言と位置を入力する。
+
+      ![設定画面の「ハルシネーション」の一覧と「行追加」](../../images/settings-edge-phrase.png)
+  - body: 「保存」を押す。
+  - body: 録音し、登録した文言が付かないことを確認する。
+tips:
+  - title: 最初から登録されている文言
+    body: |-
+      「チャンネル登録*」「ご視聴ありがとうございました」「ありがとうございました」が、位置「文末」で登録されています。
+      文末の「ありがとうございました」を残したい場合は、その行を削除してください。
+  - title: 文言の一致の仕方
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 記載 | 一致する範囲 |
+      | --- | --- |
+      | `*` を含まない文言 | 書いた文字と完全に一致する範囲と、その後ろに続く句読点・感嘆符・疑問符・空白 |
+      | 文言の中の `*` | 0 文字以上の任意の文字列。改行はまたがない |
+      | 末尾の `*` | 行の末尾まで |
+      | 先頭の `*` | 行の先頭から |
+
+      <!-- /table -->
+  - title: 順番を変更する
+    body: |-
+      上の行から順に、前の行で削除した結果へ適用します。
+      行の左端を掴むか、文言の欄で `Alt+↑` / `Alt+↓` を押すと動かせます。
+troubleshooting:
+  - problem: '`*` のみの文言を保存できない'
+    solution: 文頭・文末の行を全て削除することになるため、登録できない。削除する文言を入力する

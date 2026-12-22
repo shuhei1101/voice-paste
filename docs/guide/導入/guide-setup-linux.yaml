@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-setup-linux
+kind: guide
+name: Linux に voice-paste を導入する
+description: Ubuntu 24.04 の端末に OS のパッケージと voice-paste を入れ、起動スクリプトで常駐アプリを起動する手順を示し、Linux で voice-paste を初めて使用するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ
+    main: true
+  - name: topic:linux
+  - name: topic:常駐
+  - name: topic:依存
+  - name: topic:パッケージ
+  - name: tool:uv
+  - name: action:起動
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: Ubuntu 24.04 の端末に voice-paste を入れて常駐アプリを起動し、録音を始められるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Ubuntu の端末]
+        script[起動スクリプト<br>voice-paste.sh]
+        app[常駐アプリ<br>トレイのアイコン]
+        env[(Python の環境<br>.venv)]
+      end
+
+      hub[(Hugging Face Hub<br>文字起こしのモデル)]
+      admin([モデルの提供者])
+
+      user -->|実行する| script
+      script -->|依存を入れる| env
+      script -->|起動する| app
+      app -->|初回にモデルを取得する| hub
+      hub ---|公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - `voice-paste.sh` は、起動のたびに `.venv/` を `uv.lock` に合わせてから常駐アプリを起動する
+    - 常駐アプリは端末から切り離して動くため、起動した端末を閉じても残る
+    - 文字起こしは、既定でローカルの Whisper が CPU で処理する
+prerequisites:
+  - item: Ubuntu 24.04
+    description: GNOME の Xorg か Wayland のセッションでログインしている
+  - item: Git
+    description: 端末に入っている
+  - item: uv
+    description: Linux 版が `PATH` か `~/.local/bin/uv` にある（[uv のインストール](https://docs.astral.sh/uv/getting-started/installation/)）
+  - item: sudo の権限
+    description: OS のパッケージを入れるために使用できる
+steps:
+  - body: |-
+      OS のパッケージを入れる。
+
+      ```bash
+      sudo apt install xclip libportaudio2 libxcb-cursor0 gcc linux-libc-dev
+      ```
+
+      | パッケージ | 用途 |
+      | --- | --- |
+      | `xclip` | 起こした文字をクリップボードへコピーする |
+      | `libportaudio2` | マイクから録音する |
+      | `libxcb-cursor0` | 録音の画面・設定画面・トレイを表示する |
+      | `gcc`・`linux-libc-dev` | 依存の `evdev` をビルドする |
+  - body: |-
+      リポジトリをクローンし、直下へ移動する。
+
+      ```bash
+      git clone https://github.com/shuhei1101/voice-paste.git
+      cd voice-paste
+      ```
+  - body: |-
+      起動スクリプトを実行する。
+
+      ```bash
+      ./voice-paste.sh
+      ```
+
+      `Syncing .venv with uv sync --frozen.` で始まる行が表示され、起動が終わるとスクリプトが終了する。初回は依存のダウンロードに数分以上かかる場合がある。
+  - body: |-
+      上のバーのトレイにある voice-paste のアイコンが、準備中から待機中に変わるまで待つ。
+
+      初回は、文字起こしのモデルの取得に数十秒から数分かかる。
+  - body: |-
+      入力欄のあるアプリを開いて `Super+Alt+D` を押し、録音の画面が表示されることを確認する。
+
+      続きの操作は [録音して貼り付ける](id:guide-record-paste) を参照する。
+tips:
+  - title: Wayland のセッションで使用する
+    body: |-
+      Ubuntu 24.04 の既定は Wayland のセッションで、貼り付けには権限の設定が必要です。
+      [Wayland で貼り付けを使用できるようにする](id:guide-setup-wayland-paste) を続けて実施してください。
+      ログイン画面の歯車から「Ubuntu on Xorg」を選ぶと、この設定をせずに使用できます。
+  - title: アプリの一覧から起動する
+    body: |-
+      リポジトリの直下で次を実行すると、GNOME のアプリの一覧から起動できます。
+
+      ```bash
+      mkdir -p ~/.local/share/applications
+      sed "s|@REPO_DIR@|$PWD|g" voice-paste.desktop > ~/.local/share/applications/voice-paste.desktop
+      ```
+
+      一覧から除外するときは、`~/.local/share/applications/voice-paste.desktop` を削除してください。
+  - title: Windows と違う点
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 項目 | Linux での動作 |
+      | --- | --- |
+      | 既定のホットキー | `Ctrl+Alt` の代わりに `Super+Alt` を使用する（Ubuntu が `Ctrl+Alt+D` をデスクトップの表示に割り当てているため） |
+      | Windows キーの表示 | 「Super」と表示する。`settings.yaml` では `<cmd>` と記載する |
+      | 端末アプリへの貼り付け | 設定の貼り付けのキーの代わりに `Ctrl+Shift+V` を送信する |
+      | Haas での文字起こし | 使用できない |
+      | 外の端末からの文字起こし | 使用できない |
+      | 録音中の音量を下げる設定 | 使用できない |
+
+      <!-- /table -->
+  - title: 更新する
+    body: |-
+      リポジトリの直下で `git pull` を実行し、`./voice-paste.sh` をもう一度実行してください。
+      変わった依存を入れ直してから、新しい常駐アプリに入れ替わります。
+troubleshooting:
+  - problem: '`[ERROR]` で始まる行が表示されて終わる'
+    solution: Python の環境を作成できていない。[常駐アプリを起動する](id:guide-app-start) のトラブルシューティングで、表示された行の対処を確認する
+  - problem: 準備中のまま「設定…」を選べない
+    solution: 文字起こしのモデルを取得している。待機中に変わるまで待つ。「再起動」と「終了」は準備中も選べる
+  - problem: 「貼り付けを使用できません」と通知される
+    solution: Wayland のセッションで、貼り付けの権限が無い。[Wayland で貼り付けを使用できるようにする](id:guide-setup-wayland-paste) の手順で設定する

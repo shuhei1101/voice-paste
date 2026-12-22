@@ -1,0 +1,8 @@
+summary: OpenAI API と Haas への切り替え
+items:
+  - page: guide-engine-openai.yaml
+    summary: API キーを配置し、OpenAI API で起こす
+  - page: guide-engine-haas.yaml
+    summary: WSL にサーバーの環境を作り、Haas で起こす
+  - page: guide-engine-haas-focus.yaml
+    summary: 自分の声を登録し、優先して起こす

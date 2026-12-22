@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-engine-haas-focus
+kind: guide
+name: フォーカスモードを使用する
+description: 自分の声を録音した音声ファイルを登録し、Haas の文字起こしで自分の声を優先する手順を示し、周りの人や動画の声が文字に入るときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:フォーカスモード
+    main: true
+  - name: topic:登録音声
+  - name: topic:エンジン
+  - name: topic:設定
+  - name: tool:haas-asr
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 登録した人の声を優先して起こし、周りの人や動画の声が文字に入るのを抑えます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "フォーカスモードで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Windows の端末]
+        voice[(登録音声<br>自分の声のファイル)]
+        app[常駐アプリ]
+        server[Haas の文字起こしの<br>サーバー]
+      end
+
+      admin([モデルの提供者])
+
+      user -->|録音して用意する| voice
+      user -->|ファイルのパスを設定する| app
+      app -->|録音のたびに読み込む| voice
+      app -->|録音と登録音声を送信する| server
+      server ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 登録音声は、端末の外へ送信しない'
+prerequisites:
+  - item: Haas
+    description: エンジンに使用している（[Haas で文字に起こす](id:guide-engine-haas)）
+  - item: 登録音声
+    description: 自分の声のみを録音した、0.5〜60 秒の音声ファイル（WAV・MP3・M4A など）を用意してある
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで「文字起こし」を選び、「Haas（WSL）」のタブの「フォーカスモードの登録音声」に、音声ファイルのパスをドライブの名前から入力して「保存」を押す。
+
+      ![設定画面の「フォーカスモードの登録音声」](../../images/settings-haas-focus.png)
+  - body: 周りで別の声がする場所で録音し、自分の声が優先して起こされることを確認する。
+tips:
+  - title: フォーカスモードを使用する録音
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 音声 | 使用するか |
+      | --- | --- |
+      | ホットキー・トレイ・ほかのシステムから始めた、マイクの録音 | 使用する |
+      | 話者分離を指定した録音 | 使用しない（全ての話者を起こすため） |
+      | 選んだ音声ファイル・外の端末から送信した音声 | 使用しない |
+
+      <!-- /table -->
+  - title: 使用をやめる
+    body: 「フォーカスモードの登録音声」を空にして保存してください。再起動は要りません。
+troubleshooting:
+  - problem: 登録したのに、ほかの人の声が入る
+    solution: 音声ファイルを移動か削除したため、読み込めずに通常の方法で起こしている。ログの警告と、設定のパスを確認する
+  - problem: モデルを Haas-ja-v1.0 にすると使用されない
+    solution: Haas-ja-v1.0 はフォーカスモードに対応していない。モデルを Haas-ja-v1.5 にする

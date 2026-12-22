@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T17:06:47.562021+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: tests/e2e/workflow/test_test_yml.py の期待値の分割と test_normal_when_frontend_unit の追加、lint・E2E テスト（TL-6）の確認
+    updated_by: planner
+    updated_at: '2026-12-22T17:28:13.773095+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 結合テストの対象のコードを変えない（E2E テストの変更と実行は実装の工程で行う）

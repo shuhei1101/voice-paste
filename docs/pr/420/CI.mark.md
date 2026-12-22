@@ -38,4 +38,24 @@
 
 ## テスト結果
 
-未実行。
+### 単体
+
+なし。
+変更したファイルは E2E テストと PR ドキュメントのみで、規約『V字モデル』の対応表で対応する単体テストが無い。
+
+### lint
+
+| コマンド | 結果 | 補足 |
+| --- | --- | --- |
+| `TP-1` の `TL-5` の全件実行 | ✓ | 違反 0 件<br>`テスト結果/20261223022812_276f2ac_lint.log` |
+
+### 結合
+
+なし。
+E2E テストのみの変更で、結合テストの対象のコードを変更していない。
+
+### E2E
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/e2e/workflow/test_test_yml.py) | 全実行 | 変更 | ✓ | 8 テスト pass（919 秒）。`test_normal_when_frontend_unit` は新規<br>`テスト結果/20261223022812_276f2ac_E2Eテスト.log` |

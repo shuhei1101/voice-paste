@@ -11,7 +11,7 @@ GitHub Pages の公開の停止:
   切り戻し: GitHub Pages の公開の停止/切り戻し.sh
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: 'GitHub の API `repos/shuhei1101/voice-paste/pages` が 404 を返す'
-  状態: todo
+  状態: done
 リポジトリの説明文の更新:
   説明: GitHub のリポジトリの説明文を、書き換えた README の一言と同じ文言にし、廃止した公開サイトを指す Web サイトの URL を削除する
   タグ: [設定の変更]

@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 開発ドキュメントのサイドバーに追加した MCP サーバー・モジュール構成・使い方・リファレンスのページの並び
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/404#discussion_r5013954329

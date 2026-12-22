@@ -3,14 +3,14 @@ visibility: internal
 title: "av"
 kind: "ライブラリ"
 version:
-  current: 18.1.0
-  latest: 19.0.1
-  checked_on: '2026-10-05'
-  source: pyproject.toml（`av>=11,<19`）と uv.lock のバージョン
-  pinning: '`>=11,<19`。下限は faster-whisper 1.2.1 の `Requires-Dist: av>=11` に揃え、上限は av 19 が faster-whisper 1.2.1 の `av.open(..., metadata_errors="ignore")` を受け付けない不具合のため（faster-whisper の設計書の不具合一覧）。faster-whisper が av 19 に対応したバージョンを出したら上限を解除する'
+  current: 18.1.1
+  latest: 19.1.0
+  checked_on: '2026-12-22'
+  source: pyproject.toml（`av>=11,<19`）と uv.lock・haas_server/uv.lock のバージョン
+  pinning: '`>=11,<19`。下限は faster-whisper 1.2.1 の `Requires-Dist: av>=11` に揃え、上限は av 19 が faster-whisper 1.2.1 の `av.open(..., metadata_errors="ignore")` を受け付けない不具合のため（faster-whisper の設計書の不具合一覧）。faster-whisper が av 19 に対応したバージョンを出したら上限を解除する。18.1.0・19.0.0・19.0.1 は、特殊なチャンネル配置（`FR+FL` など）を持つ音声の復号でメモリを二重に解放する不具合のため PyPI で取り下げられており、lock に入れない（18.1.1・19.0.2 で修正済み）'
 catalogs:
   - name: API
-    version: 18.1.0
+    version: 18.1.1
     entries:
       - name: av.open
         kind: 関数
@@ -80,22 +80,23 @@ catalogs:
       - name: container.streams.audio / container.format.name / container.duration / container.demux
         kind: 属性・メソッド
         purpose: ブラウザから受けた音声を開き、音声のストリームの有無・容れ物の形式・秒数を読み込む（probe_audio）。Edge の MediaRecorder の webm は container.duration が None のため、そのときは demux で音声のパケットを読み込み、最後の pts + duration に time_base を掛けて秒数にする（デコードはしない）
-        status: planned
       - name: av.error.FFmpegError
         kind: 例外
         purpose: 開けない中身を見分ける（音声でない中身は子の InvalidDataError）。probe_audio が AudioUnreadableError に変える
-        status: planned
 lead: FFmpeg の Python バインディング（PyAV）。音声・動画のファイルやストリームを開いて、読み書きする。
 purl: pkg:pypi/av
 dependency_scope: 必須
 adoption: 採用
 used_in:
+  - src/voice_paste/integrations/audio/decode.py
+  - src/voice_paste/integrations/audio/probe.py
   - src/voice_paste/integrations/whisper/worker.py
+  - haas_server/src/haas_server/audio.py
 upstream: PyAV-Org/PyAV
 verification:
   state: 済
-  date: '2026-10-24'
-  detail: 'Linux の使い捨ての venv で、faster-whisper 1.2.1 と av 18.1.0 の組が 1 秒の WAV を decode_audio で読み込めること（av.open が metadata_errors="ignore" を受け付けること）と、av 19.0.1 の組では TypeError になることを最小のコードで動かした（2026-10-05）。PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) で、av 18.1.0 に PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) の PoC の音声（Edge が録った webm/opus・mp4/AAC、PyAV で書き込んだ MP3・ogg。どれも約 11 秒）を BytesIO で引き渡し、format.name がそれぞれ `matroska,webm`・`mov,mp4,m4a,3gp,3g2,mj2`・`mp3`・`ogg` で音声のストリームが 1 つあること、container.duration は webm だけ None で、demux の最後のパケットから求めた秒数が 10.68〜10.98 秒で容れ物の秒数と 0.1 秒以内で合うこと、音声でない中身は InvalidDataError（FFmpegError の子）になることを確認した（2026-10-24）'
+  date: '2026-12-22'
+  detail: 'Linux の使い捨ての venv で、faster-whisper 1.2.1 と av 18.1.0 の組が 1 秒の WAV を decode_audio で読み込めること（av.open が metadata_errors="ignore" を受け付けること）と、av 19.0.1 の組では TypeError になることを最小のコードで動かした（2026-10-05）。PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) で、av 18.1.0 に PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) の PoC の音声（Edge が録った webm/opus・mp4/AAC、PyAV で書き込んだ MP3・ogg。どれも約 11 秒）を BytesIO で引き渡し、format.name がそれぞれ `matroska,webm`・`mov,mp4,m4a,3gp,3g2,mj2`・`mp3`・`ogg` で音声のストリームが 1 つあること、container.duration は webm だけ None で、demux の最後のパケットから求めた秒数が 10.68〜10.98 秒で容れ物の秒数と 0.1 秒以内で合うこと、音声でない中身は InvalidDataError（FFmpegError の子）になることを確認した（2026-10-24）。Linux の使い捨ての環境（Python 3.11）で、チャンネル配置が `FR+FL` の CAF（48 kHz・16 bit・2 秒）を常駐アプリと Haas の文字起こしのサーバーの復号の関数で繰り返し復号し、av 18.1.0 では `double free or corruption` でプロセスが異常終了（終了コード 134）すること、av 18.1.1 では 20 回の復号が終了コード 0 で終わることを、それぞれ 3 回実行して確認した。faster-whisper 1.2.1 と av 18.1.1 の組で、1 秒の WAV と同じ CAF を decode_audio で読み込めることも確認した（2026-12-22）'
 license: BSD-3-Clause（商用利用可）
 official_url: https://github.com/PyAV-Org/PyAV
 docs_url: https://pyav.basswood.io

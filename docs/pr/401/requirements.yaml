@@ -1,0 +1,63 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 起動の流れは同じで、起動のときに合わせる依存のバージョンが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 録音・音声ファイルを文字に起こす流れは同じで、音声を読み込む部品のバージョンが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 指定した音声ファイルが読める形式かを確認する流れは同じで、確認に使用する部品のバージョンが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: ブラウザから送信した音声を受け付ける流れは同じで、形式の確認に使用する部品のバージョンが変わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末から送信した音声の文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 指定した音声ファイルを文字に起こす流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとに文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: ほかのシステムが録音を文字で受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字を貼り付ける流れは同じ
+    depends_on: []
+docs:
+  - page: docs/library/LIB-4.yaml
+    new: false
+    change: version の current・catalogs の version を lock に入った 18.1.1 にし、latest・checked_on を PyPI の今の最新に更新する。取り下げられたバージョンと理由を pinning に追加し、verification に確認結果を追記する。used_in に実際の使用箇所を挙げ、実装済みの API から planned を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:40:03.081427+00:00'
+scope_out:
+  - item: av の上限 <19 の解除と PyAV 19 への更新
+    reason: faster-whisper 1.2.1 が PyAV 19 で TypeError になり、上流のリリース待ちのため
+    plan: '#57'
+  - item: pyproject.toml の av の下限の引き上げ（取り下げられた 18.1.0 の除外）
+    reason: 起点 Issue が宣言 av>=11,<19 を変えないと定めており、環境は uv sync --frozen で lock のバージョンに固定されるため
+    plan: none
+  - item: LIB-8（faster-whisper）の av 18.1.0・19.0.1 の記述の変更
+    reason: faster-whisper と組み合わせて確認した際のバージョン記録で、今の lock のバージョンを表す記述ではないため
+    plan: none

@@ -1065,6 +1065,13 @@ entries:
         naming:
           - LIB-{number}.yaml
       - type: folder
+        name: mcp-server
+        contents: 提供する MCP サーバーの設計書
+        content_types:
+          - design_doc
+        naming:
+          - MCP-{number}.yaml
+      - type: folder
         name: module
         contents: モジュール構成の設計書
         content_types:

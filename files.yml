@@ -68,6 +68,20 @@ files:
     tags:
       - topic:用語集
       - tool:csv
+  - path: "content/prompts/mcp/voice-paste.yaml"
+    name: "voice-paste の MCP の説明文"
+    description: "Claude Code に表示する MCP の instructions と、用語集のツール・引数の説明文を受け持ち、ツールの引数か使い方の案内を変えるときに参照する。"
+    tags:
+      - topic:プロンプト
+      - topic:用語集
+      - tool:mcp
+    related:
+      - to: MCP-1
+        type: references
+        when: "ツールを追加・削除するとき。"
+      - to: IF-20
+        type: references
+        when: "変更の項目と警告の種類を合わせるとき。"
   - path: "content/prompts/openai-transcribe.yaml"
     name: "OpenAI API の文字起こしのプロンプト"
     description: "keywords[] を受けない OpenAI API の文字起こしのモデルへ指定する手がかりの単語のプロンプトを受け持ち、手がかりの指定方法を変えるときに参照する。"

@@ -1,0 +1,59 @@
+id: MCP-1
+visibility: internal
+title: voice-paste の MCP
+lead: Claude Code から用語集を参照し、影響の確認とユーザーの確認を経て変換を追加・修正・削除する MCP サーバー。
+server: voice-paste
+repository: shuhei1101/voice-paste
+connection:
+  type: http
+  url: http://127.0.0.1:{VOICE_PASTE_API_PORT}/mcp
+tools:
+  - name: list_glossaries
+    interface: IF-18#
+  - name: search_glossary_entries
+    interface: IF-19#
+  - name: check_glossary_changes
+    interface: IF-20#
+  - name: apply_glossary_changes
+    interface: IF-21#
+notes:
+  クライアント: |-
+    利用者の Claude Code が、このリポジトリのプラグインの MCP 設定で接続し、全てのツールを使用する。
+    エージェントの定義を持たないため、`clients` は記載しない。
+  接続の設定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 項目 | 値 | 決め方 |
+    | --- | --- | --- |
+    | ポート | 環境変数 `VOICE_PASTE_API_PORT`。無ければ 47823 | [api.port](id:CFG-1) の既定値と同じ。設定を変えた端末は、環境変数にも同じ値を指定する |
+    | `Authorization` | 今回の起動のトークン | 接続のたびに、プラグインの `headersHelper` がトークンのファイルから取得する。設定のファイルには記載しない |
+
+    <!-- /table -->
+
+    接続と再接続の流れは [Claude Code から常駐アプリの MCP サーバーに接続する](id:SC-20) に記載する。
+  サーバーの構成: |-
+    常駐アプリの API と同じプロセス・同じポートで提供し、サーバーのみを起動するコマンドは持たない。
+    ツールの一覧の変更の通知（購読）は提供しない。接続中のクライアントがあっても、常駐アプリの停止を待たせないためである。
+  説明文: |-
+    instructions とツール・引数の description は `content/prompts/mcp/voice-paste.yaml` に記載する。
+    書き込みの前にユーザーの確認を取る決まりは、instructions と `apply_glossary_changes` の description の両方に記載する（起点の要望で、両方への記載を求めているため）。
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:サーバー
+  - name: tool:mcp
+  - name: tool:claude-code
+refs:
+  - to: SC-20
+    type: references
+    when: 接続の方法・認証を変える際に、接続と再接続のシナリオを確認する。
+  - to: SC-19
+    type: references
+    when: ツールを追加・削除する際に、ツールを呼ぶシナリオを確認する。
+  - to: LIB-58
+    type: requires
+    when: サーバーの組み込み方と、SDK の設定を変える際に確認する。
+  - to: CFG-1
+    item: settings[api.port]
+    type: references
+    when: 待ち受けるポートの既定値を変える際に、接続の設定の既定値を合わせる。

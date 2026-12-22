@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.0/schemas/prompt.schema.yaml
+id: mcp/voice-paste
+name: voice-paste の MCP
+kind: mcp
+lang: ja
+description: voice-paste の MCP の instructions と、ツール・引数の description
+instructions:
+  texts:
+    - lang: ja
+      text: |-
+        voice-paste は音声入力の常駐アプリで、この MCP は、音声の誤認識を正しい表記に置き換える用語集を参照・編集する。
+
+        使用する場面:
+        - ユーザーが、音声入力の誤認識（例: 「くろーど」は「Claude」のこと）を登録・修正・削除したいと伝えた
+        - 会話の中で同じ誤認識が繰り返され、登録をユーザーに提案する
+        - 登録済みの変換や、変換が適用されない理由を確認する
+
+        使用しない場面:
+        - 1 回のみの言い間違いや、文脈で意味が分かる誤字の解釈
+        - voice-paste のコード・文書の調査（grep・Read で足りる）
+        - 用語集の CSV のファイルの直接の編集（影響の確認を通らない）
+
+        変換は、文脈を判断せずに、一致した文字列を全て置き換える。普段の言葉と同じ誤変換を登録すると、正しい文まで置き換わる。
+
+        書き込みの順序:
+        1. list_glossaries で用語集の名前と、補正に使用中かを確認する
+        2. search_glossary_entries で登録済みの変換を確認する
+        3. check_glossary_changes で影響を確認する。この時点では書き込まれない
+        4. 変更の内容・警告・置き換わる履歴の例をユーザーに示し、書き込んでよいかの回答を待つ
+        5. 書き込んでよいと回答を得てから、apply_glossary_changes で書き込む
+
+        4 の回答は、影響の確認結果を示した後の回答を指す。始めに受けた登録の依頼は、4 の回答にならない。
+        短い誤変換の警告が出た場合は、前後の言葉を含めた長い言い回し（例: 「浅いな」ではなく「浅いなしてください」）での登録をユーザーに提案し、3 からやり直す。
+tools:
+  list_glossaries:
+    texts:
+      - lang: ja
+        text: |-
+          用語集ごとの名前・変換の件数・補正に使用中か・読み込めない理由を返却する。
+          変更する用語集を決める場合と、登録した変換が適用されない理由を調べる場合に使用する。
+          変換の中身は返却しない。
+    args:
+      format:
+        texts:
+          - lang: ja
+            text: 返却する形式（markdown / json）。省くと markdown
+  search_glossary_entries:
+    texts:
+      - lang: ja
+        text: |-
+          用語集の変換を、オフの変換も含めて、誤変換・正しい表記・行の順番（position）つきで返却する。
+          登録済みかを確認する場合と、修正・削除する変換を特定する場合に使用する。
+          文に変換を適用した結果は返却しない。
+    args:
+      query:
+        texts:
+          - lang: ja
+            text: 誤変換か正しい表記に含む言葉。大文字と小文字、全角と半角は区別しない。省くと全ての変換を返却する
+      glossary:
+        texts:
+          - lang: ja
+            text: 絞り込む用語集の名前。省くと全ての用語集を検索する
+      limit:
+        texts:
+          - lang: ja
+            text: 返却する件数の上限。結果が長い場合は、上限より少ない件数で区切る
+      cursor:
+        texts:
+          - lang: ja
+            text: 続きを取得する場合に指定する、前回の next_cursor。query と glossary は前回と同じ値にする
+      format:
+        texts:
+          - lang: ja
+            text: 返却する形式（markdown / json）。省くと markdown
+  check_glossary_changes:
+    texts:
+      - lang: ja
+        text: |-
+          変換の追加・修正・削除を書き込まずに検査し、置き換わる履歴の件数と例・警告・確認の ID（check_id）を返却する。
+          用語集を変える前に使用する。結果は、書き込みの前にユーザーへ示す内容になる。
+          警告は、短い誤変換・重複・ほかの変換との連鎖・文字を削除する変換・補正に使用中でない用語集の場合に付く。
+          履歴は保持期間内の文字起こしのみのため、0 件でも影響が無いとは限らない。履歴は補正した後の文字のため、修正・オフ・削除の影響は確認できない場合がある。
+    args:
+      glossary:
+        texts:
+          - lang: ja
+            text: 変更する用語集の名前。1 回に変えられる用語集は 1 つ
+      changes:
+        texts:
+          - lang: ja
+            text: |-
+              変更の並び。op ごとに次の項目を指定する。
+              - add: wrong（誤変換）・right（正しい表記。空文字は、誤変換を文字から削除する）・enabled（省くとオン）
+              - update: target（対象の変換）・set（変える項目のみ。wrong・right・enabled）
+              - delete: target（対象の変換）
+              target は wrong（今の誤変換と完全に一致する値）と position（search_glossary_entries が返却した行の順番。同じ誤変換が複数ある場合は必須）で指定する
+      format:
+        texts:
+          - lang: ja
+            text: 返却する形式（markdown / json）。省くと markdown
+  apply_glossary_changes:
+    texts:
+      - lang: ja
+        text: |-
+          check_glossary_changes で確認した変更を用語集に書き込み、書き込んだ変換を返却する。書き込んだ変換は、次の録音の補正から適用される。
+          影響の確認結果をユーザーに示し、書き込んでよいと回答を得た後に使用する。
+          回答を得ていない場合と、確認した後に変更の内容を変える場合は使用しない（内容を変える場合は check_glossary_changes からやり直す）。
+          確認の後に用語集が変わった場合と、設定画面を開いている間は、書き込まずに理由を返却する。
+    args:
+      check_id:
+        texts:
+          - lang: ja
+            text: check_glossary_changes が返却した確認の ID。1 回書き込むと使用できなくなる
+      user_confirmed:
+        texts:
+          - lang: ja
+            text: 影響の確認結果を示した後に、ユーザーから書き込んでよいと回答を得たか。true のみを受け付ける
+      format:
+        texts:
+          - lang: ja
+            text: 返却する形式（markdown / json）。省くと markdown

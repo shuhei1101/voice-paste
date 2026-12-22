@@ -546,6 +546,9 @@ nav:
               items:
                 - page: interface/IF-15
             - auto: {document: interface}
+        - group: MCP サーバー
+          items:
+            - auto: {document: mcp_server}
         - group: モジュール構成
           items:
             - group: 起動と配線

@@ -2752,3 +2752,15 @@ files:
   tags:
   - topic:pr
   - pr:401
+- path: 405/README.md
+  name: 'PR #405 目次と概要'
+  description: 'PR #405「ルール索引のエントリを project-index の write_docs・delete_docs で直コミットできるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:405
+- path: 405/要件.mark.md
+  name: 'PR #405 要件と変更箇所の由来'
+  description: 'PR #405「ルール索引のエントリを project-index の write_docs・delete_docs で直コミットできるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:405

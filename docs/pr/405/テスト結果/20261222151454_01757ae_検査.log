@@ -1,0 +1,59 @@
+テスト実行方法（TP-1）の手順で起動した隔離サーバー（ポート 18786）での確認。
+overlay.yaml には、手順の nav・documents・validators に加えて、作業ブランチの direct_commit を重ねた。
+rules.yaml には、確認の間だけエントリを 1 件（rule: ./CLAUDE.md）配置し、確認の後に rules: [] へ戻した。
+
+## describe(source: voice-input) の直コミット
+直コミット:
+- ブランチ: develop
+- 種類: data, architecture, nonfunctional, scenario, interface, module, screen, er, config, api, library, test_procedure, dev_command, layout, glossary, index, files_repo, files_docs, files_guide, files_mock, files_src, files_haas_server, files_tests, agent, mcp_server, launch, agent_flow, llm_call, evaluation, eval_criterion, eval_case, rule_index
+
+ブランチ: chore/project-index/rule-index-direct-commit, develop, feat/correction/glossary-mcp, master
+タグ: v0.1.0, v0.1.1, v0.2.0, v0.3.0, v0.4.0, v0.5.0, v0.5.1, v0.5.2, v0.5.3, v0.5.4, v0.5.5, v0.5.6, v0.5.7, v0.5.8, v0.5.9, v0.6.0, v0.6.1, v0.7.0, v0.7.1
+
+| ワークツリー | ブランチ |
+| --- | --- |
+| /home/shuhei2441/repo/voice-paste/.clau
+## describe() の voice-input と警告の行
+作業場所: /home/shuhei2441/repo/voice-paste/.claude/worktrees/chore-project-index-rule-index-direct-commit（voice-input のワークツリー）
+| voice-input | write（作業中） | 録音・区切り・文字起こし・用語の補正をほかのシステムへ提供する音声入力のサービスの設計書と目次 |  | agent, agent_flow, api, architecture, config, data, dev_command, er, eval_case, eval_criterion, evaluation, files_docs, files_guide, files_haas_server, files_mock, files_repo, files_src, files_tests, glossary, index, interface, launch, layout, library, llm_call, mcp_server, module, nonfunctional, rule_index, scenario, screen, test_procedure |
+## search_docs(kind: rule_index)
+{
+  "total_count": 1,
+  "returned": 1,
+  "view": "summary",
+  "truncated": false,
+  "items": [
+    {
+      "id": "rules.yaml#0",
+      "values": {
+        "kind": "rule_index",
+        "name": "rules.yaml#0",
+        "@chars": 39,
+        "version": "ffb7f5"
+      },
+      "path": "/home/shuhei2441/repo/voice-paste/.claude/worktrees/chore-project-index-rule-index-direct-commit/rules.yaml",
+      "scope": "summary"
+    }
+  ],
+  "outside_scope": false
+}
+## write_docs(dry_run, rule: ./README.md)
+{
+  "applied": false,
+  "results": [
+    {
+      "index": 0,
+      "id": "rules.yaml#0",
+      "status": "updated",
+      "version": "07c375",
+      "diff": "- rule: ./CLAUDE.md\n+ rule: ./README.md"
+    }
+  ]
+}
+## write_docs(dry_run, rule: ./docs/not-exist.md)
+ValidationFailedError: 検査に通らない操作があります: 1 件
+violations:
+- index: 0
+  path: operations[0].rule
+  rule: 'rule_index_entry: /home/shuhei2441/repo/voice-paste/.claude/worktrees/chore-project-index-rule-index-direct-commit/docs/not-exist.md'
+- 違反を修正してから再実行してください

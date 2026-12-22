@@ -1,0 +1,29 @@
+docs:
+  - page: files.yml
+    new: false
+    change: project-index.yaml の行の description に書き込みの検査を、tags に tool:rule-inject を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: project-index.yaml のエントリの contents に、文書の書き込みの検査を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 補足「画面の起動」の開発ドキュメントサーバーの手順で、重ねる設定に validators を、配信元にスキーマを参照する rule-inject を加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:14:40.031577+00:00'
+scope_out:
+  - item: nav（画面のタブとサイドバー）への rule_index の配置
+    reason: 要望に含まれない。rules.yaml のページも nav に並べておらず、エントリが 0 件のため並べる文書が無い。同じ設定を追加した claude-balancer・mdmark も配置していない
+    plan: none
+  - item: write_docs の create によるルール索引のエントリの追加
+    reason: project-index の機能で、shuhei1101/project-index#402 が対応するため、このリポジトリでは対応しない
+    plan: none
+  - item: nav のタブ「コード」「用語集」の整理
+    reason: 規約『開発ドキュメントのナビゲーション』の tab-02（タブは 5 つのみ）から外れているが、今回の要望に含まれない
+    plan: '#406'

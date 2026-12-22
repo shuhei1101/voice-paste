@@ -1,0 +1,5 @@
+{
+  "name": "voice-paste-poc",
+  "owner": { "name": "voice-paste" },
+  "plugins": [{ "name": "voice-paste-poc", "source": "./plugins/voice-paste-poc", "description": "PoC 用のプラグイン" }]
+}

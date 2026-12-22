@@ -15,7 +15,7 @@ docs:
     status: todo
   - page: project-index.yaml
     new: false
-    change: 手順書の行と変換の登録を追加し、nav の「使い方」を機能のフォルダごとのグループに、「リファレンス」を設計書への参照にする。knowledge のスキーマの ref を design-schemas/v14.1.1 にそろえる
+    change: knowledge のスキーマの ref を更新する時点の最新のタグ（design-schemas/v14.1.2 以降）にそろえ、手順書の行と変換の登録を追加し、nav の「使い方」を機能のフォルダごとのグループに、「リファレンス」を設計書への参照にする
     status: todo
   - page: files.yml
     new: false
@@ -75,7 +75,7 @@ docs:
     status: todo
   - page: docs/guide/常駐アプリ/guide-app-start.yaml
     new: true
-    change: 常駐アプリを起動する手順書を作る。再起動・終了と、起動に失敗した場合の対処を含む
+    change: 常駐アプリを起動する手順書を作る。再起動・終了と、トレイのメニューの項目ごとの操作、起動に失敗した場合の対処を含む
     status: todo
   - page: docs/guide/常駐アプリ/guide-app-autostart-linux.yaml
     new: true
@@ -139,7 +139,7 @@ docs:
     status: todo
   - page: docs/guide/外の端末/guide-remote-record.yaml
     new: true
-    change: 外の端末で録音して文字に起こす手順書を作る。iOS Safari のマイクの許可を含む
+    change: 外の端末で録音して文字に起こす手順書を作る。iOS Safari のマイクの許可と、初回の話者分離が失敗した場合の対処を含む
     status: todo
   - page: docs/guide/外の端末/guide-remote-file.yaml
     new: true
@@ -151,7 +151,7 @@ docs:
     status: todo
   - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
     new: true
-    change: ほかのシステムから録音して文字を受け取る手順書を作る
+    change: ほかのシステムから録音して文字を受け取る手順書を作る。初回の話者分離が失敗した場合の対処を含む
     status: todo
   - page: docs/architecture/ARCH-1.yaml
     new: false

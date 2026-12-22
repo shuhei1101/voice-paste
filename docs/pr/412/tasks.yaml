@@ -74,17 +74,18 @@ tasks:
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: 画面設計
     status: todo
-    note: トレイ（SCR-2）の通知 2 件の文言と、スキーマのバージョンに合わせた SCR-3・SCR-4・SCR-5・SCR-8 の値
+    note: トレイの通知（SCR-2）2 件の文言。project-index.yaml の knowledge のスキーマの ref を全ての行で更新し、書式が変わる SCR-3・SCR-4・SCR-5・SCR-8 の値と同じ commit にする
   - process: モジュール構成設計
     status: todo
     note: 手順書の変換・公開サイトのスクリプトの新規作成と、トレイ（MOD-31）の期待値
   - process: ドキュメント修正
     status: todo
-    note: README・手順書・目次・フォルダ構成・開発コマンド。project-index.yaml は、変換スクリプトと一緒に工程『実装』で変更する
+    note: README・手順書・目次・フォルダ構成・開発コマンド。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加する
   - process: 単体テスト作成
     status: todo
   - process: 実装
     status: todo
+    note: 変換スクリプト・公開サイトのスクリプトと workflow・トレイの通知・反映作業のスクリプト。project-index.yaml の nav の変更と converters の登録は、変換スクリプトと同じ commit にする
   - process: 結合テスト作成
     status: todo
     note: トレイ通知の結合テストの期待値と、公開サイトの配信の workflow のテスト

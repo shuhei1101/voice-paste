@@ -10,7 +10,7 @@ elements:
     return_focus: ダイアログを開く前に前面にあったウィンドウ（OS に任せ、こちらからは移さない）
     initial_focus: 閉じるボタン
     close:
-      outside_click: false
+      outside_click: none
       escape: close
     visible_when: '`notify` で busy を受けたとき（API から始めた録音の間か、ホットキー・トレイから始めた録音の確定後の文字起こし中・届け中か、トレイから指定した音声ファイルの文字起こし中・届け中に、録音開始のホットキーを押した）'
     source: UiBridge.notified（busy。理由は detail）

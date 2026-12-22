@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 手順書の変換は media-transcript で稼働中の方式で、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 変わる表示はトレイ通知 2 件の文言のみで、見た目の方向を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 変わる表示はトレイ通知 2 件の文言のみで、変更後の文言を要件に記載しており、見た目を決める余地が無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: データ設計
+    status: done
+    note: 設定の設計書 CFG-1 への、起動と設定.md のみに記載がある説明の移動と、実装済みのキーの状態の修正
+    updated_by: planner
+    updated_at: '2026-12-22T11:06:49.260120+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: API.md の利用者向けの記述の移動（IF-3・IF-4・IF-10・IF-11・ARCH-1）と、実装済みの引数の状態の修正。MCP.md のツールごとの記述は IF-18〜IF-21 に既にある
+    updated_by: planner
+    updated_at: '2026-12-22T11:27:17.554800+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーの定義は既にあり、ツールと接続を変えない。MCP.md から MCP-1 への記述の移動は工程『ドキュメント修正』で実施する
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 画面設計
+    status: done
+    note: トレイの通知（SCR-2）2 件の文言と、knowledge のスキーマの ref の更新（design-schemas/v14.1.2）に合わせた SCR-3・SCR-4・SCR-5・SCR-8 の値
+    updated_by: planner
+    updated_at: '2026-12-22T11:36:22.148876+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: トレイ（MOD-31）の通知 2 件の期待値。手順書の変換は knowledge のスクリプトを使用するため、新規のモジュールは無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:48:18.409526+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行と converters を追加する。nav は、Markdown の削除と同じ commit で変更する。files_docs の exclude から docs/_theme/ の 2 件を削除する
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:22.396770+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: トレイの通知 2 件（既存 1 件の期待値の変更と、新規 1 件）
+    updated_by: planner
+    updated_at: '2026-12-22T12:54:21.675963+00:00'
+  - process: 実装
+    status: done
+    note: トレイの通知と、反映作業のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-22T13:04:03.620437+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: トレイ通知の結合テストの期待値
+    updated_by: planner
+    updated_at: '2026-12-22T13:13:32.005920+00:00'

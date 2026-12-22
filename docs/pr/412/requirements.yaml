@@ -1,0 +1,296 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: none
+    detail: 起動時の通知 2 件が案内する手順書の名前のみが変わり、起動の操作と結果は変わらない
+    depends_on: []
+docs:
+  - page: README.md
+    new: false
+    change: テンプレート『プロジェクト README』の書式（一言・リンクの行・画面の画像・主な機能・仕組み・導入・ドキュメント）で全文を書き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 使い方のリンクを、機能ごとの手順書の目次に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: project-index.yaml
+    new: false
+    change: knowledge のスキーマの ref を更新する時点の最新のタグ（design-schemas/v14.1.2 以降）にそろえ、手順書の行と変換の登録を追加し、nav の「使い方」を機能のフォルダごとのグループに、「リファレンス」を設計書への参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: files.yml
+    new: false
+    change: README.md の行の名前を「概要」にし、ai-monitor-theme.yaml の行の削除と LICENSE の行の追加をする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/files.yml
+    new: false
+    change: 廃止する公開サイトの設定・テーマ・トップページ・生成した目次の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: guide/ の行の概要を機能ごとの手順書に合わせ、index.md の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 機能のフォルダと変更履歴の行にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 手順書と設計書へ移して削除する Markdown の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/起動と設定.md
+    new: false
+    change: 手順書と設定の設計書へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/録音して貼り付ける.md
+    new: false
+    change: 手順書へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/外の端末から文字に起こす.md
+    new: false
+    change: 手順書へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/Claude Code から用語集を編集する.md
+    new: false
+    change: 手順書へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/API.md
+    new: false
+    change: インターフェース定義・アーキテクチャ図・手順書へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/MCP.md
+    new: false
+    change: インターフェース定義と MCP サーバーの定義へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/導入/guide-setup-windows.yaml
+    new: true
+    change: Windows に voice-paste を導入する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/導入/guide-setup-linux.yaml
+    new: true
+    change: Linux に voice-paste を導入する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/導入/guide-setup-wayland-paste.yaml
+    new: true
+    change: Wayland で貼り付けを使用できるようにする手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/常駐アプリ/guide-app-start.yaml
+    new: true
+    change: 常駐アプリを起動する手順書を作る。再起動・終了と、トレイのメニューの項目ごとの操作、起動に失敗した場合の対処を含む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/常駐アプリ/guide-app-autostart-linux.yaml
+    new: true
+    change: Linux でログイン時に自動で起動する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/常駐アプリ/guide-app-settings.yaml
+    new: true
+    change: 設定を変更する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/常駐アプリ/guide-app-history.yaml
+    new: true
+    change: 履歴とログを確認する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/録音/guide-record-paste.yaml
+    new: true
+    change: 録音して貼り付ける手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/録音/guide-record-file.yaml
+    new: true
+    change: 音声ファイルを文字に起こす手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/録音/guide-record-preset.yaml
+    new: true
+    change: カスタムプリセットを追加する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字の補正/guide-correction-glossary.yaml
+    new: true
+    change: 設定画面で用語集を編集する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字の補正/guide-correction-glossary-claude-code.yaml
+    new: true
+    change: Claude Code から用語集を編集する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字の補正/guide-correction-preset-shortcut.yaml
+    new: true
+    change: 用語集のプリセットをショートカットで切り替える手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字の補正/guide-correction-edge-phrase.yaml
+    new: true
+    change: 文頭・文末の文言を削除する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字の補正/guide-correction-hint.yaml
+    new: true
+    change: 表記のヒントを登録する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字起こしのエンジン/guide-engine-openai.yaml
+    new: true
+    change: OpenAI API で文字に起こす手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字起こしのエンジン/guide-engine-haas.yaml
+    new: true
+    change: Haas で文字に起こす手順書を作る。更新と削除の方法を含む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/文字起こしのエンジン/guide-engine-haas-focus.yaml
+    new: true
+    change: フォーカスモードを使用する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/外の端末/guide-remote-publish.yaml
+    new: true
+    change: 外の端末へ公開する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/外の端末/guide-remote-record.yaml
+    new: true
+    change: 外の端末で録音して文字に起こす手順書を作る。iOS Safari のマイクの許可と、初回の話者分離が失敗した場合の対処を含む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/外の端末/guide-remote-file.yaml
+    new: true
+    change: 外の端末から音声ファイルを送信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/外の端末/guide-remote-resend.yaml
+    new: true
+    change: 送信に失敗した音声を再送信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
+    new: true
+    change: ほかのシステムから録音して文字を受け取る手順書を作る。初回の話者分離が失敗した場合の対処を含む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: API に共通する前提（待ち受け・トークン・Host・Origin・排他・エラーの形式）を API.md から「横断の方針」へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:27:07.348376+00:00'
+  - page: docs/mcp-server/MCP-1.yaml
+    new: false
+    change: 全てのツールに共通する記述（format・断った場合の返却）を MCP.md から移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: docs/guide/ の機能のフォルダ・LICENSE を追加し、廃止する公開サイトのファイルと生成した README.md の記述を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 公開サイトのタブ・目次・除外の設定を書き出す手順を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: LICENSE
+    new: true
+    change: MIT のライセンスを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/_config.yml
+    new: false
+    change: 公開サイトの廃止に伴い削除する。docs/_theme/ も削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/index.md
+    new: false
+    change: 公開サイトの廃止に伴い削除する。docs/guide/ の分類のトップページ（はじめに.md・使い方.md・リファレンス.md）も削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: docs/README.md
+    new: false
+    change: 公開サイトのために index.yaml から生成した目次のため削除する。docs/ の種類のフォルダの README.md も削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+  - page: ai-monitor-theme.yaml
+    new: false
+    change: 公開サイトのテーマの取り込みの記録のため削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:12:20.387839+00:00'
+scope_out:
+  - item: 変更履歴を docs/changelog.yaml の YAML に移すこと
+    reason: 規約の tab-01 は変更履歴の形式と配置先を定めておらず、AI Monitor のリリースのフェーズが docs/guide/変更履歴.md へ追記する
+    plan: none
+  - item: 手順書と新しいタブに、AI Monitor のフェーズ・テンプレート・判定フローチャートを合わせること
+    reason: AI Monitor のリポジトリの変更で、shuhei1101/ai-monitor#4012 が対応する。このリポジトリでは knowledge の規約とテンプレート『手順書』を優先する
+    plan: none
+  - item: フォルダ構成の設計書 LAY-1 と実体の不一致（設計書の検証の 43 件の誤り）の解消
+    reason: 設計書の検証が、ファイル名の決まりの不一致と実体の無いエントリーを誤りにする。develop にもある不一致で、今回の要望に含まれない
+    plan: '#413'
+  - item: '`tests/unit/voice_paste/server/test_mcp_server.py` の import の並び（ruff の unsorted-imports）の修正'
+    reason: '#404 で入った既存の違反で、lint の層が違反 1 件で失敗する。今回の要望に含まれず、変更しないファイルにある'
+    plan: '#414'

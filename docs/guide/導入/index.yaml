@@ -1,0 +1,8 @@
+summary: 導入と、Wayland での貼り付けの設定
+items:
+  - page: guide-setup-windows.yaml
+    summary: Windows の端末にクローンし、ショートカットから起動する
+  - page: guide-setup-linux.yaml
+    summary: Ubuntu 24.04 の端末にパッケージを入れ、起動スクリプトで起動する
+  - page: guide-setup-wayland-paste.yaml
+    summary: Wayland のセッションで、貼り付けのキーを送信する権限を設定する

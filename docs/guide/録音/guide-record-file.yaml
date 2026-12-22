@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-record-file
+kind: guide
+name: 音声ファイルを文字に起こす
+description: 手元の音声ファイルを選んで文字に起こし、出力先へ届ける手順を示し、文字起こしに失敗した録音をやり直すときと、録音済みの音声を文字にするときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ファイル
+    main: true
+  - name: topic:音声
+  - name: topic:文字起こし
+  - name: topic:トレイ
+  - name: topic:履歴
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 録音済みの音声ファイルを文字に起こし、出力先へ届けます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "音声ファイルの文字起こしで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        file[(音声ファイル)]
+        app[常駐アプリ]
+        engine[文字起こしのエンジン]
+        target[貼り付け先のアプリ]
+      end
+
+      admin([エンジンの提供者])
+
+      user -->|ファイルを選ぶ| app
+      app -->|読み込む| file
+      app -->|音声を送信する| engine
+      app -->|補正した文字を届ける| target
+      engine ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 選んだファイルは移動も削除もせず、起こした文字も履歴に残さない'
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: 音声ファイル
+    description: WAV・MP3・M4A・OGG・WebM など、音声として読み込める形式である
+steps:
+  - body: 貼り付けたいアプリの入力欄にカーソルを合わせる。
+  - body: |-
+      トレイのアイコンを右クリックし、「音声ファイルを文字に起こす…」を選ぶ。
+
+      ![トレイのメニューの「音声ファイルを文字に起こす…」](../../images/tray-menu-audio-file.png)
+  - body: 履歴のフォルダが開くので、音声ファイルを 1 つ選んで開く。
+  - body: 文字起こし中の表示が閉じ、起こした文字が届いたことを確認する。
+tips:
+  - title: 届ける出力先
+    body: |-
+      設定でオンにした出力先のうち、最初のものへ届けます。既定は「貼り付けて送信」です。
+      文字起こし中の表示で、別の出力先のボタンを押すと切り替えられます。
+troubleshooting:
+  - problem: 「音声ファイルを開けませんでした」と通知される
+    solution: 音声として読み込めない形式を選んだ。WAV・MP3・M4A などのファイルを選ぶ
+  - problem: 「音声ファイルを文字に起こす…」を選べない
+    solution: 録音か文字起こしの処理中である。終わってから選ぶ
+  - problem: 「文字起こしできませんでした」か「届けられませんでした」と通知される
+    solution: 選んだファイルは元の場所に残っている。ログで理由を確認し、もう一度文字に起こす

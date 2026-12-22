@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-app-autostart-linux
+kind: guide
+name: Linux のログイン時に自動で起動する
+description: Linux の自動起動のフォルダに voice-paste を登録する手順と解除の方法を示し、ログインのたびに常駐アプリを起動させたいときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:起動
+    main: true
+  - name: topic:linux
+  - name: topic:常駐
+  - name: tool:gnome
+  - name: action:登録
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: Linux にログインすると、常駐アプリが自動で起動するようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "自動起動で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[Ubuntu の端末]
+        entry[自動起動の登録<br>~/.config/autostart]
+        gnome[GNOME のセッション]
+        script[起動スクリプト<br>voice-paste.sh]
+        app[常駐アプリ]
+      end
+
+      admin([端末の管理者])
+
+      user -->|登録する| entry
+      user -->|ログインする| gnome
+      gnome -->|参照する| entry
+      gnome -->|実行する| script
+      script -->|起動する| app
+      gnome ---|アカウントを管理する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 登録には、クローンしたリポジトリの場所を記載する'
+prerequisites:
+  - item: voice-paste
+    description: 導入してあり、`./voice-paste.sh` で起動できる（[Linux に voice-paste を導入する](id:guide-setup-linux)）
+steps:
+  - body: |-
+      リポジトリの直下で、雛形を自動起動のフォルダへ配置する。
+
+      ```bash
+      mkdir -p ~/.config/autostart
+      sed "s|@REPO_DIR@|$PWD|g" voice-paste.desktop > ~/.config/autostart/voice-paste.desktop
+      ```
+  - body: ログアウトしてログインし直し、上のバーのトレイに voice-paste のアイコンが表示されることを確認する。
+tips:
+  - title: 自動起動を解除する
+    body: |-
+      次のファイルを削除してください。動いている常駐アプリは、トレイの「終了」で終わります。
+
+      ```bash
+      rm ~/.config/autostart/voice-paste.desktop
+      ```
+troubleshooting:
+  - problem: リポジトリを移動した後に起動しなくなった
+    solution: 登録が前の場所を指している。移動した先のリポジトリの直下で、手順のコマンドをもう一度実行する
+  - problem: ログインした後に `[ERROR]` で始まる通知が表示される
+    solution: Python の環境を作成できていない。[常駐アプリを起動する](id:guide-app-start) のトラブルシューティングで対処を確認する

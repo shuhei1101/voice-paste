@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-correction-hint
+kind: guide
+name: 表記のヒントを登録する
+description: 間違えやすい単語の正しい表記を文字起こしのエンジンに引き渡すヒントを登録する手順と、用語集との違いを示し、固有名詞が正しく起こされないときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ヒント
+    main: true
+  - name: topic:表記
+  - name: topic:文字起こし
+  - name: topic:プリセット
+  - name: topic:設定
+  - name: action:登録
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 間違えやすい単語の正しい表記をエンジンに引き渡し、その表記で起こされやすくします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "表記のヒントで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面<br>表記のヒント]
+        app[常駐アプリ]
+        engine[文字起こしのエンジン]
+      end
+
+      admin([エンジンの提供者])
+
+      user -->|単語を登録する| window
+      window -->|保存する| app
+      app -->|音声とヒントを送信する| engine
+      engine ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: '- ヒントは起こされやすくするのみで、必ずその表記になるわけではない。必ず置き換える場合は [用語集](id:guide-correction-glossary) を使用する'
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで「表記のヒント」を選び、「プリセット追加」を押して名前を入力する。
+
+      ![設定画面の「表記のヒント」](../../images/settings-hint.png)
+  - body: 「単語追加」を押し、正しい表記を 1 つずつ入力する。エンジンが Haas の場合は、ひらがなかカタカナで読みも入力する。
+  - body: 「保存」を押す。
+  - body: 登録した単語を含めて録音し、起こされた表記を確認する。
+tips:
+  - title: 登録できる長さ
+    body: |-
+      有効なプリセットの単語を読点でつないだ長さが、222 バイト（日本語でおよそ 74 文字）までです。
+      今の長さは「有効なヒントの長さ」に表示されます。読みは長さに含みません。
+  - title: 起こされる文章の変化
+    body: |-
+      ヒントを引き渡すと、句読点が付く、改行がまとまる、口癖の一部が消えるなど、出力の書き方も変わります。
+      ほかの単語が並べた表記に引っ張られた場合は（例: TypeScript がタイプスクリプトになる）、その単語も追加してください。
+  - title: 一時的に使用しない
+    body: プリセットの「有効」をオフにすると、単語を残したまま引き渡さなくなります。
+troubleshooting:
+  - problem: 保存するときに「有効なヒントが長すぎます」と表示される
+    solution: 222 バイトを超えている。単語を減らすか、使用しないプリセットを無効にする
+  - problem: 単語に読点か句点を入力すると保存できない
+    solution: 単語は 1 つずつ登録する。「単語追加」で欄を分ける
+  - problem: Haas でヒントの効果が無い
+    solution: 読みが入力されていない。読みが無い単語は、手がかりがほとんど有効にならない

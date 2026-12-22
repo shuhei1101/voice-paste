@@ -5,7 +5,7 @@
 ## ドキュメント
 
 実体は [docs/](./docs/) にある。
-使い方は [使い方](./docs/guide/)。
+使い方は機能ごとの手順書にあり、目次は [docs/guide/index.yaml](./docs/guide/index.yaml)。
 
 着手前に索引を引いて読む。
 

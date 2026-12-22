@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-app-start
+kind: guide
+name: 常駐アプリを起動する
+description: 常駐アプリの起動・再起動・終了の手順と、トレイのメニューの項目ごとの操作、起動に失敗したときの対処を示し、voice-paste を起動するときと、起動の失敗が通知されたときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:起動
+    main: true
+  - name: topic:常駐
+  - name: topic:トレイ
+  - name: topic:メニュー
+  - name: topic:エラー
+  - name: action:再起動
+  - name: action:終了
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 常駐アプリを起動し、録音を始められる状態にします。再起動と終了は、トレイのメニューから操作します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "起動で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        launcher[起動のファイル<br>voice-paste.bat・voice-paste.sh]
+        app[常駐アプリ<br>トレイのアイコン]
+        engine[文字起こしのエンジン]
+        log[(ログ)]
+      end
+
+      admin([エンジンの提供者])
+
+      user -->|開く| launcher
+      launcher -->|起動する| app
+      launcher -->|起動の記録を書き込む| log
+      user -->|メニューを選ぶ| app
+      app -->|準備する| engine
+      engine ---|モデルを公開する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 常駐アプリは端末で 1 つのみ動く。起動中にもう一度起動すると、前の常駐アプリが終わってから新しい常駐アプリが起動する'
+prerequisites:
+  - item: voice-paste
+    description: 導入してある（[Windows](id:guide-setup-windows)・[Linux](id:guide-setup-linux)）
+steps:
+  - body: |-
+      起動のファイルを開く。
+
+      | OS | 操作 |
+      | --- | --- |
+      | Windows | `voice-paste.bat` のショートカットを開く |
+      | Linux | リポジトリの直下で `./voice-paste.sh` を実行する |
+  - body: |-
+      トレイのアイコンが、準備中から待機中に変わるまで待つ。
+
+      待機中になると、録音を始められる。
+  - body: |-
+      再起動するか終了する場合は、トレイのアイコンを右クリックし、「再起動」か「終了」を選ぶ。
+
+      ![トレイのメニューの「再起動」と「終了」](../../images/tray-menu-restart.png)
+tips:
+  - title: トレイのメニューの項目
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 項目 | 操作 |
+      | --- | --- |
+      | 録音を開始 | 録音を始める。アイコンの左クリックも同じ操作になる |
+      | 録音の画面を表示 | 録音中に非表示にした録音の画面を再表示する。非表示の間は、アイコンの左クリックもこの操作になる |
+      | 音声ファイルを文字に起こす… | 音声ファイルを 1 つ選んで文字に起こす（[音声ファイルを文字に起こす](id:guide-record-file)） |
+      | 設定… | 設定画面を開く（[voice-paste の設定を変更する](id:guide-app-settings)） |
+      | 用語集の設定… | 設定画面の「用語集」を開く（[設定画面で用語集を編集する](id:guide-correction-glossary)） |
+      | ショートカットの設定… | 設定画面の「ショートカット」を開き、行を 1 つ追加する（[用語集のプリセットをショートカットで切り替える](id:guide-correction-preset-shortcut)） |
+      | 設定フォルダを開く | `settings.yaml` のあるフォルダを開く |
+      | ログフォルダを開く | ログのフォルダを開く |
+      | 履歴フォルダを開く | 履歴のフォルダを開く。無い場合は作成してから開く |
+      | 再起動 | 設定のファイルを読み直して起動し直す |
+      | 終了 | 録音の受付・API・文字起こしを停止して終わる |
+
+      <!-- /table -->
+  - title: 録音中と文字起こし中に選べない項目
+    body: |-
+      録音から出力先に届けるまでの間は、「録音を開始」と「音声ファイルを文字に起こす…」を選べません。設定の 3 項目は選べます。
+      その間に「再起動」か「終了」を選ぶと、アイコンがすぐに消え、処理中の録音を届け終えてから再起動・終了します。
+      「録音の画面を表示」は、録音の画面を非表示にしている間のみ選べます。
+  - title: 起動の記録の確認
+    body: |-
+      起動の記録は `launcher.log` にあり、起動のたびに上書きされます。
+
+      | OS | 場所 |
+      | --- | --- |
+      | Windows | `%LOCALAPPDATA%\voice-paste\log\launcher.log` |
+      | Linux | `~/.local/share/voice-paste/log/launcher.log` |
+troubleshooting:
+  - problem: '`[ERROR] uv not found.` と表示される'
+    solution: uv が見つからない。uv を入れてから、もう一度起動する
+  - problem: '`[ERROR] uv sync --frozen failed with code ...` と表示される'
+    solution: 依存を入れられなかった。`launcher.log` で `uv sync` の出力を確認する
+  - problem: '`[ERROR] voice_paste cannot be imported from .venv after uv sync.` と表示される'
+    solution: '`.venv/` から voice-paste を読み込めない。`launcher.log` の理由を確認し、`.venv/` を削除してもう一度起動する'
+  - problem: '`[ERROR] failed to launch voice_paste with code ...` と表示される'
+    solution: 常駐アプリのプロセスを開始できなかった。`launcher.log` で終了コードと前の行を確認する
+  - problem: Linux の自動起動とアプリの一覧からの起動で、`[ERROR]` の行が通知される
+    solution: 端末から起動した場合と同じ理由の行が、`notify-send` で通知されている。上の行ごとの対処に従う
+  - problem: もう一度起動した後にトレイのアイコンが表示されない
+    solution: 前の常駐アプリが 61 秒以内に終わらず、新しい常駐アプリが起動を中止した。日付つきのログで理由を確認し、前の常駐アプリが終わってから起動する
+  - problem: 「起動できませんでした」と通知され、設定ファイルを読み込めなかったと表示される
+    solution: 「録音を開始」も「設定…」も選べない。通知に表示されたファイルを修正し、トレイの「再起動」を選ぶ
+  - problem: 「起動できませんでした」と通知され、エンジンを準備できなかったと表示される
+    solution: 録音を始められない。「設定…」でエンジンの設定を修正し、トレイの「再起動」を選ぶ。OpenAI API の場合は API キーの配置を確認する（[OpenAI API で文字に起こす](id:guide-engine-openai)）
+  - problem: 「API を使用できません」と通知される
+    solution: API の待ち受けを始められなかった。ホットキーとトレイからの録音は使用できる。`api.port` のポートをほかのアプリが使用していないかを確認する

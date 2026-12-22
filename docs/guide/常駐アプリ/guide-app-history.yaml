@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-app-history
+kind: guide
+name: voice-paste の履歴とログを確認する
+description: 残っている録音・起こした文字・ログを開く手順と、保存場所・保持期間を示し、過去の録音を探すときと、失敗した理由をログで調べるときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:履歴
+    main: true
+  - name: topic:ログ
+  - name: topic:保持期間
+  - name: topic:トレイ
+  - name: action:確認
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 過去の録音と起こした文字、失敗した理由を記録したログを確認します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "履歴とログで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        app[常駐アプリ<br>トレイのメニュー]
+        history[(履歴<br>録音と起こした文字)]
+        log[(ログ)]
+      end
+
+      admin([端末の管理者])
+
+      user -->|フォルダを開く| app
+      app -->|確定した録音を書き込む| history
+      app -->|動作を書き込む| log
+      app -->|保持期間を過ぎた分を削除する| history
+      history ---|ディスクを管理する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 保持期間を過ぎた分は、起動時と、起動中の 24 時間ごとに削除する'
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「履歴フォルダを開く」か「ログフォルダを開く」を選ぶ。
+
+      ![トレイのメニューの「ログフォルダを開く」と「履歴フォルダを開く」](../../images/tray-menu-folder.png)
+  - body: 履歴の場合は、日付のフォルダを開き、録音のファイルと、起こした文字の `.txt` を確認する。
+  - body: ログの場合は、日付つきのファイルを開き、失敗した時刻の行を確認する。
+tips:
+  - title: 保存場所
+    body: |-
+      Windows は `%LOCALAPPDATA%\voice-paste\`、Linux は `~/.local/share/voice-paste/` の下に保存します。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 場所 | 内容 |
+      | --- | --- |
+      | `history` の日付のフォルダ | 確定した録音と起こした文字。外の端末から送信した音声は、受け取った形式のまま残る |
+      | `log` | 日付つきのログ、起動の記録の `launcher.log`、クラッシュの記録 |
+      | `tmp` | 履歴を残さない設定の場合に、文字に起こすまで保存する録音 |
+      | `api_token` | ほかのシステムが録音の API を呼ぶためのポートとトークン |
+
+      <!-- /table -->
+  - title: 保持期間を変更する
+    body: |-
+      設定画面の「履歴とログ」で変更できます。再起動した後に反映されます。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 設定のキー | 既定 | 対象 |
+      | --- | --- | --- |
+      | `history.retention_days` | 1 日 | 履歴の日付のフォルダ |
+      | `logging.retention_days` | 7 日 | 日付つきのログ |
+
+      <!-- /table -->
+
+      `launcher.log` は起動のたびに上書きするため、保持期間の対象ではありません。
+  - title: 履歴を残さない
+    body: 設定画面の「履歴とログ」で履歴をオフにすると（`history.enabled`）、録音と起こした文字を履歴に残しません。
+  - title: 残っている録音をもう一度文字に起こす
+    body: '[音声ファイルを文字に起こす](id:guide-record-file) の手順で、履歴の録音を選んでください。'
+troubleshooting:
+  - problem: 昨日より前の録音が見つからない
+    solution: 保持期間を過ぎて削除された。長く残す場合は、`history.retention_days` を変更する
+  - problem: 音声ファイルから起こした文字が履歴に無い
+    solution: 選んだ音声ファイルから起こした文字は、履歴に残さない。出力先に届いた文字を使用する

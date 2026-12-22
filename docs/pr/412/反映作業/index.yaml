@@ -1,0 +1,28 @@
+GitHub Pages の公開の停止:
+  説明: GitHub のリポジトリの設定で GitHub Pages の公開を停止し、公開サイトを開けなくする。先にマージすると、除外の設定が無い `docs/` がビルドされて内部の設計書が公開サイトに出るため、マージの前に実施する。切り戻しは develop の `docs/` を配信元にして公開を再開し、マージの前のみ実施する
+  タグ: [公開サイト, 設定の変更]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: GitHub Pages の公開の停止/疎通確認.sh
+  実行: GitHub Pages の公開の停止/実行.sh
+  確認: GitHub Pages の公開の停止/確認.sh
+  切り戻し: GitHub Pages の公開の停止/切り戻し.sh
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/voice-paste/pages` が 404 を返す'
+  状態: done
+リポジトリの説明文の更新:
+  説明: GitHub のリポジトリの説明文を、書き換えた README の一言と同じ文言にし、廃止した公開サイトを指す Web サイトの URL を削除する
+  タグ: [設定の変更]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: リポジトリの説明文の更新/疎通確認.sh
+  実行: リポジトリの説明文の更新/実行.sh
+  確認: リポジトリの説明文の更新/確認.sh
+  切り戻し: リポジトリの説明文の更新/切り戻し.sh
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/voice-paste` の `description` が develop の `README.md` の見出しの直下の 1 文と一致し、`homepage` が空である'
+  状態: skipped

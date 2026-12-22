@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-engine-openai
+kind: guide
+name: OpenAI API で文字に起こす
+description: 文字起こしのエンジンを OpenAI API に切り替え、API キーを配置する手順を示し、GPU の無い端末で使用するときと、OpenAI のモデルで起こしたいときに参照する。
+tags:
+  - name: scope:使い方
+  - name: tool:openai
+    main: true
+  - name: topic:エンジン
+  - name: topic:文字起こし
+  - name: topic:設定
+  - name: topic:料金
+  - name: action:切り替え
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: |-
+  録音を OpenAI API へ送信して文字に起こすようにします。
+  OpenAI の従量課金の料金が発生し、録音の音声が OpenAI へ送信されます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "OpenAI API での文字起こしで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        key[(API キー)]
+        app[常駐アプリ]
+      end
+
+      api[OpenAI API]
+      admin([OpenAI のアカウントの管理者])
+
+      user -->|配置する| key
+      user -->|エンジンを選ぶ・録音する| app
+      app -->|起動時に読み込む| key
+      app -->|音声を送信する| api
+      api ---|料金と API キーを管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - API キーは、設定のファイルにもログにも書き込まれない
+    - 外の端末とほかのシステムから受け取った音声も、同じエンジンで起こす
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+  - item: OpenAI の API キー
+    description: 発行してある（[API keys](https://platform.openai.com/api-keys)）
+steps:
+  - body: |-
+      API キーの文字列のみを記載したファイルを配置する。
+
+      | OS | 場所 |
+      | --- | --- |
+      | Windows | `%APPDATA%\voice-paste\secrets\openai_api_key` |
+      | Linux | `~/.config/voice-paste/secrets/openai_api_key` |
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで「文字起こし」を選び、「使用する文字起こしのエンジン」を「OpenAI API」にして「保存して再起動」を押す。
+
+      ![設定画面の「使用する文字起こしのエンジン」と「保存して再起動」](../../images/settings-engine-openai.png)
+  - body: トレイのアイコンが待機中になってから録音し、起こした文字が届くことを確認する。
+tips:
+  - title: 環境変数で API キーを指定する
+    body: 環境変数 `OPENAI_API_KEY` がある場合は、ファイルではなく環境変数の値を使用します。
+  - title: モデル・言語・送信先を変更する
+    body: 「OpenAI API」のタブで変更できます。項目ごとの説明は [設定](id:CFG-1) にあります。
+  - title: 送信できる音声
+    body: |-
+      送信できるのは 26,204,569 バイト（約 26 MB）までの音声です。
+      OGG は送信できません。上限と形式の決まりは [非機能要件](id:NFR-1) にあります。
+  - title: 文字起こし中の表示
+    body: 進み具合と残りの時間は表示されず、経過時間のみが表示されます。
+troubleshooting:
+  - problem: 「起動できませんでした」と通知される
+    solution: API キーを読み込めない。ファイルの場所と内容を確認し、トレイの「再起動」を選ぶ
+  - problem: 外の端末から送信した音声のみ、文字起こしに失敗する
+    solution: 送信できない形式（OGG）か、上限を超える大きさの音声である。MP3 などに変換して送信する
+  - problem: 「文字起こしできませんでした」と通知される
+    solution: 通知に表示された理由を確認する。録音は履歴に残っているため、[音声ファイルを文字に起こす](id:guide-record-file) の手順でやり直せる

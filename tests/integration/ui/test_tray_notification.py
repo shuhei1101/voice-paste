@@ -351,7 +351,24 @@ def test_notification_body_when_paste_unavailable(
 
     # 検証
     assert shown.call_args.args[1] == (
-        "貼り付けのキーを送信できません（Permission denied）。/dev/uinput の権限を設定して PC を再起動してください（使い方「起動と設定」）。「コピーのみ」は使えます。"
+        "貼り付けのキーを送信できません（Permission denied）。/dev/uinput の権限を設定して PC を再起動してください（使い方「Wayland で貼り付けを使用できるようにする」）。「コピーのみ」は使えます。"
+    )
+
+
+def test_notification_title_and_body_when_engine_settings_mismatch(
+    make_ui: Callable[..., Ui], shown: MagicMock
+) -> None:
+    """動いている Haas のサーバーが設定と違う起動の見出しと本文は、違う項目と、設定の値を使う手順を出す。"""
+    # 準備
+    ui = make_ui()
+
+    # 実行
+    ui.tray.show_failure("engine_settings_mismatch", "計算の精度・装置")
+
+    # 検証
+    assert shown.call_args.args[:2] == (
+        "Haas の設定を反映できません",
+        "動いている Haas のサーバーの計算の精度・装置が設定と違います。今のサーバーのまま起こします。設定の値を使うには、サーバーを止めてから再起動してください（使い方「Haas で文字に起こす」）。",
     )
 
 

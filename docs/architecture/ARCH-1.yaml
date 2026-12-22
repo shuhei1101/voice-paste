@@ -288,7 +288,7 @@ constraints: |-
   - Windows のショートカットから起動できる（手段はバッチファイルに限らない）。Linux は起動のスクリプト（`voice-paste.sh`）から起動でき、ログイン時の自動起動とアプリの一覧の `.desktop` の雛形を持つ
   - ビルドせず、master のソースをそのまま動かす
   - Python で書き込む
-  - API は 127.0.0.1 だけで待ち受ける。`/web/` の外（MCP の `/mcp` を含む）は起動ごとのトークンで照合し、`/web/` の下はトークンを求めず Host と Origin の許可リストで許可し、Origin の無い要求も許可する（外からの認証はゲートウェイの Cloudflare Access が持つ）
+  - API は 127.0.0.1 のみで待ち受ける。要求の照合は、横断の方針の「API の共通の決まり」に従う
   - ローカルの文字起こしは GPU（CUDA）で動かす
   - ユーザーは master のコードをビルドせずに普段使いしている（ショートカットは起動のバッチファイルから常駐アプリを起動する）
 tags:
@@ -297,3 +297,26 @@ tags:
   - name: topic:サブシステム
   - name: topic:境界
   - name: topic:システム
+  - name: topic:api
+  - name: topic:トークン
+crosscutting: |-
+  ### API の共通の決まり
+
+  MCP（`/mcp`）を含む常駐アプリの API は、次の決まりにそろえる。
+
+  <!-- table: {"kind": "data"} -->
+
+  | 項目 | `/web/` の外（`/sessions`・`/mcp`） | `/web/` の下（外の端末のブラウザ向け） |
+  | --- | --- | --- |
+  | 待ち受け | `127.0.0.1` の設定の `api.port`。常駐アプリが動いている間のみ | 同じポート。外の端末からはゲートウェイを経由する |
+  | `Host` | `127.0.0.1:{ポート}` か `localhost:{ポート}`。合わなければ 403 | 同じ |
+  | `Origin` | 付いていれば 403（ブラウザのページからの要求を断る） | 無いか、設定の `api.allowed_web_origins` にあれば通す。それ以外は 403 |
+  | トークン | `Authorization: Bearer {トークン}`。合わなければ 401 | 求めない。外からの認証はゲートウェイの Cloudflare Access が持つ |
+  | 使用できる OS | Windows・Linux | Windows のみ。Linux では `Host` が合う要求に 404 を返却する |
+  | 排他 | `/sessions` の録音と文字起こしは、ホットキー・トレイを含めて同時に 1 つのみ。`/mcp` は対象にしない | 対象にしない。録音・文字起こしの処理中も受け付ける |
+
+  <!-- /table -->
+
+  - トークンは起動のたびに作り直し、ポートと一緒に JSON（`port`・`token`）でトークンのファイルへ書き込む。場所は Windows が `%LOCALAPPDATA%\voice-paste\api_token`、Linux が `~/.local/share/voice-paste/api_token`。呼び出し元はこのファイルを参照する
+  - 断る応答は RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返却する。MCP のツールに届いた後に断る場合は、ツールの実行エラー（`isError: true`）で返却する
+  - 起こした文字は、`/sessions` では応答で返却せず、開始で指定されたコールバック先へ送信する。`/web/` の下では、ジョブの ID で取得する

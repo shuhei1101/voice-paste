@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-remote-record
+kind: guide
+name: 外の端末で録音して文字に起こす
+description: 外の端末のブラウザで録音して PC へ送信し、起こした文字をコピーする手順と、話者分離・改行の指定、iOS のマイクの許可を示し、スマホやほかの PC から声で文字を入力するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:ブラウザ
+    main: true
+  - name: topic:録音
+  - name: topic:端末
+  - name: topic:マイク
+  - name: topic:話者分離
+  - name: topic:改行
+  - name: topic:用語集
+  - name: action:録音
+  - name: action:送信
+  - name: action:コピー
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: スマホやほかの PC のブラウザで録音し、PC で起こした文字をコピーします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "外の端末での録音で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph remote[外の端末]
+        browser[ブラウザ<br>文字起こしの画面]
+      end
+
+      gateway[ゲートウェイ<br>Cloudflare Access の認証]
+
+      subgraph pc[Windows の端末]
+        app[常駐アプリ]
+        history[(履歴)]
+      end
+
+      admin([ゲートウェイの管理者])
+
+      user -->|録音する・コピーする| browser
+      browser -->|音声を送信する・結果を取得する| gateway
+      gateway --> app
+      app -->|音声と文字を残す| history
+      gateway ---|公開と認証を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: '- 起こした文字は、PC の履歴にも残る'
+prerequisites:
+  - item: 公開した URL
+    description: 外の端末へ公開してある（[外の端末へ公開する](id:guide-remote-publish)）
+  - item: 常駐アプリ
+    description: Windows の端末で起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: 外の端末のブラウザで、公開 URL の末尾に `/web/` を付けて開き、Cloudflare Access にログインする。
+  - body: 補正に使用する用語集のプリセットを選び、必要な場合は「話者分離」と「改行」をオンにする。
+  - body: |-
+      「録音開始」を押して話す。初めての場合は、ブラウザの確認でマイクの使用を許可する。
+
+      ![文字起こしの画面の「録音開始」](../../images/web-record-start.png)
+  - body: |-
+      話し終えたら「録音停止・送信」を押す。
+
+      ![録音中の「録音停止・送信」](../../images/web-record-stop.png)
+  - body: |-
+      「結果」の先頭に起こした文字が表示されたら、コピーのボタンを押す。
+
+      ![結果のコピーのボタン](../../images/web-result-copy.png)
+tips:
+  - title: 録音の上限と、一時停止・破棄
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 項目 | 動作 |
+      | --- | --- |
+      | 上限 | 30 分に達すると、自動で停止して送信する。一時停止の時間は含まない |
+      | 一時停止 | 「再開」を押すと、続きから録音する。一時停止したまま送信もできる |
+      | 破棄 | 録音を送信せず、端末にも残さない。元に戻せない |
+
+      <!-- /table -->
+  - title: 話者分離と改行
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | チェック | 起こした文字 |
+      | --- | --- |
+      | 話者分離 | 話者が変わるたびに行を分け、行の先頭に `話者A: ` などを付ける |
+      | 改行 | 話の切れ目（無音の位置）で改行する |
+
+      <!-- /table -->
+
+      話者分離は PC の中で処理し、音声を PC の外へ送信しません。
+      PC の今のエンジンが対応しているもののみが表示されます。改行する無音の長さは、PC の設定の `line_breaks.min_silence_sec` で変更できます。
+  - title: 用語集のプリセットの既定
+    body: |-
+      「設定に従う」を選ぶと、PC の設定で選んでいるプリセットで補正します。
+      選択は端末に保存され、送信した後に変更しても、送信済みの音声には影響しません。
+  - title: 録音中に画面を暗くしない
+    body: |-
+      「録音中は画面を暗くしない」がオンの間は、録音中に端末の画面が自動で暗くなりません。既定はオンです。
+      ほかのタブかアプリへ切り替えると解除され、画面へ戻ると再び有効になります。
+  - title: 結果の表示
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 表示 | 意味 |
+      | --- | --- |
+      | 文字起こし待ち | PC で順番を待っている |
+      | 文字起こし中 | 文字に起こしている。進み具合は、エンジンがローカルの Whisper の場合のみ表示する |
+      | 文字起こし失敗 | PC での文字起こしに失敗した。詳細に理由を表示する |
+      | 結果消失 | PC の常駐アプリが再起動し、結果が無くなった |
+
+      <!-- /table -->
+
+      画面を閉じても、もう一度開くと結果を取得します。5 行を超える文字は折りたたまれ、折りたたんだままでも全文をコピーできます。
+  - title: 端末に残る期間
+    body: |-
+      結果は最大 10 件、画面で録音した音声は直近の 1 件が、このブラウザに 7 日間残ります。
+      別の端末とは共有されません。ごみ箱のボタンで結果を削除しても、PC の履歴は残ります。
+troubleshooting:
+  - problem: iPhone・iPad の Safari でマイクを使用できない
+    solution: マイクが許可されていない。アドレスバーの左の「ぁあ」か「AA」から「Webサイトの設定」を開き、「マイク」を「許可」にして、画面を再読み込みする
+  - problem: 「マイク使用不可」と表示される
+    solution: ブラウザがマイクの使用を許可していない。ブラウザのサイトごとの設定で許可する
+  - problem: 初めて話者分離を指定した録音が、文字起こしに失敗する
+    solution: PC が話者分離のモデルを取得している間に、準備の上限の 140 秒を超えた。もう一度送信すると、取得済みの分の続きから取得する（[送信に失敗した音声を再送信する](id:guide-remote-resend)）
+  - problem: 「話者分離」と「改行」が表示されない
+    solution: PC の今のエンジンが対応していないか、エンジンの情報を取得できなかった。取得できなかった場合も、指定なしで送信できる
+  - problem: 用語集のプリセットに「設定に従う」しか無い
+    solution: プリセットの一覧を取得できなかった。画面を開き直す
+  - problem: 送信に失敗する
+    solution: '[送信に失敗した音声を再送信する](id:guide-remote-resend) の手順で送信し直す'

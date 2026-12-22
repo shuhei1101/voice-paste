@@ -1,0 +1,4 @@
+summary: API での録音の操作
+items:
+  - page: guide-integration-record.yaml
+    summary: API で録音を操作し、起こした文字をコールバック先で受け取る

@@ -1,0 +1,10 @@
+summary: 常駐アプリの起動・設定と、履歴・ログの確認
+items:
+  - page: guide-app-start.yaml
+    summary: 起動・再起動・終了と、トレイのメニューの項目
+  - page: guide-app-autostart-linux.yaml
+    summary: Linux の自動起動に登録する
+  - page: guide-app-settings.yaml
+    summary: 設定画面で値を変更して保存する
+  - page: guide-app-history.yaml
+    summary: 録音・起こした文字・ログの保存場所を開く

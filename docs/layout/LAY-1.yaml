@@ -2,7 +2,7 @@ id: LAY-1
 visibility: internal
 title: voice-paste
 repository: shuhei1101/voice-paste
-lead: 常駐アプリのコードの `src/`、Haas の文字起こしのサーバーの `haas_server/`、テストの `tests/`、設計書と公開ドキュメントの `docs/` に分ける。
+lead: 常駐アプリのコードの `src/`、Haas の文字起こしのサーバーの `haas_server/`、テストの `tests/`、設計書と手順書の `docs/` に分ける。
 content_types:
   - name: source
     group: role
@@ -18,7 +18,10 @@ content_types:
     summary: フォルダの目次と、Markdown・コードの行を記載する files.yml
   - name: guide
     group: role
-    summary: 人が参照する Markdown のドキュメント
+    summary: 人が参照する README・手順書・変更履歴と、それらが指す画像
+  - name: license
+    group: role
+    summary: 利用・配布の条件
   - name: mock
     group: role
     summary: 画面のモック
@@ -33,7 +36,7 @@ content_types:
     summary: LLM の呼び出しのプロンプトファイルと、MCP の説明文
   - name: tool_config
     group: role
-    summary: 開発の道具（Git・Python・Node.js・エディタ・dev-docs・rule-inject・Pages・GitHub Actions）の設定
+    summary: 開発の道具（Git・Python・Node.js・エディタ・dev-docs・rule-inject・GitHub Actions）の設定
   - name: manifest
     group: role
     summary: 依存と起動の入口を持つマニフェストと、そのロックファイル
@@ -80,6 +83,11 @@ entries:
     content_types:
       - agent_instruction
   - type: file
+    name: LICENSE
+    contents: MIT のライセンスの条文
+    content_types:
+      - license
+  - type: file
     name: README.md
     contents: リポジトリのトップページ
     content_types:
@@ -87,11 +95,6 @@ entries:
   - type: file
     name: ai-monitor-version.ini
     contents: 追従している AI Monitor の配布物のバージョン
-    content_types:
-      - version
-  - type: file
-    name: ai-monitor-theme.yaml
-    contents: AI Monitor から取り込んだ GitHub Pages の共通レイアウトのバージョンと取り込み元
     content_types:
       - version
   - type: file
@@ -940,7 +943,7 @@ entries:
           - test
   - type: folder
     name: docs
-    contents: 設計書・公開ドキュメント・モック・PR ドキュメント
+    contents: 設計書・手順書・モック・PR ドキュメント
     children:
       - type: file
         name: index.yaml
@@ -948,28 +951,10 @@ entries:
         content_types:
           - doc_index
       - type: file
-        name: README.md
-        contents: docs/index.yaml から生成した目次
-        content_types:
-          - doc_index
-        generated_from:
-          path: docs/index.yaml
-          command: CMD-1#categories[ビルド・生成]
-      - type: file
-        name: index.md
-        contents: GitHub Pages のトップページ
-        content_types:
-          - guide
-      - type: file
         name: design-policy.md
         contents: 画面全体に適用するデザインの方向性
         content_types:
           - guide
-      - type: file
-        name: _config.yml
-        contents: GitHub Pages の設定
-        content_types:
-          - tool_config
       - type: folder
         name: _root
         contents: docs/ の直下の Markdown の行
@@ -979,54 +964,6 @@ entries:
             contents: docs/ の直下の Markdown の行（project-index の配信元の docs の直下の Markdown）
             content_types:
               - doc_index
-      - type: folder
-        name: _theme
-        contents: AI Monitor の import-site が取り込む GitHub Pages の共通レイアウト
-        children:
-          - type: folder
-            name: _data
-            contents: GitHub Pages のナビゲーションのデータ
-            content_types:
-              - tool_config
-            children:
-              - type: file
-                name: nav.yml
-                contents: AI Monitor から取り込むサイト全体の上タブ
-                content_types:
-                  - tool_config
-              - type: file
-                name: nav.project.yml
-                contents: AI Monitor の publish が docs/guide/ の文書の分類から書き出す上タブ
-                content_types:
-                  - tool_config
-                generated_from:
-                  path: docs/guide/
-                  command: CMD-1#categories[ビルド・生成]
-          - type: folder
-            name: _includes
-            contents: ページの部品のテンプレート
-            content_types:
-              - tool_config
-          - type: folder
-            name: _layouts
-            contents: ページのレイアウトのテンプレート
-            content_types:
-              - tool_config
-          - type: folder
-            name: assets
-            contents: ページのスクリプト・スタイルと、Mermaid の同梱（mdmark は jsDelivr から読む）
-            content_types:
-              - tool_config
-          - type: file
-            name: llms.txt
-            contents: LLM 向けのサイトの案内
-            content_types:
-              - tool_config
-          - type: file
-            name: search.json
-            contents: サイト内検索の索引のテンプレート
-            content_types:
-              - tool_config
       - type: folder
         name: architecture
         contents: アーキテクチャ図の設計書
@@ -1149,25 +1086,33 @@ entries:
           - TP-{number}.yaml
       - type: folder
         name: guide
-        contents: GitHub Pages に出す公開ドキュメント（はじめに・使い方・リファレンス）
+        contents: 利用者向けの手順書を機能ごとのフォルダに分けたものと、変更履歴のページ
         content_types:
           - guide
         naming:
-          - '{page}.md'
+          - files.yml
+          - index.yaml
         children:
           - type: file
-            name: files.yml
-            contents: docs/guide/ の Markdown の行（project-index の配信元の公開ドキュメントの Markdown）
-            content_types:
-              - doc_index
-          - type: file
-            name: '{category}.md'
-            contents: AI Monitor の publish が docs/guide/ の文書の分類から書き出す、分類のトップページ（はじめに・使い方・リファレンス）
+            name: 変更履歴.md
+            contents: バージョンごとの変更の一覧
             content_types:
               - guide
-            generated_from:
-              path: docs/guide/
-              command: CMD-1#categories[ビルド・生成]
+          - type: folder
+            name: '{機能}'
+            contents: 機能 1 つの手順書。1 ファイルに 1 手順を記載し、フォルダの名前は機能の日本語名にする
+            content_types:
+              - guide
+            naming:
+              - guide-{name}.yaml
+              - index.yaml
+      - type: folder
+        name: images
+        contents: README と手順書が指す画像
+        content_types:
+          - guide
+        naming:
+          - '{name}.png'
       - type: folder
         name: mock
         contents: 画面のモック
@@ -1392,9 +1337,8 @@ refs:
     when: "『開発コマンド』の分類の前提とコマンドを確認するとき。"
 notes:
   目次と行のファイル: |-
-    `docs/{種類}/`（設計書と公開ドキュメントの種類のフォルダ）の `index.yaml` と、そこから生成する `README.md` は、エントリに記載しない。
-    `README.md` は `CMD-1#categories[ビルド・生成]` の publish で生成する。
-    フォルダの `content_types` は、`index.yaml`・`README.md`・`files.yml` を除いた中身で決める。
+    `docs/{種類}/`（設計書の種類のフォルダ）の `index.yaml` は、エントリに記載しない。
+    フォルダの `content_types` は、`index.yaml`・`files.yml` を除いた中身で決める。
 tags:
   - name: topic:フォルダ
     main: true

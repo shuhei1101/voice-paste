@@ -10,7 +10,7 @@ elements:
     return_focus: 押した結果の削除ボタン（削除したときは結果の見出し）
     initial_focus: 削除のキャンセルボタン
     close:
-      outside_click: true
+      outside_click: close
       escape: close
     visible_when: 結果の削除ボタンを押したとき
     notes:
@@ -79,7 +79,7 @@ elements:
     return_focus: 録音開始ボタン（置換して録音したときは録音停止・送信ボタン）
     initial_focus: 置換のキャンセルボタン
     close:
-      outside_click: true
+      outside_click: close
       escape: close
     visible_when: 端末内の音声が「送信失敗」「文字起こし前」のときに録音開始ボタンを押したとき
     notes:
@@ -135,7 +135,7 @@ elements:
     return_focus: 破棄ボタン（破棄したときは録音開始ボタン）
     initial_focus: 破棄のキャンセルボタン
     close:
-      outside_click: false
+      outside_click: none
       escape: close
     visible_when: 録音中・一時停止中に破棄ボタンを押したとき
     notes:

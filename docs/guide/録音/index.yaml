@@ -1,0 +1,8 @@
+summary: 録音と音声ファイルの文字起こし、出力先の追加
+items:
+  - page: guide-record-paste.yaml
+    summary: ホットキーで録音し、起こした文字を貼り付ける
+  - page: guide-record-file.yaml
+    summary: 手元の音声ファイルを選んで文字に起こす
+  - page: guide-record-preset.yaml
+    summary: Web サービスの画面か HTTP のエンドポイントへ届けるボタンを追加する

@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+id: guide-app-settings
+kind: guide
+name: voice-paste の設定を変更する
+description: 設定画面で値を変更して保存する手順と、設定ファイルの読み込み順・反映の時期・旧形式からの移行・文字起こしのエンジンの比較を示し、ホットキー・画面・録音などの設定を変更するときに参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:設定
+    main: true
+  - name: topic:画面
+  - name: topic:トレイ
+  - name: topic:ホットキー
+  - name: topic:エンジン
+  - name: tool:yaml
+  - name: action:保存
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-22'
+lead: 設定画面で、ホットキー・画面の明暗・録音の動作などを変更します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "設定の変更で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        window[設定画面]
+        app[常駐アプリ]
+        defaults[(既定値<br>config/defaults.yaml)]
+        settings[(端末の設定<br>settings.yaml)]
+        local[(クローンの設定<br>settings.local.yaml)]
+      end
+
+      admin([voice-paste の開発者])
+
+      user -->|変更して保存する| window
+      window -->|書き込む| settings
+      app -->|1 番目に読み込む| defaults
+      app -->|2 番目に読み込む| settings
+      app -->|3 番目に読み込む| local
+      defaults ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 同じキーが複数のファイルにある場合は、後に読み込む値を使用する
+    - `settings.yaml` には、既定値から変更した値のみを書き込む
+prerequisites:
+  - item: 常駐アプリ
+    description: 起動してある（[常駐アプリを起動する](id:guide-app-start)）
+steps:
+  - body: |-
+      トレイのアイコンを右クリックし、「設定…」を選ぶ。
+
+      ![トレイのメニューの「設定…」](../../images/tray-menu-settings.png)
+  - body: |-
+      左のメニューで変更する項目のまとまりを選び、値を変更して「保存」を押す。
+
+      ![設定画面の「画面」と「保存」](../../images/settings-save.png)
+
+      「保存しました。」と表示される。設定画面は開いたまま残る。
+  - body: 「再起動で反映」と表示された項目を変更した場合は、「保存」の代わりに「保存して再起動」を押す。
+tips:
+  - title: 設定が反映される時期
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 変更した項目 | 反映の時期 |
+      | --- | --- |
+      | ホットキー | 保存した直後。録音中も反映する |
+      | 画面の明暗 | 保存した直後。開いている画面も切り替わる |
+      | 「再起動で反映」と表示された項目 | 再起動の後 |
+      | 上のほかの項目 | 次の録音から |
+
+      <!-- /table -->
+
+      キーごとの既定値・範囲・反映の時期は [設定](id:CFG-1) にあります。
+  - title: 文字起こしのエンジンを選ぶ
+    body: |-
+      設定画面の「文字起こし」で、次の 3 つから選べます。変更は再起動した後に反映されます。
+
+      <!-- table: {"kind": "data"} -->
+
+      | エンジン | 文字に起こす場所 | 必要なもの | 音声の外部への送信 | 料金 |
+      | --- | --- | --- | --- | --- |
+      | ローカルの Whisper（既定） | この端末 | Windows の既定の設定では NVIDIA の GPU。Linux の既定の設定では CPU で動く | しない | なし |
+      | [OpenAI API](id:guide-engine-openai) | OpenAI のサーバー | OpenAI の API キー | OpenAI へ送信する | OpenAI の従量課金 |
+      | [Haas（WSL）](id:guide-engine-haas) | この端末の WSL2 | Windows と WSL2、NVIDIA の GPU、サーバーの環境 | しない | なし |
+
+      <!-- /table -->
+  - title: ファイルを直接編集する
+    body: |-
+      設定は次の順に読み込みます。直接編集した値は、再起動した後に反映されます。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 順 | ファイル | 内容 |
+      | --- | --- | --- |
+      | 1 | リポジトリの `config/defaults.yaml` | 全てのキーの既定値。編集しない |
+      | 2 | Windows は `%APPDATA%\voice-paste\settings.yaml`、Linux は `~/.config/voice-paste/settings.yaml` | この端末で変更した値。設定画面もこのファイルへ書き込む |
+      | 3 | リポジトリの直下の `settings.local.yaml` | このクローンでのみ変更する値。Git で管理されない |
+
+      <!-- /table -->
+
+      記載方法の見本は、リポジトリの `config/settings.sample.yaml` にあります。
+      `--data-dir` を指定して起動した場合は、`settings.yaml` を指定したフォルダから読み込み、`settings.local.yaml` を読み込みません。
+  - title: 全ての設定を既定に戻す
+    body: |-
+      設定画面の左下の「既定に戻す」を押し、確認のダイアログで「既定に戻す」を選んでください。
+      出力先とホットキーも既定の値になり、カスタムプリセットは全て削除されます。元に戻せません。
+  - title: 前のバージョンの設定を引き継ぐ
+    body: |-
+      `settings.yaml` が無く、前のバージョンの `settings.toml` がある場合は、起動時に既定値と違う値を `settings.yaml` へ移します。
+      `settings.toml` は残りますが、移した後は読み込みません。
+troubleshooting:
+  - problem: 設定画面で保存しても値が変わらない
+    solution: '`settings.local.yaml` に同じキーがあり、優先されている。そのキーを `settings.local.yaml` から削除し、再起動する'
+  - problem: 録音中に保存した値が、その録音に反映されない
+    solution: ホットキーと画面の明暗を除き、録音を始めたときの値を使用する。次の録音から反映される
+  - problem: ホットキーの欄に「同じホットキーです」と表示されて保存できない
+    solution: ほかの項目と同じ組み合わせが入っている。別の組み合わせにする

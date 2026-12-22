@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from voice_paste.shared.types import ProgressFn, TranscriptionOptions
+    from voice_paste.shared.types import AudioSource, ProgressFn, TranscriptionOptions
 
 pytestmark = pytest.mark.real_machine
 
@@ -52,7 +52,10 @@ SPEECH_STUB_TEXT = "テスト"
 
 
 def _stub_transcribe(
-    _audio_path: Path, _on_progress: ProgressFn | None, _options: TranscriptionOptions | None
+    _audio_path: Path,
+    _on_progress: ProgressFn | None,
+    _options: TranscriptionOptions | None,
+    _source: AudioSource,
 ) -> str:
     """GPU を使わないため、区間の録音を起こさずに決まった文字を返す。"""
     return SPEECH_STUB_TEXT

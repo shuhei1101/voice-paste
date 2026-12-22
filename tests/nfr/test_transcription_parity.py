@@ -84,7 +84,11 @@ def test_transcription_parity_when_history_recordings(
     expected = (EXPECTED_DIR / f"{recording.stem}.txt").read_bytes().decode("utf-8")
 
     def engine(
-        audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
+        audio_path: Path,
+        *,
+        on_progress: ProgressFn | None = None,
+        hint: str | None = None,
+        allow_focus: bool = False,
     ) -> EngineOutput:
         """ワーカーが返却した区間を、ローカルの Whisper のエンジンと同じ EngineOutput にする。"""
         lines = worker_client.transcribe(audio_path, on_progress=on_progress, hint=hint)

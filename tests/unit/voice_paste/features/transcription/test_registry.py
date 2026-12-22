@@ -118,6 +118,8 @@ def test_hidden_engine_setting_keys_when_linux() -> None:
             "transcription.haas.search_sec",
             "transcription.haas.window_sec",
             "transcription.haas.separator",
+            "transcription.haas.mode",
+            "transcription.haas.focus_audio",
             "transcription.haas.batch_size",
         }
     )

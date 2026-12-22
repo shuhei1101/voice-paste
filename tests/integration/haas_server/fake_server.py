@@ -29,13 +29,16 @@ def _run(port: str, log_file: str, work_dir: str) -> None:
     engine = FakeModel().engine()
 
     def transcribe_chunks(
-        chunks: list[np.ndarray], vocabulary: object | None, options: TranscribeOptions
+        chunks: list[np.ndarray],
+        vocabulary: object | None,
+        speaker: object | None,
+        options: TranscribeOptions,
     ) -> list[str]:
         """放されるまで待ってから、偽物のモデルで起こす。"""
         (work / "started").touch()
         while not (work / "released").exists():
             time.sleep(POLL_SEC)
-        return engine.transcribe_chunks(chunks, vocabulary, options)
+        return engine.transcribe_chunks(chunks, vocabulary, speaker, options)
 
     main_module.LOG_FILE = Path(log_file)
     main_module.load_engine = lambda _args: dataclasses.replace(

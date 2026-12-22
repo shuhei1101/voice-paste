@@ -247,6 +247,8 @@ def test_create_app_when_speaker_audio_too_short() -> None:
 
 def test_create_app_when_features_unsupported(caplog: pytest.LogCaptureFixture) -> None:
     """モデルが持たない機能の指定を使用しない（正常系）。"""
+    from haas_server.app import TranscribeOptions
+
     # 準備
     caplog.set_level(logging.WARNING)
     transcribe_chunks = MagicMock(return_value=["晴れ。"])
@@ -264,9 +266,7 @@ def test_create_app_when_features_unsupported(caplog: pytest.LogCaptureFixture) 
     # 検証
     assert response.status_code == 200
     transcribe_chunks.assert_called_once()
-    _chunks, _vocabulary, speaker, options = transcribe_chunks.call_args.args
-    assert speaker is None
-    assert options.mode == "verbatim"
+    assert transcribe_chunks.call_args.args[2:] == (None, TranscribeOptions(mode="verbatim"))
     messages = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
     assert len(messages) == 2
     assert "mode" in messages[0]

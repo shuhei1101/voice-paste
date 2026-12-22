@@ -64,7 +64,7 @@ def test_align_line_starts() -> None:
     create_speech_detector = MagicMock(side_effect=_speech_detector)
     lines = [
         TranscriptLine(text="無音の中で始まる", start_sec=1.0),
-        TranscriptLine(text="話し声の中で始まる", start_sec=3.5),
+        TranscriptLine(text="話し声の中で始まる", start_sec=3.8),
     ]
 
     # 実行
@@ -78,7 +78,7 @@ def test_align_line_starts() -> None:
     # 検証
     assert [line.text for line in result] == ["無音の中で始まる", "話し声の中で始まる"]
     assert result[0].start_sec == pytest.approx(1.5, abs=WINDOW_TOLERANCE_SEC)
-    assert result[1].start_sec == pytest.approx(3.5)
+    assert result[1].start_sec == pytest.approx(3.8)
     load_audio.assert_called_once_with(Path("audio.wav"))
 
 

@@ -1048,6 +1048,8 @@ HAAS_KEYS = (
     "transcription.haas.search_sec",
     "transcription.haas.window_sec",
     "transcription.haas.separator",
+    "transcription.haas.mode",
+    "transcription.haas.focus_audio",
     "transcription.haas.batch_size",
 )
 """Linux の設定画面に出さない、Haas のエンジンの設定のキー。"""

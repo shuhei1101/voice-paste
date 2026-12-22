@@ -1,6 +1,6 @@
 前提確認（既定のブランチのマーケットプレイスの定義）: failed
-gh api repos/shuhei1101/voice-paste/contents/.claude-plugin/marketplace.json --jq .path
-{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/contents#get-repository-content","status":"404"}gh: Not Found (HTTP 404)
+curl -fsS -o /dev/null https://raw.githubusercontent.com/shuhei1101/voice-paste/HEAD/.claude-plugin/marketplace.json
+curl: (22) The requested URL returned error: 404
 --- /home/shuhei2441/.claude/settings.json
 +++ /home/shuhei2441/.claude/settings.json
 @@ -30 +30,2 @@

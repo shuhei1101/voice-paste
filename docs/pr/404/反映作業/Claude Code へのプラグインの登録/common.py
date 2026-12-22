@@ -30,6 +30,7 @@ TIMEOUT_EXIT_CODE = 124
 TRANSIENT_ERROR = re.compile(
     r"HTTP 5\d\d|returned error: 5\d\d|timed? ?out|could not resolve host|error connecting"
     r"|connection (?:reset|refused|closed)|temporary failure|TLS handshake|early EOF"
+    r"|failed to connect|couldn't connect to server|network is unreachable|no route to host"
     r"|unexpected disconnect|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT",
     re.IGNORECASE,
 )
@@ -42,6 +43,9 @@ MARKETPLACE = "voice-paste"
 PLUGIN = "voice-paste@voice-paste"
 PORT_ENV = "VOICE_PASTE_PORT"
 MARKETPLACE_URL = "https://github.com/shuhei1101/voice-paste.git"
+MARKETPLACE_FILE_URL = (
+    "https://raw.githubusercontent.com/shuhei1101/voice-paste/HEAD/.claude-plugin/marketplace.json"
+)
 MARKETPLACE_SETTING = {"source": {"source": "git", "url": MARKETPLACE_URL}, "autoUpdate": True}
 
 TOKEN_FILE = Path("/mnt/c/Users/shuhe/AppData/Local/voice-paste/api_token")
@@ -142,9 +146,8 @@ def is_plugin_installed() -> bool:
 
 
 def has_marketplace_file() -> subprocess.CompletedProcess:
-    """既定のブランチに、マーケットプレイスの定義があるかを GitHub に問い合わせる。"""
-    path = "repos/shuhei1101/voice-paste/contents/.claude-plugin/marketplace.json"
-    return run_network(["gh", "api", path, "--jq", ".path"])
+    """既定のブランチに、マーケットプレイスの定義があるかを確認する。GitHub の API のレートリミットを消費しない配信の URL で確認する。"""
+    return run_network(["curl", "-fsS", "-o", "/dev/null", MARKETPLACE_FILE_URL])
 
 
 def dump(settings: dict) -> str:

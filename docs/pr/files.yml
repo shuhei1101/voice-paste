@@ -2830,3 +2830,9 @@ files:
   tags:
   - topic:pr
   - pr:412
+- path: 416/README.md
+  name: 'PR #416 目次と概要'
+  description: 'PR #416「フォルダ構成の設計書 LAY-1 と import の並びを修正し、設計書の検証と lint の違反を解消する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:416

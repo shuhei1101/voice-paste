@@ -47,8 +47,10 @@ use_cases:
 docs:
   - page: docs/library/LIB-4.yaml
     new: false
-    change: version の current・catalogs の version を lock に入ったバージョンにし、latest・checked_on を PyPI の今の最新に更新する。18.1.0 と 19.0.1 が取り下げられた不具合（double free）と修正バージョンを issues に追加し、verification に確認結果を追記する。used_in に実際の使用箇所を挙げ、実装済みの API から planned を削除する
-    status: todo
+    change: version の current・catalogs の version を lock に入った 18.1.1 にし、latest・checked_on を PyPI の今の最新に更新する。取り下げられたバージョンと理由を pinning に追加し、verification に確認結果を追記する。used_in に実際の使用箇所を挙げ、実装済みの API から planned を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:40:03.081427+00:00'
 scope_out:
   - item: av の上限 <19 の解除と PyAV 19 への更新
     reason: faster-whisper 1.2.1 が PyAV 19 で TypeError になり、上流のリリース待ちのため

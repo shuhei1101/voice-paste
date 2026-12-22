@@ -1,0 +1,9 @@
+前提確認: ok
+Would use project environment at: /home/shuhei2441/.local/share/voice-paste/haas_server/.venv
+Would uninstall 2 packages
+Would install 2 packages
+ - av==18.1.0
+ + av==18.1.1
+ - haas-asr==0.1.0 (from git+https://github.com/third-intelligence/Haas-ASR@acc614f68769dcbfae9dba96b48439c4a66295af)
+ + haas-asr==1.5.0 (from git+https://github.com/third-intelligence/Haas-ASR@e8764a8b01a3db66b1260eb43b424c3a3536828a)
+環境の更新: changed

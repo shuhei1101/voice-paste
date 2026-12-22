@@ -11,19 +11,19 @@ files:
     notes: git で管理する。3 レイヤーの 1 つ目で、エンジンの設定（`transcription.{エンジン}`）とプリセットの種類のオプション（`preset_options.{種類}`）を除く全てのキーを持つ（欠けていれば起動時に設定を読み込めない扱い）。エンジンの設定の既定値は `src/voice_paste/integrations/{エンジン}/settings.py`、オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py` の設定のモデルが持ち、どのレイヤーにも無いキーを補う。OS ごとに違う既定値は、エンジンの設定のキーでも `os_overrides` に持つ（`transcription.local_whisper.device`・`compute_type`）。`os_overrides` の中は動いている OS の分だけを共通の既定値に重ねる（表はキーごと、一覧は丸ごと）。
   - file: settings.yaml
     manages: 環境の値（この端末で既定値から変えたキー）
-    notes: git の管理外。3 レイヤーの 2 つ目。既定は `%APPDATA%\voice-paste\settings.yaml`（Linux は `~/.config/voice-paste/settings.yaml`）、`--data-dir` を引き渡したときはその下。起動では作らない（`settings.toml` だけがあるときに移すのを除く）。設定画面の保存は、変えたキーのうち既定値と違うものを書き込み、既定値と同じにしたキーは除外する（コメントは保つ）。「既定に戻す」は全てのキーを除外する。
+    notes: git の管理外。3 レイヤーの 2 つ目。既定は `%APPDATA%\voice-paste\settings.yaml`（Linux は `~/.config/voice-paste/settings.yaml`）、`--data-dir` を引き渡したときはその下。起動では作らない（`settings.toml` だけがあるときに移すのを除く）。設定画面の保存は、変えたキーのうち既定値と違うものを書き込み、既定値と同じにしたキーは除外する（コメントは保つ）。「既定に戻す」は全てのキーを除外する。ファイルを直接書き換えた値は、再起動してから有効になる。録音中に設定画面で保存した値は、ホットキーを除いて次の録音から有効になる。
   - file: settings.local.yaml
     manages: checkout の上書き（この checkout でだけ変えたいキー）
-    notes: git の管理外。リポジトリの直下に配置する 3 レイヤーの 3 つ目で、settings.yaml の値に勝つ。`--data-dir` を引き渡した起動では読み込まない。常駐アプリは書き込まない。
+    notes: git の管理外。リポジトリの直下に配置する 3 レイヤーの 3 つ目で、settings.yaml の値に勝つ（設定画面で保存しても、このファイルにあるキーはこのファイルの値で動く）。`--data-dir` を引き渡した起動では読み込まない。常駐アプリは書き込まない。
   - file: settings.toml
     manages: 前のバージョンの設定
-    notes: settings.yaml が無く、同じフォルダにこのファイルがあれば、起動時に既定値と違うキーだけを settings.yaml へ移す（このファイルは残す）。settings.yaml があれば読み込まない。
+    notes: settings.yaml が無く、同じフォルダにこのファイルがあれば、起動時に既定値と違うキーだけを settings.yaml へ移す（このファイルは残す）。移した元と先のパスはログに書き込む。このファイルを読み込めなければ settings.yaml を作らず、起動時に設定を読み込めない扱いになる。settings.yaml があれば読み込まない。
   - file: config/settings.sample.yaml
     manages: settings.yaml・settings.local.yaml の見本
     notes: git で管理する。よく変えるキーを、コメントにした行で並べる（コメントを除外したキーだけが既定値に勝つ）。既定値に重ねて設定のモデルの検証に通ることを単体テストで確認する。
   - file: secrets/openai_api_key
     manages: OpenAI API の API キー（中身はキーの文字列だけ）
-    notes: git の管理外。`settings.yaml` と同じフォルダの下（Windows は `%APPDATA%\voice-paste\secrets\openai_api_key`、Linux は `~/.config/voice-paste/secrets/openai_api_key`、`--data-dir` を引き渡したときはその下）。ユーザーが配置し、常駐アプリは読み込むだけで作らない。環境変数 `OPENAI_API_KEY` があればそちらを使用する。`transcription.engine` が `openai` のときだけ読む
+    notes: git の管理外。`settings.yaml` と同じフォルダの下（Windows は `%APPDATA%\voice-paste\secrets\openai_api_key`、Linux は `~/.config/voice-paste/secrets/openai_api_key`、`--data-dir` を引き渡したときはその下）。ユーザーが配置し、常駐アプリは読み込むだけで作らない。環境変数 `OPENAI_API_KEY` があればそちらを使用する。`transcription.engine` が `openai` のときだけ読み、前後の空白と改行は除く。どちらにもキーが無ければ、エンジンを準備できない扱いになり録音を始められない。キーはログに出さない
 settings:
   - key: transcription.engine
     title: 使う文字起こしのエンジン
@@ -167,9 +167,9 @@ settings:
     file: settings.yaml
     type: bool
     default: 'true'
-    description: '`true` のとき、録音を始めてから確定・取り消し・失敗で録音を終えるまで、画面の消灯とアイドルによるスリープを抑止する（Windows はスクリーンセーバーも動かない）。'
+    description: '`true` のとき、録音を始めてから確定・取り消し・失敗で録音を終えるまで、画面の消灯とアイドルによるスリープを抑止する（Windows はスクリーンセーバーも動かない）。抑止できない場合（Linux で GNOME のセッションでない場合など）は、録音を続けてログに理由を書き込む。'
     reload: immediate
-    status: planned
+    status: implemented
     notes:
       環境ごとの値: 'Windows・Linux（Xorg と Wayland の GNOME のセッション）とも同じ既定値で、設定画面に出す'
   - key: recording.lower_volume
@@ -526,7 +526,7 @@ settings:
       - to: IF-10
         type: requires
         when: "『録音を開始する』の入出力とフローと突き合わせるとき。"
-    status: planned
+    status: implemented
   - key: api.continuous.session_limit_sec
     title: 連続録音の録音セッションの上限時間
     file: settings.yaml
@@ -540,7 +540,7 @@ settings:
         item: "requirements[連続録音の録音セッションの上限時間]"
         type: requires
         when: "『非機能要件』の要件「連続録音の録音セッションの上限時間」の決定値を確認するとき。"
-    status: planned
+    status: implemented
   - key: outputs[].enter_modifiers
     title: Enter と一緒に押す修飾キー
     file: settings.yaml
@@ -550,7 +550,7 @@ settings:
     missing: 空として読み込む
     reload: immediate
     allowed: "'ctrl'・'alt'・'shift' の値だけ。並びと重なりは問わず、押す順は Ctrl・Alt・Shift に統一する"
-    status: planned
+    status: implemented
   - key: ui.theme
     title: 画面の明暗
     file: settings.yaml
@@ -568,7 +568,7 @@ settings:
     description: '`true` のとき、録音の画面の一時停止・再開・取り消し・出力先の確定・カスタムプリセットのボタンの名前の下にホットキーを出す。`false` のときは名前だけを出す。ホットキーの受付は変えない。文字起こし中の表示のボタンは `ui.transcribing_show_hotkeys` で決める。'
     reload: immediate
     missing: 項目が無い `settings.yaml` は `true` として読み込む
-    status: planned
+    status: implemented
   - key: glossaries[].name
     title: 用語集の名前
     file: settings.yaml
@@ -636,7 +636,7 @@ settings:
     reload: immediate
     missing: 前のバージョンの `settings.toml` を移すとき、この項目が無ければ `ui.show_hotkeys` の値で移す（`ui.show_hotkeys` も無ければ `true`）。`settings.yaml`・`settings.local.yaml` に無ければ既定値で読み込む
     reason: 1 つだった `ui.show_hotkeys` を分けた後も、更新した直後の文字起こし中の表示の出し方を今の値のとおりにするため
-    status: planned
+    status: implemented
   - key: edge_phrases[].text
     title: 文頭・文末から削除する文言
     file: settings.yaml
@@ -671,7 +671,7 @@ settings:
     description: '`/web/` の下へ要求を送信してよいブラウザのオリジン（`https://{ゲートウェイの公開のサブドメイン}` の形式）。`/web/` の下の要求は、Origin が無いか、この一覧にあるときだけ通す。空なら外の端末の画面から送信できない'
     allowed: '`scheme://host[:port]` の形式のオリジン。末尾の `/` とパスを付けない'
     reload: restart
-    status: planned
+    status: implemented
     refs:
       - to: IF-11
         type: requires
@@ -686,7 +686,7 @@ settings:
     description: 設定画面の用語集のプリセットの一覧に出す名前。`POST /sessions` の `glossary_preset` でもこの名前で指す。`glossary_presets` のキーが無い・空の settings.yaml は、`active_glossary` の用語集（無ければ 1 つ目の用語集。用語集が無ければ空）だけを使用する「既定」のプリセットを 1 つ持つとして読み込む。
     reload: immediate
     allowed: 1 文字以上（前後の空白を除いて）。ほかの用語集のプリセットと同じ名前にできない（大文字と小文字は区別する）
-    status: planned
+    status: implemented
     refs:
       - to: IF-10
         item: "request[glossary_preset]"
@@ -700,7 +700,7 @@ settings:
     description: そのプリセットで補正に使用する用語集の名前（`glossaries[].name`）の並び。補正は、この並びの順・用語集の中の行の順に、オンの行を 1 本の並びとして続けて当て、前の行で置き換えた結果へ次の行を適用する。空なら何も置き換えない。読み込めない CSV の用語集は飛ばし、残りの用語集で補正する。一覧に無い名前は読み込むときに除外する。用語集を一覧から削除すると、その名前を全てのプリセットから除外し、用語集の名前を変えるとプリセットの指す名前も変える。
     reload: immediate
     allowed: '`glossaries[].name` にある名前。同じ名前を 2 回並べられない'
-    status: planned
+    status: implemented
   - key: active_glossary_preset
     title: 補正に使う用語集のプリセット
     file: settings.yaml
@@ -708,7 +708,7 @@ settings:
     default: （無し。1 つ目の用語集のプリセット）
     description: 補正に使用する用語集のプリセットの名前（`glossary_presets[].name`）。ホットキー・トレイ・ブラウザの音声の録音と、`glossary_preset` を指定しない API の録音がこのプリセットで補正する。キーが無いとき・名前が一覧に無いときは 1 つ目のプリセットを使用する。
     reload: immediate
-    status: planned
+    status: implemented
   - key: glossary_preset_hotkeys[].hotkey
     title: 用語集のプリセットを切り替えるショートカットのキー
     file: settings.yaml
@@ -716,7 +716,7 @@ settings:
     description: 押すと、補正に使用する用語集のプリセット（`active_glossary_preset`）を同じ行の `preset` へ切り替えて保存し、トレイで通知する。`glossary_preset_hotkeys` のキーが無い settings.yaml は、ショートカットを 1 つも持たないとして読み込む。
     reload: immediate
     allowed: ほかのホットキー（`hotkeys.*`・`outputs[].hotkey`・`outputs[].targets[].hotkey`・`presets[].hotkey`・ほかの行）と重ならない組み合わせ。空にできない
-    status: planned
+    status: implemented
   - key: glossary_preset_hotkeys[].preset
     title: ショートカットで切り替える用語集のプリセット
     file: settings.yaml
@@ -724,14 +724,14 @@ settings:
     description: ショートカットで切り替える先の用語集のプリセットの名前（`glossary_presets[].name`）。プリセットの名前を変えると新しい名前を指し、プリセットを削除するとその行を削除する。
     reload: immediate
     allowed: '`glossary_presets[].name` にある名前'
-    status: planned
+    status: implemented
   - key: transcription.openai.model
     title: OpenAI のモデル
     file: settings.yaml
     type: string
     description: OpenAI API の文字起こしに使用するモデル。`gpt-transcribe` で始まるモデルは手がかりを `keywords[]`、言語を `languages[]` で、それ以外のモデル（`gpt-4o-mini-transcribe` など）は `prompt`・`language` で引き渡す。
     reload: restart
-    status: planned
+    status: implemented
     default: gpt-transcribe
   - key: transcription.openai.language
     title: OpenAI の言語
@@ -740,7 +740,7 @@ settings:
     default: ja
     description: 文字起こしの言語（ISO-639-1）。
     reload: restart
-    status: planned
+    status: implemented
   - key: transcription.openai.base_url
     title: OpenAI のベース URL
     file: settings.yaml
@@ -749,7 +749,7 @@ settings:
     description: OpenAI API の送信先のベース URL。テストでは 127.0.0.1 のテスト用のエンドポイントへ向ける。
     reload: restart
     allowed: http:// か https:// で始まる URL
-    status: planned
+    status: implemented
   - key: transcription.haas.distribution
     title: Haas のサーバーを動かす WSL のディストリビューション
     file: settings.yaml
@@ -757,25 +757,25 @@ settings:
     default: "''"
     description: 常駐アプリが `wsl.exe -d {値}` で Haas の文字起こしのサーバーを起動するディストリビューションの名前。空なら `-d` を付けず、WSL の既定のディストリビューションで起動する。`transcription.engine` が `haas` のときだけ使う。
     reload: restart
-    status: planned
+    status: implemented
   - key: transcription.haas.port
     title: Haas のサーバーのポート
     file: settings.yaml
     type: int
-    default: "'47824'"
+    default: "47824"
     description: Haas の文字起こしのサーバーが WSL の中の 127.0.0.1 で待ち受けるポート。常駐アプリは起動のときにサーバーへこのポートを引き渡し、`http://127.0.0.1:{ポート}` へ接続する。`transcription.engine` が `haas` のときだけ使う。
     reload: restart
     allowed: 1024〜65535。`api.port` と同じ番号にできない
-    status: planned
+    status: implemented
   - key: hint_presets[].readings
     title: 表記のヒントの語の読み
     file: settings.yaml
     type: list[string]
-    default: "'[]'"
+    default: "[]"
     description: '`words` と同じ並びの読み。空文字はその単語に読みが無いことを表す。エンジンが `haas` のときだけ、単語の表記と読みの組を Haas の Vocabulary に引き渡す。読みの無い単語は表記だけを引き渡す。`local_whisper`・`openai` は読みを使用しない。キーが無い settings.yaml は、全ての単語が読みを持たないものとして読み込む。'
     reload: immediate
     allowed: 空の一覧か、`words` と同じ長さ。読みはひらがな・カタカナ・長音符（ー）だけか空文字。同じプリセットの同じ単語に違う読みを持てない（片方が空なら持てる）。有効なヒントの長さ（222 バイト）に数えない
-    status: planned
+    status: implemented
     reason: 読みの確認の失敗を、単語と同じく `readings[{m}]` の場所で読みの欄へ出すため、単語をキーにした対応ではなく単語と同じ並びの一覧にした
   - key: transcription.haas.model
     title: Haas のモデル
@@ -785,7 +785,7 @@ settings:
     description: Haas の文字起こしのサーバーが起動のときに読み込むモデル。Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。常駐アプリがサーバーを起動するときの引数で引き渡す。起動の前から動いているサーバーが違う値ならトレイで通知し、そのサーバーのまま起こす。
     reload: restart
     allowed: 前後の空白を除いて空でない
-    status: planned
+    status: implemented
   - key: transcription.haas.dtype
     title: Haas の計算の精度
     file: settings.yaml
@@ -793,7 +793,7 @@ settings:
     default: auto
     description: モデルを読み込むときの計算の精度（haas_asr.load_model の dtype）。`auto` は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。
     reload: restart
-    status: planned
+    status: implemented
   - key: transcription.haas.device
     title: Haas の装置
     file: settings.yaml
@@ -802,7 +802,7 @@ settings:
     description: モデルを読み込む装置（haas_asr.load_model の device）。
     reload: restart
     allowed: '`cuda`・`cuda:{番号}`・`cpu`'
-    status: planned
+    status: implemented
   - key: transcription.haas.short_audio_limit_sec
     title: Haas で一度に起こす音声の長さの上限
     file: settings.yaml
@@ -811,7 +811,7 @@ settings:
     description: これ以下の長さの音声は区切らず一度に、超える音声は静かな箇所で区切って（split_at_quiet_points）起こす。Haas-ja-v1.0 が学習した発話は約 30 秒までで、v1.5 も同じ値で PoC の全件を起こせた。文字起こしのたびに要求で引き渡す。
     reload: immediate
     allowed: 1.0〜60.0
-    status: planned
+    status: implemented
   - key: transcription.haas.batch_size
     title: Haas でまとめて起こす数
     file: settings.yaml
@@ -820,7 +820,7 @@ settings:
     description: 区切った音声をいくつまとめて起こすか（haas_asr の batch_size）。既定は PoC で約 176 秒の音声を 0.18 秒で起こした値。変えると紙一重の箇所の結果がまれに変わる。
     reload: immediate
     allowed: 1〜256
-    status: planned
+    status: implemented
   - key: transcription.haas.alpha
     title: Haas の手がかりの強さ
     file: settings.yaml
@@ -829,7 +829,7 @@ settings:
     description: 表記のヒントの単語をどれだけ強く優先するか（haas_asr.Vocabulary の alpha）。上げると聞き逃した単語を検出しやすくなるが、言っていない単語を書き込むことも増える。単語が無いときは使用しない。0.0 は手がかりを指定せずに起こす。
     reload: immediate
     allowed: 0.0〜10.0
-    status: planned
+    status: implemented
   - key: transcription.haas.guard
     title: Haas の手がかりの採否の守り
     file: settings.yaml
@@ -837,7 +837,7 @@ settings:
     default: 'true'
     description: 手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採る（haas_asr の guard）。
     reload: immediate
-    status: planned
+    status: implemented
   - key: transcription.haas.chunk_sec
     title: Haas で区切る長さ
     file: settings.yaml
@@ -846,7 +846,7 @@ settings:
     description: 長い音声を区切る長さ（split_at_quiet_points の chunk_seconds）。区切る位置はこの長さの前後でいちばん静かな箇所にずらす。
     reload: immediate
     allowed: 1.0〜60.0
-    status: planned
+    status: implemented
   - key: transcription.haas.search_sec
     title: Haas で静かな箇所を探す幅
     file: settings.yaml
@@ -855,7 +855,7 @@ settings:
     description: 区切る位置の前後で静かな箇所を探す幅（split_at_quiet_points の search_seconds）。
     reload: immediate
     allowed: 0.0〜10.0
-    status: planned
+    status: implemented
   - key: transcription.haas.window_sec
     title: Haas で静かさを測る窓
     file: settings.yaml
@@ -864,7 +864,7 @@ settings:
     description: 静かさを測る窓の長さ（split_at_quiet_points の window_seconds）。
     reload: immediate
     allowed: 0.01〜1.0
-    status: planned
+    status: implemented
   - key: transcription.haas.separator
     title: Haas で区切りをつなぐ文字
     file: settings.yaml
@@ -873,13 +873,13 @@ settings:
     description: 区切って起こした文字をつなぐ文字（区切りごとの文字の間に入れる）。日本語は単語の間を空けないため既定は空。
     reload: immediate
     allowed: 16 文字以下
-    status: planned
+    status: implemented
   - key: transcription.haas.mode
     title: Haas の表記
     file: settings.yaml
     type: "'verbatim' | 'intended'"
     default: verbatim
-    description: 起こした文字の表記。`verbatim`（逐語表記）は話したとおりに、`intended`（意図表記）はフィラーを除いて起こす。全ての音声に適用し、文字起こしのたびに要求で引き渡す。表記の選択を持たないモデル（Haas-ja-v1.0）では `intended` を使用せず、サーバーがログに警告を残す。
+    description: 起こした文字の表記。`verbatim`（逐語表記）は話したとおりに、`intended`（意図表記）はフィラーを除いて起こす（言い直しは残ることがある）。全ての音声に適用し、文字起こしのたびに要求で引き渡す。表記の選択を持たないモデル（Haas-ja-v1.0）では `intended` を使用せず、サーバーがログに警告を残す。
     reload: immediate
   - key: transcription.haas.focus_audio
     title: Haas のフォーカスモードの登録音声

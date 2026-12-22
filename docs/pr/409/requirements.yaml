@@ -2,7 +2,9 @@ docs:
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: 常駐アプリ・文字起こしワーカー・話者分離ワーカーの runtime を Python 3.11 から Python 3.14 に修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:28:35.877718+00:00'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-5.yaml

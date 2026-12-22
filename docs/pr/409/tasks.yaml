@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:22:51.796247+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/architecture/ARCH-1.yaml
+    updated_by: planner
+    updated_at: '2026-12-22T06:28:37.562491+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを変えないため対象外

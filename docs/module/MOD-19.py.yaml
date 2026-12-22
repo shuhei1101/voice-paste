@@ -37,14 +37,22 @@ functions:
         required: true
         passing: keyword
         description: '`/web/` の下に許す Origin（設定 api.allowed_web_origins）'
+      - name: glossary_tools
+        type: GlossaryToolDeps
+        required: true
+        passing: keyword
+        description: 用語集の MCP のツールの依存
     returns:
       type: FastAPI
       description: 組み立てた app
     status: implemented
     process: |-
-      1. 自動で作られる文書のページ（docs・redoc・openapi.json）を持たない FastAPI を作る
+      1. build_mcp_server(glossary_tools) で MCP サーバーを作り、`streamable_http_app()` で `/mcp` のルートを持つアプリを作る。自動で作られる文書のページ（docs・redoc・openapi.json）を持たない FastAPI を、lifespan で MCP サーバーの `session_manager.run()` を動かすように作る
+         - PromptError の場合、MCP サーバーを組み込まずに続ける（lifespan と `/mcp` のルートを持たず、`/mcp` は 404 になる。用語集の編集は補助の機能で、録音と今の API を止めないため）
+           - `[ERROR]` MCP サーバーを組み込めなかった（理由）
       2. app.state.session_api に録音セッションの API の依存を配置し、録音セッションの route（開始・停止・完了）を include_router で集める
       3. web_api が None でなければ、app.state.web_api にブラウザの API の依存を配置し、ブラウザの文字起こしの route（受け付け・結果の取得）と画面の配信（web_page_router）を集め、画面の素材を組み込む（mount_web_assets）
+         - `/mcp` のルートを、FastAPI の `router.routes` に加える（`/` への Mount は、今の API の 404・405 の応答を変えるため使用しない）
       4. 例外ハンドラを登録する（register_exception_handlers）
       5. 本文の上限（BodyLimitMiddleware）を組み込む
       6. 要求の守り（RequestGuardMiddleware）にトークン・ポート・許す Origin・ブラウザの機能を組み込んだか（web_api が None でないか）を引き渡して組み込む（最後に追加するため、本文の上限より先に動き、断る要求の本文を読み込まない）
@@ -67,6 +75,24 @@ functions:
         condition: 'web_api=None で組み立て、GET /web/ を Origin 無しと Origin: http://evil.example で、POST /web/transcriptions を Origin 無しで送信する'
         mock: SessionManager
         expected: どれも 404
+      - name: test_build_fastapi_when_mcp_requested
+        case: 正常
+        summary: トークンを確認した要求だけが MCP サーバーへ届く
+        condition: TestClient を with で開き（lifespan を動かす）、`POST /mcp` に initialize を、正しいトークン・トークン無し・Origin 付きで送信する
+        mock: SessionManager・GlossaryToolDeps
+        expected: 正しいトークンだけが 200 で serverInfo の名前が voice-paste。ほかは 401・403
+      - name: test_build_fastapi_when_mcp_prompt_invalid
+        case: 正常
+        summary: 説明文を読み込めなくても、今の API を提供する
+        condition: build_mcp_server が PromptError を送出する状態で組み立て、正しいトークンで POST /sessions と POST /mcp を送信する
+        mock: build_mcp_server・SessionManager
+        expected: POST /sessions が 202、POST /mcp が 404 で、ERROR のログが 1 行出る
+      - name: test_build_fastapi_when_mcp_added
+        case: 正常
+        summary: MCP のルートを加えても、無い経路と合わないメソッドの応答が変わらない
+        condition: 正しいトークンで GET /sessions と GET /no-such-path
+        mock: SessionManager・GlossaryToolDeps
+        expected: 405 と 404 の problem+json
 lead: route・画面の配信・middleware・例外ハンドラを組み込んだ FastAPI の app の組み立てを受け持ち、API にルートや middleware を加えるときに参照する。
 tags:
   - name: topic:api

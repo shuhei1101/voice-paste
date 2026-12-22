@@ -41,6 +41,7 @@ def _build_client(
         session_api,
         SecretStr(TOKEN),
         PORT,
+        glossary_tools=MagicMock(),
         web_api=web_api,
         allowed_web_origins=[WEB_ORIGIN],
     )

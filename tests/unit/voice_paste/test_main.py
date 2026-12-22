@@ -210,6 +210,7 @@ def install_wiring(
         return Handlers(
             session_manager=session_manager,
             session_api=MagicMock(),
+            glossary_tools=MagicMock(),
             web_api=None if Feature.WEB_TRANSCRIPTION in unavailable else web_api,
             settings_store=SettingsStore(settings),
             start_local_session=MagicMock(),
@@ -2763,6 +2764,55 @@ def test_build_handlers_when_engine_falls_back(
     assert handlers.web_api is not None
     assert handlers.web_api.reports_progress is True
     notify.assert_called_once_with("engine_fallback", "切り戻す")
+
+
+def test_build_handlers_when_glossary_tools_wired(
+    monkeypatch: pytest.MonkeyPatch, make_settings: Callable[..., Settings], tmp_path: Path
+) -> None:
+    """用語集のツールが最新の設定と履歴を使用する（正常系）。"""
+    import voice_paste.main as main_module
+    from voice_paste.features.transcription.types import EngineSpec as EngineSpecModel
+    from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+    from voice_paste.shared.constants import resolve_app_paths
+
+    # 準備: 文字起こしのエンジンの起動は Mock にする
+    _install_engines(
+        monkeypatch,
+        EngineSpecModel(
+            name="local_whisper",
+            title="ローカルの Whisper",
+            settings_model=LocalWhisperSettings,
+            start=MagicMock(return_value=(MagicMock(), MagicMock())),
+            reports_progress=True,
+            supports_diarize=True,
+            supports_line_breaks=True,
+        ),
+    )
+    monkeypatch.setattr(main_module, "load_vad_session", MagicMock())
+    paths = resolve_app_paths(tmp_path)
+    handlers = main_module.build_handlers(
+        make_settings(),
+        paths,
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+        adapters=MagicMock(),
+        environ={},
+        unavailable=frozenset(),
+    )
+    replaced = make_settings({"history": {"retention_days": 7}})
+    history_file = paths.history_dir / "20261222" / "20261222140509_s1.txt"
+    history_file.parent.mkdir(parents=True)
+    history_file.write_text("くろーどに聞く", encoding="utf-8")
+
+    # 実行
+    handlers.settings_store.replace(replaced)
+    recent = handlers.glossary_tools.read_history(10)
+
+    # 検証
+    assert handlers.glossary_tools.get_settings() == replaced
+    assert handlers.glossary_tools.settings_dir == paths.settings_file.parent
+    assert [item.text for item in recent.texts] == ["くろーどに聞く"]
 
 
 def test_build_handlers_when_diarization_not_started(

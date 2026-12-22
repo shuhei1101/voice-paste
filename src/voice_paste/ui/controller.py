@@ -134,6 +134,12 @@ class UiDeps:
     switch_output: Callable[[str], None]
     """文字起こし中に届ける出力先を差し替える（SessionManager.switch_output）。文字起こし中の表示の切り替えのボタンが呼ぶ。"""
 
+    begin_settings_editing: Callable[[], None]
+    """設定画面を作る前に呼ぶ。書き込み中の Claude Code からの用語集の書き込みの終わりを待ち、以降の書き込みを断る（GlossaryEditGate.open_settings）。"""
+
+    end_settings_editing: Callable[[], None]
+    """設定画面が閉じた後に呼ぶ（GlossaryEditGate.close_settings）。"""
+
     hidden_setting_keys: frozenset[str]
     """設定画面で出さない設定のキー（hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS)）。Linux では録音中の音量のキーと api.allowed_web_origins と transcription.haas のキー。"""
 
@@ -280,8 +286,14 @@ class UiController(QObject):
             if group is not None:
                 window.show_group(group, add_shortcut_row=add_shortcut_row)
             return
-        # 開いていない: 作って、指定のまとまり（無ければ出力先）を選んでから出す
-        window = SettingsWindow(self._deps)
+        # 開いていない: 用語集の書き込みを止めてから作り、指定のまとまり（無ければ出力先）を選んでから出す
+        self._deps.begin_settings_editing()
+        try:
+            window = SettingsWindow(self._deps)
+        except Exception:
+            # 作れない: 閉じる通知が来ないため、書き込みを断ったままにしない
+            self._deps.end_settings_editing()
+            raise
         window.saved.connect(self.on_settings_saved)
         window.restart_requested.connect(lambda: self.request_exit("restart"))
         window.closed.connect(self.on_settings_closed)
@@ -303,12 +315,13 @@ class UiController(QObject):
         self._tray.set_start_hotkey(self._deps.get_settings().hotkeys.start)
 
     def on_settings_closed(self) -> None:
-        """設定画面を手放して破棄する。入力待ちのまま閉じたときに備え、ホットキーを伝える状態に戻す。"""
+        """設定画面を手放して破棄する。入力待ちのまま閉じたときに備え、ホットキーを伝える状態に戻し、用語集の書き込みを再び受け付ける。"""
         self._deps.set_hotkey_capturing(False)
         # 欄のシグナルにつないだメソッドが窓を保つため、参照を手放すだけでは消えず、deleteLater で破棄する
         if self._settings_window is not None:
             self._settings_window.deleteLater()
         self._settings_window = None
+        self._deps.end_settings_editing()
 
     def on_glossary_preset_switch_requested(self, name: str) -> None:
         """UiBridge.glossary_preset_switch_requested のスロット。用語集のプリセットを切り替え、切り替えられたらトレイで知らせる。"""

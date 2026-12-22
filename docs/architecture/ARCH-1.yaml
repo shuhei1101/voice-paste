@@ -64,6 +64,9 @@ overview:
     - id: DIAR
       label: 話者分離ワーカー（子プロセス）
       kind: process
+    - id: CC
+      label: Claude Code（voice-paste のプラグイン）
+      kind: external
   edges:
     - from: U
       to: APP
@@ -128,6 +131,12 @@ overview:
     - from: DIAR
       to: HF
       label: モデルの取得
+    - from: CC
+      to: APP
+      label: 用語集の参照と編集（MCP・127.0.0.1・トークン）
+    - from: CC
+      to: HIST
+      label: トークンの読み取り（プラグインの headersHelper）
   frame:
     label: voice-paste
     nodes:
@@ -145,7 +154,7 @@ repository:
 subsystems:
   - name: 常駐アプリ
     scope: desktop-app
-    role: ショートカットから起動する 1 つの常駐サービス。ホットキー・トレイ・API のどの入口からも同じ録音セッション（録音 → 文字起こし → 補正 → 出力先）を同時に 1 つだけ動かし、画面とトレイを出す（ローカルの文字起こしは文字起こしワーカーに任せる）
+    role: ショートカットから起動する 1 つの常駐サービス。ホットキー・トレイ・API のどの入口からも同じ録音セッション（録音 → 文字起こし → 補正 → 出力先）を同時に 1 つだけ動かし、画面とトレイを出す（ローカルの文字起こしは文字起こしワーカーに任せる）。Claude Code へ、用語集の参照と編集を MCP で提供する
     runtime: Python 3.14
     runs_on: ユーザーの端末（Windows。Linux は Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）
   - name: 文字起こしワーカー
@@ -266,13 +275,20 @@ external_systems:
     cost: 無料（公開リポジトリの標準のランナー `windows-latest`）
     notes:
       事前確認: '`run_runner` を起動する前に `gh auth status` で認証を確認する。ランナーで回せないとき（障害・無料枠の使い切り）は手元の全件実行で回す。'
+  - name: Claude Code
+    purpose: 会話で気付いた音声入力の誤認識を、ユーザーの確認を取って用語集へ登録する。用語集の参照・影響の確認・書き込みのツールを呼ぶ
+    direction: 双方向
+    protocol: MCP の Streamable HTTP（127.0.0.1 の API と同じポートの `/mcp`・Bearer のトークン）。常駐アプリは受けて応答を返却するだけで、自分からは接続しない
+    detail: SC-20#
+    notes:
+      事前確認: 不要。常駐アプリは Claude Code へ問い合わせない（受ける側のため）。接続できるかは Claude Code が接続のたびに確認し、接続できなくても常駐アプリの動作には影響しない。
 constraints: |-
   - Windows で動かす（トレイ・ホットキー・クリップボード・キー入力・システムの音量を Windows の機能で扱う）
   - Linux（Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）でも起動できる。OS で分かれる実装は配線で選び、Linux ではシステムの音量を変えず、ローカルの文字起こしの既定は CPU にする
   - Windows のショートカットから起動できる（手段はバッチファイルに限らない）。Linux は起動のスクリプト（`voice-paste.sh`）から起動でき、ログイン時の自動起動とアプリの一覧の `.desktop` の雛形を持つ
   - ビルドせず、master のソースをそのまま動かす
   - Python で書き込む
-  - API は 127.0.0.1 だけで待ち受ける。`/web/` の外は起動ごとのトークンで照合し、`/web/` の下はトークンを求めず Host と Origin の許可リストで許可し、Origin の無い要求も許可する（外からの認証はゲートウェイの Cloudflare Access が持つ）
+  - API は 127.0.0.1 だけで待ち受ける。`/web/` の外（MCP の `/mcp` を含む）は起動ごとのトークンで照合し、`/web/` の下はトークンを求めず Host と Origin の許可リストで許可し、Origin の無い要求も許可する（外からの認証はゲートウェイの Cloudflare Access が持つ）
   - ローカルの文字起こしは GPU（CUDA）で動かす
   - ユーザーは master のコードをビルドせずに普段使いしている（ショートカットは起動のバッチファイルから常駐アプリを起動する）
 tags:

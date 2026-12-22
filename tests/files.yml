@@ -81,6 +81,56 @@ files:
     related:
       - to: haas_server/src/haas_server/main.py
         type: tests
+  - path: unit/plugins/test_auth_headers.py
+    description: "常駐アプリのトークンをヘッダーとして出力するプラグインのスクリプトを検証する単体テストを受け持ち、トークンのファイルの探し方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:プラグイン
+      - topic:トークン
+      - tool:claude-code
+    related:
+      - to: plugins/voice-paste/scripts/auth-headers.sh
+        type: tests
+  - path: unit/voice_paste/features/correction/test_editing.py
+    description: "用語集の変更の検査・影響の確認・書き込みと、設定画面との排他・確認の控えを検証する単体テストを受け持ち、Claude Code からの書き込みの決まりを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:用語集
+      - topic:排他
+      - tool:mcp
+    related:
+      - to: src/voice_paste/features/correction/editing.py
+        type: tests
+  - path: unit/voice_paste/features/correction/test_markdown.py
+    description: "用語集のツールの結果の Markdown を検証する単体テストを受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:用語集
+      - tool:markdown
+      - tool:mcp
+    related:
+      - to: src/voice_paste/features/correction/markdown.py
+        type: tests
+  - path: unit/voice_paste/features/correction/test_query.py
+    description: "用語集の一覧と変換の検索を検証する単体テストを受け持ち、Claude Code へ返却する用語集の参照の内容を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:用語集
+      - topic:プリセット
+      - tool:mcp
+    related:
+      - to: src/voice_paste/features/correction/query.py
+        type: tests
+  - path: unit/voice_paste/features/correction/test_schemas.py
+    description: "用語集の変更の入力の型を検証する単体テストを受け持ち、変更の種類か項目を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:用語集
+      - topic:スキーマ
+      - tool:pydantic
+    related:
+      - to: src/voice_paste/features/correction/schemas.py
+        type: tests
   - path: unit/voice_paste/features/correction/test_service.py
     description: "用語集の CSV の読み書きと、誤変換を正しい表記へ置き換える補正を検証する単体テストを受け持ち、用語集や補正の決まりを変えるときに参照する。"
     tags:
@@ -92,6 +142,16 @@ files:
       - tool:csv
     related:
       - to: src/voice_paste/features/correction/service.py
+        type: tests
+  - path: unit/voice_paste/features/correction/test_tools.py
+    description: "用語集の 4 つの MCP のツールの登録と結果の形式を検証する単体テストを受け持ち、ツールの引数か返却の方法を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:用語集
+      - topic:ツール
+      - tool:mcp
+    related:
+      - to: src/voice_paste/features/correction/tools.py
         type: tests
   - path: unit/voice_paste/features/transcription/test_line_start.py
     description: "起こした行の始まりの時刻を話し声の始まりへ合わせる処理を検証する単体テストを受け持ち、行の始まりの時刻の求め方を変えるときに参照する。"
@@ -607,6 +667,15 @@ files:
     related:
       - to: src/voice_paste/server/error_handlers.py
         type: tests
+  - path: unit/voice_paste/server/test_mcp_server.py
+    description: "用語集のツールを持つ MCP サーバーの組み立てを検証する単体テストを受け持ち、MCP サーバーの名前・ツールの集約を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:サーバー
+      - tool:mcp
+    related:
+      - to: src/voice_paste/server/mcp_server.py
+        type: tests
   - path: unit/voice_paste/server/test_middleware.py
     description: "全ての要求の Host・Origin・トークンを確認して断る middleware を検証する単体テストを受け持ち、API の要求を許可する条件を変えるときに参照する。"
     tags:
@@ -950,6 +1019,14 @@ files:
       - topic:結合テスト
       - topic:話者分離
       - topic:子プロセス
+  - path: "integration/glossary_helpers.py"
+    name: "用語集の MCP のツールの結合テストの組み立て"
+    description: "一時フォルダの設定・用語集・履歴で本物の app を立て、公式の MCP Python SDK のクライアントでツールを呼ぶ組み立てを受け持ち、用語集のツールの結合テストの部品を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:用語集
+      - tool:mcp
   - path: "integration/helpers.py"
     name: "結合テストの偽物と組み立て"
     description: "本物の app を空きポートに立て、マイク・音量・文字起こしのエンジンを偽物にする結合テストの組み立てを受け持ち、結合テストの部品を変えるときに参照する。"
@@ -968,6 +1045,29 @@ files:
       - topic:ジョブ
     related:
       - to: IF-11
+        type: see_also
+  - path: "integration/test_apply_glossary_changes.py"
+    name: "確認した変更を用語集へ書き込むの結合テスト"
+    description: "確認した変更を用語集へ書き込む（apply_glossary_changes）を検証する結合テストを受け持ち、書き込みと断る条件を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:用語集
+      - tool:mcp
+    related:
+      - to: IF-21
+        type: see_also
+  - path: "integration/test_check_glossary_changes.py"
+    name: "変換の変更の影響を確認するの結合テスト"
+    description: "変換の変更の影響を確認する（check_glossary_changes）を検証する結合テストを受け持ち、影響の確認の返却する内容と断る条件を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:用語集
+      - topic:履歴
+      - tool:mcp
+    related:
+      - to: IF-20
         type: see_also
   - path: "integration/test_complete_session.py"
     name: "録音を完了するの結合テスト"
@@ -1034,6 +1134,18 @@ files:
     related:
       - to: IF-4
         type: see_also
+  - path: "integration/test_list_glossaries.py"
+    name: "用語集の一覧を返すの結合テスト"
+    description: "用語集の一覧を返す（list_glossaries）と、MCP の要求の守りを検証する結合テストを受け持ち、一覧の返却する内容か MCP の認可を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:用語集
+      - topic:プリセット
+      - tool:mcp
+    related:
+      - to: IF-18
+        type: see_also
   - path: "integration/test_list_web_glossary_presets.py"
     name: "用語集のプリセットの一覧を返すの結合テスト"
     description: "外の端末へ用語集のプリセットの一覧を返す（GET /web/glossary-presets）を検証する結合テストを受け持ち、ブラウザへのプリセットの一覧の返し方を変えるときに参照する。"
@@ -1045,6 +1157,17 @@ files:
       - topic:プリセット
     related:
       - to: IF-5
+        type: see_also
+  - path: "integration/test_search_glossary_entries.py"
+    name: "変換を検索するの結合テスト"
+    description: "変換を検索する（search_glossary_entries）を検証する結合テストを受け持ち、検索の条件と区切り方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:用語集
+      - tool:mcp
+    related:
+      - to: IF-19
         type: see_also
   - path: "integration/test_serve_web_page.py"
     name: "画面を配信するの結合テスト"
@@ -1498,6 +1621,13 @@ files:
       - topic:testing
       - topic:単体テスト
       - topic:排他ロック
+  - path: "unit/voice_paste/features/correction/helpers.py"
+    name: "用語集の編集の単体テストの組み立て"
+    description: "一時フォルダの用語集と設定でツールの依存と確認した状態を作る単体テストの補助を受け持ち、用語集の編集の単体テストの部品を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:用語集
   - path: "unit/voice_paste/features/outputs/helpers.py"
     name: "出力先の単体テストの偽物と組み立て"
     description: "出力先の配線に渡す関数を Mock にする出力先の単体テストの偽物を受け持ち、出力先の単体テストの部品を変えるときに参照する。"

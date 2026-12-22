@@ -30,7 +30,7 @@ content_types:
     summary: アプリの設定と、その既定値・見本
   - name: prompt
     group: role
-    summary: LLM の呼び出しのプロンプトファイル
+    summary: LLM の呼び出しのプロンプトファイルと、MCP の説明文
   - name: tool_config
     group: role
     summary: 開発の道具（Git・Python・Node.js・エディタ・dev-docs・rule-inject・Pages・GitHub Actions）の設定
@@ -217,6 +217,46 @@ entries:
         name: tray_starting.png・tray_idle.png・tray_recording.png・tray_transcribing.png・tray_failed.png
         contents: トレイのアイコン（状態ごと）
   - type: folder
+    name: .claude-plugin
+    contents: Claude Code のマーケットプレイスの定義
+    content_types:
+      - manifest
+    children:
+      - type: file
+        name: marketplace.json
+        contents: このリポジトリが配るプラグインの一覧
+        content_types:
+          - manifest
+  - type: folder
+    name: plugins
+    contents: Claude Code のプラグイン（プラグインごとに 1 フォルダ）
+    content_types:
+      - manifest
+      - source
+    children:
+      - type: folder
+        name: voice-paste
+        contents: 常駐アプリの MCP サーバーへ接続するプラグイン。常駐アプリのコードは入れない
+        content_types:
+          - manifest
+          - source
+        children:
+          - type: folder
+            name: .claude-plugin
+            contents: プラグインの名前と説明（plugin.json）
+            content_types:
+              - manifest
+          - type: file
+            name: .mcp.json
+            contents: MCP サーバーの接続先と、ヘッダーを取得するスクリプトの指定
+            content_types:
+              - manifest
+          - type: folder
+            name: scripts
+            contents: 接続のヘッダーを出力するスクリプト
+            content_types:
+              - source
+  - type: folder
     name: content
     contents: 常駐アプリが読み込む、設定で上書きしない定義の原本
     content_types:
@@ -229,7 +269,7 @@ entries:
           - design_token
       - type: folder
         name: prompts
-        contents: LLM の呼び出しのプロンプトファイル
+        contents: LLM の呼び出しのプロンプトファイルと、MCP の説明文
         content_types:
           - prompt
         convention: prompt-file
@@ -1064,6 +1104,13 @@ entries:
           - design_doc
         naming:
           - LIB-{number}.yaml
+      - type: folder
+        name: mcp-server
+        contents: 提供する MCP サーバーの設計書
+        content_types:
+          - design_doc
+        naming:
+          - MCP-{number}.yaml
       - type: folder
         name: module
         contents: モジュール構成の設計書

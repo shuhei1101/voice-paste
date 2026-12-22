@@ -19,6 +19,7 @@ voice-paste のドキュメント全体の目次
 | [layout](./layout/) | リポジトリの直下からのフォルダとファイルの構成 |
 | [nonfunctional](./nonfunctional/) | 外部の制約から逆算したアプリ側の決定値（非機能要件テストの元） |
 | [external-api](./external-api/) | 採用済みの外部 API のリファレンス |
+| [mcp-server](./mcp-server/) | 提供する MCP サーバーの接続方法とツールの一覧 |
 | [library](./library/) | 採用済みの外部ライブラリ / 外部ツールのリファレンス |
 | [dev-command](./dev-command/) | 開発で使用するコマンドの分類ごとの前提・順序・コマンド・料金や副作用・確認した記録 |
 | [test-procedure](./test-procedure/) | プロジェクト固有のテスト起動コマンドと前提条件 |

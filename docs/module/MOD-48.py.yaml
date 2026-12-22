@@ -208,6 +208,34 @@ data_models:
         type: LineStartSource
         default: '"engine"'
         description: lines の始まりの時刻の求め方。行の始まりの合わせが、直前に始まった話し声へも合わせるかを決める
+  - name: HistoryText
+    title: 履歴の文
+    container: shared/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 起こした文字の履歴 1 件。履歴が読み込み、補正が影響の確認に使用する
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: recorded_at
+        type: datetime
+        description: 録音の日時（ファイル名の日時。端末の時刻で、タイムゾーンを持たない）
+      - name: text
+        type: str
+        description: 補正した後の文
+  - name: RecentTexts
+    title: 最近の履歴の文
+    container: shared/types.py
+    usecase: 用語集を Claude Code から編集する
+    role: DTO
+    summary: 新しい順に、上限の件数まで読み込んだ履歴の文
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: texts
+        type: tuple[HistoryText, ...]
+        description: 新しい順の文
+      - name: truncated
+        type: bool
+        description: 上限を超えて、読み込んでいない古い履歴があるか
 enums:
   - name: LineStartSource
     title: 行の始まりの時刻の求め方
@@ -350,3 +378,4 @@ notes:
     | AudioSource | source・出所・入口・Entry | Entry（録音セッションを始めた入口。hotkey・tray・api・audio_file） | 別に新規作成する。文字起こしは入口を知らなくてよく、ブラウザの音声は録音セッションを持たず Entry の値が無い。マイクかファイルかだけを引き渡す |
     | LineStartSource | 時刻・求め方・start・source | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | Transcript | 起こした文字・結果・Transcript | TranscriptionOutcome（出力先へ渡す結果の種類・補正した文字・連続録音の区間） | 別に新規作成する（TranscriptionOutcome は補正の後の届ける結果で、補正の前の行を持たない。意味が違う） |
+    | HistoryText・RecentTexts | 履歴・文・Text・history | TranscriptionOutcome（出力先へ渡す結果） | 別に新規作成する。録音セッションの結果ではなく、ファイルから読み込んだ文で意味が違う。履歴と補正の 2 つの feature が使用するため shared に配置する |

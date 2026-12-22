@@ -1,0 +1,101 @@
+id: MOD-166
+visibility: internal
+title: Claude Code のプラグイン / auth-headers.sh
+lead: 常駐アプリの起動ごとのトークンを Authorization のヘッダーとして出力するスクリプトを受け持ち、トークンのファイルの探し方を変えるときに参照する。
+test_files:
+  - tests/unit/plugins/test_auth_headers.py
+functions:
+  - name: resolve_data_dir
+    title: データの置き場所の特定
+    kind: 関数
+    container: plugins/voice-paste/scripts/auth-headers.sh
+    usecase: 用語集を Claude Code から編集する
+    scope: internal
+    summary: トークンのファイルがあるフォルダを標準出力に出す
+    returns:
+      type: str
+      description: フォルダのパス（標準出力）
+    process: |-
+      1. 環境変数 `VOICE_PASTE_DATA_DIR` があれば、その値を出す
+      2. `/proc/version` に `microsoft` があれば（大文字小文字を区別しない）、WSL とみなす。`/mnt/c` から `/mnt/c/Windows/System32/cmd.exe /d /c 'echo %LOCALAPPDATA%'` で Windows のフォルダを取得し、`wslpath -u` で変えて `voice-paste` を加える
+         - `cmd.exe` を実行できない・打ち切った・値が空の場合は、フォルダを出さずに 1 で終わる
+         - `timeout 5` を付け、応答が無い場合に Claude Code の打ち切り（10 秒）より前に終える
+      3. どちらでもなければ `${XDG_DATA_HOME:-$HOME/.local/share}/voice-paste` を出す
+  - name: main
+    title: ヘッダーの出力
+    kind: 関数
+    container: plugins/voice-paste/scripts/auth-headers.sh
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: トークンのファイルを読み込み、ヘッダーの JSON を標準出力に出す
+    returns:
+      type: int
+      description: 終了コード
+    process: |-
+      1. resolve_data_dir が失敗した場合、WSL から Windows のコマンドを実行できるかの確認を案内する文を標準エラーに出し、1 で終わる。成功した場合、フォルダの `api_token` を参照する。無いか読み込めなければ、常駐アプリを起動することを標準エラーに出し、1 で終わる
+      2. JSON の `token` を取り出す。取り出せなければ、同じく標準エラーに出して 1 で終わる
+      3. `{"Authorization": "Bearer {トークン}"}` を標準出力に出す（トークンを標準エラーには出さない）
+    unit_tests:
+      - name: test_auth_headers
+        case: 正常
+        summary: トークンをヘッダーにする
+        condition: VOICE_PASTE_DATA_DIR のフォルダに、write_token_file で書いたファイルを配置して実行する
+        mock: なし（bash で実行する。Windows では飛ばす）
+        expected: 0 で終わり、標準出力の JSON の Authorization が「Bearer {トークン}」
+      - name: test_auth_headers_when_missing
+        case: 異常
+        summary: ファイルが無ければ理由を出す
+        condition: 空のフォルダを指定して実行する
+        mock: なし（bash で実行する。Windows では飛ばす）
+        expected: 1 で終わり、標準エラーに常駐アプリの起動の案内があり、標準出力が空
+      - name: test_auth_headers_when_windows_unreachable
+        case: 異常
+        summary: WSL から Windows のフォルダを取得できなければ、その理由を出す
+        condition: WSL と判定させる grep と、124 で終わる timeout を PATH の先頭に配置し、フォルダを指定せずに実行する
+        mock: grep・timeout（bash で実行する。Windows では飛ばす）
+        expected: 1 で終わり、標準エラーに Windows のコマンドの確認の案内があり、常駐アプリの起動の案内が無く、標準出力が空
+      - name: test_auth_headers_when_broken
+        case: 異常
+        summary: 壊れたファイルは理由を出す
+        condition: '`token` の無い JSON のファイルを指定して実行する'
+        mock: なし（bash で実行する。Windows では飛ばす）
+        expected: 1 で終わり、標準出力が空
+notes:
+  プラグインの構成: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 内容 |
+    | --- | --- |
+    | `.claude-plugin/marketplace.json` | マーケットプレイス `voice-paste`。プラグイン `voice-paste`（`./plugins/voice-paste`）を持つ |
+    | `plugins/voice-paste/.claude-plugin/plugin.json` | プラグインの名前・説明・作者。`version` は記載しない |
+    | `plugins/voice-paste/.mcp.json` | サーバー `voice-paste`。`type: http`・`url: http://127.0.0.1:${VOICE_PASTE_PORT:-47823}/mcp`・`headersHelper: bash "${CLAUDE_PLUGIN_ROOT}/scripts/auth-headers.sh"` |
+    | `plugins/voice-paste/scripts/auth-headers.sh` | この設計書のスクリプト（git で実行権限を付ける） |
+
+    <!-- /table -->
+
+    リポジトリ全体ではなく `plugins/voice-paste/` をプラグインにし、常駐アプリのコードを Claude Code の cache へ複製しない。
+  環境変数: |-
+    `VOICE_PASTE_DATA_DIR` は、置き場所を変えた常駐アプリ（`--data-dir`）とテストで指定する。Claude Code は、名前に `TOKEN`・`SECRET`・`PASSWORD`・`KEY`・`AUTH` を含む環境変数を除いて `headersHelper` を実行するため、この名前にする。
+    WSL の判定に `WSL_DISTRO_NAME` を使用しない。常駐のプロセスから起動したセッションに無いためである。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | auth-headers.sh | トークン・token・WSL・LOCALAPPDATA | server/token.py の write_token_file（書き込み側）・voice-paste.sh（起動のスクリプト） | 別に新規作成する。読み込む側のスクリプトは無い |
+refs:
+  - to: DATA-8
+    type: requires
+    when: トークンのファイルの場所とキーを変えるとき。
+  - to: SC-20
+    type: references
+    when: 接続と、常駐アプリを起動していないときの動きを確認するとき。
+  - to: MCP-1
+    type: references
+    when: 接続先のポートの環境変数を変えるとき。
+tags:
+  - name: topic:プラグイン
+    main: true
+  - name: topic:トークン
+  - name: tool:claude-code
+  - name: tool:wsl
+  - name: tool:mcp
+  - name: action:接続

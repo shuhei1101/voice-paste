@@ -23,5 +23,9 @@
 | [準備できたかを返す](./IF-13.py.yaml) | GET /health。モデルを読み込み終えたことを返却する |
 | [停止する](./IF-14.py.yaml) | POST /shutdown。常駐アプリが起動したサーバーを止める |
 | [テストの全件実行](./IF-15.yaml) | workflow_dispatch。指定された層のテストの全件をランナーで実行する |
+| [用語集の一覧を返す](./IF-18.py.yaml) | list_glossaries。用語集の名前・変換の件数・補正に使用中かを返却する |
+| [変換を検索する](./IF-19.py.yaml) | search_glossary_entries。用語集の変換を、言葉と用語集の名前で絞って返却する |
+| [変換の変更の影響を確認する](./IF-20.py.yaml) | check_glossary_changes。用語集への変更を書き込まずに検査し、履歴への影響と確認の ID を返却する |
+| [確認した変更を用語集へ書き込む](./IF-21.py.yaml) | apply_glossary_changes。影響の確認で確認した変更を、ユーザーの確認を取った後に書き込む |
 
 <!-- /table -->

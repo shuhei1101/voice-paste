@@ -1,0 +1,58 @@
+id: MOD-165
+visibility: internal
+title: 常駐アプリ / APIサーバー / mcp_server.py
+lead: 用語集のツールを持つ MCP サーバーの組み立てを受け持ち、MCP サーバーの名前・ツールの集約・接続の提供範囲を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/server/test_mcp_server.py
+constants:
+  - name: MCP_SERVER_NAME
+    title: MCP サーバーの名前
+    container: server/mcp_server.py
+    usecase: 用語集を Claude Code から編集する
+    summary: MCP サーバーの名前（MCP-1 の server）。プロンプトファイルの ID `mcp/{名前}` にも使用する
+    value: '"voice-paste"'
+functions:
+  - name: build_mcp_server
+    title: MCP サーバーの組み立て
+    kind: 関数
+    container: server/mcp_server.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: instructions とツールを持つ MCP サーバーを作る
+    args:
+      - name: glossary_tools
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: 用語集のツールの依存
+    returns:
+      type: MCPServer
+      description: 組み立てた MCP サーバー。待ち受けは始めない
+    exceptions:
+      - name: PromptError
+        condition: 説明文を読み込めない
+    process: |-
+      1. load_mcp_prompt(`mcp/{MCP_SERVER_NAME}`) で説明文を読み込む（PromptError はそのまま送出し、呼び出し側の build_fastapi が受ける）
+      2. MCPServer を、名前・instructions・`subscriptions=False` で作る（サーバーからの通知を待つ接続があると、API サーバーの停止が猶予の秒数まで終わらないため、提供しない）
+      3. register_glossary_tools でツールを登録する（説明の無いツール・引数の PromptError も、同じくそのまま送出する）
+    unit_tests:
+      - name: test_build_mcp_server
+        case: 正常
+        summary: instructions とツールを持つ
+        condition: 組み立てて SDK の Client で接続する
+        mock: GlossaryToolDeps
+        expected: instructions がプロンプトファイルの本文で、ツールが 4 つ
+    refs:
+      - to: LIB-58
+        type: requires
+        when: 『mcp』の使い方と制約を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | build_mcp_server | 組み立て・build・server | build_fastapi（API の app の組み立て） | 別に新規作成する。build_fastapi がこの関数を呼び、`/mcp` のルートを加える |
+tags:
+  - name: tool:mcp
+    main: true
+  - name: topic:サーバー
+  - name: action:組み立て

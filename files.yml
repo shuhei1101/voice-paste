@@ -7,6 +7,12 @@ files:
       - topic:型
       - topic:ベースライン
       - tool:basedpyright
+  - path: ".claude-plugin/marketplace.json"
+    name: "Claude Code のマーケットプレイスの定義"
+    description: "このリポジトリが配る Claude Code のプラグインの一覧を受け持ち、プラグインを追加・改名するときに参照する。"
+    tags:
+      - topic:プラグイン
+      - tool:claude-code
   - path: ".gitattributes"
     name: "改行コードと差分の扱いの指定"
     description: "ファイルの種類ごとの改行コードとバイナリの扱いを受け持ち、改行コードや差分の扱いを変えるときに参照する。"
@@ -68,6 +74,20 @@ files:
     tags:
       - topic:用語集
       - tool:csv
+  - path: "content/prompts/mcp/voice-paste.yaml"
+    name: "voice-paste の MCP の説明文"
+    description: "Claude Code に表示する MCP の instructions と、用語集のツール・引数の説明文を受け持ち、ツールの引数か使い方の案内を変えるときに参照する。"
+    tags:
+      - topic:プロンプト
+      - topic:用語集
+      - tool:mcp
+    related:
+      - to: MCP-1
+        type: references
+        when: "ツールを追加・削除するとき。"
+      - to: IF-20
+        type: references
+        when: "変更の項目と警告の種類を合わせるとき。"
   - path: "content/prompts/openai-transcribe.yaml"
     name: "OpenAI API の文字起こしのプロンプト"
     description: "keywords[] を受けない OpenAI API の文字起こしのモデルへ指定する手がかりの単語のプロンプトを受け持ち、手がかりの指定方法を変えるときに参照する。"
@@ -951,6 +971,29 @@ files:
       - tool:eslint
       - tool:stylelint
       - tool:vitest
+  - path: "plugins/voice-paste/.claude-plugin/plugin.json"
+    name: "voice-paste のプラグインの定義"
+    description: "Claude Code のプラグイン voice-paste の名前と説明を受け持ち、プラグインの説明を変えるときに参照する。"
+    tags:
+      - topic:プラグイン
+      - tool:claude-code
+  - path: "plugins/voice-paste/.mcp.json"
+    name: "voice-paste のプラグインの MCP の接続"
+    description: "常駐アプリの MCP サーバーの接続先と、ヘッダーを取得するスクリプトの指定を受け持ち、接続先のポートや認証の方法を変えるときに参照する。"
+    tags:
+      - topic:プラグイン
+      - tool:mcp
+      - tool:claude-code
+  - path: "plugins/voice-paste/scripts/auth-headers.sh"
+    name: "MCP の接続のヘッダーを出力するスクリプト"
+    description: "常駐アプリの起動ごとのトークンを Authorization のヘッダーとして出力するスクリプトを受け持ち、トークンのファイルの探し方を変えるときに参照する。"
+    tags:
+      - topic:プラグイン
+      - topic:トークン
+      - tool:wsl
+    related:
+      - to: MOD-166
+        type: implements
   - path: "pyproject.toml"
     name: "常駐アプリのパッケージの定義"
     description: "常駐アプリの依存・エントリーポイント・静的検査の設定を受け持ち、依存や検査の設定を変えるときに参照する。"

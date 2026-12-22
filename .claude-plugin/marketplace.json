@@ -1,0 +1,11 @@
+{
+  "name": "voice-paste",
+  "owner": { "name": "shuhei1101" },
+  "plugins": [
+    {
+      "name": "voice-paste",
+      "source": "./plugins/voice-paste",
+      "description": "voice-paste の用語集を Claude Code から参照・編集する MCP サーバーへ接続する"
+    }
+  ]
+}

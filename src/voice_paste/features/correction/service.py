@@ -254,11 +254,18 @@ def apply_glossary_lines(
     labels, bodies = _split_line_labels(lines)
 
     # 2. 用語集の行の順に置き換え、3. 行の頭へ話者のラベルを戻して始まりの時刻をそのまま残す
-    replaced = _replace_glossary(bodies, entries)
+    replaced = _replace_glossary_lines(bodies, entries)
     return [
         TranscriptLine(text=label + body, start_sec=line.start_sec)
         for line, label, body in zip(lines, labels, replaced, strict=True)
     ]
+
+
+def split_speaker_label(text: str) -> tuple[str, str]:
+    """1 行の文字を、頭の話者のラベル（無ければ空文字）と、残りの文字に分ける。"""
+    matched = SPEAKER_LABEL_PATTERN.match(text)
+    label = matched.group() if matched else ""
+    return label, text[len(label) :]
 
 
 def _split_line_labels(lines: list[TranscriptLine]) -> tuple[list[str], list[str]]:
@@ -266,25 +273,33 @@ def _split_line_labels(lines: list[TranscriptLine]) -> tuple[list[str], list[str
     labels: list[str] = []
     bodies: list[str] = []
     for line in lines:
-        matched = SPEAKER_LABEL_PATTERN.match(line.text)
-        label = matched.group() if matched else ""
+        label, body = split_speaker_label(line.text)
         labels.append(label)
-        bodies.append(line.text[len(label) :])
+        bodies.append(body)
     return labels, bodies
 
 
-def _replace_glossary(bodies: list[str], entries: list[GlossaryEntry]) -> list[str]:
-    """用語集の行の順に、全ての行の誤変換を正しい表記へ置き換える（正しい表記が空の行は誤変換を削除する）。"""
-    result = "\n".join(bodies)
-    replaced: list[str] = []
+def replace_glossary(
+    text: str, entries: Sequence[GlossaryEntry]
+) -> tuple[str, list[GlossaryEntry]]:
+    """用語集の行の順に、誤変換を正しい表記へ置き換えた文字と、適用した行を返却する（正しい表記が空の行は誤変換を削除する）。ログは出さない。"""
+    applied: list[GlossaryEntry] = []
     for entry in entries:
         # 誤変換を含むなら全て正しい表記へ置き換える（正しい表記が空なら誤変換が消える）
-        if entry.wrong in result:
-            result = result.replace(entry.wrong, entry.right)
-            replaced.append(f"{entry.wrong}→{entry.right or DELETED_MARK}")
+        if entry.wrong in text:
+            text = text.replace(entry.wrong, entry.right)
+            applied.append(entry)
+    return text, applied
 
-    if replaced:
-        logger.info("用語集で置き換えた（%s）", ", ".join(replaced))
+
+def _replace_glossary_lines(bodies: list[str], entries: list[GlossaryEntry]) -> list[str]:
+    """全ての行の誤変換を正しい表記へ置き換え、適用した変換をログに残す。"""
+    result, applied = replace_glossary("\n".join(bodies), entries)
+    if applied:
+        logger.info(
+            "用語集で置き換えた（%s）",
+            ", ".join(f"{entry.wrong}→{entry.right or DELETED_MARK}" for entry in applied),
+        )
     # 用語集の行は改行を含まないので、行の数は変わらない
     return result.split("\n")
 

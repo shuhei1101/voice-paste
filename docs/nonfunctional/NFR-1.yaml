@@ -789,6 +789,237 @@ requirements:
     unit: 秒
     rationale: 話者分離のモデルが返却する極端に短い区間でエンジンに断られないようにし、残したい最短の相づち（音声 2 の「なんだ？」0.65 秒。Nemotron-3-Diarization の区間で 0.71 秒）の区切りは残す長さにする。PoC の話者の区切りを作らない長さと同じ 0.3 秒で、音声 1 の入れ替わりは 28/28 だった。`features/transcription/splitter.py` の MIN_PIECE_SEC がこの値を使用する
     overflow: これより短い区切りは前の区切り（先頭なら次の区切り）へまとめる
+  - id: NFR-40
+    name: API サーバーの停止の猶予
+    english_name: api_graceful_shutdown
+    category: 可用性
+    external_constraint: MCP のクライアントが接続を開いたままにすると、uvicorn は接続が全て閉じるまで停止を終えない
+    source_kind: 外部ライブラリの制限
+    source: https://github.com/shuhei1101/voice-paste/pull/404
+    value: '3'
+    unit: 秒
+    rationale: |-
+      停止の処理（`ApiServerRunner.stop`）は、待ち受けのスレッドの終わりを 5 秒待つ。猶予はその内側の待ちのため、規約『資源の値の決め方』の入れ子の待ちのとおり、猶予に 50% の余裕を加えた時間が 5 秒に収まる値にする（5 ÷ 1.5 = 3.33 を秒の単位へ切り捨て）。
+      指定しない場合は、接続中の停止が 5 秒で終わらず、スレッドが残ることを PoC で確認した（2026-12-22。[#408](https://github.com/shuhei1101/voice-paste/pull/408)）。
+    breakdown:
+      - part: 待ち受けのスレッドの終わりを待つ上限
+        value: 5 秒
+        notes: 外側の待ち
+      - part: 余裕
+        value: 50%
+        notes: 規約『資源の値の決め方』の既定
+      - part: 猶予以外の停止の処理
+        value: 0.2 秒
+        notes: PoC で猶予を 2 秒にした実測 2.2 秒との差
+    overflow: 猶予を過ぎた接続と処理中の要求を打ち切って、待ち受けを終える（受け付けの途中のブラウザの音声は送信失敗になる）
+    measurement: pytest のプロセスの中で API のサーバーを起動し、`GET /mcp` の SSE の接続を開いたまま停止する
+    test_file: tests/nfr/test_api_graceful_shutdown.py
+    tests:
+      - name: test_api_graceful_shutdown
+        summary: 接続を開いたままの停止が、待ち受けのスレッドの待ちの上限より前に終わる
+        condition: MCP のクライアントで接続し、`GET /mcp` の応答を開いたままにする
+        measurement: 停止を始めてからスレッドが終わるまでの時間（秒）と、スレッドの生存
+        expected: 5 秒以内にスレッドが終わっている
+    status: planned
+  - id: NFR-41
+    name: 影響の確認で参照する履歴の件数
+    english_name: glossary_check_history_limit
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: PC 性能
+    source: https://github.com/shuhei1101/voice-paste/pull/404
+    value: '1000'
+    unit: 件
+    rationale: |-
+      履歴の保持期間は既定で 1 日で、今の利用者の履歴は 68 件（2026-12-22）のため、通常は全ての履歴を確認できる。保持期間を長くした端末でも、影響の確認の応答時間に収まる件数にする。
+      Windows の端末で、1,280 字のファイル 1,000 件を読み込み、20 個の変換を適用した実測は、5 回の最大が 0.54 秒だった（3,000 件は 1.24 秒。2026-12-22）。
+    overflow: 新しい順に決定値の件数だけを確認し、確認していない古い履歴があることを返却する
+    measurement: 決定値より多い履歴を配置し、影響の確認で確認した件数を調べる
+    test_file: tests/nfr/test_glossary_check_history_limit.py
+    tests:
+      - name: test_glossary_check_history_limit
+        summary: 決定値を超える履歴は、新しい順に決定値の件数だけ確認する
+        condition: 起こした文字の履歴を 1,001 件配置する
+        measurement: 影響の確認の結果の checked_count と truncated
+        expected: checked_count が 1,000、truncated が true
+    status: planned
+  - id: NFR-42
+    name: 影響の確認の応答時間
+    english_name: glossary_check_response_time
+    category: 性能
+    external_constraint: Claude Code の HTTP の MCP サーバーへの 1 回の要求の上限（既定は 60 秒）
+    source_kind: PC 性能
+    source: https://code.claude.com/docs/en/env-vars
+    value: '1'
+    unit: 秒
+    rationale: |-
+      会話の途中で呼ばれるため、上限いっぱいの履歴でも待たせない値にする。
+      履歴 1,000 件の読み込みと変換の適用の実測の最大 0.54 秒に、規約『資源の値の決め方』の余裕 50% を加えた 0.81 秒を、秒の単位へ切り上げた。実測は 5 回のため、決定値はタイムアウトに使用せず、目標として測定する。
+    overflow: 打ち切らずに、確認を終えてから返却する
+    measurement: 決定値の件数の履歴を配置し、`check_glossary_changes` を呼んで応答までを測る
+    test_file: tests/nfr/test_glossary_check_response_time.py
+    tests:
+      - name: test_glossary_check_response_time
+        summary: 上限いっぱいの履歴と変更の件数で、影響の確認が決定値以内に返る
+        condition: 1,280 字の履歴を 1,000 件配置し、変更の件数の上限の変更を 5 回確認する
+        measurement: ツールを呼んでから応答を受けるまでの時間（秒）
+        expected: 5 回とも成功し、中央値が 1 秒以内
+    status: planned
+  - id: NFR-43
+    name: 1 回の依頼で扱う変換の件数
+    english_name: glossary_changes_per_request
+    category: 性能
+    external_constraint: Claude Code が 1 回の MCP のツールの結果を会話に入れる上限 25,000 トークン（既定）と 50,000 字
+    source_kind: 実行基盤の制限
+    source: https://code.claude.com/docs/en/mcp
+    value: '7'
+    unit: 件
+    rationale: |-
+      影響の確認の結果が、全ての変更に警告と例が付いた場合でも上限に収まる件数にする。上限から安全率 20% を除いた 20,000 トークンを、日本語の 1 字を 1 トークンと見積もって 20,000 字とする。
+      誤変換と正しい表記がどちらも上限の 50 字で、1 件の変更に重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く場合を最大とすると、1 件は 2,780 字になる。20,000 ÷ 2,780 = 7.2 を件の単位へ切り捨てた。
+    breakdown:
+      - part: 結果の上限
+        value: 25,000 トークン
+        notes: Claude Code の既定
+      - part: 安全率
+        value: − 20%
+        notes: 規約『資源の値の決め方』の既定
+      - part: 変更の前と後
+        value: 380 字
+        notes: （値 100 字 + 項目名 50 字）× 2 + ほかの項目 80 字
+      - part: 重複の警告
+        value: 290 字
+        notes: 文 80 字 + 関係する変換 150 字 + 項目名 60 字
+      - part: 連鎖と、適用されない変換の警告 4 種類
+        value: 1,360 字
+        notes: （文 80 字 + 関係する変換 150 字 + 適用後の表記 50 字 + 項目名 60 字）× 4
+      - part: 例 3 件
+        value: 750 字
+        notes: （前後 20 字ずつと値 50 字）× 2 + 日時と項目名 70 字 = 250 字 × 3
+      - part: 1 件の合計
+        value: 2,780 字
+        notes: 上の合計
+    overflow: 依頼を断り、受け付けられる件数を返却する
+    measurement: 決定値と同じ件数と、1 件多い件数の変更を確認する
+    test_file: tests/nfr/test_glossary_changes_per_request.py
+    tests:
+      - name: test_glossary_changes_per_request
+        summary: 決定値の件数までの変更を受け付け、最も長くなる結果が 20,000 字に収まる
+        condition: 誤変換と正しい表記が 50 字で、重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く追加を 7 件と 8 件確認する。全ての誤変換を含む履歴を 3 件配置する
+        measurement: 結果の text の文字数（markdown と json）と、エラーの有無
+        expected: 7 件は成功してどちらの形式も 20,000 字以内、8 件はエラー
+    status: planned
+  - id: NFR-44
+    name: 影響の確認結果に入れる例の件数
+    english_name: glossary_check_example_limit
+    category: 性能
+    external_constraint: Claude Code が 1 回の MCP のツールの結果を会話に入れる上限 25,000 トークン（既定）と 50,000 字
+    source_kind: 実行基盤の制限
+    source: https://code.claude.com/docs/en/mcp
+    value: '3'
+    unit: 件
+    rationale: |-
+      変更 1 件ごとの上限。誤認識の文と普段の意味で使った文を並べて比べられる件数にする。
+      全ての変更に例が付いた場合の量は、「1 回の依頼で扱う変換の件数」の見積もりに含めているため、結果の全体での上限は設けない。
+      置き換わる履歴の総数は、例の件数によらず返却する。
+    overflow: 新しい履歴の例から決定値の件数だけを返却する
+    measurement: 決定値より多い履歴で置き換わる変更を確認する
+    test_file: tests/nfr/test_glossary_check_example_limit.py
+    tests:
+      - name: test_glossary_check_example_limit
+        summary: 変更ごとの例が決定値までになり、総数は全件になる
+        condition: 誤変換を含む履歴を 4 件配置し、1 件の追加を確認する
+        measurement: examples の件数と affected_count
+        expected: examples が 3 件、affected_count が 4
+    status: planned
+  - id: NFR-45
+    name: 影響の確認を控える件数
+    english_name: glossary_check_kept
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    source: https://github.com/shuhei1101/voice-paste/pull/404
+    value: '100'
+    unit: 件
+    rationale: |-
+      確認の控えは、ユーザーの回答を待つ間、常駐アプリのメモリに持つ。回答までの時間は決められないため、時間では捨てず、件数で古い順に捨てる（「終わったジョブを持つ件数」と同じ考え方）。
+      1 件は、変更の内容と、確認に使用した用語集の中身を比べるための値で、結果の上限の 20,000 字（約 60 KB）でも 100 件で約 6 MB に収まる。
+    overflow: 最も古い控えを捨て、その確認の ID での書き込みは、影響の確認からやり直すエラーになる
+    measurement: 影響の確認を決定値より 1 回多く呼び、最初と最後の確認の ID で書き込む
+    test_file: tests/nfr/test_glossary_check_kept.py
+    tests:
+      - name: test_glossary_check_kept
+        summary: 控えが決定値を超えると、最も古い確認の ID から使用できなくなる
+        condition: 別々の追加を 101 回確認する
+        measurement: 1 回目と 101 回目の確認の ID での書き込みの結果
+        expected: 1 回目がエラー、101 回目が成功
+    status: planned
+  - id: NFR-46
+    name: 短い変換元とみなす文字数
+    english_name: glossary_short_wrong_length
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    source: https://github.com/shuhei1101/voice-paste/pull/404
+    value: '4'
+    unit: 字
+    rationale: |-
+      この文字数以下の誤変換に、普段の言葉まで置き換わるおそれの警告を付ける。
+      利用者の履歴 68 件（平均 369 字。2026-12-22）で、同じ文字列が別の履歴にも出る割合を長さごとに測ると、4 字は 35.5%、5 字は 21.9% だった。3 分の 1 以上が別の場面でも使用される 4 字までを警告する。
+      実際の誤認識の例では、「デブ」（2 字）と「浅いな」（3 字）に警告が付き、「デブの位置」（5 字）と「エリアスインジェット」（10 字）には付かない。
+      警告は登録を止めない。長い一般語は、履歴で置き換わる件数と例で確認する。
+    breakdown:
+      - part: 1 字
+        value: 96.8%
+        notes: 別の履歴にも出る割合
+      - part: 2 字
+        value: 79.7%
+        notes: 同上
+      - part: 3 字
+        value: 55.9%
+        notes: 同上
+      - part: 4 字
+        value: 35.5%
+        notes: 同上
+      - part: 5 字
+        value: 21.9%
+        notes: 同上
+      - part: 6 字
+        value: 13.1%
+        notes: 同上
+    overflow: 警告を付けて確認の ID を返却し、登録するかはユーザーが決める
+    measurement: 決定値の文字数と、1 字長い誤変換の追加を確認する
+    test_file: tests/nfr/test_glossary_short_wrong_length.py
+    tests:
+      - name: test_glossary_short_wrong_length
+        summary: 決定値の文字数までの誤変換に警告が付く
+        condition: 4 字と 5 字の誤変換の追加を確認する
+        measurement: warnings の short_wrong の有無
+        expected: 4 字に付き、5 字に付かない
+    status: planned
+  - id: NFR-47
+    name: 誤変換と正しい表記の長さ
+    english_name: glossary_entry_length
+    category: 性能
+    external_constraint: Claude Code が 1 回の MCP のツールの結果を会話に入れる上限 25,000 トークン（既定）と 50,000 字
+    source_kind: 実行基盤の制限
+    source: https://code.claude.com/docs/en/mcp
+    value: '50'
+    unit: 字
+    rationale: |-
+      Claude Code から追加・修正する変換の、誤変換と正しい表記それぞれの上限。「1 回の依頼で扱う変換の件数」の見積もりの前提にする。
+      実際の誤認識の例で最も長い「エリアスインジェット」（10 字）の 5 倍にし、前後の言葉を含めた長い言い回しでも登録できるようにする。
+      設定画面から登録する変換には適用しない（今の動作を変えない）。
+    overflow: 依頼を断り、受け付けられる長さを返却する
+    measurement: 決定値の長さと、1 字長い変換の追加を確認する
+    test_file: tests/nfr/test_glossary_entry_length.py
+    tests:
+      - name: test_glossary_entry_length
+        summary: 決定値の長さまでの変換を受け付ける
+        condition: 誤変換と正しい表記のそれぞれを 50 字と 51 字にした追加を確認する
+        measurement: エラーの有無
+        expected: 50 字は成功、51 字はエラー
+    status: planned
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

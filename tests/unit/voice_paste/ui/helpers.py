@@ -104,6 +104,8 @@ def make_ui_deps(
         "default_settings": MagicMock(return_value=load_test_default_settings()),
         "start_audio_file": MagicMock(return_value=None),
         "history_dir": tmp_path / "history",
+        "begin_settings_editing": MagicMock(return_value=None),
+        "end_settings_editing": MagicMock(return_value=None),
     }
     fields.update(overrides)
     # 項目の値は Mock のため、項目名を引数名にして渡す

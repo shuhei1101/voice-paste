@@ -9,6 +9,12 @@
 | ページ | 概要 |
 | --- | --- |
 | [常駐アプリ / 補正 / service.py](./MOD-11.py.yaml) | 用語集の CSV を読み書きし、補正に使用する用語集の誤変換を正しい表記へ置き換える。決まった入力に決まった出力を返却し、特性テストの基準になる。 |
+| [常駐アプリ / 補正 / types.py](./MOD-159.py.yaml) | 用語集を Claude Code から参照・編集するときに渡す型と上限の定数を受け持ち、ツールの返却する項目か上限を変えるときに参照する。 |
+| [常駐アプリ / 補正 / schemas.py](./MOD-160.py.yaml) | check_glossary_changes の引数 changes の入力の型を受け持ち、変更の種類か項目を変えるときに参照する。 |
+| [常駐アプリ / 補正 / query.py](./MOD-161.py.yaml) | 用語集の一覧と、変換の検索を受け持ち、Claude Code へ返却する用語集の参照の内容を変えるときに参照する。 |
+| [常駐アプリ / 補正 / editing.py](./MOD-162.py.yaml) | 用語集の変更の検査・影響の確認・書き込みと、設定画面との排他・確認の控えを受け持ち、Claude Code からの書き込みの決まりを変えるときに参照する。 |
+| [常駐アプリ / 補正 / markdown.py](./MOD-163.py.yaml) | 用語集のツールの結果の Markdown を受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。 |
+| [常駐アプリ / 補正 / tools.py](./MOD-164.py.yaml) | 用語集の 4 つの MCP のツールの登録を受け持ち、ツールの引数か返却の方法を変えるときに参照する。 |
 | [常駐アプリ / 履歴 / service.py](./MOD-9.py.yaml) | 確定した録音と起こした文字を `%LOCALAPPDATA%\voice-paste\history\`（Linux は `~/.local/share/voice-paste/history/`）に残し、保持期間を過ぎたものを削除する。文字起こしの成否より先に録音を残す。 |
 | [常駐アプリ / 出力先 / service.py](./MOD-64.py.yaml) | 常駐アプリ / 出力先 / service.py |
 | [常駐アプリ / 出力先 / service.py](./MOD-59.py.yaml) | 常駐アプリ / 出力先 / service.py |
@@ -79,6 +85,7 @@
 | [常駐アプリ / APIサーバー / app.py](./MOD-19.py.yaml) | 常駐アプリ / APIサーバー / app.py |
 | [常駐アプリ / APIサーバー / body_limit.py](./MOD-17.py.yaml) | 常駐アプリ / APIサーバー / body_limit.py |
 | [常駐アプリ / APIサーバー / error_handlers.py](./MOD-20.py.yaml) | 常駐アプリ / APIサーバー / error_handlers.py |
+| [常駐アプリ / APIサーバー / mcp_server.py](./MOD-165.py.yaml) | 用語集のツールを持つ MCP サーバーの組み立てを受け持ち、MCP サーバーの名前・ツールの集約・接続の提供範囲を変えるときに参照する。 |
 | [常駐アプリ / APIサーバー / middleware.py](./MOD-15.py.yaml) | 常駐アプリ / APIサーバー / middleware.py |
 | [常駐アプリ / APIサーバー / runner.py](./MOD-16.py.yaml) | 常駐アプリ / APIサーバー / runner.py |
 | [常駐アプリ / APIサーバー / token.py](./MOD-18.py.yaml) | 常駐アプリ / APIサーバー / token.py |
@@ -119,5 +126,6 @@
 | [文字起こしワーカー / ワーカー](./MOD-14.yaml) | 常駐サービスの子プロセスとして faster-whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を文字に起こす。CUDA のクラッシュから常駐サービスを守るためにプロセスを分ける。 |
 | [話者分離ワーカー / ワーカー](./MOD-116.yaml) | 常駐サービスの子プロセスとして transformers で話者分離のモデルを持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。torch を常駐サービスに読み込まず、使用されない間はプロセスごと止めて GPU のメモリを空けるためにプロセスを分ける。 |
 | [Haas の文字起こしのサーバー / サーバー](./MOD-98.yaml) | WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。 |
+| [Claude Code のプラグイン / auth-headers.sh](./MOD-166.sh.yaml) | 常駐アプリの起動ごとのトークンを Authorization のヘッダーとして出力するスクリプトを受け持ち、トークンのファイルの探し方を変えるときに参照する。 |
 
 <!-- /table -->

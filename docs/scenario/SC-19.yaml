@@ -1,0 +1,497 @@
+id: SC-19
+visibility: internal
+title: 用語集を Claude Code から編集する
+lead: Claude Code が MCP で用語集の一覧と変換を参照し、影響の確認結果をユーザーに示して確認を取ってから、変換を追加・修正・削除する単一ユースケース。
+primary_actor: Claude Code と会話するユーザー
+stakeholders:
+  - name: ユーザー
+    interest: 確認していない変換が登録されず、普段も使う言葉が置き換わる登録に、書き込む前に気付けること
+trigger: ユーザーが用語集の参照・編集を依頼するか、Claude Code が見つけた誤認識の登録を提案する
+preconditions:
+  - 常駐サービスを起動していて、Claude Code が MCP サーバーに接続している
+success_guarantee: |-
+  影響の確認結果をユーザーに示した内容だけが用語集に書き込まれ、常駐サービスを再起動せずに次の文字起こしから適用される。
+  変えていない変換・オンとオフ・並び順は変わらない。
+minimal_guarantee: |-
+  影響の確認を経ていない内容は書き込まれない。
+  書き込みに失敗しても、用語集のファイルは前の中身のまま残り、録音と文字起こしは止まらない。
+test_file: tests/e2e/単一ユースケース/test_edit_glossary_from_claude_code.py
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: Claude Code を MCP のクライアントに差し替え、決めた順にツールを呼ぶ。ユーザーの確認も、決めた回答に置き換える。常駐アプリを pytest のプロセスの中で起動する
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 履歴
+        description: 起こした文字の履歴が 3 件あり、2 件に登録する変換の誤変換が入っている
+      - name: 登録する変換
+        description: 既存の変換と重ならない、十分に長い誤変換と、正しい表記
+        notes: 「デブの位置」→「dev1」
+    flow: |-
+      <!-- map: {"title": "正常シナリオ"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+        participant HIST as 履歴
+
+        CC->>MCP: 変換の追加の影響を確認する（用語集・誤変換・正しい表記）
+        MCP->>GL: 使用中のプリセットの用語集を全て読み込む
+        MCP->>HIST: 起こした文字を読み込み、変換を適用して比べる
+        MCP-->>CC: 影響の確認結果（置き換わる件数と例・警告・確認した履歴の件数と期間・確認の ID）
+        CC->>U: 影響を示し、登録してよいかを確認する
+        U-->>CC: 登録してよい
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>GL: 変換を末尾に追加して書き込む
+        MCP-->>CC: 書き込んだ変換と、次の文字起こしから適用されること
+      ```
+
+      <!-- /map -->
+    expected:
+      - 影響の確認結果に、置き換わる履歴が 2 件あることと、前後の文の例・確認した履歴の件数と期間が入っている
+      - 警告が無い
+      - 用語集のファイルで、前からある 2 つの変換がオン・オフと並び順を保って残り、追加した変換がオンで末尾にある
+      - 常駐アプリを再起動せずに、動いている常駐アプリの補正に文字を引き渡すと、追加した変換の誤変換が正しい表記に置き換わる
+    notes:
+      履歴の文字: 履歴は用語集で補正した後の文字のため、既存の変換で置き換わる前の言葉は確認できない。影響の確認結果にこのことを添える。
+    test: test_normal
+  - name: 正常シナリオ（警告を受けて変換元を変える）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が無い
+      - name: 履歴
+        description: 短い言葉を誤認識で使った文と、普段の意味で使った文が 1 件ずつある
+        notes: 「デブの位置を確認して」と「デブ猫の動画」
+      - name: 登録する変換
+        description: 始めは短い言葉だけを誤変換にし、次に長い言い回しを誤変換にする
+        notes: 「デブ」→「dev」の後に「デブの位置」→「dev1」
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（警告を受けて変換元を変える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 短い言葉の変換の追加の影響を確認する
+        MCP-->>CC: 影響の確認結果（短い変換元の警告・長い言い回しの勧め・両方の文の例・確認の ID）
+        CC->>U: 普段の言葉まで置き換わることを示し、長い言い回しを提案する
+        U-->>CC: 長い言い回しで登録する
+        CC->>MCP: 長い言い回しの変換の追加の影響を確認する
+        MCP-->>CC: 影響の確認結果（誤認識の文だけの例・別の確認の ID）
+        CC->>U: 影響を示し、登録してよいかを確認する
+        U-->>CC: 登録してよい
+        CC->>MCP: 2 つ目の確認の ID を指定して書き込む
+        MCP->>GL: 変換を追加して書き込む
+        MCP-->>CC: 書き込んだ変換
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 つ目の影響の確認結果に、短い変換元の警告と、2 つの文の両方が置き換わる例が入っている
+      - 2 つ目の影響の確認結果に、短い変換元の警告が無く、置き換わる例が誤認識の文だけになっている
+      - 用語集のファイルに、長い言い回しの変換だけがある
+    test: test_normal_when_change_source_after_warning
+  - name: 正常シナリオ（影響を確認して取りやめる）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 履歴
+        description: 起こした文字の履歴が 3 件あり、2 件に登録する変換の誤変換が入っている
+      - name: ユーザーの回答
+        description: 登録しない
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（影響を確認して取りやめる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP->>GL: 使用中のプリセットの用語集を全て読み込む
+        MCP-->>CC: 影響の確認結果と確認の ID
+        CC->>U: 影響を示し、登録してよいかを確認する
+        U-->>CC: 登録しない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 影響の確認結果が返っている
+      - 用語集のファイルの中身と更新日時が変わっていない
+    test: test_normal_when_stop_after_check
+  - name: 正常シナリオ（変換をまとめて修正・削除する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 4 つある（1 つはオフ）
+      - name: 履歴
+        description: 1 つ目の変換の正しい表記を含む文が 1 件あり、1 つ目から 3 つ目の変換の誤変換を含む文は無い
+        notes: 補正した後の文字のため、オンの変換の誤変換は履歴に残らない
+      - name: 変える内容
+        description: 1 つ目の正しい表記を変え、2 つ目をオフにし、3 つ目を削除する
+        notes: 1 回の依頼にまとめる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（変換をまとめて修正・削除する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換を検索する
+        MCP-->>CC: 該当した変換
+        CC->>MCP: 修正・オフ・削除をまとめた影響を確認する
+        MCP-->>CC: 影響の確認結果（変換ごとの変更の前と後・確認の ID）
+        CC->>U: 変更の前と後を示し、書き込んでよいかを確認する
+        U-->>CC: 書き込んでよい
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>GL: 3 つの変更を 1 回で書き込む
+        MCP-->>CC: 書き込んだ変更
+      ```
+
+      <!-- /map -->
+    expected:
+      - 影響の確認結果に、変換ごとの変更の前と後が入っている
+      - オンの変換の修正・オフ・削除に、履歴から影響を確認できないことが入り、置き換わる箇所が 0 件であることとは区別できる
+      - 用語集のファイルで、1 つ目の正しい表記が変わり、2 つ目がオフになり、3 つ目が無く、4 つ目と並び順が変わっていない
+    test: test_normal_when_update_and_delete
+  - name: 正常シナリオ（用語集の一覧と変換を参照する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 用語集が 3 つある。設定で選んでいるプリセットが使用する用語集・使用しない用語集・見出しの列が無く読み込めない CSV の用語集
+        notes: 1 つ目に、検索する言葉を誤変換に含む変換と、正しい表記に含むオフの変換がある
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（用語集の一覧と変換を参照する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 用語集の一覧を取得する
+        MCP->>GL: 用語集を全て読み込む
+        MCP-->>CC: 用語集ごとの名前・変換の件数・補正に使用中か・読み込めない理由
+        CC->>MCP: 言葉を指定して変換を検索する
+        MCP-->>CC: 該当した変換（用語集・誤変換・正しい表記・オンかオフか）と総数
+      ```
+
+      <!-- /map -->
+    expected:
+      - 一覧に 3 つの用語集があり、1 つ目だけが補正に使用中になっている
+      - 読み込めない用語集に、件数の代わりに理由が入っている
+      - 検索の結果に、誤変換で該当した変換と、正しい表記で該当したオフの変換の両方がある
+      - 用語集のファイルが変わっていない
+    notes:
+      該当が無い検索: 該当する変換が無ければ、空の一覧と総数 0 を返却し、エラーにしない。
+    test: test_normal_when_browse
+  - name: 正常シナリオ（注意が要る変換の影響を確認する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 3 つある。2 つにはオンの変換が 1 つずつあり、残りの 1 つは見出しの列が無く読み込めない
+      - name: 確認する変換
+        description: 次の 6 つを 1 つずつ確認する。別の用語集に同じ誤変換がある変換・既存の変換の正しい表記を誤変換に含む変換・後の用語集の誤変換を正しい表記に含む変換・先に並ぶ既存の変換の誤変換を誤変換に含む変換・後の用語集の誤変換の一部を誤変換にする変換・正しい表記が空の変換
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（注意が要る変換の影響を確認する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP->>GL: 使用中のプリセットの用語集を並びの順に読み込む
+        MCP-->>CC: 影響の確認結果（該当する警告・関係する既存の変換と用語集の名前・確認の ID）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 同じ誤変換がある変換に、重複の警告と既存の変換が入り、先に並ぶ変換だけが適用されることが分かる
+      - 既存の変換の結果を置き換える変換と、結果が既存の変換で置き換わる変換に、連鎖の警告と最終の表記が入っている
+      - 先に並ぶ短い変換のため適用されない変換と、既存の長い変換を適用されなくする変換に、適用されないことの警告と関係する変換が入っている
+      - 正しい表記が空の変換に、誤変換が文字から削除されることの警告が入っている
+      - どの確認結果にも、読み込めない用語集の名前と、その用語集を除いて確認したことが入っている
+      - 用語集のファイルが変わっていない
+    notes:
+      読み込めない別の用語集: 書き込む用語集とは別の用語集が読み込めない場合は、補正と同じく飛ばして確認を続ける。書き込む用語集が読み込めない場合は、異常シナリオ（読み込めない用語集へ登録する） のとおり断る。
+    test: test_normal_when_check_risky_entry
+  - name: 正常シナリオ（補正に使用中でない用語集へ登録する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用しない用語集へ登録する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（補正に使用中でない用語集へ登録する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 使用中でない用語集への追加の影響を確認する
+        MCP-->>CC: 影響の確認結果（補正に適用されないこと・使用中の用語集の名前・確認の ID）
+        CC->>U: 適用されないことを示し、登録してよいかを確認する
+        U-->>CC: 登録してよい
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>GL: 変換を追加して書き込む
+        MCP-->>CC: 書き込んだ変換と、補正に適用されないこと
+      ```
+
+      <!-- /map -->
+    expected:
+      - 影響の確認結果と書き込みの結果の両方に、補正に適用されないことが入っている
+      - 指定した用語集のファイルに変換が追加され、ほかの用語集のファイルは変わっていない
+    test: test_normal_when_glossary_not_in_use
+  - name: 正常シナリオ（履歴が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 履歴
+        description: 起こした文字の履歴が 1 件も無い
+        notes: 履歴を残さない設定も同じ結果になる
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（履歴が無い）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant HIST as 履歴
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP->>HIST: 起こした文字を探す
+        MCP-->>CC: 影響の確認結果（確認した履歴が 0 件で、影響を確認できていないこと・確認の ID）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 影響の確認結果に、確認した履歴が 0 件で影響を確認できていないことが入り、置き換わる箇所が無いこととは区別できる
+      - 確認の ID が返っている
+    test: test_normal_when_no_history
+  - name: 異常シナリオ（影響を確認せずに書き込む）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 確認の ID
+        description: 発行していない ID・書き込みに使用済みの ID・常駐アプリの再起動の前に発行した ID のそれぞれを指定する
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（影響を確認せずに書き込む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP-->>CC: エラー（確認の ID が無効で、影響の確認からやり直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、影響の確認からやり直すことが入っている
+      - 用語集のファイルが変わっていない
+    test: test_error_when_not_checked
+  - name: 異常シナリオ（確認の後に用語集が変わる）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 確認の後の変更
+        description: 影響を確認した後に、設定画面での保存と同じ処理で用語集の別の変換を変える
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（確認の後に用語集が変わる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP-->>CC: 影響の確認結果と確認の ID
+        Note over GL: 設定画面の保存で変換が変わる
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>GL: 用語集を読み込み、確認のときと比べる
+        MCP-->>CC: エラー（用語集が変わったため、影響の確認からやり直すこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、用語集が変わったことと、影響の確認からやり直すことが入っている
+      - 用語集のファイルに、設定画面で保存した変更が残り、追加しようとした変換は無い
+    notes:
+      比べる範囲: 書き込む用語集と、影響の確認に使用した用語集・プリセットの構成のどれかが変わっていれば断る。履歴が増えたことでは断らない。
+    test: test_error_when_glossary_changed
+  - name: 異常シナリオ（設定画面を開いている）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 設定画面
+        description: 影響を確認した後に、設定画面を開く
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（設定画面を開いている）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant SW as 設定画面
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP-->>CC: 影響の確認結果と確認の ID
+        Note over SW: ユーザーが設定画面を開く
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>SW: 開いているかを確認する
+        MCP-->>CC: エラー（設定画面を閉じてから書き込むこと）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、設定画面を閉じてから書き込むことが入っている
+      - 用語集のファイルが変わっていない
+      - 設定画面を閉じた後に同じ確認の ID で書き込むと、変換が追加される
+    notes:
+      断る理由: 設定画面は開いたときに読み込んだ変換を保存で丸ごと書き込むため、開いている間に書き込んだ変換は保存で消える。一覧・検索・影響の確認は、開いている間も使用できる。
+    test: test_error_when_settings_open
+  - name: 異常シナリオ（読み込めない用語集へ登録する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 見出しの列が無く読み込めない CSV の用語集へ登録する
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（読み込めない用語集へ登録する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP->>GL: 用語集を読み込む
+        MCP-->>CC: エラー（用語集を読み込めない理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、読み込めない用語集の名前と理由が入っている
+      - 用語集のファイルが変わっていない
+    test: test_error_when_glossary_unreadable
+  - name: 異常シナリオ（用語集のファイルへ書き込めない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 書き込みの失敗
+        description: 用語集のファイルの置き換えが失敗する状態にする
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（用語集のファイルへ書き込めない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant GL as 用語集のファイル
+
+        CC->>MCP: 変換の追加の影響を確認する
+        MCP-->>CC: 影響の確認結果と確認の ID
+        CC->>MCP: 確認の ID を指定して書き込む
+        MCP->>GL: 書き込みに失敗する
+        MCP-->>CC: エラー（書き込めなかった理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、書き込めなかった理由が入っている
+      - 用語集のファイルの中身が元のまま残り、一時のファイルが残っていない
+      - 失敗の原因を除いた後に同じ確認の ID で書き込むと、変換が追加される
+    test: test_error_when_write_failed
+  - name: 異常シナリオ（受け付けられない内容を指定する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 用語集
+        description: 設定で選んでいる用語集のプリセットが使用する用語集が 1 つあり、変換が 2 つある（1 つはオフ）
+      - name: 指定する内容
+        description: 無い用語集の名前・無い変換の修正と削除・同じ誤変換の変換が 2 つあり 1 つに特定できない修正と削除・空の誤変換・改行を含む誤変換と正しい表記・誤変換と同じ正しい表記のそれぞれ
+        notes: parametrize で並べる。正しい変換を 1 つ、同じ依頼に含める
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（受け付けられない内容を指定する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        CC->>MCP: 変換の影響を確認する
+        MCP-->>CC: エラー（受け付けられない変換と理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - エラーに、受け付けられない変換と理由が入っている
+      - 1 つに特定できない指定のエラーに、該当した変換が全て入っている
+      - 確認の ID が返っていない
+      - 用語集のファイルが変わっていない
+    test: test_error_when_invalid_input
+notes:
+  ユーザーの確認: |-
+    Claude Code が実際にユーザーへ確認したかは、MCP サーバーからは検証できない。
+    確認を取る決まりを、MCP の instructions と書き込みのツールの説明に記載して守らせる。
+  まとめた依頼: 1 回の依頼に、1 つの用語集への追加・修正・削除を複数まとめられる。全てを書き込むか、1 つも書き込まないかのどちらかにする。
+  同時の書き込み: 複数の Claude Code から同時に書き込みが来た場合は 1 件ずつ処理し、後の書き込みは 異常シナリオ（確認の後に用語集が変わる） と同じ扱いにする。
+refs:
+  - to: SC-6
+    item: scenarios[正常シナリオ（用語集の行を編集する）]
+    type: references
+    when: 設定画面からの用語集の編集と、書き込む内容・同時に編集した場合の扱いを揃えるとき。
+  - to: SC-9
+    item: scenarios[正常シナリオ].notes[用語集の重なり]
+    type: requires
+    when: 重複と連鎖の判定を、補正で変換を適用する順に合わせるとき。
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:補正
+  - name: topic:履歴
+  - name: action:編集
+  - name: action:登録
+  - name: action:削除
+  - name: action:確認
+  - name: tool:mcp
+  - name: tool:claude-code

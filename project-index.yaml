@@ -548,6 +548,9 @@ nav:
               items:
                 - page: interface/IF-15
             - auto: {document: interface}
+        - group: MCP サーバー
+          items:
+            - auto: {document: mcp_server}
         - group: モジュール構成
           items:
             - group: 起動と配線
@@ -592,6 +595,12 @@ nav:
             - group: 補正
               items:
                 - page: module/MOD-11
+                - page: module/MOD-159
+                - page: module/MOD-160
+                - page: module/MOD-161
+                - page: module/MOD-162
+                - page: module/MOD-163
+                - page: module/MOD-164
             - group: 出力先
               items:
                 - page: module/MOD-7
@@ -627,6 +636,7 @@ nav:
                 - page: module/MOD-16
                 - page: module/MOD-18
                 - page: module/MOD-21
+                - page: module/MOD-165
             - group: ホットキーと画面
               items:
                 - page: module/MOD-5
@@ -719,6 +729,9 @@ nav:
                 - page: module/MOD-143
                 - page: module/MOD-156
                 - page: module/MOD-157
+            - group: Claude Code のプラグイン
+              items:
+                - page: module/MOD-166
             - auto: {document: module}
         - group: 画面設計
           items:

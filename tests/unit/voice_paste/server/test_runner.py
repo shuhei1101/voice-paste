@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import socket
 from typing import TYPE_CHECKING
@@ -12,9 +13,10 @@ from typing import TYPE_CHECKING
 import httpx
 import pytest
 from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import AsyncIterator, Iterator
 
     from voice_paste.server.runner import ApiServerRunner
 
@@ -38,6 +40,23 @@ def _make_app() -> FastAPI:
     def ping() -> dict[str, str]:
         """疎通の確認に応答する。"""
         return {"status": "ok"}
+
+    return app
+
+
+def _make_endless_app() -> FastAPI:
+    """GET /endless が、1 行を返した後に応答を終えない小さな app を作る。"""
+    app = FastAPI()
+
+    async def endless() -> AsyncIterator[bytes]:
+        """1 行を返した後、終わらずに待つ。"""
+        yield b"started\n"
+        await asyncio.Event().wait()
+
+    @app.get("/endless")
+    def stream() -> StreamingResponse:
+        """終わらない応答を返す。"""
+        return StreamingResponse(endless())
 
     return app
 
@@ -116,6 +135,32 @@ def test_stop(runners: list[ApiServerRunner]) -> None:
     assert not runner.is_alive()
     with socket.socket() as reopened:
         reopened.bind((LOOPBACK, port))
+
+
+def test_stop_when_connection_open(runners: list[ApiServerRunner]) -> None:
+    """開いたままの接続があっても、上限の中で止まる（正常系）。"""
+    from voice_paste.server.runner import ApiServerRunner
+
+    # 準備
+    port = _free_port()
+    runner = ApiServerRunner(_make_endless_app(), port)
+    runners.append(runner)
+    assert runner.start(START_TIMEOUT_SEC) is True
+
+    # 実行: 応答の始まりを受け取り、接続を開いたまま止める
+    with httpx.stream(
+        "GET", f"http://{LOOPBACK}:{port}/endless", timeout=REQUEST_TIMEOUT_SEC
+    ) as response:
+        lines = response.iter_lines()  # 手放すと接続が閉じるため、止め終えるまで持つ
+        first_line = next(lines)
+        runner.stop()
+
+    # 検証
+    assert first_line == "started"
+    assert not runner.is_alive()
+    reopened = ApiServerRunner(_make_app(), port)
+    runners.append(reopened)
+    assert reopened.start(START_TIMEOUT_SEC) is True
 
 
 def test_stop_when_not_started() -> None:

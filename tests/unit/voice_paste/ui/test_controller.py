@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
+import pytest
 from PySide6.QtCore import QEvent, QPoint, QRegularExpression, QTimer
 from PySide6.QtWidgets import QFileDialog, QLineEdit, QListWidget, QSlider, QWidget
 
@@ -22,11 +23,11 @@ from voice_paste.shared.errors import DeliveryError
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
     from PySide6.QtWidgets import QApplication
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.settings import Settings
+    from voice_paste.shared.types import GlossaryEntry
     from voice_paste.ui.controller import UiController, UiDeps
 
 NEW_VOLUME_PERCENT = 30
@@ -519,6 +520,50 @@ def test_open_settings_with_group(qapp: QApplication, tmp_path: Path) -> None:
     assert _current_group(window) == "ショートカット"
     assert len(_shortcut_rows(window)) == 1
     window.close_without_confirm()
+
+
+def test_open_settings_when_editing_gate(qapp: QApplication, tmp_path: Path) -> None:
+    """開いている間を用語集の書き込みに伝える（正常系）。"""
+    # 準備: 呼ばれた順を控える
+    calls: list[str] = []
+
+    def read_glossary(_path: Path) -> list[GlossaryEntry]:
+        """読み込んだことを控え、空の用語集を返す。"""
+        calls.append("read")
+        return []
+
+    parts = _make_controller(
+        tmp_path,
+        begin_settings_editing=lambda: calls.append("begin"),
+        read_glossary=read_glossary,
+        end_settings_editing=lambda: calls.append("end"),
+    )
+
+    # 実行: 開いたままもう一度呼んでから、取り消しで閉じる
+    parts.controller.open_settings()
+    parts.controller.open_settings()
+    window = parts.controller.settings_window
+    assert window is not None
+    calls.append("close")
+    window.try_close()
+
+    # 検証
+    assert calls == ["begin", "read", "close", "end"]
+
+
+def test_open_settings_when_window_fails(qapp: QApplication, tmp_path: Path) -> None:
+    """設定画面を作れなければ書き込みを断ったままにしない（異常系）。"""
+    # 準備
+    parts = _make_controller(
+        tmp_path, read_glossary=MagicMock(side_effect=RuntimeError("画面を作れない"))
+    )
+
+    # 実行・検証
+    with pytest.raises(RuntimeError, match="画面を作れない"):
+        parts.controller.open_settings()
+    mock_of(parts.deps.begin_settings_editing).assert_called_once_with()
+    mock_of(parts.deps.end_settings_editing).assert_called_once_with()
+    assert parts.controller.settings_window is None
 
 
 def test_open_settings_when_minimized(qapp: QApplication, tmp_path: Path) -> None:

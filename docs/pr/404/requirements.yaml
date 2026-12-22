@@ -1,0 +1,160 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-18.yaml
+    impact: new
+    detail: 会話の中で気付いた誤認識を、ユーザーの確認を取って Claude Code から用語集へ登録し、次の録音の文字に反映するまで
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-19.yaml
+    impact: new
+    detail: Claude Code から用語集の一覧と変換を参照し、影響を確認してから変換を追加・修正・削除する
+    depends_on:
+      - docs/scenario/SC-18.yaml
+  - kind: single
+    scenario: docs/scenario/SC-20.yaml
+    impact: new
+    detail: プラグインを入れた Claude Code が、動いている常駐アプリへ接続する。常駐アプリの再起動の後も設定を変えずに再接続できる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 文字起こしのたびに用語集を再度読み込んで補正する流れは同じ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 設定画面で用語集を編集して保存する流れは同じ。設定画面を開いている間は、Claude Code からの書き込みを断る（SC-19）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 起動の流れは同じで、依存と待ち受ける機能が増える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: API で録音を操作する流れは同じで、同じ待ち受けに用語集の操作が加わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字を貼り付ける流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末から音声を送信する流れは同じで、同じ待ち受けに用語集の操作が加わる
+    depends_on: []
+docs:
+  - page: docs/guide/Claude Code から用語集を編集する.md
+    new: true
+    change: プラグインの入れ方・接続の設定・登録の流れ・警告の意味を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/guide/MCP.md
+    new: true
+    change: MCP のツールの一覧（引数・返却する内容・断る条件）を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 追加した 2 ページの行を追加する（README.md は再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 追加した 2 ページの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/guide/録音して貼り付ける.md
+    new: false
+    change: 用語集のセクションに、Claude Code から編集できることとページへのリンクを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: Claude Code と MCP の接続・常駐アプリの役割・API を許可する条件に MCP を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
+  - page: docs/library/LIB-58.yaml
+    new: true
+    change: 公式の MCP Python SDK（mcp）の、使用する部分の設計書を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: mcp の行を追加する（README.md は再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
+  - page: docs/mcp-server/index.yaml
+    new: true
+    change: MCP サーバーの設計書のフォルダの目次を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:18:08.481894+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: mcp-server/ の行を追加する（README.md は再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:18:08.481894+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 影響の確認で参照する履歴の件数・返却する例の件数の上限と応答時間と、API サーバーの停止の猶予の秒数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: api.port の説明に、MCP の接続先のポートでもあることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:09.888249+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: プラグインのフォルダと MCP の説明文のファイルを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:42:07.710379+00:00'
+  - page: files.yml
+    new: false
+    change: プラグイン・マーケットプレイスの定義と MCP の説明文のファイルの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:56:01.748448+00:00'
+  - page: docs/guide/API.md
+    new: false
+    change: 同じポートの /mcp が MCP サーバーであることと、MCP のページへのリンクを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 単体テストの前提に、プラグインのスクリプトのテストを Linux のみで実行することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:58:36.547973+00:00'
+scope_out:
+  - item: Claude Code からの用語集そのものの追加・削除・改名と、用語集のプリセットの編集・切り替え
+    reason: 要望は用語集の一覧の参照と変換の編集で、用語集とプリセットの編集は設定画面でできるため対応しない
+    plan: none
+  - item: Claude Code からの表記のヒントとハルシネーションの文言の編集
+    reason: 要望に含まれず、設定画面で編集できるため対応しない
+    plan: none
+  - item: 誤認識の対応表をユーザーの CLAUDE.md に記載する
+    reason: 起点 Issue で見送った案のため対応しない
+    plan: none
+  - item: 外の端末（ゲートウェイの経由）からの MCP の利用
+    reason: 要望は手元の Claude Code からの登録で、履歴の文を返却する経路を外へ公開しないため対応しない
+    plan: none
+  - item: アーキテクチャ図の常駐アプリ・文字起こしワーカー・話者分離ワーカーの Python のバージョンの修正
+    reason: 設計書と実態の不一致（記載は 3.11、.python-version は 3.14）で、今回の要望に含まれない
+    plan: '#407'

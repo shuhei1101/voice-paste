@@ -22,6 +22,8 @@ Linux では `Origin` によらず 404 を返却する。
 - `Origin` が無いか、設定の `api.allowed_web_origins`（[起動と設定](./起動と設定.md#外の端末のブラウザに許す-origin)）の一覧にあれば通す（同じ端末のほかのプロセスは `Origin` を付けずに送信できる）
 - 外からの認証は、ゲートウェイの Cloudflare Access が持つ
 
+同じポートの `/mcp` は、用語集を編集する MCP サーバーで、トークンの条件は `/sessions` と同じ（[MCP](./MCP.md)）。
+
 `/web/` の下の音声の受け付けは `/sessions` と排他せず、録音・文字起こしの処理中も受け付ける。
 
 エラーは `application/problem+json`（`type`・`title`・`status`・`detail`）で返る。

@@ -1,0 +1,136 @@
+id: MOD-163
+visibility: internal
+title: 常駐アプリ / 補正 / markdown.py
+lead: 用語集のツールの結果の Markdown を受け持ち、Claude Code へ返却する文の並びを変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/correction/test_markdown.py
+constants:
+  - name: OP_LABELS
+    title: 変更の種類の表示
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    summary: 変更の種類 → Markdown に出す名前（追加・修正・削除）
+    value: '{"add": "追加", "update": "修正", "delete": "削除"}'
+functions:
+  - name: render_overview
+    title: 一覧の Markdown
+    kind: 関数
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 用語集の一覧を表にする
+    args:
+      - name: overview
+        type: GlossaryOverview
+        required: true
+        passing: positional
+        description: 一覧
+    returns:
+      type: str
+      description: Markdown
+    process: 1. 選んでいるプリセットの名前の行と、名前・使用中か・プリセット・件数・オンの件数・読み込めない理由の表を作る
+    unit_tests:
+      - name: test_render_overview
+        case: 正常
+        summary: 全ての項目を表に入れる
+        condition: 使用中の用語集と、読み込めない用語集
+        mock: なし
+        expected: 表に 2 行あり、読み込めない理由が入る
+  - name: render_search_page
+    title: 検索の Markdown
+    kind: 関数
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 検索の結果を表にする
+    args:
+      - name: page
+        type: SearchPage
+        required: true
+        passing: positional
+        description: 検索の結果
+    returns:
+      type: str
+      description: Markdown
+    process: |-
+      1. 総数の行と、用語集・position・誤変換・正しい表記・オンかの表を作る
+      2. next_cursor と、飛ばした用語集があれば行を加える
+    unit_tests:
+      - name: test_render_search_page_when_cell_has_pipe
+        case: 正常
+        summary: 表を崩す文字を置き換える
+        condition: 正しい表記に `|` を含む変換
+        mock: なし
+        expected: '`\|` に置き換わり、列の数が変わらない'
+  - name: render_check_result
+    title: 影響の確認の Markdown
+    kind: 関数
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 影響の確認の結果を、ユーザーに示せる順に並べる
+    args:
+      - name: result
+        type: CheckResult
+        required: true
+        passing: positional
+        description: 影響の確認の結果
+    returns:
+      type: str
+      description: Markdown
+    process: |-
+      1. 用語集の名前と、次の文字起こしから適用されるかの行を作る
+      2. 変更ごとに、前と後・履歴への影響・例を並べる。unavailable と partial は、確認できない理由を添える
+      3. 警告を並べる
+      4. 確認した履歴の件数と期間、飛ばした用語集を並べる
+      5. check_id と、ユーザーに示して確認を取ってから書き込むことの行で終える
+    unit_tests:
+      - name: test_render_check_result
+        case: 正常
+        summary: 全ての項目を並べる
+        condition: 警告・例・飛ばした用語集を持つ結果
+        mock: なし
+        expected: それぞれの値と check_id、確認を取る行が入る
+      - name: test_render_check_result_when_unavailable
+        case: 正常
+        summary: 確認できない影響を「影響なし」と書かない
+        condition: history_check が unavailable の変更
+        mock: なし
+        expected: 履歴から確認できないことが入り、「0 件」が入らない
+  - name: render_apply_result
+    title: 書き込みの Markdown
+    kind: 関数
+    container: features/correction/markdown.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 書き込んだ変更を並べる
+    args:
+      - name: result
+        type: ApplyResult
+        required: true
+        passing: positional
+        description: 書き込みの結果
+    returns:
+      type: str
+      description: Markdown
+    process: |-
+      1. 用語集の名前と、次の文字起こしから適用されるかの行を作る
+      2. 変更ごとに前と後を並べる
+    unit_tests:
+      - name: test_render_apply_result_when_not_in_use
+        case: 正常
+        summary: 適用されないことを示す
+        condition: applies_to_next_transcription が False の結果
+        mock: なし
+        expected: 使用中でないため適用されないことが入る
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | Markdown を作る関数 | markdown・render・表 | render_prompt（プロンプトの描画） | 別に新規作成する。プロンプトの本文に変数を入れる処理で、意味が違う |
+tags:
+  - name: topic:用語集
+    main: true
+  - name: tool:markdown
+  - name: tool:mcp
+  - name: action:変換

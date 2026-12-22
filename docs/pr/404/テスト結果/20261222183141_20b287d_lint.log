@@ -1,0 +1,72 @@
+実行した commit: d011ea5（docs/pr/404/ の外の変更は 20b287d まで）
+実行したコマンド: テスト実行方法の TL-5 の全件実行
+
+d011ea5 docs: PR ドキュメント #404 のプラグインの登録のスクリプトに、一時的な通信エラーの再試行を追加
+Resolved 122 packages in 3ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 148 files, 376 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> tsc -p tsconfig.json
+
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3242 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-BMU4Foja.css    268.33 kB │ gzip:  39.38 kB
+src/voice_paste/server/web/assets/index-Bpw6es1U.js     546.86 kB │ gzip: 169.91 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.71s
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
+521 files already formatted
+All checks passed!
+updated undefined with 1819 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit=0

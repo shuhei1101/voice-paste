@@ -1,0 +1,189 @@
+id: MOD-161
+visibility: internal
+title: 常駐アプリ / 補正 / query.py
+lead: 用語集の一覧と、変換の検索を受け持ち、Claude Code へ返却する用語集の参照の内容を変えるときに参照する。
+test_files:
+  - tests/unit/voice_paste/features/correction/test_query.py
+functions:
+  - name: read_snapshot
+    title: 用語集の中身の読み込み
+    kind: 関数
+    container: features/correction/query.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 用語集 1 つの行か、読み込めない理由を返却する。例外を送出しない
+    args:
+      - name: glossary
+        type: GlossarySettings
+        required: true
+        passing: positional
+        description: 用語集（path は絶対パス）
+    returns:
+      type: GlossarySnapshot
+      description: 用語集の中身
+    process: |-
+      1. read_glossary_rows で行を読み込み、GlossarySnapshot にする（ファイルが無ければ 0 件）
+         - GlossaryReadError の場合、rows を空、error を例外のメッセージにする
+    unit_tests:
+      - name: test_read_snapshot_when_unreadable
+        case: 正常
+        summary: 読み込めない CSV は理由を持つ
+        condition: 見出しの列が無い CSV
+        mock: なし（一時フォルダ）
+        expected: rows が空で、error が GlossaryReadError のメッセージ
+  - name: find_glossary
+    title: 用語集の選択
+    kind: 関数
+    container: features/correction/query.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 一覧から名前の用語集を選ぶ。検索と、編集の状態の読み込みが使用する
+    args:
+      - name: glossaries
+        type: Sequence[GlossarySettings]
+        required: true
+        passing: positional
+        description: 用語集の一覧
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 用語集の名前
+    returns:
+      type: GlossarySettings
+      description: 名前の用語集
+    exceptions:
+      - name: GlossaryEditError
+        condition: 一覧に無い
+    process: 1. 名前が一致する用語集を返却する。無ければ今ある名前を並べた GlossaryEditError を送出する（単体テストは search_entries と read_editing_state のテストが受け持つ）
+  - name: list_glossaries
+    title: 用語集の一覧
+    kind: 関数
+    container: features/correction/query.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 用語集ごとの件数・使用中か・読み込めない理由を返却する
+    args:
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
+    returns:
+      type: GlossaryOverview
+      description: 一覧
+    process: |-
+      1. deps.get_settings の設定から、resolve_glossaries・resolve_glossary_presets・pick_glossary_preset で用語集・プリセット・選んでいるプリセットを取得する
+      2. 用語集ごとに read_snapshot で読み込み、件数・オンの件数・使用するプリセットの名前をまとめる（読み込めなければ件数を None にする）
+    unit_tests:
+      - name: test_list_glossaries
+        case: 正常
+        summary: 使用中かと件数をまとめる
+        condition: 「既定」が「共通」、「会議用」が「会議」を使用し、「既定」を選んだ設定。「共通」は 3 行（1 行はオフ）
+        mock: なし（一時フォルダ）
+        expected: 「共通」が in_use=True・3 件・オン 2 件、「会議」が in_use=False・presets=["会議用"]
+      - name: test_list_glossaries_when_unreadable
+        case: 正常
+        summary: 読み込めない用語集も一覧に残す
+        condition: 見出しの列が無い CSV の用語集
+        mock: なし（一時フォルダ）
+        expected: 件数が None で、error に理由が入る
+  - name: search_entries
+    title: 変換の検索
+    kind: 関数
+    container: features/correction/query.py
+    usecase: 用語集を Claude Code から編集する
+    scope: public
+    summary: 条件に該当する変換を、件数と字数の上限で区切って返却する
+    args:
+      - name: deps
+        type: GlossaryToolDeps
+        required: true
+        passing: positional
+        description: ツールの依存
+      - name: query
+        type: str | None
+        required: true
+        passing: keyword
+        description: 誤変換か正しい表記に含む言葉
+      - name: glossary
+        type: str | None
+        required: true
+        passing: keyword
+        description: 絞り込む用語集の名前
+      - name: limit
+        type: int
+        required: true
+        passing: keyword
+        description: 件数の上限
+      - name: cursor
+        type: str | None
+        required: true
+        passing: keyword
+        description: 続きの位置
+      - name: render
+        type: Callable[[SearchPage], str]
+        required: true
+        passing: keyword
+        description: 返却する形式の text を作る関数。字数を数えるために使用する
+    returns:
+      type: SearchPage
+      description: 検索の結果
+    exceptions:
+      - name: GlossaryEditError
+        condition: limit・cursor・glossary が正しくない
+    process: |-
+      1. limit が 1〜SEARCH_LIMIT_MAX でなければ GlossaryEditError を送出する
+      2. cursor を始まりの位置（10 進の数字だけの文字列。無ければ 0）にする。数字でなければ GlossaryEditError を送出する
+      3. glossary を指定した場合、resolve_glossaries の一覧から find_glossary で選ぶ
+      4. 用語集の並びで read_snapshot し、読み込めない用語集は skipped_glossaries に入れる
+      5. query と、誤変換・正しい表記を NFKC と casefold でそろえ、どちらかに含む行を、行の順番つきで集める
+      6. 始まりの位置から limit 件を取り、続きがあれば次の位置を next_cursor にした SearchPage を作る
+      7. render した字数が SEARCH_RESULT_MAX_CHARS を超え、2 件以上あれば、末尾の 1 件を除いて 6 からやり直す
+    unit_tests:
+      - name: test_search_entries
+        case: 正常
+        summary: 大文字小文字を区別せずに両方の列から探す
+        condition: 「エリアス」→「alias」・オフの「浅いな」→「assignee」を含む用語集と query「As」
+        mock: なし（一時フォルダ）
+        expected: 2 件が行の順番 2・3 で返り、total が 2
+      - name: test_search_entries_when_paginated
+        case: 正常
+        summary: 続きを重複せずに返却する
+        condition: 5 行の用語集を limit=2 で最後まで取得する
+        mock: なし（一時フォルダ）
+        expected: 3 回で 5 件が行の順に返り、最後の next_cursor が None
+      - name: test_search_entries_when_result_too_long
+        case: 正常
+        summary: 字数の上限で区切る
+        condition: 正しい表記が 5,000 字の行が 5 つ・limit=5
+        mock: なし（一時フォルダ）
+        expected: 件数が 5 より少なく、render した字数が上限以下で、next_cursor がある
+      - name: test_search_entries_when_single_entry_too_long
+        case: 正常
+        summary: 1 件目は長さによらず返却する
+        condition: 正しい表記が 30,000 字の行が 1 つ
+        mock: なし（一時フォルダ）
+        expected: 1 件が返る
+      - name: test_search_entries_when_invalid_argument
+        case: 異常
+        summary: 正しくない引数を断る
+        condition: limit=0・limit=101・cursor=「abc」・一覧に無い glossary（parametrize で並べる）
+        mock: なし（一時フォルダ）
+        expected: GlossaryEditError。無い用語集のメッセージには今ある名前が入る
+        exception: limit・cursor・glossary が正しくない
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | read_snapshot | 読み込み・load・read・rows | load_glossary（読み込めなければ空・オフを除く）・read_glossary_rows（例外を送出する） | 別に新規作成する。read_glossary_rows を呼び、読み込めない理由を値として持つ |
+    | find_glossary | 用語集・選ぶ・find・name | list_preset_glossaries（プリセットの用語集を並べる） | 別に新規作成する。名前が無い場合に断る文を持ち、検索と編集の 2 か所で使用する |
+    | list_glossaries | 一覧・list・glossaries | resolve_glossaries（設定から一覧を解決する） | 別に新規作成する。resolve_glossaries を呼び、CSV の件数を加える |
+    | search_entries | 検索・search・find・casefold | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+tags:
+  - name: topic:用語集
+    main: true
+  - name: topic:プリセット
+  - name: tool:mcp
+  - name: action:検索
+  - name: action:取得

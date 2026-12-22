@@ -1,0 +1,99 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの変更のため
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: PoC 検証
+    status: done
+    note: 常駐アプリへの MCP の組み込みと、WSL の Claude Code から起動ごとのトークンで接続できるか。成功条件は常駐アプリの計画書の「PoC の成功条件」
+    updated_by: planner
+    updated_at: '2026-12-22T06:22:55.033475+00:00'
+  - process: 複合ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:29:42.617356+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:41:48.809793+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目が変わらないため（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 用語集の CSV・履歴・トークンのファイルの構造を変えないため
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:05:11.985565+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: done
+    note: MCP サーバーの設計書を新規作成する（判定フローチャート『機能を呼ぶインターフェースの選び方』で、検証が要る書き込みのため MCP ツール）
+    updated_by: planner
+    updated_at: '2026-12-22T07:18:07.186690+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さず、エージェントに複数の工程の手順を指定しないため（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードではないため（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を追加・変更しないため
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため（判定フローチャート『画面設計要否』）。単一ユースケース設計で設定画面を変える案になった場合は todo へ戻す
+    updated_by: planner
+    updated_at: '2026-12-22T05:58:43.862146+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:42:07.032430+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 更新ドキュメント（requirements.yaml の docs）のページ
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:06.437914+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:54:08.736261+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:06:19.162061+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:36:00.859798+00:00'

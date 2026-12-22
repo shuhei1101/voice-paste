@@ -970,6 +970,7 @@ def build_stack(
         session_api,
         token,
         port,
+        glossary_tools=MagicMock(),
         web_api=web_api if web_enabled else None,
         allowed_web_origins=[WEB_ORIGIN],
     )

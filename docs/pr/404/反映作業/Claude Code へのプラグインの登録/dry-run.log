@@ -1,0 +1,195 @@
+前提確認（既定のブランチのマーケットプレイスの定義）: failed
+curl -fsS -o /dev/null https://raw.githubusercontent.com/shuhei1101/voice-paste/HEAD/.claude-plugin/marketplace.json
+curl: (22) The requested URL returned error: 404
+--- /home/shuhei2441/.claude/settings.json
++++ /home/shuhei2441/.claude/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -164,0 +167,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-dev/settings.json
++++ /home/shuhei2441/.claude-dev/settings.json
+@@ -28 +28,2 @@
+-    "GUI_SUPPORT_URL": "http://a5:8090"
++    "GUI_SUPPORT_URL": "http://a5:8090",
++    "VOICE_PASTE_PORT": "27823"
+@@ -77 +78,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -156,0 +159,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-dev1/settings.json
++++ /home/shuhei2441/.claude-dev1/settings.json
+@@ -28 +28,2 @@
+-    "GUI_SUPPORT_URL": "http://a5:8090"
++    "GUI_SUPPORT_URL": "http://a5:8090",
++    "VOICE_PASTE_PORT": "27823"
+@@ -76 +77,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -155,0 +158,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub/settings.json
++++ /home/shuhei2441/.claude-sub/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub2/settings.json
++++ /home/shuhei2441/.claude-sub2/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub3/settings.json
++++ /home/shuhei2441/.claude-sub3/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -156,0 +159,7 @@
++      },
++      "autoUpdate": true
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
+--- /home/shuhei2441/.claude-sub4/settings.json
++++ /home/shuhei2441/.claude-sub4/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub5/settings.json
++++ /home/shuhei2441/.claude-sub5/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub6/settings.json
++++ /home/shuhei2441/.claude-sub6/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+--- /home/shuhei2441/.claude-sub7/settings.json
++++ /home/shuhei2441/.claude-sub7/settings.json
+@@ -30 +30,2 @@
+-    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual"
++    "OTEL_RESOURCE_ATTRIBUTES": "session.origin=manual",
++    "VOICE_PASTE_PORT": "27823"
+@@ -69 +70,2 @@
+-    "media-transcript@media-transcript": true
++    "media-transcript@media-transcript": true,
++    "voice-paste@voice-paste": true
+@@ -157,0 +160,7 @@
++    },
++    "voice-paste": {
++      "source": {
++        "source": "git",
++        "url": "https://github.com/shuhei1101/voice-paste.git"
++      },
++      "autoUpdate": true
+マーケットプレイスの登録: changed
+プラグインの導入: changed
+設定の書き換え /home/shuhei2441/.claude/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-dev/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-dev1/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub2/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub3/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub4/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub5/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub6/settings.json: changed
+設定の書き換え /home/shuhei2441/.claude-sub7/settings.json: changed

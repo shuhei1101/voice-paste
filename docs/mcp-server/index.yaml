@@ -1,0 +1,4 @@
+summary: 提供する MCP サーバーの接続方法とツールの一覧
+items:
+  - page: MCP-1.yaml
+    summary: Claude Code から用語集を参照・編集する

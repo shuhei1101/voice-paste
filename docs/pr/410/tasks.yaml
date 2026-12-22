@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の nav の書式のみを使用し、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: voice-paste の画面の表示は変わらない（変わるのは開発ドキュメントサーバーが参照する配信元の設定のみ）
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: voice-paste の画面の追加・削除・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: voice-paste の利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: モック作成
+    status: skipped
+    reason: voice-paste の画面の表示は変わらず、タブの名前と並びは規約が定めている
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: voice-paste の画面に及ばない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: project-index.yaml の nav
+    updated_by: planner
+    updated_at: '2026-12-22T07:10:11.765729+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 実装
+    status: skipped
+    reason: コードを変えない（配信元の設定はドキュメント修正で扱う）
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:45.418455+00:00'

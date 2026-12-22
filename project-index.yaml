@@ -476,14 +476,16 @@ nav:
   tabs:
     - title: はじめに
       items:
+        - page: files_repo/README.md
+          title: 概要
         - page: files_guide/docs/guide/変更履歴.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [はじめに]}}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [はじめに]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
     - title: 使い方
       items:
         - page: files_guide/docs/guide/起動と設定.md
         - page: files_guide/docs/guide/録音して貼り付ける.md
         - page: files_guide/docs/guide/外の端末から文字に起こす.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [使い方]}}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [使い方]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
     - title: 設計書
       items:
         - group: アーキテクチャ図
@@ -775,9 +777,9 @@ nav:
             - page: er/ER-2
             - page: er/ER-1
             - auto: {document: er}
-        - group: 設定
+        - group: LLM の呼び出し
           items:
-            - auto: {document: config}
+            - auto: {document: llm_call}
         - group: 外部API
           items:
             - page: api/API-2
@@ -855,75 +857,12 @@ nav:
         - group: テスト実行方法
           items:
             - auto: {document: test_procedure}
-    - title: コード
-      items:
-        - group: 常駐アプリ
-          items:
-            - auto: {document: files_src, filter: {not: {field: path, op: prefix, values: [voice_paste/features/, voice_paste/integrations/, voice_paste/runtime/, voice_paste/ui/, voice_paste/server/, voice_paste/shared/]}}}
-            - group: features/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/features/]}}
-            - group: integrations/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/integrations/]}}
-            - group: runtime/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/runtime/]}}
-            - group: ui/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/ui/]}}
-            - group: server/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/server/]}}
-            - group: shared/
-              items:
-                - auto: {document: files_src, filter: {field: path, op: prefix, values: [voice_paste/shared/]}}
-        - group: 外の端末の画面
-          items:
-            - auto: {document: files_repo, filter: {and: [{field: path, op: prefix, values: [frontend/]}, {not: {field: path, op: prefix, values: [frontend/src/]}}]}}
-            - group: app/
-              items:
-                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/app/, frontend/src/main.tsx, frontend/src/vite-env.d.ts, frontend/src/favicon.svg]}}
-            - group: features/
-              items:
-                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/features/]}}
-            - group: shared/
-              items:
-                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/shared/]}}
-            - group: testing/
-              items:
-                - auto: {document: files_repo, filter: {field: path, op: prefix, values: [frontend/src/testing/]}}
-        - group: Haas の文字起こしのサーバー
-          items:
-            - auto: {document: files_haas_server}
-        - group: テスト
-          items:
-            - auto: {document: files_tests, filter: {not: {field: path, op: prefix, values: [unit/, integration/, e2e/, nfr/, external/, support/, mocks/]}}}
-            - group: unit/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [unit/]}}
-            - group: integration/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [integration/]}}
-            - group: e2e/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [e2e/]}}
-            - group: nfr/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [nfr/]}}
-            - group: external/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [external/]}}
-            - group: support/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [support/]}}
-            - group: mocks/
-              items:
-                - auto: {document: files_tests, filter: {field: path, op: prefix, values: [mocks/]}}
     - title: リファレンス
       items:
+        - page: config/CFG-1
+          title: 設定
         - page: files_guide/docs/guide/API.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [リファレンス]}}
-    - title: 用語集
-      items:
-        - auto: {document: glossary}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [リファレンス]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
+        - group: 用語集
+          items:
+            - auto: {document: glossary}

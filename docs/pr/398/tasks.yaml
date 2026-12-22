@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T00:09:20.901682+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: 新しい haas-asr と Haas-ja-v1.5 が WSL の RTX 5070 で動き、Vocabulary・文字ごとの時刻・表記の切り替え・フォーカスモードを組み合わせられるか。成功条件は Haas の文字起こしのサーバーの計画書の変更方針
+    updated_by: planner
+    updated_at: '2026-12-22T00:28:35.077922+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖を変えないため（表記とフォーカスモードは単一ユースケースの中に収まる）

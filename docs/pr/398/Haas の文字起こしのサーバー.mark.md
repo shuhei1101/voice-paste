@@ -26,11 +26,11 @@ haas-asr の `acc614f` と `e8764a8`（2026-12-21 の先頭。1.5.0）の差分�
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| haas-asr | `rev` を v1.5 の推論コードを追加した [376be1f](https://github.com/third-intelligence/Haas-ASR/commit/376be1f86660af3e084a96d11d693c23f6227b74) 以降に上げ、`uv.lock` を更新する | 採用する commit は PoC で確認したものに固定する |
+| haas-asr | `rev` を v1.5 の推論コードを追加した [376be1f](https://github.com/third-intelligence/Haas-ASR/commit/376be1f86660af3e084a96d11d693c23f6227b74) 以降に上げ、`uv.lock` を更新する | PoC で確認した [e8764a8](https://github.com/third-intelligence/Haas-ASR/commit/e8764a8b01a3db66b1260eb43b424c3a3536828a) に固定する |
 | 既定モデル | `DEFAULT_MODEL_NAME` を `third-intelligence/Haas-ja-v1.5` にする | 起動の引数でモデルを指定する仕組みは変えない |
 | 表記 | POST /transcriptions に表記の項目を追加し、`transcribe` の `mode` に指定する。項目が無い要求は `verbatim` で起こす | `verbatim` は `mode` を指定せずに起こし、v1.0 でも動くようにする |
 | フォーカスモード | POST /transcriptions に登録音声の項目を追加し、声の特徴量を求めて `transcribe` の `speaker` に指定する。項目が無い要求はフォーカスモードを使用しない | 同じ登録音声の特徴量は使い回し、要求ごとに計算しない。復号できない音声と 0.5〜60 秒の範囲外は 400 |
-| 文の始まりの時刻 | 時刻を求める 2 回目の文字起こしも、1 回目と同じ表記・同じ話者で起こす | 条件が違うと 2 つの文字の対応が崩れ、文の始まりがずれる |
+| 文の始まりの時刻 | 時刻を求める 2 回目の文字起こしも、1 回目と同じ表記・同じ話者で起こす | NeMo の `transcribe` を haas-asr の `use_mode`・`use_speaker` で囲む。条件が違うと 2 つの文字の対応が崩れ、文の始まりがずれる |
 | `alpha` が 0 の要求 | Vocabulary を作らずに起こす | 要求の範囲（0.0〜10.0）は変えない |
 | 新機能を持たないモデル | `未確定`（[要件](./要件.mark.md) の `## 要望`。決める工程: インターフェース定義設計） | - |
 
@@ -50,6 +50,56 @@ WSL の RTX 5070 で、サーバーと同じ依存の環境を別のフォルダ
 
 5 が不成立ならフォーカスモードの採否、4 が不成立なら表記の切り替えの採否を見直す。
 1〜3 が不成立なら既定モデルを v1.5 にできないため、要件を見直す。
+
+## PoC 結果
+
+結論は **成立**。
+ただし、文の始まりは常駐アプリの補正の修正が必要（検証 3）。補正の修正を[常駐アプリの計画書](./常駐アプリ.mark.md)の変更方針に追加する。
+
+<!-- table: {"kind": "data"} -->
+
+| 検証構成 | 成功条件 | 結果 | PoC PR | 補足 |
+| --- | --- | --- | --- | --- |
+| 1. v1.5 の文字起こし | 全件を起こせる | ✅ 全件 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 今のサーバーのコードも、モデルの引数を v1.5 にするのみで動いた |
+| 1. GPU のメモリ | 5 GB 以下 | ✅ 4788 MiB | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `nvidia-smi` の増分のピーク（5 GB = 5120 MiB で判定）。同じ計り方の v1.0 は 4661 MiB のため、非機能要件の「約 4 GB」は見直す |
+| 1. 起動 | 60 秒以内 | ✅ 20.5 秒 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `wsl.exe` の起動から `/health` の応答まで。モデルは取得済み |
+| 2. v1.0 との比較（会話 218 秒） | v1.0 の CER + 1 ポイント以内 | ✅ 1.86% | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | v1.0 は 2.15%。句読点の数は正解 81・v1.5 77・v1.0 78 |
+| 3. Vocabulary つきと時刻つきを交互に呼ぶ | 失敗しない | ✅ | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `compute_timestamps` を戻す今の方法のまま動く |
+| 3. 文の始まり（今の補正） | 全ての文で 1.0 秒以内 | ❌ 34/38（最大 1.79 秒） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | v1.0 は 38/38。補正の前は v1.5 も 38/38（最大 0.40 秒） |
+| 3. 文の始まり（補正の修正案） | 同上 | ✅ 38/38（最大 0.09 秒） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | v1.0 でも 38/38（最大 0.56 秒） |
+| 4. `intended` のフィラー | 8 割以上が除かれる | ✅ 19/21 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 時刻側の文字も同じ。`verbatim` は 21/21 が残る |
+| 4. `intended` のフィラー以外の文字 | `verbatim` の CER + 2 ポイント以内 | ✅ 0.72% | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `verbatim` と同じ値。言い直し（「火曜日、いや、水曜日」など）は 2 件とも除かれなかった |
+| 4. `intended` の文の始まり（補正の修正案） | 全ての文で 1.0 秒以内 | ✅ 20/20（最大 0.90 秒） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 今の補正では 14/20 |
+| 5. フォーカスモード（B が 5 dB 小さい） | 指定なしの CER の半分以下 | ✅ 1.63% | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 指定なしは 72.56%。B が同じ音量で 2.03%、B が 5 dB 大きくて 2.64% |
+| 5. フォーカスモード（A のみ） | 指定なしの CER との差が 1 ポイント以内 | ✅ 差なし（1.63%） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | - |
+| 5. フォーカスモードの文の始まり（補正の修正案） | 全ての文で 1.0 秒以内 | ✅ 全ての文（最大 0.10 秒） | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | A のみの音声は、今の補正では 16/18 |
+| 4・5. 指定が次の呼び出しに残らない | 直後の指定なしの結果が一致する | ✅ 5 件とも一致 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `intended` 1 件・フォーカスモード 4 件 |
+| v1.0 への指定 | 記録のみ | `ValueError` | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | `mode` と `embed_speaker` の両方 |
+| 初回の時間 | 記録のみ | 24.7 秒・6.9 秒 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 計算のキャッシュが無い状態での 218 秒の音声の文字起こしと、声の特徴量の初回の計算。キャッシュがある状態の文字起こしは約 3 秒 |
+| 費用 | OpenAI API の実行を記録する | 📝 約 4 円 | [#399](https://github.com/shuhei1101/voice-paste/pull/399) | 見積もりは約 5 円。音声の合成 20 回 |
+
+<!-- /table -->
+
+v1.5 が返却する文字の時刻は、実際の話し始めより平均 0.26 秒遅い（v1.0 は平均 0.13 秒早い）。
+「はい。」「分かりました。」のような短い冒頭では、時刻が話し声の末尾 0.5 秒の中か直後の無音に入り、今の補正が次の話し声へ合わせてしまう。
+
+合成音声の小さい標本のため、公表値の精度は再現していない。
+補正の修正案がローカルの Whisper に与える影響は未確認で、テストと実装の工程で確認する。
+
+最小再現コードの要点（[run_haas.py](https://github.com/shuhei1101/voice-paste/blob/0cc723e90d71d12014974f5322c1e2d844a525bc/poc/haas_v15/run_haas.py)・[score.py](https://github.com/shuhei1101/voice-paste/blob/0cc723e90d71d12014974f5322c1e2d844a525bc/poc/haas_v15/score.py)）:
+
+```python
+voice = haas_asr.embed_speaker(model, enrollment)  # 登録音声 0.5〜60 秒・16 kHz
+texts = haas_asr.transcribe(
+    model, chunks, batch_size=64, vocabulary=vocabulary, guard=True, mode="intended", speaker=voice
+)
+# 時刻つきの呼び出しは mode・speaker を受け取らないため、同じ条件を with で適用する
+with use_mode(model, "intended"), use_speaker(model, voice):
+    hypotheses = model.transcribe(chunks, batch_size=64, verbose=False, timestamps=True)
+
+# 補正の修正案: 直前 0.5 秒以内に話し声が始まっていれば、その話し声の始まりへ合わせる
+recent = next((begin for begin, _ in reversed(spans) if 0 <= start - begin <= 0.5), None)
+```
 
 ## テスト結果
 

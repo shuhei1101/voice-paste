@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-9.yaml
     impact: changed
-    detail: Haas で起こすときに、設定した表記（フィラーと言い直しを除くか）と、登録した話者の声を優先する指定で文字に起こす
+    detail: Haas で起こす場合に、設定した表記（フィラーを除くか）と、登録した話者の声を優先する指定で文字に起こし、行の始まりを直前に始まった話し声へ合わせる
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-6.yaml

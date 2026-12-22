@@ -10,7 +10,7 @@ elements:
     return_focus: 設定画面の既定に戻すボタン
     initial_focus: 設定画面へ戻るボタン
     close:
-      outside_click: false
+      outside_click: none
       escape: close
     visible_when: 設定画面の「既定に戻す」を押したとき
   - name: 見出し

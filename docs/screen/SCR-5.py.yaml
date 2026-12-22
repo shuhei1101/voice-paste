@@ -10,7 +10,7 @@ elements:
     return_focus: 設定画面で確認を開いた操作の要素（キャンセルボタン。窓の閉じる・Esc で開いたときは最後にフォーカスのあった欄）
     initial_focus: 設定画面へ戻るボタン
     close:
-      outside_click: false
+      outside_click: none
       escape: close
     visible_when: 設定画面で欄を変えたまま「キャンセル」・Esc・窓の閉じるを押したとき。欄を変えていなければ出さずに閉じる
   - name: 見出し

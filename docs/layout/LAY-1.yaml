@@ -1147,7 +1147,7 @@ entries:
                   - mock
               - type: file
                 name: index.md
-                contents: 画面のモックの一覧
+                contents: 画面モックの一覧
                 content_types:
                   - mock
           - type: folder
@@ -1163,7 +1163,7 @@ entries:
                   - mock
               - type: file
                 name: index.md
-                contents: 部品のモックの一覧
+                contents: 部品モックの一覧
                 content_types:
                   - mock
           - type: folder
@@ -1195,7 +1195,7 @@ entries:
                   - mock
               - type: file
                 name: index.md
-                contents: Issue / PR ごとのモックの一覧
+                contents: Issue / PR ごとのモック一覧
                 content_types:
                   - mock
       - type: folder
@@ -1305,7 +1305,7 @@ entries:
       tracked: ESLint が読み込み、抑止した件数より違反が増えるか不要な抑止が残ると失敗させるため
   - type: file
     name: files.yml
-    contents: リポジトリの直下と、専用の files.yml を持たないフォルダのファイルの行（project-index の配信元の files_repo）
+    contents: リポジトリ直下と、専用の files.yml を持たないフォルダにあるファイルの行（project-index 配信元の files_repo）
     content_types:
       - doc_index
 gitignore:

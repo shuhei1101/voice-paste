@@ -1,0 +1,9 @@
+前提確認: failed
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/develop/project-index.yaml の direct_commit.kinds に rule_index がありません
+（終了コード 1。develop の worktree に、この作業 PR の変更がまだ無いマージの前の前提）
+
+--- 以下は、配信元の設定（CONFIG）を作業ブランチの project-index.yaml に置き換えた一時のコピーの dry-run
+前提確認: ok
+voice-input の write_api_kinds: ['data', 'architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'er', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'files_repo', 'files_docs', 'files_guide', 'files_mock', 'files_src', 'files_haas_server', 'files_tests', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case'] → ['data', 'architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'er', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'files_repo', 'files_docs', 'files_guide', 'files_mock', 'files_src', 'files_haas_server', 'files_tests', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'rule_index']
+直コミットできる種類の登録: changed
+（終了コード 0）

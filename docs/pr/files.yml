@@ -2854,3 +2854,15 @@ files:
   tags:
   - topic:pr
   - pr:418
+- path: 418/CI.mark.md
+  name: 'PR #418 CIの計画書'
+  description: 'PR #418「workflow の E2E テストが実行の完了を待つ確認間隔を 30 秒に広げる」のCIの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:418
+- path: 418/要件.mark.md
+  name: 'PR #418 要件と変更箇所の由来'
+  description: 'PR #418「workflow の E2E テストが実行の完了を待つ確認間隔を 30 秒に広げる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:418

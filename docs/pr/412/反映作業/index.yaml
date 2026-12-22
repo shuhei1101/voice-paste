@@ -1,0 +1,42 @@
+GitHub Pages の配信元の切り替え:
+  説明: 公開サイトを GitHub Actions で配信する案を採用した場合に、GitHub Pages の配信元を develop の `docs/` のビルドから GitHub Actions に切り替える。先にマージすると、除外の設定が無い `docs/` がビルドされて内部の設計書が公開サイトに出るため、マージの前に実施する。マージの後に配信が失敗した場合は、切り戻さずに workflow を修正する
+  タグ: [公開サイト, 設定の変更]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/voice-paste/pages` の `build_type` が `workflow` を返し、https://shuhei1101.github.io/voice-paste/ が 200 を返す'
+  状態: todo
+公開サイトの配信のワークフローのテスト:
+  説明: マージの push で起動した `.github/workflows/pages.yml` の実行の完了を待ち、配信の workflow のテストを実行する。`workflow_dispatch` は既定のブランチにある workflow のみを起動できるため、起動の方法は実装の工程で確定する
+  タグ: [公開サイト, テスト]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'テストの出力が全件の pass で、develop への push で起動した `pages.yml` の直近の実行の結論が `success`'
+  状態: skipped
+リポジトリの説明文の更新:
+  説明: GitHub のリポジトリの説明文を、書き換えた README の一言と同じ文言にする
+  タグ: [設定の変更]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/voice-paste` の `description` が、develop の `README.md` の見出しの直下の 1 文と一致する'
+  状態: skipped

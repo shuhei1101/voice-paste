@@ -1,0 +1,88 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 手順書の変換と公開サイトの配信は claude-balancer で稼働中の方式で、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 変わる表示はトレイ通知 2 件の文言のみで、見た目の方向を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 変わる表示はトレイ通知 2 件の文言のみで、変更後の文言を要件に記載しており、見た目を決める余地が無い
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: データ設計
+    status: todo
+    note: 設定の設計書 CFG-1 の公開範囲の変更と、起動と設定.md のみに記載がある設定の説明の移動
+  - process: インターフェース定義設計
+    status: todo
+    note: API.md・MCP.md の利用者向けの記述の移動と、公開サイトの配信の workflow
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーの定義は既にあり、ツールと接続を変えない。MCP.md から MCP-1 への記述の移動は工程『ドキュメント修正』で実施する
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T11:02:25.238253+00:00'
+  - process: 画面設計
+    status: todo
+    note: トレイ（SCR-2）の通知 2 件の文言と、スキーマのバージョンに合わせた SCR-3・SCR-4・SCR-5・SCR-8 の値
+  - process: モジュール構成設計
+    status: todo
+    note: 手順書の変換・公開サイトのスクリプトの新規作成と、トレイ（MOD-31）の期待値
+  - process: ドキュメント修正
+    status: todo
+    note: README・手順書・目次・フォルダ構成・開発コマンド。project-index.yaml は、変換スクリプトと一緒に工程『実装』で変更する
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
+    note: トレイ通知の結合テストの期待値と、公開サイトの配信の workflow のテスト

@@ -479,13 +479,13 @@ nav:
         - page: files_repo/README.md
           title: 概要
         - page: files_guide/docs/guide/変更履歴.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [はじめに]}}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [はじめに]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
     - title: 使い方
       items:
         - page: files_guide/docs/guide/起動と設定.md
         - page: files_guide/docs/guide/録音して貼り付ける.md
         - page: files_guide/docs/guide/外の端末から文字に起こす.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [使い方]}}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [使い方]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
     - title: 設計書
       items:
         - group: アーキテクチャ図
@@ -846,7 +846,7 @@ nav:
         - page: config/CFG-1
           title: 設定
         - page: files_guide/docs/guide/API.md
-        - auto: {document: files_guide, filter: {field: category, op: eq, values: [リファレンス]}}
+        - auto: {document: files_guide, filter: {and: [{field: category, op: eq, values: [リファレンス]}, {not: {field: tags, op: eq, values: ["topic:目次"]}}]}}
         - group: 用語集
           items:
             - auto: {document: glossary}

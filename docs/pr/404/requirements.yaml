@@ -14,8 +14,7 @@ use_cases:
     scenario: docs/scenario/SC-20.yaml
     impact: new
     detail: プラグインを入れた Claude Code が、動いている常駐アプリへ接続する。常駐アプリの再起動の後も設定を変えずに再接続できる
-    depends_on:
-      - docs/scenario/SC-18.yaml
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-9.yaml
     impact: run_only

@@ -1,0 +1,102 @@
+# テスト実行方法 TP-1 の TL-5 の全ての検査を実行した（検査ごとのコマンドと終了コードを記載する）
+$ uv lock --check
+Resolved 122 packages in 9ms
+[終了コード 0]
+
+$ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 148 files, 376 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+[終了コード 0]
+
+$ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json
+
+[終了コード 0]
+
+$ npm run lint
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
+[終了コード 0]
+
+$ npm run lint:css
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
+[終了コード 0]
+
+$ npm run build && npm run theme:css && git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css && test -z "$(git ls-files --others --exclude-standard -- src/voice_paste/server/web)"
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3242 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-BMU4Foja.css    268.33 kB │ gzip:  39.38 kB
+src/voice_paste/server/web/assets/index-Bpw6es1U.js     546.86 kB │ gzip: 169.91 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.36s
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
+[終了コード 0]
+
+$ actionlint
+[終了コード 0]
+
+$ uv run --frozen ruff format --check .
+499 files already formatted
+[終了コード 0]
+
+$ uv run --frozen ruff check .
+All checks passed!
+[終了コード 0]
+
+$ b=./.basedpyright/baseline.json; t=$(mktemp -d); if [ -f $b ]; then cp $b $t/baseline.json; fi; uv run --frozen basedpyright -p . --writebaseline --baselinefile $t/baseline.json; rc=$?; if [ -f $b ] || [ -f $t/baseline.json ]; then cmp -s $b $t/baseline.json || { echo "$b が今の違反と食い違う" >&2; rc=1; }; fi; rm -rf $t; exit $rc
+updated undefined with 1819 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+[終了コード 0]
+
+$ b=haas_server/.basedpyright/baseline.json; t=$(mktemp -d); if [ -f $b ]; then cp $b $t/baseline.json; fi; uv run --frozen basedpyright -p haas_server --writebaseline --baselinefile $t/baseline.json; rc=$?; if [ -f $b ] || [ -f $t/baseline.json ]; then cmp -s $b $t/baseline.json || { echo "$b が今の違反と食い違う" >&2; rc=1; }; fi; rm -rf $t; exit $rc
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+[終了コード 0]
+
+全体の終了コード 0

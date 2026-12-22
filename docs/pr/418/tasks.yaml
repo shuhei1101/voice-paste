@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T16:36:45.355780+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: tests/e2e/workflow/test_test_yml.py の POLL_INTERVAL_SEC の変更と、lint・E2E テスト（TL-6）の確認
+    updated_by: planner
+    updated_at: '2026-12-22T16:50:12.593174+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 追加・変更するテストケースが無く、結合テストの対象のコードを変えない（E2E テストの定数の変更と実行は実装の工程で行う）

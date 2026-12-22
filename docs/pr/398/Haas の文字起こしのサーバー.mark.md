@@ -140,4 +140,5 @@ use_recent = recent is not None and recent > previous
 
 ## テスト結果
 
-（テスト作成・実装で記入する）
+サーバーの単体テスト（`tests/unit/haas_server/`）と結合テスト（`tests/integration/haas_server/`）は、常駐アプリと同じ層で実行するため、結果・実行範囲・ログは[常駐アプリの計画書](./常駐アプリ.mark.md)の `## テスト結果` に記載した。
+実モデルでの確認は、同じ計画書の `## 実装` に記載した。

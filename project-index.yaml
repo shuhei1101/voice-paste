@@ -499,6 +499,43 @@ nav:
         - page: files_guide/docs/guide/変更履歴.md
     - title: 使い方
       items:
+        - group: 導入
+          items:
+            - page: guide/guide-setup-windows
+            - page: guide/guide-setup-linux
+            - page: guide/guide-setup-wayland-paste
+        - group: 常駐アプリ
+          items:
+            - page: guide/guide-app-start
+            - page: guide/guide-app-autostart-linux
+            - page: guide/guide-app-settings
+            - page: guide/guide-app-history
+        - group: 録音
+          items:
+            - page: guide/guide-record-paste
+            - page: guide/guide-record-file
+            - page: guide/guide-record-preset
+        - group: 文字の補正
+          items:
+            - page: guide/guide-correction-glossary
+            - page: guide/guide-correction-glossary-claude-code
+            - page: guide/guide-correction-preset-shortcut
+            - page: guide/guide-correction-edge-phrase
+            - page: guide/guide-correction-hint
+        - group: 文字起こしのエンジン
+          items:
+            - page: guide/guide-engine-openai
+            - page: guide/guide-engine-haas
+            - page: guide/guide-engine-haas-focus
+        - group: 外の端末
+          items:
+            - page: guide/guide-remote-publish
+            - page: guide/guide-remote-record
+            - page: guide/guide-remote-file
+            - page: guide/guide-remote-resend
+        - group: ほかのシステムとの連携
+          items:
+            - page: guide/guide-integration-record
         - auto: {document: guide, group_by: "@folder", filter: {not: {field: kind, op: eq, values: [index]}}}
     - title: 設計書
       items:

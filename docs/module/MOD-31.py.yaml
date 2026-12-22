@@ -244,7 +244,7 @@ classes:
           - name: test_show_failure
             case: 正常
             summary: 種類ごとの文言で通知する
-            condition: show_failure("transcription_failed", "録音を読み込めませんでした")
+            condition: show_failure("transcription_failed", "録音を読めませんでした")
             mock: QSystemTrayIcon.showMessage
             expected: 見出し「文字起こしできませんでした」、本文「録音を読めませんでした。録音は履歴に残っています。」で呼ばれる
           - name: test_show_failure_when_paste_unavailable

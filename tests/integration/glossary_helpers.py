@@ -126,6 +126,12 @@ class GlossaryStack:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
+    def add_histories(self, day: str, count: int, text: str) -> None:
+        """同じ文字の履歴を、day（YYYYMMDD）の 0 時から 1 秒おきに count 件書く。"""
+        for index in range(count):
+            clock = f"{index // 3600:02}{index // 60 % 60:02}{index % 60:02}"
+            self.add_history(f"{day}{clock}", text)
+
     def correct(self, text: str) -> str:
         """常駐アプリの補正と同じ順に、選んでいるプリセットの用語集を読み直して文字を補正する。"""
         settings = self.env.settings

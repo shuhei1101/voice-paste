@@ -168,6 +168,11 @@ def test_error_when_check_id_invalid(
     assert stack.env.path("共通").read_bytes() == before
 
 
+def _read_files(stack: GlossaryStack) -> dict[str, bytes]:
+    """用語集のファイルの中身を、用語集の名前ごとに返す。"""
+    return {name: stack.env.path(name).read_bytes() for name in ("共通", "会議")}
+
+
 def _change_target(stack: GlossaryStack) -> None:
     """書き込む用語集の変換を変える。"""
     stack.env.write("共通", [("くろーど", "クロード")])
@@ -210,7 +215,7 @@ def test_error_when_glossary_changed(
     )
     check_id = stack.check_id("共通", [ADD_DEV1])
     change(stack)
-    before = {name: stack.env.path(name).read_bytes() for name in ("共通", "会議")}
+    before = _read_files(stack)
 
     # 実行
     reply = stack.apply(check_id)
@@ -219,7 +224,7 @@ def test_error_when_glossary_changed(
     assert reply.is_error is True
     assert "変わったため" in reply.text
     assert "影響の確認からやり直してください" in reply.text
-    assert {name: stack.env.path(name).read_bytes() for name in ("共通", "会議")} == before
+    assert _read_files(stack) == before
 
 
 def test_error_when_settings_open(glossary_stack: Callable[..., GlossaryStack]) -> None:

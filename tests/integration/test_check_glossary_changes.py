@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -29,6 +28,12 @@ ADD_DEV1: dict[str, JsonInput] = {"op": "add", "wrong": "デブの位置", "righ
 
 UNREADABLE_REASON = "見出しに「誤変換」「正しい表記」の列がありません"
 
+SHADOWED_MESSAGE = "先に並ぶ短い変換のため適用されません。その変換を削除し、この変換より後に追加し直す変更を同じ依頼に加えてください"
+
+SHADOWS_OTHER_MESSAGE = (
+    "後に並ぶ長い変換の誤変換の一部を先に置き換えるため、その変換が適用されなくなります"
+)
+
 HISTORY_LIMIT = 1000
 """影響の確認で参照する履歴の件数の決定値。"""
 
@@ -48,13 +53,22 @@ def _update(target: str, **values: JsonInput) -> dict[str, JsonInput]:
     return {"op": "update", "target": {"wrong": target}, "set": values}
 
 
-def _warnings(reply: ToolReply, index: int = 0) -> dict[str, dict[str, JsonValue]]:
-    """index 番目の変更の警告を、種類をキーにして返す。"""
-    return {
-        str(warning["kind"]): warning
-        for warning in rows(reply.data, "warnings")
-        if warning["change_index"] == index
-    }
+def _add_many(count: int) -> list[JsonInput]:
+    """誤変換が異なる追加を、count 件作る。"""
+    return [_add(f"誤変換その{number}", "x") for number in range(count)]
+
+
+def _pick_warnings(reply: ToolReply, *kinds: str) -> list[dict[str, JsonValue]]:
+    """指定した種類の警告を、返却された順に返す。"""
+    return [warning for warning in rows(reply.data, "warnings") if warning["kind"] in kinds]
+
+
+def _summarize(warnings: list[dict[str, JsonValue]]) -> list[tuple[JsonValue, ...]]:
+    """警告ごとの種類・変更の順番・関係する誤変換・最終の表記を返す。"""
+    return [
+        (item["kind"], item["change_index"], at(item, "related", "wrong"), item["final_text"])
+        for item in warnings
+    ]
 
 
 def _assert_rejected(stack: GlossaryStack, reply: ToolReply, name: str, before: bytes) -> None:
@@ -172,33 +186,32 @@ def test_normal_when_related_entries(
     reply = stack.check("共通", [change])
 
     # 検証
-    warning = _warnings(reply)[kind]
+    [warning] = _pick_warnings(reply, kind)
     assert warning["related"] == related
     assert warning["is_effective"] is is_effective
     assert warning["final_text"] == final_text
 
 
 @pytest.mark.parametrize(
-    ("changes", "index", "expected"),
+    ("changes", "expected", "messages"),
     [
         pytest.param(
-            [ADD_DEV1], 0, {"shadowed": ("デブ", "devの位置", "後に追加し直す")}, id="shadowed"
+            [ADD_DEV1], [("shadowed", 0, "デブ", "devの位置")], [SHADOWED_MESSAGE], id="shadowed"
         ),
         pytest.param(
             [_add("浅いな", "assignee")],
-            0,
-            {"shadows_other": ("浅いなの一覧", "assigneeの一覧", "適用されなくなります")},
+            [("shadows_other", 0, "浅いなの一覧", "assigneeの一覧")],
+            [SHADOWS_OTHER_MESSAGE],
             id="shadows_other",
         ),
-        pytest.param([_delete("デブ"), ADD_DEV1, _add("デブ", "dev")], 1, {}, id="reordered_long"),
-        pytest.param([_delete("デブ"), ADD_DEV1, _add("デブ", "dev")], 2, {}, id="reordered_short"),
+        pytest.param([_delete("デブ"), ADD_DEV1, _add("デブ", "dev")], [], [], id="reordered"),
     ],
 )
 def test_normal_when_shorter_entry_precedes(
     glossary_stack: Callable[..., GlossaryStack],
     changes: Sequence[JsonInput],
-    index: int,
-    expected: dict[str, tuple[str, str, str]],
+    expected: list[tuple[str, int, str, str]],
+    messages: list[str],
 ) -> None:
     """登録しても適用されない変換と、既存の変換を適用されなくする変換を警告する（正常系）。"""
     # 準備
@@ -207,17 +220,12 @@ def test_normal_when_shorter_entry_precedes(
     )
 
     # 実行
-    warnings = _warnings(stack.check("共通", changes), index)
+    reply = stack.check("共通", changes)
 
     # 検証
-    found = {kind: warnings[kind] for kind in ("shadowed", "shadows_other") if kind in warnings}
-    assert {
-        kind: (at(warning, "related", "wrong"), warning["final_text"])
-        for kind, warning in found.items()
-    } == {kind: (wrong, final_text) for kind, (wrong, final_text, _message) in expected.items()}
-    assert all(
-        message in str(found[kind]["message"]) for kind, (*_rest, message) in expected.items()
-    )
+    warnings = _pick_warnings(reply, "shadowed", "shadows_other")
+    assert _summarize(warnings) == expected
+    assert [warning["message"] for warning in warnings] == messages
 
 
 @pytest.mark.parametrize(
@@ -245,12 +253,7 @@ def test_normal_when_changes_related_each_other(
     reply = stack.check("共通", changes)
 
     # 検証
-    warnings = rows(reply.data, "warnings")
-    assert [
-        (item["kind"], item["change_index"], at(item, "related", "wrong"), item["final_text"])
-        for item in warnings
-        if item["kind"] in ("duplicate", "result_replaced")
-    ] == expected
+    assert _summarize(_pick_warnings(reply, "duplicate", "result_replaced")) == expected
 
 
 def test_normal_when_update_and_delete(glossary_stack: Callable[..., GlossaryStack]) -> None:
@@ -327,9 +330,7 @@ def test_normal_when_history_exceeds_limit(glossary_stack: Callable[..., Glossar
     # 準備: 決定値より 1 件多い履歴のうち、最も古い 1 件だけに誤変換を入れる
     stack = glossary_stack({"共通": GLOSSARY})
     stack.add_history("20261221000000", "デブの位置を開いて")
-    newer = datetime(2026, 12, 22)  # noqa: DTZ001 履歴の日時は端末の時刻で、タイムゾーンを持たない
-    for index in range(HISTORY_LIMIT):
-        stack.add_history((newer + timedelta(seconds=index)).strftime("%Y%m%d%H%M%S"), "今日は晴れ")
+    stack.add_histories("20261222", HISTORY_LIMIT, "今日は晴れ")
 
     # 実行
     reply = stack.check("共通", [ADD_DEV1])
@@ -488,7 +489,7 @@ def test_error_when_too_many_changes(
     before = stack.env.path("共通").read_bytes()
 
     # 実行
-    reply = stack.check("共通", [_add(f"誤変換その{number}", "x") for number in range(count)])
+    reply = stack.check("共通", _add_many(count))
 
     # 検証
     _assert_rejected(stack, reply, "共通", before)

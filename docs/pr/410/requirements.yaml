@@ -1,0 +1,10 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: nav のタブ「コード」「用語集」を削除し、用語集をタブ「リファレンス」の末尾のグループへ、設定の設計書をタブ「設計書」からタブ「リファレンス」の先頭へ移す。タブ「はじめに」の先頭に README.md を「概要」として追加する
+    status: todo
+scope_out:
+  - item: README.md・docs/guide/ の手順書・API.md の書式と構成を、規約『開発ドキュメントのナビゲーション』とテンプレート『プロジェクト README』に合わせる修正
+    reason: 規約の tab-01・guide-01 との差だが、要望はタブの構成で、文書の再作成を含まない。今回は nav の変更で満たせる配置のみを修正する
+    plan: '#411'
+use_cases: []

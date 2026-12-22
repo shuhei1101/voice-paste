@@ -215,10 +215,6 @@ entries:
       - asset
     naming:
       - tray_{state}.png
-    children:
-      - type: file
-        name: tray_starting.png・tray_idle.png・tray_recording.png・tray_transcribing.png・tray_failed.png
-        contents: トレイのアイコン（状態ごと）
   - type: folder
     name: .claude-plugin
     contents: Claude Code のマーケットプレイスの定義
@@ -956,21 +952,13 @@ entries:
         content_types:
           - guide
       - type: folder
-        name: _root
-        contents: docs/ の直下の Markdown の行
-        children:
-          - type: file
-            name: files.yml
-            contents: docs/ の直下の Markdown の行（project-index の配信元の docs の直下の Markdown）
-            content_types:
-              - doc_index
-      - type: folder
         name: architecture
         contents: アーキテクチャ図の設計書
         content_types:
           - design_doc
         naming:
           - ARCH-{number}.yaml
+          - index.yaml
       - type: folder
         name: config
         contents: 設定の設計書
@@ -978,6 +966,7 @@ entries:
           - design_doc
         naming:
           - CFG-{number}.yaml
+          - index.yaml
       - type: folder
         name: data
         contents: データの設計書
@@ -985,6 +974,7 @@ entries:
           - design_doc
         naming:
           - DATA-{number}.yaml
+          - index.yaml
       - type: folder
         name: dev-command
         contents: 開発コマンドの設計書
@@ -992,6 +982,7 @@ entries:
           - design_doc
         naming:
           - CMD-{number}.yaml
+          - index.yaml
       - type: folder
         name: er
         contents: ER 図の設計書
@@ -999,6 +990,7 @@ entries:
           - design_doc
         naming:
           - ER-{number}.yaml
+          - index.yaml
       - type: folder
         name: external-api
         contents: 外部 API の設計書
@@ -1006,6 +998,7 @@ entries:
           - design_doc
         naming:
           - API-{number}.yaml
+          - index.yaml
       - type: folder
         name: glossary
         contents: 用語集の設計書
@@ -1013,6 +1006,7 @@ entries:
           - design_doc
         naming:
           - GLO-{number}.yaml
+          - index.yaml
       - type: folder
         name: interface
         contents: インターフェース定義の設計書
@@ -1020,6 +1014,8 @@ entries:
           - design_doc
         naming:
           - IF-{number}.{lang}.yaml
+          - IF-{number}.yaml
+          - index.yaml
       - type: folder
         name: layout
         contents: フォルダ構成の設計書
@@ -1027,6 +1023,7 @@ entries:
           - design_doc
         naming:
           - LAY-{number}.yaml
+          - index.yaml
       - type: folder
         name: llm-call
         contents: LLM の呼び出しの設計書
@@ -1034,6 +1031,7 @@ entries:
           - design_doc
         naming:
           - LLM-{number}.yaml
+          - index.yaml
       - type: folder
         name: library
         contents: 外部ライブラリの設計書
@@ -1041,6 +1039,7 @@ entries:
           - design_doc
         naming:
           - LIB-{number}.yaml
+          - index.yaml
       - type: folder
         name: mcp-server
         contents: 提供する MCP サーバーの設計書
@@ -1048,6 +1047,7 @@ entries:
           - design_doc
         naming:
           - MCP-{number}.yaml
+          - index.yaml
       - type: folder
         name: module
         contents: モジュール構成の設計書
@@ -1056,6 +1056,7 @@ entries:
         naming:
           - MOD-{number}.yaml
           - MOD-{number}.{lang}.yaml
+          - index.yaml
       - type: folder
         name: nonfunctional
         contents: 非機能要件の設計書
@@ -1063,6 +1064,7 @@ entries:
           - design_doc
         naming:
           - NFR-{number}.yaml
+          - index.yaml
       - type: folder
         name: scenario
         contents: シナリオの設計書
@@ -1070,6 +1072,7 @@ entries:
           - design_doc
         naming:
           - SC-{number}.yaml
+          - index.yaml
       - type: folder
         name: screen
         contents: 画面設計の設計書
@@ -1077,6 +1080,7 @@ entries:
           - design_doc
         naming:
           - SCR-{number}.{lang}.yaml
+          - index.yaml
       - type: folder
         name: test-procedure
         contents: テスト実行方法の設計書
@@ -1084,6 +1088,7 @@ entries:
           - design_doc
         naming:
           - TP-{number}.yaml
+          - index.yaml
       - type: folder
         name: guide
         contents: 利用者向けの手順書を機能ごとのフォルダに分けたものと、変更履歴のページ
@@ -1140,6 +1145,11 @@ entries:
                 contents: 1 つの画面のモック HTML と、状態ごとの画像
                 content_types:
                   - mock
+              - type: file
+                name: index.md
+                contents: 画面モックの一覧
+                content_types:
+                  - mock
           - type: folder
             name: components
             contents: 新しく追加する部品のモック
@@ -1149,6 +1159,11 @@ entries:
               - type: folder
                 name: '{component}'
                 contents: 1 つの部品のモック HTML
+                content_types:
+                  - mock
+              - type: file
+                name: index.md
+                contents: 部品モックの一覧
                 content_types:
                   - mock
           - type: folder
@@ -1162,6 +1177,11 @@ entries:
                 contents: 1 つのデザインスタイルのサンプル画面
                 content_types:
                   - mock
+              - type: file
+                name: index.md
+                contents: デザインスタイルの一覧
+                content_types:
+                  - mock
           - type: folder
             name: refs
             contents: Issue / PR ごとの画面のモックへのリンク集
@@ -1171,6 +1191,11 @@ entries:
               - type: folder
                 name: '{number}'
                 contents: 1 つの Issue / PR で作ったモックの入口と、その画面のスクリプト・スタイル
+                content_types:
+                  - mock
+              - type: file
+                name: index.md
+                contents: Issue / PR ごとのモック一覧
                 content_types:
                   - mock
       - type: folder
@@ -1195,6 +1220,11 @@ entries:
         generated_from:
           path: docs/
           command: CMD-1#categories[ビルド・生成]
+      - type: file
+        name: files.yml
+        contents: docs/ の直下の Markdown の行（project-index の配信元の docs の直下の Markdown）
+        content_types:
+          - doc_index
   - type: folder
     name: typings
     contents: 型の情報を持たないか WSL の lint の環境に入らない外部ライブラリの、使用する API だけの型の宣言（basedpyright の stubPath の既定）
@@ -1273,6 +1303,11 @@ entries:
       path: eslint.config.mjs
       command: CMD-1#categories[ビルド・生成]
       tracked: ESLint が読み込み、抑止した件数より違反が増えるか不要な抑止が残ると失敗させるため
+  - type: file
+    name: files.yml
+    contents: リポジトリ直下と、専用の files.yml を持たないフォルダにあるファイルの行（project-index 配信元の files_repo）
+    content_types:
+      - doc_index
 gitignore:
   - pattern: .env
     reason: 秘匿値を持つ環境変数
@@ -1337,7 +1372,6 @@ refs:
     when: "『開発コマンド』の分類の前提とコマンドを確認するとき。"
 notes:
   目次と行のファイル: |-
-    `docs/{種類}/`（設計書の種類のフォルダ）の `index.yaml` は、エントリに記載しない。
     フォルダの `content_types` は、`index.yaml`・`files.yml` を除いた中身で決める。
 tags:
   - name: topic:フォルダ

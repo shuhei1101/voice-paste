@@ -20,8 +20,8 @@ from tests.integration.helpers import (
     Stack,
     UploadReply,
     WebPage,
-    write_silent_wav,
 )
+from tests.support.audio import write_silent_wav
 
 if TYPE_CHECKING:
     from pathlib import Path

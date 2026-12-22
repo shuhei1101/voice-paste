@@ -440,16 +440,6 @@ def build_diarization_client(
     )
 
 
-def write_silent_wav(path: Path, seconds: float) -> Path:
-    """seconds 秒の無音の 16 kHz・モノラル・16 bit の WAV を書き、そのパスを返す。"""
-    with wave.open(str(path), "wb") as writer:
-        writer.setnchannels(1)
-        writer.setsampwidth(2)
-        writer.setframerate(SAMPLE_RATE)
-        writer.writeframes(np.zeros(round(seconds * SAMPLE_RATE), dtype="<i2").tobytes())
-    return path
-
-
 @dataclass
 class VadScript:
     """連続録音を開始するたびに作る話し声の判定の偽物の、確率の並びと失敗の指定。"""

@@ -292,6 +292,26 @@ def test_save_when_invalid(opened: Opened) -> None:
     assert enter_delay.text() == "abc"
 
 
+def test_save_when_engine_file_unusable(opened: Opened, tmp_path: Path) -> None:
+    """エンジンの設定が指すファイルを使用できなければ保存しない（異常系）。"""
+    # 準備
+    missing = str(tmp_path / "missing.wav")
+    focus_audio = _field(opened.window, "transcription.haas.focus_audio")
+    assert isinstance(focus_audio, QLineEdit)
+    focus_audio.setText(missing)
+
+    # 実行
+    result = opened.window.save(restart=False)
+
+    # 検証
+    message = "ファイルが見つかりません。パスを確認してください。"
+    assert result is False
+    mock_of(opened.deps.save_settings).assert_not_called()
+    assert f"フォーカスモードの登録音声: {message}" in _error_summary_text(opened.window)
+    assert _label(opened.window, "error_transcription.haas.focus_audio").text() == message
+    assert focus_audio.text() == missing
+
+
 def test_save_when_fixed_after_invalid(opened: Opened) -> None:
     """修正して保存し直すと、前に出したエラーを削除する（正常系）。"""
     # 準備（abc を入れて保存し、エラーの一覧と欄の下のエラーを出してから 0.5 に修正する）

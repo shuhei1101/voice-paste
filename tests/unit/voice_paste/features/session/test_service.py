@@ -1253,6 +1253,29 @@ def test_complete_when_reports_progress(audio_path: Path, monkeypatch: pytest.Mo
     assert api_harness.transcribe.call_args.args[1] is None
 
 
+def test_run_after_confirm_audio_source(
+    audio_path: Path, chosen_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """入口ごとに音声の出所を引き渡す（正常系）。"""
+    # 準備
+    hotkey_harness = make_harness(audio_path)
+    _confirm_hotkey(hotkey_harness, monkeypatch)
+    api_harness = make_harness(audio_path)
+    _confirm_api(api_harness, monkeypatch)
+    file_harness = make_harness(audio_path)
+    _start_audio_file(file_harness, chosen_file, monkeypatch)
+
+    # 実行
+    hotkey_harness.manager.run_after_confirm(hotkey_harness.current(), audio_path)
+    api_harness.manager.run_after_confirm(api_harness.current(), audio_path)
+    file_harness.manager.run_after_confirm(file_harness.current(), chosen_file)
+
+    # 検証（transcribe の第 4 引数が音声の出所）
+    assert hotkey_harness.transcribe.call_args.args[3] == "microphone"
+    assert api_harness.transcribe.call_args.args[3] == "microphone"
+    assert file_harness.transcribe.call_args.args[3] == "file"
+
+
 # === start（用語集のプリセット） ===
 
 
@@ -1576,6 +1599,7 @@ def test_run_segments_when_transcription_failed(continuous_harness: Harness) -> 
         ("completed", None, 3),
     ]
     assert "二つ目は失敗" in h.deliver.call_args_list[1].args[1].error
+    assert [call.args[3] for call in h.transcribe.call_args_list] == ["microphone"] * 3
     # 区間の結果（transcribed・failed）は区間の時刻を写し、終わりの結果は時刻を持たない
     times = [
         (outcome.started_at, outcome.ended_at)

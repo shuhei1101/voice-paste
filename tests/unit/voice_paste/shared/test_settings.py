@@ -2419,6 +2419,50 @@ def test_settings_when_engine_port_overlap() -> None:
     assert error["msg"] == "API を待ち受けるポートと同じ番号です。別の番号を入れてください。"
 
 
+# === list_engine_file_errors ===
+
+
+def test_list_engine_file_errors() -> None:
+    """使用できない項目を設定のキーで返却する（正常系）。"""
+    from typing import override
+
+    from voice_paste.shared.settings import (
+        EngineChoice,
+        EngineSettingsBase,
+        build_settings_model,
+        list_engine_file_errors,
+        read_defaults,
+    )
+
+    # 準備: ファイルの確認に通らない試しのエンジンを、確認を上書きしないエンジンに加える
+    class TryEngine(EngineSettingsBase):
+        """ファイルの確認が必ず失敗を返却する試しのエンジンの設定。"""
+
+        path: str = "missing"
+
+        @override
+        def list_file_errors(self, previous: EngineSettingsBase) -> list[tuple[str, str]]:
+            """決まった失敗を返却する。"""
+            return [("path", "ファイルがありません")]
+
+    engines = [
+        EngineChoice("local_whisper", "ローカルの Whisper", _engine_model("w")),
+        EngineChoice("try_engine", "試し", TryEngine),
+    ]
+    kwargs: _RegisteredKwargs = {**_registered_kwargs(), "engines": engines}
+    model = build_settings_model([_output_model("a")], **kwargs)
+    document = read_defaults(DEFAULTS_FILE)
+    document["outputs"] = [{"id": "a"}]
+    document["transcription"] = {"engine": "try_engine"}
+    settings = model.model_validate(document)
+
+    # 実行
+    errors = list_engine_file_errors(settings, settings)
+
+    # 検証
+    assert errors == [("transcription.try_engine.path", "ファイルがありません")]
+
+
 # === Haas と表記のヒントの読み ===
 
 

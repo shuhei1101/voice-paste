@@ -19,7 +19,6 @@ if TYPE_CHECKING:
         GlossaryToolDeps,
         UpdateChange,
     )
-
     from voice_paste.shared.settings import Settings
     from voice_paste.shared.types import GlossaryEntry, HistoryText, RecentTexts
 
@@ -37,7 +36,10 @@ def make_entries(rows: Sequence[Row]) -> list[GlossaryEntry]:
     """行の並びから GlossaryEntry の一覧を作る。"""
     from voice_paste.shared.types import GlossaryEntry
 
-    return [GlossaryEntry(*row) for row in rows]
+    return [
+        GlossaryEntry(wrong=wrong, right=right, enabled=all(enabled))
+        for wrong, right, *enabled in rows
+    ]
 
 
 def make_texts(*texts: str) -> list[HistoryText]:
@@ -91,10 +93,9 @@ def make_env(
 
     presets を省くと、「既定」が全ての用語集を並びの順に使用する。
     """
+    from tests.unit.voice_paste.settings_helpers import make_test_settings
     from voice_paste.features.correction.editing import GlossaryCheckStore, GlossaryEditGate
     from voice_paste.features.correction.types import GlossaryToolDeps
-
-    from tests.unit.voice_paste.settings_helpers import make_test_settings
     from voice_paste.shared.types import RecentTexts
 
     used = presets or {"既定": list(glossaries)}

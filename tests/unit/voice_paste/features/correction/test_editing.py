@@ -25,14 +25,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from tests.unit.voice_paste.features.correction.helpers import GlossaryEnv, Row
     from voice_paste.features.correction.types import (
         AddChange,
         DeleteChange,
         PreparedEdit,
         UpdateChange,
     )
-
-    from tests.unit.voice_paste.features.correction.helpers import GlossaryEnv, Row
 
     Change = AddChange | UpdateChange | DeleteChange
 
@@ -196,7 +195,6 @@ def test_discard() -> None:
 def test_read_editing_state_when_not_found(tmp_path: Path) -> None:
     """無い用語集を断る（異常系）。"""
     from voice_paste.features.correction.editing import read_editing_state
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -263,7 +261,6 @@ def test_plan_changes() -> None:
 def test_plan_changes_when_ambiguous() -> None:
     """1 つに特定できない対象を断る（異常系）。"""
     from voice_paste.features.correction.editing import plan_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -277,7 +274,6 @@ def test_plan_changes_when_ambiguous() -> None:
 def test_plan_changes_when_position_mismatch() -> None:
     """順番と誤変換が一致しない対象を断る（異常系）。"""
     from voice_paste.features.correction.editing import plan_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -308,7 +304,6 @@ def test_plan_changes_when_position_mismatch() -> None:
 def test_plan_changes_when_invalid(make_changes: Callable[[], list[Change]], message: str) -> None:
     """正しくない値を断る（異常系）。"""
     from voice_paste.features.correction.editing import plan_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -324,7 +319,6 @@ def test_plan_changes_when_invalid(make_changes: Callable[[], list[Change]], mes
 def test_plan_changes_when_count_out_of_range(count: int) -> None:
     """件数の範囲の外を断る（異常系）。"""
     from voice_paste.features.correction.editing import plan_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -680,7 +674,6 @@ def test_check_changes_when_long_existing_entry(tmp_path: Path) -> None:
 def test_check_changes_when_unreadable(tmp_path: Path) -> None:
     """書き込む用語集を読み込めなければ断る（異常系）。"""
     from voice_paste.features.correction.editing import check_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備: 控えが増えないことを、控えの追加を記録して確かめる
@@ -713,10 +706,28 @@ def _make_two_preset_env(tmp_path: Path) -> GlossaryEnv:
     )
 
 
+def _keep(_env: GlossaryEnv) -> None:
+    """確認の後に何も変えない。"""
+
+
+def _open_settings(env: GlossaryEnv) -> None:
+    """設定画面を開く。"""
+    env.deps.edit_gate.open_settings()
+
+
+def _change_rows(env: GlossaryEnv) -> None:
+    """書き込む用語集の変換を変える。"""
+    env.write("共通", [("くろーど", "クロード")])
+
+
+def _change_preset(env: GlossaryEnv) -> None:
+    """選んでいるプリセットを変える。"""
+    env.use_preset("会議用")
+
+
 def test_apply_changes(tmp_path: Path) -> None:
     """控えた行を書き込み、控えを捨てる（正常系）。"""
     from voice_paste.features.correction.editing import apply_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -738,24 +749,24 @@ def test_apply_changes(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("prepare", "check_id", "user_confirmed", "message"),
     [
-        pytest.param(lambda _env: None, None, False, "ユーザー", id="not_confirmed"),
-        pytest.param(lambda _env: None, "unknown", True, "影響の確認からやり直", id="unknown_id"),
+        pytest.param(_keep, None, False, "ユーザー", id="not_confirmed"),
+        pytest.param(_keep, "unknown", True, "影響の確認からやり直", id="unknown_id"),
         pytest.param(
-            lambda env: env.deps.edit_gate.open_settings(),
+            _open_settings,
             None,
             True,
             "設定画面を閉じ",
             id="settings_open",
         ),
         pytest.param(
-            lambda env: env.write("共通", [("くろーど", "クロード")]),
+            _change_rows,
             None,
             True,
             "変わった.*影響の確認からやり直",
             id="rows_changed",
         ),
         pytest.param(
-            lambda env: env.use_preset("会議用"),
+            _change_preset,
             None,
             True,
             "変わった.*影響の確認からやり直",
@@ -772,7 +783,6 @@ def test_apply_changes_when_rejected(
 ) -> None:
     """断る場合は書き込まない（異常系）。"""
     from voice_paste.features.correction.editing import apply_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -790,7 +800,6 @@ def test_apply_changes_when_rejected(
 def test_apply_changes_when_retry_after_settings_closed(tmp_path: Path) -> None:
     """設定画面を閉じた後に同じ ID で書き込める（正常系）。"""
     from voice_paste.features.correction.editing import apply_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備: 設定画面を開いている間に断られる
@@ -811,7 +820,6 @@ def test_apply_changes_when_retry_after_settings_closed(tmp_path: Path) -> None:
 def test_apply_changes_when_write_failed(tmp_path: Path) -> None:
     """書き込めない場合は控えを残す（異常系）。"""
     from voice_paste.features.correction.editing import apply_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備
@@ -833,7 +841,6 @@ def test_apply_changes_when_write_failed(tmp_path: Path) -> None:
 def test_apply_changes_when_concurrent(tmp_path: Path) -> None:
     """同じ ID の同時の書き込みは 1 回だけ成功する（正常系）。"""
     from voice_paste.features.correction.editing import apply_changes
-
     from voice_paste.shared.errors import GlossaryEditError
 
     # 準備

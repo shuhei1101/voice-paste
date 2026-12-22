@@ -5,12 +5,12 @@ SessionManager は Mock にして、TestClient（base_url は 127.0.0.1:{ポー�
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
 import pytest
+from pydantic import BaseModel, Field
 
 from tests.unit.voice_paste.server.helpers import (
     AUTHORIZATION,
@@ -44,15 +44,32 @@ def _initialize(client: TestClient, headers: dict[str, str]) -> httpx.Response:
     return client.post("/mcp", json=MCP_INITIALIZE, headers={**MCP_ACCEPT, **headers})
 
 
-def _event_data(response: httpx.Response) -> dict[str, dict[str, dict[str, str]]]:
-    """SSE の応答の、空でない最初の data の行を JSON として読む。"""
+class _ServerInfo(BaseModel):
+    """MCP の接続の始めの応答の、サーバーの情報。"""
+
+    name: str
+
+
+class _InitializeResult(BaseModel):
+    """MCP の接続の始めの応答の結果。"""
+
+    server_info: _ServerInfo = Field(alias="serverInfo")
+
+
+class _InitializeMessage(BaseModel):
+    """MCP の接続の始めの応答のうち、テストで使用する項目。"""
+
+    result: _InitializeResult
+
+
+def _server_name(response: httpx.Response) -> str:
+    """SSE の応答の、空でない最初の data の行から、サーバーの名前を読む。"""
     data = next(
         line.removeprefix("data:").strip()
         for line in response.text.splitlines()
         if line.startswith("data:") and line.removeprefix("data:").strip()
     )
-    message: dict[str, dict[str, dict[str, str]]] = json.loads(data)
-    return message
+    return _InitializeMessage.model_validate_json(data).result.server_info.name
 
 
 def test_build_fastapi() -> None:
@@ -117,7 +134,7 @@ def test_build_fastapi_when_mcp_requested() -> None:
 
     # 検証
     assert accepted.status_code == 200
-    assert _event_data(accepted)["result"]["serverInfo"]["name"] == "voice-paste"
+    assert _server_name(accepted) == "voice-paste"
     assert without_token.status_code == 401
     assert with_origin.status_code == 403
 

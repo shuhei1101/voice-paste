@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
+from pydantic import BaseModel
 
 from tests.unit.voice_paste.features.correction.helpers import NEWEST_AT, make_env
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mcp.types import CallToolResult, Tool
+
     from voice_paste.features.correction.types import HistoryExample
 
 
@@ -26,6 +28,11 @@ def _text(result: CallToolResult) -> str:
     content = result.content[0]
     assert isinstance(content, TextContent)
     return content.text
+
+
+def _structured(result: CallToolResult) -> object:
+    """ツールの結果の structuredContent を返す。"""
+    return cast("object", result.structured_content)
 
 
 def _make_example() -> HistoryExample:
@@ -50,13 +57,13 @@ def test_to_tool_result_when_json() -> None:
     result = to_tool_result(history, output_format="json", render=lambda _result: "使用しない")
 
     # 検証
-    assert result.structured_content == {
+    assert _structured(result) == {
         "checked_count": 1,
         "oldest_at": None,
         "newest_at": "2026-12-22T14:05:09",
         "truncated": False,
     }
-    assert json.loads(_text(result)) == result.structured_content
+    assert json.loads(_text(result)) == _structured(result)
 
 
 def test_to_tool_result_when_markdown() -> None:
@@ -70,31 +77,35 @@ def test_to_tool_result_when_markdown() -> None:
 
     # 検証
     assert _text(result) == "- Claude"
-    assert result.structured_content is None
+    assert _structured(result) is None
 
 
 # === register_glossary_tools ===
 
 
-def _argument_names(tool: Tool) -> set[str]:
-    """ツールの引数の名前を返す。"""
-    properties = tool.input_schema["properties"]
-    assert isinstance(properties, dict)
-    return set(properties)
+class _Argument(BaseModel):
+    """ツールの引数のスキーマのうち、テストで使用する項目。"""
+
+    description: str
 
 
-def _argument_descriptions(tool: Tool) -> dict[str, object]:
+class _InputSchema(BaseModel):
+    """ツールの入力のスキーマのうち、テストで使用する項目。"""
+
+    properties: dict[str, _Argument]
+
+
+def _argument_descriptions(tool: Tool) -> dict[str, str]:
     """ツールの引数の名前と説明を返す。"""
-    return {
-        name: tool.input_schema["properties"][name]["description"] for name in _argument_names(tool)
-    }
+    schema = _InputSchema.model_validate(tool.input_schema)
+    return {name: argument.description for name, argument in schema.properties.items()}
 
 
 def test_register_glossary_tools(tmp_path: Path) -> None:
     """説明文と性質を付けて登録する（正常系）。"""
     from mcp.server.mcpserver import MCPServer
-    from voice_paste.features.correction.tools import register_glossary_tools
 
+    from voice_paste.features.correction.tools import register_glossary_tools
     from voice_paste.shared.prompts import load_mcp_prompt
 
     # 準備
@@ -127,8 +138,8 @@ def test_register_glossary_tools_when_edit_error(tmp_path: Path) -> None:
     """断った理由をツールの実行エラーにする（正常系）。"""
     from mcp.client.client import Client
     from mcp.server.mcpserver import MCPServer
-    from voice_paste.features.correction.tools import register_glossary_tools
 
+    from voice_paste.features.correction.tools import register_glossary_tools
     from voice_paste.shared.prompts import load_mcp_prompt
 
     # 準備
@@ -152,8 +163,8 @@ def test_register_glossary_tools_when_edit_error(tmp_path: Path) -> None:
 def test_register_glossary_tools_when_description_missing() -> None:
     """説明の無い引数を見逃さない（異常系）。"""
     from mcp.server.mcpserver import MCPServer
-    from voice_paste.features.correction.tools import register_glossary_tools
 
+    from voice_paste.features.correction.tools import register_glossary_tools
     from voice_paste.shared.errors import PromptError
     from voice_paste.shared.prompts import load_mcp_prompt
 

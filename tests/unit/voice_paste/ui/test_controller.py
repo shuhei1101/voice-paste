@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.shared.settings import Settings
+    from voice_paste.shared.types import GlossaryEntry
     from voice_paste.ui.controller import UiController, UiDeps
 
 NEW_VOLUME_PERCENT = 30
@@ -525,10 +526,16 @@ def test_open_settings_when_editing_gate(qapp: QApplication, tmp_path: Path) -> 
     """開いている間を用語集の書き込みに伝える（正常系）。"""
     # 準備: 呼ばれた順を控える
     calls: list[str] = []
+
+    def read_glossary(_path: Path) -> list[GlossaryEntry]:
+        """読み込んだことを控え、空の用語集を返す。"""
+        calls.append("read")
+        return []
+
     parts = _make_controller(
         tmp_path,
         begin_settings_editing=lambda: calls.append("begin"),
-        read_glossary=lambda _path: calls.append("read") or [],
+        read_glossary=read_glossary,
         end_settings_editing=lambda: calls.append("end"),
     )
 

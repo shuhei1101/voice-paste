@@ -158,8 +158,9 @@ def test_stop_when_connection_open(runners: list[ApiServerRunner]) -> None:
     # 検証
     assert first_line == "started"
     assert not runner.is_alive()
-    with socket.socket() as reopened:
-        reopened.bind((LOOPBACK, port))
+    reopened = ApiServerRunner(_make_app(), port)
+    runners.append(reopened)
+    assert reopened.start(START_TIMEOUT_SEC) is True
 
 
 def test_stop_when_not_started() -> None:

@@ -2722,3 +2722,9 @@ files:
   tags:
   - topic:pr
   - pr:398
+- path: 398/poc/line_start_engines_result.json
+  name: 'PR #398 poc/line_start_engines_result.json'
+  description: 'PR #398「Haas の既定モデルを Haas-ja-v1.5 に上げ、表記の切り替えとフォーカスモードを設定から選べるようにする」のpoc/line_start_engines_result.jsonを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:398

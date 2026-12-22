@@ -11,8 +11,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic import BaseModel
 
 from tests.e2e.workflow.helpers import REPO_ROOT, PrepareTree, run
+from voice_paste.shared.yaml_document import read_yaml_mapping
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,14 +24,32 @@ pytestmark = pytest.mark.real_machine
 WORKFLOW: str = "test.yml"
 """起動する workflow のファイル。"""
 
-STEPS: list[str] = [
-    "ブランチを取得する",
-    "uv を入れる",
-    "Python の依存を入れる",
-    "テストを回す",
-    "ログを成果物に上げる",
-]
-"""workflow のファイルの step の name（図の step と同じ）。"""
+
+class WorkflowStep(BaseModel):
+    """workflow のファイルの step 1 つ。"""
+
+    name: str
+
+
+class WorkflowJob(BaseModel):
+    """workflow のファイルのジョブ 1 つ。"""
+
+    steps: list[WorkflowStep]
+
+
+class WorkflowFile(BaseModel):
+    """workflow のファイルのうち、step の name を取り出す部分。"""
+
+    jobs: dict[str, WorkflowJob]
+
+
+def read_step_names() -> set[str]:
+    """workflow のファイルにある全ての step の name を返す（GitHub が追加する step を含まない）。"""
+    workflow = WorkflowFile.model_validate(
+        read_yaml_mapping(REPO_ROOT / ".github" / "workflows" / WORKFLOW)
+    )
+    return {step.name for job in workflow.jobs.values() for step in job.steps}
+
 
 ARTIFACT: str = "test-log"
 """テストのログの成果物の名前。"""
@@ -95,12 +115,13 @@ def dispatch(branch: str, layer: str, paths: str | None = None) -> RunResult:
     assert match is not None, out
     run_id = match.group(1)
     wait_until_completed(run_id)
+    step_names = read_step_names()
     view = json.loads(run(["gh", "run", "view", run_id, "--json", "conclusion,jobs"], REPO_ROOT))
     steps = {
         step["name"]: step["conclusion"]
         for job in view["jobs"]
         for step in job["steps"]
-        if step["name"] in STEPS
+        if step["name"] in step_names
     }
     log: str | None = None
     with tempfile.TemporaryDirectory() as tmp:
@@ -118,25 +139,64 @@ PASS_BODY: str = "def test_pass() -> None:\n    assert True\n"  # noqa: S105 テ
 FAIL_BODY: str = "def test_fail() -> None:\n    assert False\n"
 SLEEP_BODY: str = "import time\n\n\ndef test_sleep() -> None:\n    time.sleep(400)\n"
 
-ALL_SUCCESS: dict[str, str] = dict.fromkeys(STEPS, "success")
-"""全ての step が成功したときの step ごとの結論。"""
+UNIT_SUCCESS: dict[str, str] = {
+    "ブランチを取得する": "success",
+    "uv を入れる": "success",
+    "Python の依存を入れる": "success",
+    "ブラウザを入れる": "skipped",
+    "Node.js を入れる": "skipped",
+    "Node.js の依存を入れる": "skipped",
+    "画面のテストのブラウザを入れる": "skipped",
+    "テストを回す": "success",
+    "ログを成果物に上げる": "success",
+}
+"""単体テストの層で全ての step が成功したときの step ごとの結論。"""
 
-TEST_STEP_FAILED: dict[str, str] = {**ALL_SUCCESS, "テストを回す": "failure"}
-"""step「テストを回す」だけが失敗したときの step ごとの結論。"""
+INTEGRATION_SUCCESS: dict[str, str] = {
+    "ブランチを取得する": "success",
+    "uv を入れる": "success",
+    "Python の依存を入れる": "success",
+    "ブラウザを入れる": "success",
+    "Node.js を入れる": "skipped",
+    "Node.js の依存を入れる": "skipped",
+    "画面のテストのブラウザを入れる": "skipped",
+    "テストを回す": "success",
+    "ログを成果物に上げる": "success",
+}
+"""結合テストの層で全ての step が成功したときの step ごとの結論。"""
 
-SETUP_FAILED: dict[str, str] = {
-    **ALL_SUCCESS,
+FRONTEND_UNIT_SUCCESS: dict[str, str] = {
+    "ブランチを取得する": "success",
+    "uv を入れる": "skipped",
+    "Python の依存を入れる": "skipped",
+    "ブラウザを入れる": "skipped",
+    "Node.js を入れる": "success",
+    "Node.js の依存を入れる": "success",
+    "画面のテストのブラウザを入れる": "success",
+    "テストを回す": "success",
+    "ログを成果物に上げる": "success",
+}
+"""画面の単体テストの層で全ての step が成功したときの step ごとの結論。"""
+
+UNIT_TEST_STEP_FAILED: dict[str, str] = {**UNIT_SUCCESS, "テストを回す": "failure"}
+"""単体テストの層で step「テストを回す」だけが失敗したときの step ごとの結論。"""
+
+INTEGRATION_TEST_STEP_FAILED: dict[str, str] = {**INTEGRATION_SUCCESS, "テストを回す": "failure"}
+"""結合テストの層で step「テストを回す」だけが失敗したときの step ごとの結論。"""
+
+UNIT_SETUP_FAILED: dict[str, str] = {
+    **UNIT_SUCCESS,
     "Python の依存を入れる": "failure",
     "テストを回す": "skipped",
 }
-"""step「Python の依存を入れる」が失敗したときの step ごとの結論。"""
+"""単体テストの層で step「Python の依存を入れる」が失敗したときの step ごとの結論。"""
 
 
 def test_normal(branch_factory: Callable[[PrepareTree], str]) -> None:
     """正常系: 単体テストの層の全件が pass して成功で終わる。"""
     result = dispatch(branch_factory(replace_layer("unit", PASS_BODY)), "unit")
     assert result.conclusion == "success"
-    assert result.steps == ALL_SUCCESS
+    assert result.steps == UNIT_SUCCESS
     assert result.log is not None
     assert re.search(r"=+ 1 passed", result.log)
 
@@ -147,7 +207,7 @@ def test_normal_when_integration(branch_factory: Callable[[PrepareTree], str]) -
         branch_factory(replace_layer("integration", PASS_BODY)), "integration", "tests/integration"
     )
     assert result.conclusion == "success"
-    assert result.steps == ALL_SUCCESS
+    assert result.steps == INTEGRATION_SUCCESS
     assert result.log is not None
     assert re.search(r"=+ 1 passed", result.log)
 
@@ -168,7 +228,7 @@ def test_normal_when_paths_given(branch_factory: Callable[[PrepareTree], str]) -
         branch_factory(_prepare), "integration", "tests/integration/test_e2e_workflow.py"
     )
     assert result.conclusion == "success"
-    assert result.steps == ALL_SUCCESS
+    assert result.steps == INTEGRATION_SUCCESS
     assert result.log is not None
     assert "test_pass" in result.log
     assert re.search(r"=+ 1 passed", result.log)
@@ -179,7 +239,7 @@ def test_error_when_test_fails(branch_factory: Callable[[PrepareTree], str]) -> 
     """異常系（テストの fail・failure）: 層の全件に fail があり、ログを上げて失敗で終わる。"""
     result = dispatch(branch_factory(replace_layer("unit", FAIL_BODY)), "unit")
     assert result.conclusion == "failure"
-    assert result.steps == TEST_STEP_FAILED
+    assert result.steps == UNIT_TEST_STEP_FAILED
     assert result.log is not None
     assert "test_fail" in result.log
     assert re.search(r"=+ 1 failed", result.log)
@@ -189,7 +249,7 @@ def test_error_when_test_times_out(branch_factory: Callable[[PrepareTree], str])
     """異常系（テストが上限の時間を超えた・failure）: テスト 1 件が上限の時間を超えて止められ、ログを上げて失敗で終わる。"""
     result = dispatch(branch_factory(replace_layer("unit", SLEEP_BODY)), "unit")
     assert result.conclusion == "failure"
-    assert result.steps == TEST_STEP_FAILED
+    assert result.steps == UNIT_TEST_STEP_FAILED
     assert result.log is not None
     assert "Timeout" in result.log
 
@@ -198,7 +258,7 @@ def test_error_when_setup_fails(branch_factory: Callable[[PrepareTree], str]) ->
     """異常系（道具の導入に失敗・failure）: Python の依存の導入に失敗し、層の全件を回さずにログを上げて失敗で終わる。"""
     result = dispatch(branch_factory(break_lock), "unit")
     assert result.conclusion == "failure"
-    assert result.steps == SETUP_FAILED
+    assert result.steps == UNIT_SETUP_FAILED
 
 
 def test_error_when_path_outside_layer(branch_factory: Callable[[PrepareTree], str]) -> None:
@@ -209,7 +269,44 @@ def test_error_when_path_outside_layer(branch_factory: Callable[[PrepareTree], s
         "tests/integration/test_e2e_workflow.py tests/integration/../unit",
     )
     assert result.conclusion == "failure"
-    assert result.steps == TEST_STEP_FAILED
+    assert result.steps == INTEGRATION_TEST_STEP_FAILED
     assert result.log is not None
     assert "tests/integration/../unit" in result.log
     assert not re.search(r"=+ \d+ (passed|failed)", result.log)
+
+
+JSDOM_BODY: str = """test("test_jsdom_pass", () => {
+  expect(navigator.userAgent).toContain("jsdom");
+});
+"""
+"""jsdom の中で pass するテストのファイルの本文。"""
+
+BROWSER_BODY: str = """test("test_browser_pass", () => {
+  expect(navigator.userAgent).toContain("Chrome");
+});
+"""
+"""ブラウザーの中で pass するテストのファイルの本文。"""
+
+ANSI_COLOR: re.Pattern[str] = re.compile(r"\x1b\[[0-9;]*m")
+"""ログの文字の色を指定するエスケープシーケンス。"""
+
+
+def replace_frontend_tests(tree: Path) -> None:
+    """`frontend/src/` のテストを、jsdom とブラウザーで pass するテスト 1 件ずつだけに差し替える。"""
+    source = tree / "frontend" / "src"
+    for path in list(source.rglob("*.test.ts*")):
+        path.unlink()
+    (source / "e2e-workflow.test.ts").write_text(JSDOM_BODY, encoding="utf-8")
+    (source / "e2e-workflow.browser.test.ts").write_text(BROWSER_BODY, encoding="utf-8")
+
+
+def test_normal_when_frontend_unit(branch_factory: Callable[[PrepareTree], str]) -> None:
+    """正常系（画面の単体テストの層）: 画面の単体テストの層の全件が pass して成功で終わる。"""
+    result = dispatch(branch_factory(replace_frontend_tests), "frontend-unit")
+    assert result.conclusion == "success"
+    assert result.steps == FRONTEND_UNIT_SUCCESS
+    assert result.log is not None
+    log = ANSI_COLOR.sub("", result.log)
+    assert re.search(r"jsdom\W+src/e2e-workflow\.test\.ts", log)
+    assert re.search(r"browser \(chromium\)\W+src/e2e-workflow\.browser\.test\.ts", log)
+    assert re.search(r"Tests +2 passed \(2\)", log)

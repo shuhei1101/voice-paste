@@ -470,18 +470,13 @@ classes:
     usecase: 録音を文字に起こす
     role: キャッシュ
     kind: クラス
-    summary: 最後に受けた登録音声の中身のハッシュと、話者の特徴量を 1 件だけ持つ。create_app が 1 つ作り、threading.Lock の中で書き換える
+    summary: 最後に受けた登録音声の中身のハッシュと、話者の特徴量を 1 件だけ持つ。create_app が 1 つ作る。中身と特徴量の組を 1 回の代入で差し替えるため、Lock の外で検索しても別の登録音声の特徴量を返却しない
     properties:
-      - name: _digest
-        type: bytes | None
+      - name: _entry
+        type: tuple[bytes, object] | None
         access: 内部 (_)
         default: None
-        description: 登録音声の中身の SHA-256
-      - name: _embedding
-        type: object | None
-        access: 内部 (_)
-        default: None
-        description: 話者の特徴量
+        description: 登録音声の中身の SHA-256 と、話者の特徴量の組
     methods:
       - name: find
         title: 特徴量の検索

@@ -887,7 +887,7 @@ classes:
             summary: 区間の文字起こしに失敗しても、その区間の failed を返却して次の区間へ進む
             condition: 連続録音で区間を 3 つ引き渡し、transcribe が 2 つ目だけ TranscriptionError を送出する。その後に complete
             mock: SessionDeps の全関数
-            expected: deliver に segment_number=1 の transcribed・2 の failed（理由つき）・3 の transcribed・completed（segment_count=3）がこの順に渡る
+            expected: deliver に segment_number=1 の transcribed・2 の failed（理由つき）・3 の transcribed・completed（segment_count=3）がこの順に渡る。transcribe の 4 番目の引数がどの区間でも microphone
             exception: '-'
           - name: test_run_segments_when_deliver_blocks
             case: 正常

@@ -1,0 +1,1 @@
+# ルール索引のエントリを project-index の write_docs・delete_docs で直コミットできるようにする

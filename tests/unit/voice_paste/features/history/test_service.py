@@ -1,7 +1,8 @@
-"""features/history/service.py（save_recording・store_web_audio・append_text・discard_temporary・purge_expired）の単体テスト。"""
+"""features/history/service.py（save_recording・store_web_audio・append_text・discard_temporary・purge_expired・read_recent_texts）の単体テスト。"""
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -289,3 +290,89 @@ def test_store_web_audio_when_history_disabled(paths: AppPaths) -> None:
     assert stored == source
     assert source.exists()
     assert not paths.history_dir.exists()
+
+
+# === read_recent_texts ===
+
+
+def _write_text(paths: AppPaths, name: str, text: bytes) -> None:
+    """履歴の日付のフォルダ（名前の先頭の 8 桁）に、起こした文字のファイルを書く。"""
+    path = paths.history_dir / name[:8] / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text)
+
+
+def test_read_recent_texts(paths: AppPaths) -> None:
+    """新しい順に読み込む（正常系）。"""
+    from voice_paste.features.history.service import read_recent_texts
+    from voice_paste.shared.types import HistoryText, RecentTexts
+
+    # 準備
+    _write_text(paths, "20261221091244_s1.txt", "前の日".encode())
+    _write_text(paths, "20261222100000_s2.txt", "朝".encode())
+    _write_text(paths, "20261222140509_web_job1.txt", "午後".encode())
+    _touch(paths.history_dir / "20261222" / "20261222150000_s3.wav")
+
+    # 実行
+    recent = read_recent_texts(10, paths=paths)
+
+    # 検証
+    assert recent == RecentTexts(
+        texts=(
+            HistoryText(recorded_at=datetime(2026, 12, 22, 14, 5, 9), text="午後"),  # noqa: DTZ001 履歴の日時は端末の時刻
+            HistoryText(recorded_at=datetime(2026, 12, 22, 10, 0, 0), text="朝"),  # noqa: DTZ001 履歴の日時は端末の時刻
+            HistoryText(recorded_at=datetime(2026, 12, 21, 9, 12, 44), text="前の日"),  # noqa: DTZ001 履歴の日時は端末の時刻
+        ),
+        truncated=False,
+    )
+
+
+def test_read_recent_texts_when_exceeds_limit(paths: AppPaths) -> None:
+    """上限までにする（正常系）。"""
+    from voice_paste.features.history.service import read_recent_texts
+
+    # 準備
+    _write_text(paths, "20261222100000_s1.txt", b"1")
+    _write_text(paths, "20261222110000_s2.txt", b"2")
+    _write_text(paths, "20261222120000_s3.txt", b"3")
+
+    # 実行
+    recent = read_recent_texts(2, paths=paths)
+
+    # 検証
+    assert [item.text for item in recent.texts] == ["3", "2"]
+    assert recent.truncated is True
+
+
+def test_read_recent_texts_when_unreadable(
+    paths: AppPaths, caplog: pytest.LogCaptureFixture
+) -> None:
+    """読み込めない・空の文を飛ばす（正常系）。"""
+    from voice_paste.features.history.service import read_recent_texts
+
+    # 準備
+    caplog.set_level(logging.WARNING)
+    _write_text(paths, "20261222100000_s1.txt", "読める".encode())
+    _write_text(paths, "20261222110000_s2.txt", b"")
+    _write_text(paths, "20261222120000_s3.txt", "読めない".encode("shift_jis"))
+
+    # 実行
+    recent = read_recent_texts(10, paths=paths)
+
+    # 検証
+    assert [item.text for item in recent.texts] == ["読める"]
+    [record] = caplog.records
+    assert record.levelno == logging.WARNING
+    assert "20261222120000_s3.txt" in record.getMessage()
+
+
+def test_read_recent_texts_when_no_history(paths: AppPaths) -> None:
+    """履歴が無ければ 0 件（正常系）。"""
+    from voice_paste.features.history.service import read_recent_texts
+    from voice_paste.shared.types import RecentTexts
+
+    # 実行
+    recent = read_recent_texts(10, paths=paths)
+
+    # 検証
+    assert recent == RecentTexts(texts=(), truncated=False)

@@ -1,4 +1,4 @@
-"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・apply_glossary_lines・strip_edge_phrase_lines）の単体テスト。"""
+"""features/correction/service.py（load_glossary・apply_glossary・read_glossary_rows・save_glossary・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・apply_glossary_lines・strip_edge_phrase_lines・split_speaker_label）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -989,3 +989,24 @@ def test_strip_edge_phrase_lines_when_labeled_line_emptied() -> None:
 
     # 検証
     assert result == [TranscriptLine(text="話者A: 本題です。", start_sec=1.5)]
+
+
+# === split_speaker_label ===
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("話者A: 返事", ("話者A: ", "返事"), id="labeled"),
+        pytest.param("返事", ("", "返事"), id="no_label"),
+    ],
+)
+def test_split_speaker_label(text: str, expected: tuple[str, str]) -> None:
+    """ラベルを分ける（正常系）。"""
+    from voice_paste.features.correction.service import split_speaker_label
+
+    # 実行
+    result = split_speaker_label(text)
+
+    # 検証
+    assert result == expected

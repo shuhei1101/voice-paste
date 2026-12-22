@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import MagicMock
 
 import httpx
 import numpy as np
@@ -674,7 +675,14 @@ def serve_api(
     token = create_token()
     port = free_port() if port is None else port
     origins = allowed_web_origins(port) if callable(allowed_web_origins) else allowed_web_origins
-    app = build_fastapi(session_api, token, port, web_api=web_api, allowed_web_origins=origins)
+    app = build_fastapi(
+        session_api,
+        token,
+        port,
+        glossary_tools=MagicMock(),
+        web_api=web_api,
+        allowed_web_origins=origins,
+    )
     runner = ApiServerRunner(app, port)
     assert runner.start(API_START_TIMEOUT_SEC)
     http = httpx.Client(base_url=f"http://{LOOPBACK}:{port}", timeout=REQUEST_TIMEOUT_SEC)

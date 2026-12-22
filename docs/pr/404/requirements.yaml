@@ -127,13 +127,21 @@ docs:
   - page: files.yml
     new: false
     change: プラグイン・マーケットプレイスの定義と MCP の説明文のファイルの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:56:01.748448+00:00'
   - page: docs/guide/API.md
     new: false
     change: 同じポートの /mcp が MCP サーバーであることと、MCP のページへのリンクを追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-22T08:08:02.797488+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 単体テストの前提に、プラグインのスクリプトのテストを Linux のみで実行することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:58:36.547973+00:00'
 scope_out:
   - item: Claude Code からの用語集そのものの追加・削除・改名と、用語集のプリセットの編集・切り替え
     reason: 要望は用語集の一覧の参照と変換の編集で、用語集とプリセットの編集は設定画面でできるため対応しない

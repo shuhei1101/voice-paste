@@ -2,7 +2,7 @@
 id: guide-app-settings
 kind: guide
 name: voice-paste の設定を変更する
-description: 設定画面で値を変更して保存する手順と、設定ファイルの読み込み順・反映の時期・旧形式からの移行を示し、ホットキー・画面・録音などの設定を変更するときに参照する。
+description: 設定画面で値を変更して保存する手順と、設定ファイルの読み込み順・反映の時期・旧形式からの移行・文字起こしのエンジンの比較を示し、ホットキー・画面・録音などの設定を変更するときに参照する。
 tags:
   - name: scope:使い方
   - name: topic:設定
@@ -10,6 +10,7 @@ tags:
   - name: topic:画面
   - name: topic:トレイ
   - name: topic:ホットキー
+  - name: topic:エンジン
   - name: tool:yaml
   - name: action:保存
 status: current
@@ -77,6 +78,19 @@ tips:
       <!-- /table -->
 
       キーごとの既定値・範囲・反映の時期は [設定](id:CFG-1) にあります。
+  - title: 文字起こしのエンジンを選ぶ
+    body: |-
+      設定画面の「文字起こし」で、次の 3 つから選べます。変更は再起動した後に反映されます。
+
+      <!-- table: {"kind": "data"} -->
+
+      | エンジン | 文字に起こす場所 | 必要なもの | 音声の外部への送信 | 料金 |
+      | --- | --- | --- | --- | --- |
+      | ローカルの Whisper（既定） | この端末 | Windows の既定の設定では NVIDIA の GPU。Linux の既定の設定では CPU で動く | しない | なし |
+      | [OpenAI API](id:guide-engine-openai) | OpenAI のサーバー | OpenAI の API キー | OpenAI へ送信する | OpenAI の従量課金 |
+      | [Haas（WSL）](id:guide-engine-haas) | この端末の WSL2 | Windows と WSL2、NVIDIA の GPU、サーバーの環境 | しない | なし |
+
+      <!-- /table -->
   - title: ファイルを直接編集する
     body: |-
       設定は次の順に読み込みます。直接編集した値は、再起動した後に反映されます。

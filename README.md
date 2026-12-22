@@ -11,7 +11,7 @@
 - [録音して貼り付ける](./docs/guide/録音/guide-record-paste.yaml): ホットキーを押して話すと、起こした文字を入力中のアプリへ貼り付ける
 - [カスタムプリセットを追加する](./docs/guide/録音/guide-record-preset.yaml): Web サービスの画面か HTTP のエンドポイントへ、起こした文字を届ける
 - [用語集を編集する](./docs/guide/文字の補正/guide-correction-glossary.yaml): 固有名詞の誤変換を登録し、次の録音から正しい表記に置き換える
-- [文字起こしのエンジンを選ぶ](./docs/guide/文字起こしのエンジン/guide-engine-haas.yaml): ローカルの Whisper・OpenAI API・Haas から選ぶ
+- [文字起こしのエンジンを選ぶ](./docs/guide/常駐アプリ/guide-app-settings.yaml): ローカルの Whisper・OpenAI API・Haas を、必要なものと料金で比べて選ぶ
 - [外の端末で録音する](./docs/guide/外の端末/guide-remote-record.yaml): スマホやほかの PC のブラウザで録音し、起こした文字をコピーする
 - [ほかのシステムと連携する](./docs/guide/ほかのシステムとの連携/guide-integration-record.yaml): API で録音を操作し、起こした文字を受け取る
 

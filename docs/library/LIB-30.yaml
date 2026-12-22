@@ -1,38 +1,54 @@
 title: haas_asr
 kind: ライブラリ
-lead: Haas-ja-v1.0 のモデルで日本語の音声を文字に起こす Python のライブラリ。
+lead: Haas-ja-v1.5・v1.0 のモデルで日本語の音声を文字に起こす Python のライブラリ。
 used_in:
   - haas_server/src/haas_server/main.py
 version:
-  current: 0.1.0（acc614f）
-  checked_on: '2026-11-06'
+  current: 1.5.0（e8764a8）
+  checked_on: '2026-12-22'
   source: haas_server/pyproject.toml の git の依存と haas_server/uv.lock
   pinning: git の commit で固定（PyPI に無いため）
 license: Apache-2.0
 official_url: https://github.com/third-intelligence/Haas-ASR
 verification:
   state: 済
-  date: '2026-12-15'
-  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った'
+  date: '2026-12-22'
+  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った。#398 で、e8764a8 と Haas-ja-v1.5 で、Vocabulary・guard・文字ごとの時刻を、表記の選択（mode）・フォーカスモード（speaker）と組み合わせて起こせることと、指定が次の呼び出しに残らないことを確認した'
 catalogs:
   - name: API
-    version: 0.1.0
+    version: 1.5.0
     entries:
       - name: load_model
         kind: 関数
         purpose: モデルを読み込む。device（既定 cuda）と dtype（既定 auto。auto 以外は torch の型）を受ける
       - name: transcribe
         kind: 関数
-        purpose: 約 30 秒までの音声の配列を起こす。batch_size（既定 64）・vocabulary・guard（既定 true）を受ける
+        purpose: 約 30 秒までの音声の配列を起こす。batch_size（既定 64）・vocabulary・guard（既定 true）・mode・speaker を受ける
+        description: mode は表記で、`verbatim`（話したとおり。既定）か `intended`（フィラーを除く）。speaker は embed_speaker が返却した話者の特徴量で、その話者の声を優先する。Haas-ja-v1.0 はどちらも持たず、指定すると ValueError
       - name: transcribe_longform
         kind: 関数
         purpose: 30 秒を超える音声を静かな箇所で区切って起こす。途中の進みは返却しない。batch_size・separator（既定は空）・vocabulary・guard と、split_at_quiet_points へ引き渡す chunk_seconds・search_seconds・window_seconds を受ける。batch_size を変えると紙一重の箇所の結果がまれに変わる
       - name: Vocabulary
         kind: クラス
-        purpose: 表記 → 読みの一覧の対応で単語の手がかりを持つ。読みが空の単語は表記だけで持つ。alpha（既定 2.0）は手がかりの強さで、上げると聞き逃した単語を検出しやすくなるが、話していない単語も出力しやすくなる
+        purpose: 表記 → 読みの一覧の対応で単語の手がかりを持つ。読みが空の単語は表記だけで持つ。alpha は手がかりの強さで（省くと単語の数から決まる。0 以下は ValueError）、上げると聞き逃した単語を検出しやすくなるが、話していない単語も出力しやすくなる
       - name: split_at_quiet_points
         kind: 関数
         purpose: 音声を chunk_seconds（既定 30.0）ごとに、前後 search_seconds（既定 2.0）の範囲で window_seconds（既定 0.1）の窓のいちばん静かな箇所で区切る。transcribe_longform が使用する
+      - name: embed_speaker
+        kind: 関数
+        purpose: 1 人の話者の声のみの音声（モノラル・16 kHz・0.5〜60 秒）から、transcribe の speaker に指定する話者の特徴量を求める
+        description: 長さが範囲の外の音声と、フォーカスモードを持たないモデル（Haas-ja-v1.0）は ValueError。特徴量は使い回せる
+        verification_state: verified
+        verified_at: '2026-12-22T09:00:00+09:00'
+      - name: use_mode・use_speaker
+        kind: 関数
+        purpose: ASRModel.transcribe のように mode・speaker を受けない呼び出しを with で囲み、同じ表記・話者を適用する。抜けると元の指定に戻る
+        description: '`haas_asr.modes` と `haas_asr.speaker` にある。None を指定すると何も変えない'
+        verification_state: verified
+        verified_at: '2026-12-22T09:00:00+09:00'
+      - name: モデルの modes・has_speaker_condition
+        kind: 属性
+        purpose: 表記の一覧（modes）と、フォーカスモードを持つか（has_speaker_condition）を返却する。Haas-ja-v1.0 のモデルは modes を持たない
       - name: ASRModel.transcribe（timestamps=True）
         kind: メソッド
         purpose: load_model が返却した NeMo のモデルで Vocabulary 無しで起こし、仮説の timestamp["char"] に文字ごとの始まりの時刻（秒）を返却する
@@ -45,15 +61,18 @@ id: LIB-30
 visibility: internal
 aliases:
   - Haas-ja-v1.0
+  - Haas-ja-v1.5
 tags:
   - name: tool:haas-asr
     main: true
   - name: topic:文字起こし
   - name: topic:モデル
+  - name: topic:フォーカスモード
+  - name: topic:表記
 limitations:
   - item: 時刻
     content: transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない
-    notes: acc614f。時刻は Vocabulary 無しの ASRModel.transcribe（timestamps=True）で得る
+    notes: acc614f・e8764a8。時刻は Vocabulary 無しの ASRModel.transcribe（timestamps=True）で得る
 issues:
   - title: timestamps=True の後に Vocabulary つきで起こすと TypeError
     summary: timestamps=True の設定が残り、次の Vocabulary つきの transcribe が時刻を組めずに落ちる

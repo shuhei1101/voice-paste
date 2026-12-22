@@ -23,7 +23,7 @@ items:
   - page: IF-5.py.yaml
     summary: GET /web/glossary-presets。外の端末の画面が選ぶ用語集のプリセットの名前の一覧と、設定で選んでいるプリセットを返却する
   - page: IF-12.py.yaml
-    summary: POST /transcriptions。受けた音声を Haas-ja-v1.0 で文字に起こして返却する
+    summary: POST /transcriptions。受けた音声を Haas-ja-v1.5 で文字に起こして返却する
   - page: IF-13.py.yaml
     summary: GET /health。モデルを読み込み終えたことを返却する
   - page: IF-14.py.yaml

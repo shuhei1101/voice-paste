@@ -2,12 +2,12 @@ title: 音声を文字に起こす
 entry:
   kind: endpoint
   value: POST /transcriptions
-lead: 常駐アプリから受けた音声を Haas-ja-v1.0 で文字に起こし、起こした文字を返却する。
+lead: 常駐アプリから受けた音声を Haas-ja-v1.5 で文字に起こし、起こした文字を返却する。
 test_file: tests/integration/haas_server/test_transcribe.py
 identifier: transcribe
 permissions: なし（トークンを求めない。Host と Origin だけを確認する）
 idempotent: true
-side_effects: なし（受けた音声を保存しない）
+side_effects: なし（受けた音声と登録音声を保存しない。最後の登録音声の話者の特徴量だけをメモリに持つ）
 exclusivity: 1 件ずつ起こす。起こしている間に届いた要求は、前の要求が終わるまで待たせる（GPU のモデルを 1 つだけ持つ）
 request:
   - name: audio
@@ -43,7 +43,7 @@ request:
     required: false
     default: '2.0'
     location: body
-    description: 手がかりの強さ（multipart の項目）。Vocabulary の alpha に指定する。vocabulary が無い要求では使用しない
+    description: 手がかりの強さ（multipart の項目）。Vocabulary の alpha に指定する。vocabulary が無い要求では使用しない。0.0 は手がかりを指定せずに起こす
     constraints: 0.0 以上 10.0 以下
   - name: guard
     type: bool
@@ -80,6 +80,22 @@ request:
     location: body
     description: 区切って起こした文字をつなぐ文字（multipart の項目）。区切りごとの文字を text へつなぐ
     constraints: 16 文字以下
+  - name: mode
+    type: Literal["verbatim", "intended"]
+    required: false
+    default: verbatim
+    location: body
+    description: 表記（multipart の項目）。`verbatim` は話したとおりに、`intended` はフィラーを除いて起こす。Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
+    constraints: '`verbatim` か `intended`'
+    notes: '`verbatim` は haas_asr に mode を指定せずに起こす（表記を選べないモデルでも同じに動く）。表記を選べないモデルに `intended` を指定した場合は、制約の「モデルが持たない機能の指定」のとおり扱う'
+  - name: speaker_audio
+    type: UploadFile
+    required: false
+    default: なし（フォーカスモードを使用せずに起こす）
+    location: body
+    description: フォーカスモードの登録音声（multipart の file）。この音声の話者の声を優先して起こす。Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
+    constraints: PyAV（FFmpeg）で復号でき、復号した長さが 0.5 秒以上 60.0 秒以下
+    notes: 常駐アプリは送信の前に復号できることと長さを確かめる
 response:
   - name: text
     type: str
@@ -112,7 +128,7 @@ status_codes:
   - code: '200'
     condition: 起こした文字を返却した
   - code: '400'
-    condition: 音声を復号できない、vocabulary が JSON の配列でないか written が空の要素がある、または調整の値が範囲の外か型が合わない
+    condition: 音声を復号できない、vocabulary が JSON の配列でないか written が空の要素がある、調整の値が範囲の外か型が合わない、mode が受け付ける値でない、または登録音声を復号できないか長さが範囲の外
   - code: '500'
     condition: 文字起こしに失敗した（GPU のメモリが足りない・モデルが例外を送出した）
   - code: '403'
@@ -127,10 +143,16 @@ constraints:
     notes: ブラウザも同じ端末のプロセスで、mirrored のモードでは Windows のブラウザのページから届く。ほかのサイトのページからの要求（Origin が付く）と DNS rebinding（Host が合わない）を断る。常駐アプリの API の Host・Origin の守りと同じ
   - item: 音声の長さ
     constraint: short_audio_limit_sec 以下は一度に、超えるものは chunk_sec・search_sec・window_sec で静かな箇所を選んで区切り、区切りをまとめて Vocabulary で起こす。text は区切りごとの文字を separator でつないだもの（haas_asr の transcribe_longform と同じ文字）
-    notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒
+    notes: Haas-ja-v1.0 が学習した発話の長さの上限が約 30 秒のため、既定は 30 秒。v1.5 も同じ値で PoC の全件を起こせた
   - item: 音声の大きさ
     constraint: 制限なし
     notes: 常駐アプリが受け付けた音声だけが届く（ブラウザの音声は常駐アプリの本文の上限で弾く。トレイから指定した音声ファイルは大きさを制限しないため、長い音声は音声の長さの制約のとおり区切って起こす）
+  - item: モデルが持たない機能の指定
+    constraint: 表記の選択を持たないモデルへの `intended` と、フォーカスモードを持たないモデルへの speaker_audio は、使用せずに起こして 200 を返却し、`[WARNING]` で使用しない指定の名前とモデルの名前を書き込む。持つかはモデルの読み込みの後に 1 回だけ確認する
+    notes: Haas-ja-v1.0 はどちらも持たず、haas_asr は指定を ValueError で断る。要求を失敗にすると、設定を戻すまで全ての文字起こしが失敗する。使用しない speaker_audio は復号も確認もしない
+  - item: 話者の特徴量
+    constraint: 最後に受けた登録音声の特徴量を 1 件だけ持ち、同じ中身の登録音声では求め直さない
+    notes: 連続録音の区間ごとに同じ登録音声が届く
   - item: タイムアウト
     constraint: 設けない
     notes: 待つ時間の上限は呼び出し元の常駐アプリが持つ
@@ -156,7 +178,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
 
         C->>IF: audio（WAV）・vocabulary
         IF->>IF: 音声を 16 kHz のモノラルへ復号する
@@ -194,7 +216,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
 
         C->>IF: audio（WAV）
         IF->>IF: 音声を静かな箇所で区切る
@@ -228,7 +250,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
 
         C->>IF: audio（WAV）
         IF->>M: 手がかりなしで起こす
@@ -256,7 +278,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
 
         C->>IF: audio（webm）
         IF->>IF: 音声を 16 kHz のモノラルへ復号する
@@ -270,6 +292,140 @@ flows:
       - 200 で text が決まった文字
       - モデルが受けた音声が 16 kHz のモノラルで、長さが約 3 秒
     test: test_normal_when_browser_audio
+  - name: 正常系（意図表記とフォーカスモードを指定）
+    summary: 表記と登録音声を、Vocabulary で起こす呼び出しと時刻を求める呼び出しの両方に適用し、次の要求に残さない
+    setup:
+      - name: Mock
+        description: Haas のモデルを、表記の選択とフォーカスモードを持ち、決まった 2 つの文の文字と文字ごとの時刻を返却する関数に差し替え、呼び出しごとの表記・話者の特徴量と、特徴量を求めた音声を記録する
+        notes: GPU を使用しない
+      - name: 音声
+        description: 約 3 秒の WAV を 3 回送信する
+      - name: 要求
+        description: 1 回目と 2 回目は intended と同じ登録音声（約 10 秒の 48 kHz の WAV）を付け、3 回目はどちらも付けない
+        notes: '`mode=intended`・`speaker_audio`'
+    flow: |-
+      <!-- map: {"title": "正常系（意図表記とフォーカスモードを指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.5
+
+        C->>IF: audio・mode（intended）・speaker_audio
+        IF->>IF: 音声と登録音声を 16 kHz のモノラルへ復号する
+        IF->>M: 登録音声の話者の特徴量を求める（embed_speaker）
+        M-->>IF: 話者の特徴量
+        IF->>M: intended と話者の特徴量を指定して Vocabulary で起こす
+        M-->>IF: 起こした文字
+        IF->>M: 同じ表記と話者の特徴量で、文字ごとの時刻つきで起こす
+        M-->>IF: Vocabulary 無しの文字と文字ごとの時刻
+        IF-->>C: 200・text・sentences
+        C->>IF: audio・mode（intended）・同じ speaker_audio
+        IF->>M: 前の要求で求めた話者の特徴量を指定して起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+        C->>IF: audio
+        IF->>M: 表記と話者を指定せずに起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+      ```
+
+      <!-- /map -->
+    expected:
+      - 3 回とも 200 で text と sentences が返る
+      - 1 回目と 2 回目は、Vocabulary で起こす呼び出しと時刻つきの呼び出しの両方に、intended と登録音声の話者の特徴量が適用されている
+      - 話者の特徴量を求めた音声が 16 kHz のモノラルで、長さが約 10 秒
+      - 話者の特徴量を求めたのは 1 回だけで、2 回目は 1 回目の特徴量を使用している
+      - 3 回目は、どちらの呼び出しにも表記と話者の指定が無い
+    test: test_normal_when_mode_and_speaker_audio
+  - name: 正常系（モデルが持たない機能を指定）
+    summary: 表記の選択とフォーカスモードを持たないモデルでは、指定を使用せずに起こして警告を残す
+    setup:
+      - name: Mock
+        description: Haas のモデルを、表記の選択とフォーカスモードを持たず、決まった文字を返却する関数に差し替える。表記か話者を指定して呼ばれると ValueError を送出する
+        notes: Haas-ja-v1.0 と同じ扱い
+      - name: 要求
+        description: intended と登録音声を付ける
+    flow: |-
+      <!-- map: {"title": "正常系（モデルが持たない機能を指定）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.0
+        participant LOG as ログ
+
+        C->>IF: audio・mode（intended）・speaker_audio
+        IF->>IF: モデルが表記の選択とフォーカスモードを持つかを確認する
+        IF->>LOG: [WARNING] 使用しない指定（mode・speaker_audio）とモデルの名前を書き込む
+        IF->>M: 表記と話者を指定せずに起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で text が決まった文字
+      - モデルが表記と話者の指定なしで呼ばれ、話者の特徴量を求めていない
+      - サーバーのログに `[WARNING]` で、使用しない指定の名前とモデルの名前が書き込まれている
+    test: test_normal_when_model_lacks_features
+  - name: 正常系（手がかりの強さが 0）
+    summary: alpha が 0 の要求は、手がかりを指定せずに起こす
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 要求
+        description: 手がかりと、0 の alpha を付ける
+        notes: '`alpha=0.0`'
+    flow: |-
+      <!-- map: {"title": "正常系（手がかりの強さが 0）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.5
+
+        C->>IF: audio・vocabulary・alpha（0.0）
+        IF->>M: 手がかりなしで起こす
+        M-->>IF: 起こした文字
+        IF-->>C: 200・text・sentences
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で text が決まった文字
+      - モデルが受けた Vocabulary が無い（None）
+    test: test_normal_when_alpha_zero
+  - name: 異常系（登録音声を使用できない・400）
+    summary: 復号できないか、長さが範囲の外の登録音声を持つ要求を、起こさずに断る
+    setup:
+      - name: Mock
+        description: 正常系（意図表記とフォーカスモードを指定） と同じ
+      - name: 要求
+        description: 登録音声を、音声でないテキストのファイル・約 0.3 秒の WAV・約 61 秒の WAV にした 3 つの要求を送信する
+    flow: |-
+      <!-- map: {"title": "異常系（登録音声を使用できない・400）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant LOG as ログ
+
+        C->>IF: audio・speaker_audio（使用できない登録音声）
+        IF->>IF: 登録音声の復号か長さの確認に失敗する
+        IF->>LOG: [WARNING] speaker_audio と理由を書き込む
+        IF-->>C: 400（problem+json）
+      ```
+
+      <!-- /map -->
+    expected:
+      - どの要求にも 400 の problem+json が返り、detail に speaker_audio と理由が入っている
+      - モデルが呼ばれていない
+    test: test_error_when_speaker_audio_unusable
   - name: 異常系（音声を復号できない・400）
     summary: 音声として読み込めないファイルを断る
     setup:
@@ -335,7 +491,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
         participant LOG as ログ
 
         C->>IF: audio
@@ -402,7 +558,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
 
         C->>IF: audio・vocabulary・調整の値
         IF->>IF: 調整の値を検証する
@@ -462,7 +618,7 @@ flows:
       sequenceDiagram
         participant C as 常駐アプリ
         participant IF as POST /transcriptions
-        participant M as Haas-ja-v1.0
+        participant M as Haas-ja-v1.5
         participant LOG as ログ
 
         C->>IF: audio・vocabulary
@@ -496,3 +652,6 @@ tags:
   - name: tool:haas-asr
   - name: action:変換
   - name: topic:時刻
+  - name: topic:フォーカスモード
+  - name: topic:登録音声
+  - name: topic:表記

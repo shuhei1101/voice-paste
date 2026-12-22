@@ -1585,6 +1585,26 @@ input_checks:
     trigger: 保存・保存して再起動のボタンのクリック
     message: 16 文字以内で入れてください。
     position: '`transcription.haas.separator` の欄の下とエラーの一覧'
+  - element: 設定の欄
+    violation: '`transcription.haas.focus_audio` が絶対パスでない'
+    trigger: 保存・保存して再起動のボタンのクリック（値を変えた場合のみ。ほかの欄の確認が全て通った後）
+    message: ファイルの場所を、ドライブの名前から始まるパスで入れてください。
+    position: '`transcription.haas.focus_audio` の欄の下とエラーの一覧'
+  - element: 設定の欄
+    violation: '`transcription.haas.focus_audio` のファイルが無い'
+    trigger: 保存・保存して再起動のボタンのクリック（値を変えた場合のみ。ほかの欄の確認が全て通った後）
+    message: ファイルが見つかりません。パスを確認してください。
+    position: '`transcription.haas.focus_audio` の欄の下とエラーの一覧'
+  - element: 設定の欄
+    violation: '`transcription.haas.focus_audio` のファイルを音声として読み込めない'
+    trigger: 保存・保存して再起動のボタンのクリック（値を変えた場合のみ。ほかの欄の確認が全て通った後）
+    message: 音声として読み込めませんでした。別の音声ファイルを入れてください。
+    position: '`transcription.haas.focus_audio` の欄の下とエラーの一覧'
+  - element: 設定の欄
+    violation: '`transcription.haas.focus_audio` の音声が 0.5 秒より短いか 60 秒より長い'
+    trigger: 保存・保存して再起動のボタンのクリック（値を変えた場合のみ。ほかの欄の確認が全て通った後）
+    message: 0.5〜60 秒の音声ファイルを入れてください。
+    position: '`transcription.haas.focus_audio` の欄の下とエラーの一覧'
 screen: src/voice_paste/ui/windows/settings_window.py
 mock: docs/mock/pages/settings/291/a-shortcuts-first/
 lead: トレイの「設定…」「用語集の設定…」「ショートカットの設定…」から開く画面。設定の全てのキーをまとまりに並べ、設定のモデルで確認してから保存する。
@@ -1627,6 +1647,8 @@ notes:
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.model` | 文字の欄。欄の名前「モデル」。補助文「Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。」 |
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.dtype` | ラジオボタン（自動・bfloat16・float16・float32）。欄の名前「計算の精度」。補助文「自動は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。」 |
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.device` | 文字の欄。欄の名前「装置」。補助文「cuda・cuda:{番号}・cpu のどれか。」 |
+    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.mode` | ラジオボタン（残す（逐語表記）・除く（意図表記））。装置の欄の下に配置する。欄の名前「フィラーの扱い」。補助文「フィラーは「えーと」「あのー」などの言葉。除く場合も、言い直しは残ることがある。モデルが Haas-ja-v1.0 のときは、残したまま起こす。」 |
+    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.focus_audio` | 文字の欄。フィラーの扱いの欄の下に配置する。欄の名前「フォーカスモードの登録音声」。補助文「自分の声だけを録音した 0.5〜60 秒の音声ファイルのパスを入れると、この PC のマイクの録音で、その声を優先して起こす。話者分離を指定した録音・音声ファイル・ブラウザから送信した音声には使わない。空なら使わない。モデルが Haas-ja-v1.0 のときは使えない。」。パスの前後の空白と引用符（"）は除いて保存する（エクスプローラーの「パスのコピー」は引用符を付ける） |
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.alpha` | 数値の欄（0.1 刻み）。欄の名前「手がかりの強さ」。補助文「表記のヒントの単語をどれだけ強く優先するか。上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える。」 |
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.guard` | チェックボックス。欄の名前「手がかりの採否を確認する」。補助文「手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する。」 |
     | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.short_audio_limit_sec` | 数値の欄。欄の名前「一度に起こす長さの上限（秒）」。補助文「これより長い音声は静かな箇所で区切って起こす。モデルが学習した発話は約 30 秒まで。」 |

@@ -1616,6 +1616,7 @@ refs:
     type: references
     when: "『設定: 常駐アプリ』の設定の既定値と意味を確認するとき。"
 notes:
+  登録音声の確認の打ち切り: 登録音声の長さは、復号した音声が 60 秒を超えた時点で読み込みを止め、範囲外のエラーにする（数時間の音声ファイルを指定しても、全体を復号して画面を止めない）。
   設定のレイヤー: |-
     設定の値は、既定値 `config/defaults.yaml` → 環境の値 `settings.yaml` → checkout の上書き `settings.local.yaml` を重ねた値（シナリオ 設定を変える の補足『設定のレイヤー』）。
   まとまりと欄: |-
@@ -1700,3 +1701,8 @@ tags:
   - name: topic:プリセット
   - name: action:編集
   - name: action:保存
+  - name: topic:エンジン
+  - name: topic:フォーカスモード
+  - name: topic:登録音声
+  - name: topic:表記
+  - name: topic:フィラー

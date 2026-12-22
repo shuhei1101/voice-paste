@@ -70,6 +70,7 @@ tags:
   - name: topic:モデル
   - name: topic:フォーカスモード
   - name: topic:表記
+  - name: topic:フィラー
 limitations:
   - item: 時刻
     content: transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない

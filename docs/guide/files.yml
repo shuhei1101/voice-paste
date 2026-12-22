@@ -18,6 +18,10 @@ files:
   - topic:履歴
   - topic:ログ
   - topic:常駐
+  - tool:haas-asr
+  - topic:フォーカスモード
+  - topic:登録音声
+  - topic:フィラー
 - path: 録音して貼り付ける.md
   visibility: public
   category: 使い方

@@ -166,7 +166,7 @@ categories:
       cd {リポジトリの直下}/haas_server
       export UV_PROJECT_ENVIRONMENT="$HOME/.local/share/voice-paste/haas_server/.venv"
       uv sync --frozen
-      uv run python -c "import haas_asr; haas_asr.load_model('third-intelligence/Haas-ja-v1.0')"
+      uv run python -c "import haas_asr; haas_asr.load_model('third-intelligence/Haas-ja-v1.5')"
       ```
 
       5. lint（ruff・basedpyright）を実行する端末では、WSL の中でリポジトリの直下に lint の環境 `.venv-wsl/` を作る（extra は含めない）

@@ -1,0 +1,18 @@
+docs:
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: 常駐アプリ・文字起こしワーカー・話者分離ワーカーの runtime を Python 3.11 から Python 3.14 に修正
+    status: todo
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: none
+    detail: 起動の動作は変わらない（実行環境の記載のみを実態に合わせる）
+    depends_on: []
+scope_out:
+  - item: Haas の文字起こしのサーバーの `runtime`（Python 3.11）
+    reason: '`haas_server/pyproject.toml` の `requires-python` が `>=3.11,<3.12` で、記載が実際の環境と一致しているため対応しない'
+    plan: none
+  - item: '`pyproject.toml` の `requires-python`（`>=3.11`）'
+    reason: 対応する Python の下限を表す値で、実際に動く環境のバージョンとは別のため対応しない
+    plan: none

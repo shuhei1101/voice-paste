@@ -54,7 +54,7 @@ verification:
   state: 済
   date: '2026-12-22'
   detail: |-
-    PR [#408](https://github.com/shuhei1101/voice-paste/pull/408) の PoC で、Windows の Python 3.14.3・fastapi 0.142.4・starlette 1.8.0・uvicorn 0.54.0 に mcp 2.4.0 を追加し、今の API のアプリへ `/mcp` のルートを組み込んだ。WSL の Claude Code 2.1.355 からのツールの呼び出し・サーバーの再起動の後の再接続・接続中の停止が成功し、今の API の 9 件の応答が変わらないことを確認した。Linux の Python で、ツールが送出した `ToolError` が `isError: true` になり、text の先頭に `Error executing tool {ツール名}: ` が付くこと、`CallToolResult` を返却すると structuredContent の有無を呼び出しごとに選べること、引数の判別子付きの union の誤りが SDK の英語の検証エラーになることを確認した
+    PR [#408](https://github.com/shuhei1101/voice-paste/pull/408) の PoC で、Windows の Python 3.14.3・fastapi 0.142.4・starlette 1.8.0・uvicorn 0.54.0 に mcp 2.4.0 を追加し、今の API のアプリへ `/mcp` のルートを組み込んだ。WSL の Claude Code 2.1.355 からのツールの呼び出し・サーバーの再起動の後の再接続・接続中の停止が成功し、今の API の 9 件の応答が変わらないことを確認した。Linux の Python で、ツールが送出した `ToolError` が `isError: true` になり、text の先頭に `Error executing tool {ツール名}: ` が付くこと、`CallToolResult` を返却すると structuredContent の有無を呼び出しごとに選べること、引数の判別子付きの union の誤りが SDK の英語の検証エラーになること、同期の関数のツールが AnyIO のワーカースレッドで並行に実行されること（0.3 秒のツールの同時の 2 回が 0.31 秒で終わる）を確認した
 tags:
   - name: tool:mcp
     main: true

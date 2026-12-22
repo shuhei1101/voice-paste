@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 公開サイトを今後どう扱うか
+    decision: 公開サイトを廃止し、GitHub と開発ドキュメントの画面のみで参照する（別案 C）
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5016140866
+  - topic: ライセンスを追加するか
+    decision: MIT の LICENSE を追加し、README からリンクする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/412#discussion_r5016141849

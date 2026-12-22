@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 手順書の変換と公開サイトの配信は claude-balancer で稼働中の方式で、未検証の技術機構に依存しない
+    reason: 手順書の変換は claude-balancer で稼働中の方式で、未検証の技術機構に依存しない
     updated_by: planner
     updated_at: '2026-12-22T11:02:25.238253+00:00'
   - process: 複合ユースケース設計
@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:06:49.260120+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: API.md・MCP.md の利用者向けの記述の移動と、公開サイトの配信の workflow。公開サイトの案が決定した後に、CFG-1 の公開範囲も合わせる
+    status: done
+    note: API.md の利用者向けの記述の移動（IF-3・IF-4・IF-10・IF-11・ARCH-1）と、実装済みの引数の状態の修正。MCP.md のツールごとの記述は IF-18〜IF-21 に既にある
+    updated_by: planner
+    updated_at: '2026-12-22T11:27:17.554800+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーの定義は既にあり、ツールと接続を変えない。MCP.md から MCP-1 への記述の移動は工程『ドキュメント修正』で実施する
@@ -77,15 +79,15 @@ tasks:
     note: トレイの通知（SCR-2）2 件の文言。project-index.yaml の knowledge のスキーマの ref を全ての行で更新し、書式が変わる SCR-3・SCR-4・SCR-5・SCR-8 の値と同じ commit にする
   - process: モジュール構成設計
     status: todo
-    note: 手順書の変換・公開サイトのスクリプトの新規作成と、トレイ（MOD-31）の期待値
+    note: 手順書の変換スクリプトの新規作成と、トレイ（MOD-31）の期待値
   - process: ドキュメント修正
     status: todo
-    note: README・手順書・目次・フォルダ構成・開発コマンド。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加する
+    note: README・LICENSE・手順書・目次・フォルダ構成・開発コマンドと、廃止する公開サイトのファイルの削除。手順書を作成する前に、project-index.yaml へ手順書（guide）の行を追加する
   - process: 単体テスト作成
     status: todo
   - process: 実装
     status: todo
-    note: 変換スクリプト・公開サイトのスクリプトと workflow・トレイの通知・反映作業のスクリプト。project-index.yaml の nav の変更と converters の登録は、変換スクリプトと同じ commit にする
+    note: 変換スクリプト・トレイの通知・反映作業のスクリプト。project-index.yaml の nav の変更と converters の登録は、変換スクリプトと同じ commit にする
   - process: 結合テスト作成
     status: todo
-    note: トレイ通知の結合テストの期待値と、公開サイトの配信の workflow のテスト
+    note: トレイ通知の結合テストの期待値

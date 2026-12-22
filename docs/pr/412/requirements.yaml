@@ -19,15 +19,15 @@ docs:
     status: todo
   - page: files.yml
     new: false
-    change: README.md の行の名前を「概要」、公開範囲を public にし、ai-monitor-theme.yaml の行の削除と新規のスクリプトの行の追加をする
+    change: README.md の行の名前を「概要」にし、ai-monitor-theme.yaml の行の削除と、LICENSE・手順書の変換スクリプトの行の追加をする
     status: todo
   - page: docs/files.yml
     new: false
-    change: 公開サイトの設定・テーマ・トップページの行を、決定した公開サイトの案に合わせて削除する
+    change: 廃止する公開サイトの設定・テーマ・トップページ・生成した目次の行を削除する
     status: todo
   - page: docs/index.yaml
     new: false
-    change: guide/ の行の概要を機能ごとの手順書に合わせ、index.md の行を決定した公開サイトの案に合わせて削除する
+    change: guide/ の行の概要を機能ごとの手順書に合わせ、index.md の行を削除する
     status: todo
   - page: docs/guide/index.yaml
     new: false
@@ -155,19 +155,41 @@ docs:
     status: todo
   - page: docs/architecture/ARCH-1.yaml
     new: false
-    change: API に共通する前提（待ち受け・トークン・Host・Origin・排他・エラーの形式）を API.md から移し、公開サイトの配信を決定した案に合わせて CI の役割に追加する
-    status: todo
+    change: API に共通する前提（待ち受け・トークン・Host・Origin・排他・エラーの形式）を API.md から「横断の方針」へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T11:27:07.348376+00:00'
   - page: docs/mcp-server/MCP-1.yaml
     new: false
     change: 全てのツールに共通する記述（format・断った場合の返却）を MCP.md から移す
     status: todo
   - page: docs/layout/LAY-1.yaml
     new: false
-    change: docs/guide/ の機能のフォルダと scripts/ を追加し、公開サイトのファイルを決定した案に合わせる
+    change: docs/guide/ の機能のフォルダ・scripts/・LICENSE を追加し、廃止する公開サイトのファイルと生成した README.md の記述を削除する
     status: todo
   - page: docs/dev-command/CMD-1.yaml
     new: false
-    change: 公開サイトのタブと分類のトップページを書き出す手順を、決定した公開サイトの案に合わせる
+    change: 公開サイトのタブ・目次・除外の設定を書き出す手順を削除する
+    status: todo
+  - page: LICENSE
+    new: true
+    change: MIT のライセンスを追加する
+    status: todo
+  - page: docs/_config.yml
+    new: false
+    change: 公開サイトの廃止に伴い削除する。docs/_theme/ も削除する
+    status: todo
+  - page: docs/index.md
+    new: false
+    change: 公開サイトの廃止に伴い削除する。docs/guide/ の分類のトップページ（はじめに.md・使い方.md・リファレンス.md）も削除する
+    status: todo
+  - page: docs/README.md
+    new: false
+    change: 公開サイトのために index.yaml から生成した目次のため削除する。docs/ の種類のフォルダの README.md も削除する
+    status: todo
+  - page: ai-monitor-theme.yaml
+    new: false
+    change: 公開サイトのテーマの取り込みの記録のため削除する
     status: todo
 scope_out:
   - item: 変更履歴を docs/changelog.yaml の YAML に移すこと

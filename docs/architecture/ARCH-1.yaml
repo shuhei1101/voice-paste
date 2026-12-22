@@ -297,6 +297,8 @@ tags:
   - name: topic:サブシステム
   - name: topic:境界
   - name: topic:システム
+  - name: topic:api
+  - name: topic:トークン
 crosscutting: |-
   ### API の共通の決まり
 

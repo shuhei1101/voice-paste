@@ -90,7 +90,7 @@ def search_entries(
         msg = f"limit は 1〜{SEARCH_LIMIT_MAX} で指定してください"
         raise GlossaryEditError(msg)
     if cursor is not None and not (cursor.isascii() and cursor.isdigit()):
-        msg = "cursor が正しくありません。前回の結果の next_cursor を指定してください"
+        msg = "cursor が正しくありません。cursor を省いて、始めから検索し直してください"
         raise GlossaryEditError(msg)
     start = 0 if cursor is None else int(cursor)
 

@@ -1,0 +1,179 @@
+id: SC-20
+visibility: internal
+title: Claude Code を常駐アプリの MCP サーバーへ接続する
+lead: プラグインを入れた Claude Code が、起動ごとに変わるトークンを取得して、動いている常駐アプリの MCP サーバーへ接続する単一ユースケース。
+primary_actor: Claude Code を使用するユーザー
+stakeholders:
+  - name: ユーザー
+    interest: トークンを手で設定せずに接続でき、用語集と履歴の文が外部から参照されないこと
+trigger: ユーザーが、プラグインを入れた Claude Code のセッションを始める
+preconditions:
+  - 常駐アプリと Claude Code が同じ端末で動いている（Windows の常駐アプリへは、ネットワークが mirrored のモードの WSL2 から接続する）
+  - Claude Code に voice-paste のプラグインを入れ、常駐アプリの API のポートを環境変数に設定している
+success_guarantee: 今回の起動のトークンで接続し、常駐アプリを再起動しても、設定を変えずに使用を続けられる。
+minimal_guarantee: 接続できなくても、常駐アプリの録音・文字起こしと、Claude Code のほかの機能は止まらない。
+test_file: tests/e2e/単一ユースケース/test_connect_claude_code.py
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: Claude Code の接続を、プラグインの .mcp.json と headersHelper のスクリプトを使用する MCP のクライアントに差し替える。スクリプトは WSL で実行する。常駐アプリを pytest のプロセスの中で、一時のデータの置き場所で起動する
+      - name: ポート
+        description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant HH as プラグインの headersHelper
+        participant TK as トークンのファイル
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        CC->>HH: 接続に付けるヘッダーを求める
+        HH->>TK: 今回の起動のトークンを取得する
+        HH-->>CC: トークンを付けたヘッダー
+        CC->>MCP: 接続する（トークン）
+        MCP->>MCP: Host・Origin・トークンを確認する
+        MCP-->>CC: 使用方法の説明と、ツールの一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 用語集の一覧・検索・影響の確認・書き込みのツールが返っている
+      - 使用方法の説明と書き込みのツールの説明に、書き込む前にユーザーの確認を取る決まりが入っている
+      - プラグインと Claude Code の設定に、トークンを記載していない
+    test: test_normal
+  - name: 正常シナリオ（常駐アプリを再起動した後に使用する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: ポート
+        description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+      - name: 再起動
+        description: Claude Code を接続したまま常駐アプリを再起動し、トークンを変える
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（常駐アプリを再起動した後に使用する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant HH as プラグインの headersHelper
+        participant TK as トークンのファイル
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        Note over MCP: 常駐アプリが再起動し、トークンが変わる
+        CC->>MCP: 用語集の一覧を取得する（前のトークン）
+        MCP-->>CC: 認証のエラー（401）
+        CC->>HH: 接続に付けるヘッダーを求め直す
+        HH->>TK: 新しいトークンを取得する
+        CC->>MCP: 接続し直して、用語集の一覧を取得する（新しいトークン）
+        MCP-->>CC: 用語集の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - プラグインと Claude Code の設定を変えずに、用語集の一覧が返っている
+    notes:
+      再接続の動作: 401 を受けたときのヘッダーの取り直しと 1 回の再試行は、Claude Code の動作である。差し替えたクライアントでは同じ順で再現する。
+    test: test_normal_when_app_restarted
+  - name: 正常シナリオ（接続中に常駐アプリを終了する）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: ポート
+        description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
+      - name: 接続
+        description: サーバーからの通知を待つ接続を開いたままにする
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（接続中に常駐アプリを終了する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as ユーザー
+        participant MCP as MCP サーバー（常駐アプリ）
+        participant CC as Claude Code
+
+        CC->>MCP: 接続を開いたままにする
+        U->>MCP: トレイから常駐サービスを終了する
+        MCP-->>CC: 接続を閉じる
+        MCP->>MCP: API の待ち受けを終える
+      ```
+
+      <!-- /map -->
+    expected:
+      - 非機能要件の決定値の時間内に、API の待ち受けのスレッドが終わっている
+      - 常駐アプリのプロセスが終わり、同じポートで次の常駐アプリを起動できる
+    test: test_normal_when_app_quits_while_connected
+  - name: 異常シナリオ（トークンが合わない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: トークン
+        description: トークンが無い・前の起動のトークンのそれぞれで接続する
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（トークンが合わない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        CC->>MCP: 接続する（合わないトークン）
+        MCP-->>CC: 認証のエラー（401）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 401 で断られ、ツールの一覧も用語集の中身も返っていない
+      - 用語集のファイルが変わっていない
+    notes:
+      ゲートウェイを経由した要求: 外部からゲートウェイを経由した要求も、今回の起動のトークンを持たないため同じく断られる。
+    test: test_error_when_token_mismatch
+  - name: 異常シナリオ（常駐アプリを起動していない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ と同じ
+      - name: 常駐アプリ
+        description: 起動していない。トークンのファイルが無い場合と、前の起動のファイルが残っている場合のそれぞれにする
+        notes: parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（常駐アプリを起動していない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant HH as プラグインの headersHelper
+        participant TK as トークンのファイル
+        participant MCP as MCP サーバー（常駐アプリ）
+
+        CC->>HH: 接続に付けるヘッダーを求める
+        HH->>TK: トークンのファイルを探す
+        HH-->>CC: トークンを付けたヘッダーか、常駐アプリが起動していないことのエラー
+        CC-xMCP: 接続できない
+      ```
+
+      <!-- /map -->
+    expected:
+      - Claude Code の打ち切りの時間より前に、headersHelper が終わっている
+      - トークンのファイルが無い場合、headersHelper が 0 以外の終了コードで終わり、常駐アプリを起動することを標準エラーに出している
+      - 接続が失敗し、常駐アプリを起動した後に再度接続すると成功する
+    test: test_error_when_app_not_running
+refs:
+  - to: SC-1
+    item: scenarios[異常シナリオ（トークンが合わない）]
+    type: references
+    when: API のトークンを確認する決まりと、断る応答を揃えるとき。
+  - to: DATA-8
+    type: requires
+    when: トークンのファイルの場所とキーを変えるとき。
+tags:
+  - name: tool:mcp
+    main: true
+  - name: tool:claude-code
+  - name: tool:wsl
+  - name: topic:トークン
+  - name: topic:サーバー
+  - name: topic:プラグイン
+  - name: action:接続

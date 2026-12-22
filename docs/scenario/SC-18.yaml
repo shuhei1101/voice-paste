@@ -51,6 +51,7 @@ scenarios:
         click R1 "id:SC-8#scenarios[正常シナリオ]"
         click T1 "id:SC-9#scenarios[正常シナリオ]"
         click D1 "id:SC-7#scenarios[正常シナリオ]"
+        click G "id:SC-19#scenarios[正常シナリオ]"
         click R2 "id:SC-8#scenarios[正常シナリオ]"
         click T2 "id:SC-9#scenarios[正常シナリオ]"
         click D2 "id:SC-7#scenarios[正常シナリオ]"
@@ -67,6 +68,7 @@ scenarios:
       - SC-8#scenarios[正常シナリオ]
       - SC-9#scenarios[正常シナリオ]
       - SC-7#scenarios[正常シナリオ]
+      - SC-19#scenarios[正常シナリオ]
   - name: 正常シナリオ（普段も使う言葉を避けて長い言い回しで登録する）
     setup:
       - name: Mock
@@ -103,6 +105,7 @@ scenarios:
         click R1 "id:SC-8#scenarios[正常シナリオ]"
         click T1 "id:SC-9#scenarios[正常シナリオ]"
         click D1 "id:SC-7#scenarios[正常シナリオ]"
+        click G "id:SC-19#scenarios[正常シナリオ（警告を受けて変換元を変える）]"
         click R2 "id:SC-8#scenarios[正常シナリオ]"
         click T2 "id:SC-9#scenarios[正常シナリオ]"
         click D2 "id:SC-7#scenarios[正常シナリオ]"
@@ -119,6 +122,7 @@ scenarios:
       - SC-8#scenarios[正常シナリオ]
       - SC-9#scenarios[正常シナリオ]
       - SC-7#scenarios[正常シナリオ]
+      - SC-19#scenarios[正常シナリオ（警告を受けて変換元を変える）]
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ（用語集の行を編集する）]

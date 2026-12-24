@@ -2950,3 +2950,15 @@ files:
   tags:
   - topic:pr
   - pr:431
+- path: 431/常駐アプリ.mark.md
+  name: 'PR #431 常駐アプリの計画書'
+  description: 'PR #431「design-schemas のタグを v16.0.0 へ上げ、画面設計 SCR-1・SCR-10 の画像要素から overflow を削除する」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:431
+- path: 431/要件.mark.md
+  name: 'PR #431 要件と変更箇所の由来'
+  description: 'PR #431「design-schemas のタグを v16.0.0 へ上げ、画面設計 SCR-1・SCR-10 の画像要素から overflow を削除する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:431

@@ -200,7 +200,11 @@ tags:
   - name: action:削除
   - name: tool:mantine
   - name: topic:ダイアログ
+  - name: topic:カーソル
 impl_files:
   - frontend/src/features/web-transcription/transcription/components/delete-result-dialog.tsx
   - frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.tsx
   - frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.tsx
+notes:
+  カーソル: マウスを重ねた際のカーソルは、フッターのボタンを `pointer`、見出し・本文・モーダルの外側を `pointer` 以外にする。
+test_file: tests/integration/test_serve_web_page.py

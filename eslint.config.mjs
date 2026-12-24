@@ -10,6 +10,9 @@ const STYLE_PROPS =
 /** 16 進・rgb()・px の直書き */
 const RAW_VALUE = "/(#[0-9a-fA-F]{3,8}\\b|rgba?\\(|\\d+px)/";
 
+/** enum の禁止（no-restricted-syntax は後の設定が上書きするため、指定する設定オブジェクトごとに含める） */
+const ENUM_BAN = { selector: "TSEnumDeclaration", message: "enum ではなく union のリテラルか as const を使用する" };
+
 export default defineConfig(
   { ignores: ["node_modules/", "src/", "frontend/theme.gen.css"] },
   js.configs.recommended,
@@ -68,7 +71,7 @@ export default defineConfig(
       // enum の禁止と、style props・style への値の直書きの禁止
       "no-restricted-syntax": [
         "error",
-        { selector: "TSEnumDeclaration", message: "enum ではなく union のリテラルか as const を使用する" },
+        ENUM_BAN,
         {
           selector: `JSXAttribute[name.name=${STYLE_PROPS}] Literal[value=${RAW_VALUE}]`,
           message: "style props に色・px を直書きせず、テーマの値を使用する",
@@ -80,6 +83,21 @@ export default defineConfig(
         {
           selector: "JSXAttribute[name.name='style'] Property > Literal",
           message: "style に値を直書きせず、CSS Modules かテーマの値を使用する",
+        },
+      ],
+    },
+  },
+  {
+    files: ["frontend/src/shared/styles/theme.ts"],
+    rules: {
+      // enum の禁止と、押せる要素のカーソルの指定漏れの禁止
+      "no-restricted-syntax": [
+        "error",
+        ENUM_BAN,
+        {
+          selector:
+            "CallExpression[callee.name='createTheme'] > ObjectExpression:not(:has(> Property[key.name='cursorType'][value.value='pointer']))",
+          message: 'テーマの cursorType に "pointer" を指定する',
         },
       ],
     },

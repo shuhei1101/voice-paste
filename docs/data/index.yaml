@@ -36,3 +36,5 @@ items:
   summary: 話者分離の選択
 - page: DATA-18.yaml
   summary: 改行の選択
+- page: DATA-19.yaml
+  summary: Haas の文字起こしのサーバーの標準エラー出力の記録

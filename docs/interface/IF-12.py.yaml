@@ -7,7 +7,7 @@ test_file: tests/integration/haas_server/test_transcribe.py
 identifier: transcribe
 permissions: なし（トークンを求めない。Host と Origin だけを確認する）
 idempotent: true
-side_effects: なし（受けた音声と登録音声を保存しない。最後の登録音声の話者の特徴量だけをメモリに持つ）
+side_effects: ログと標準エラー出力の記録への書き込みのみ（受けた音声と登録音声を保存しない。最後の登録音声の話者の特徴量だけをメモリに持つ）
 exclusivity: 1 件ずつ起こす。起こしている間に届いた要求は、前の要求が終わるまで待たせる（GPU のモデルを 1 つだけ持つ）
 request:
   - name: audio
@@ -159,6 +159,9 @@ constraints:
   - item: 途中の進み
     constraint: 返却しない
     notes: 起こし終えたときに 1 回だけ応答する
+  - item: 起こしている最中の異常終了
+    constraint: プロセスが異常終了した要求には応答を返却せず、接続が切れる。異常終了の前に出た標準エラー出力を、[標準エラー出力の記録](id:DATA-19)へ書き込む。異常終了のシグナル（SIGABRT・SIGSEGV・SIGFPE・SIGBUS・SIGILL）で終わる場合は、全てのスレッドの Python のスタックトレースも書き込む
+    notes: C++ の例外や CUDA のエラーでプロセスが終わる失敗は、500 にできない。SIGKILL による強制終了（WSL のメモリ不足など）では、起動の行とそれまでの標準エラー出力のみが残る。要求は冪等のため、常駐アプリはサーバーを再起動した後に同じ要求を再送する（[録音を文字に起こす の 正常シナリオ（Haas のサーバーが異常終了する）](id:SC-9#scenarios[正常シナリオ（Haas のサーバーが異常終了する）])）
 flows:
   - name: 正常系
     summary: 短い WAV を、読みのある単語と読みの無い単語の手がかりつきで起こす
@@ -641,6 +644,41 @@ flows:
       - 1 回目の後に時刻の設定が戻っている
       - 2 回目は 200 で text と sentences が返る
     test: test_error_when_timestamp_transcription_failed
+  - name: 異常系（起こしている最中の異常終了）
+    summary: 起こしている最中にプロセスが異常終了すると、理由を記録に残して接続が切れる
+    setup:
+      - name: Mock
+        description: Haas のモデルを、標準エラー出力へ決まった 1 行を出してから SIGABRT でプロセスを終わらせる関数に差し替え、サーバーを別のプロセスで起動する
+        notes: GPU を使用しない。標準エラー出力の 1 行は、Python のログと sys.stderr を通さずに、標準エラー出力のファイルディスクリプタへ直接書き込む
+      - name: 記録の置き場所
+        description: 標準エラー出力の記録のファイルを、テストの一時フォルダにする
+      - name: 音声
+        description: 正常系と同じ
+    flow: |-
+      <!-- map: {"title": "異常系（起こしている最中の異常終了）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 常駐アプリ
+        participant IF as POST /transcriptions
+        participant M as Haas-ja-v1.5
+        participant REC as 標準エラー出力の記録
+
+        Note over IF: 起動時に、起動日時とプロセス番号を記録へ書き込んでいる
+        C->>IF: audio（WAV）
+        IF->>M: 音声を起こす
+        M->>REC: 標準エラー出力へエラーを出す
+        M--xIF: SIGABRT でプロセスが終わる
+        IF->>REC: 全てのスレッドの Python のスタックトレースを書き込む
+        IF--xC: 応答を返却せずに接続が切れる
+      ```
+
+      <!-- /map -->
+    expected:
+      - 要求が応答を受け取らず、接続の切断で失敗する
+      - サーバーのプロセスが 0 以外の終了コードで終わる
+      - 標準エラー出力の記録に、起動日時とプロセス番号の行・モデルが出した決まった 1 行・モデルの関数を含むスタックトレースが、この順にある
+    test: test_error_when_server_crashed
 id: IF-12
 visibility: internal
 aliases:
@@ -656,3 +694,4 @@ tags:
   - name: topic:登録音声
   - name: topic:表記
   - name: topic:フィラー
+  - name: topic:クラッシュ

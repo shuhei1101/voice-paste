@@ -2902,6 +2902,30 @@ files:
   tags:
   - topic:pr
   - pr:422
+- path: 425/README.md
+  name: 'PR #425 目次と概要'
+  description: 'PR #425「Haas のサーバーが異常終了しても、voice-paste を再起動せずに文字起こしを続けられるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
+- path: 425/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #425 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #425「Haas のサーバーが異常終了しても、voice-paste を再起動せずに文字起こしを続けられるようにする」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
+- path: 425/常駐アプリ.mark.md
+  name: 'PR #425 常駐アプリの計画書'
+  description: 'PR #425「Haas のサーバーが異常終了しても、voice-paste を再起動せずに文字起こしを続けられるようにする」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
+- path: 425/要件.mark.md
+  name: 'PR #425 要件と変更箇所の由来'
+  description: 'PR #425「Haas のサーバーが異常終了しても、voice-paste を再起動せずに文字起こしを続けられるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
 - path: 428/README.md
   name: 'PR #428 目次と概要'
   description: 'PR #428「外の端末の画面の押せる要素のカーソルを pointer にし、テーマの設定漏れを ESLint で検査する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'

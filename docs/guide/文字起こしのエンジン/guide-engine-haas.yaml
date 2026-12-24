@@ -16,6 +16,8 @@ tags:
   - name: tool:wsl
   - name: action:更新
   - name: action:削除
+  - name: topic:クラッシュ
+  - name: topic:ログ
 status: current
 visibility: public
 rev: 1
@@ -55,6 +57,7 @@ mechanism:
   body: |-
     - 常駐アプリは、起動時にサーバーを起動し、終了・再起動でサーバーを停止する
     - 起動の前から動いているサーバーは、そのまま使用し、停止しない
+    - サーバーが異常終了した場合は、録音の送信時にサーバーを自動で再起動し、同じ録音をもう一度送信する
     - 音声を端末の外へ送信しない
 prerequisites:
   - item: 常駐アプリ
@@ -142,7 +145,7 @@ tips:
       ```bash
       ~/.local/share/voice-paste/haas_server/.venv/bin/hf cache rm model/third-intelligence/Haas-ja-v1.5
       rm -rf ~/.local/share/voice-paste/haas_server
-      rm ~/.local/state/voice-paste/haas_server.log*
+      rm ~/.local/state/voice-paste/haas_server*.log*
       ```
 
       前のバージョンの Haas-ja-v1.0 のモデルのみを削除する場合は、1 行目の `v1.5` を `v1.0` に変えて、1 行目のみを実行してください。
@@ -153,3 +156,7 @@ troubleshooting:
     solution: サーバーに接続できず、終了するまでローカルの Whisper で起こす。WSL の中の `~/.local/state/voice-paste/haas_server.log` で理由を確認し、修正してから、トレイの「再起動」を選ぶ
   - problem: サーバーは起動しているのに接続できない
     solution: WSL2 のネットワークが `mirrored` のモードになっていない。`.wslconfig` を確認し、WSL を停止してから開き直す
+  - problem: 文字起こしに、いつもより約 20 秒長くかかる
+    solution: 常駐アプリの起動後の初回か、異常終了したサーバーの自動の再起動で長くかかっている。操作は要らない。常駐アプリのログに「Haas のサーバーへ録音が届かないため」の行があれば再起動で、繰り返す場合は次の行の方法で理由を確認する
+  - problem: サーバーが異常終了した理由が分からない
+    solution: WSL の中の `~/.local/state/voice-paste/haas_server_stderr.log` で、異常終了した起動の日時の行より後を確認する。GPU のエラーなどの出力と、スタックトレースが残る。スタックトレースが無い場合は、OS による強制終了（メモリ不足など）か、WSL の停止が考えられる。同じフォルダの `haas_server.log` も確認する

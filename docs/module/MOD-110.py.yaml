@@ -61,7 +61,7 @@ functions:
       1. get_engine_settings(deps.settings, "haas", HaasSettings) で HaasServer を作り、deps.on_engine_created にその stop を引き渡す
       2. ensure_started を呼ぶ（EngineError はそのまま送出し、build_engine が切り戻しを通知して EngineSpec.fallback のエンジンを起動する）
       3. ensure_started が返却した違う項目があれば、deps.notify（engine_settings_mismatch）に HAAS_SETTING_LABELS で名前にした項目を HAAS_SETTING_SEPARATOR でつないで引き渡す（そのサーバーのまま起こす）
-      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数）を作る
+      4. HaasTranscriber（port に設定の port、get_vocabulary に deps.get_vocabulary、get_settings に deps.get_settings の設定から get_engine_settings で Haas の設定を返却する関数、ensure_server に 1 の HaasServer の ensure_started）を作る
       5. allow_focus をそのまま HaasTranscriber.transcribe へ引き渡し、transcribe が返却した Transcript の text を segments（空なら空の配列）、lines を timed にした EngineOutput を返却する関数と HaasServer.stop を返却する
     exceptions:
       - name: EngineError
@@ -72,7 +72,7 @@ functions:
         summary: サーバーが応答すれば Haas で起こす
         condition: HaasServer.ensure_started が空のタプルを返却する
         mock: HaasServer・HaasTranscriber・notify
-        expected: 返却値の 2 つ目が HaasServer.stop、notify が呼ばれない
+        expected: 返却値の 2 つ目が HaasServer.stop、HaasTranscriber の ensure_server が HaasServer.ensure_started、notify が呼ばれない
       - name: test_start_haas_when_unavailable
         case: 異常
         summary: サーバーへ接続できなければ EngineError を送出する

@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import TYPE_CHECKING
 
+import httpx
 import pytest
 
 from tests.integration.haas_server.helpers import (
+    CRASH_LINE,
     FAKE_CHAR_STEP_SEC,
     FAKE_PLAIN_TEXT,
     FAKE_SENTENCES,
@@ -23,9 +26,11 @@ from tests.integration.haas_server.helpers import (
     make_wav,
     make_webm,
 )
+from tests.integration.haas_server.server_process import EXIT_WAIT_SEC, run_server
 
 if TYPE_CHECKING:
-    import httpx
+    from pathlib import Path
+
     from fastapi.testclient import TestClient
 
 SHORT_SECONDS = 3
@@ -399,3 +404,25 @@ def test_error_when_speaker_audio_unusable(
     assert model.asr.timed_chunks == []
     assert model.speaker_samples == []
     assert "speaker_audio" in caplog.text
+
+
+def test_error_when_server_crashed(tmp_path: Path) -> None:
+    """起こしている最中にプロセスが異常終了すると、理由を記録に残して接続が切れる（異常系）。"""
+    # 準備
+    with run_server(tmp_path, "crash") as server:
+        # 実行
+        with pytest.raises((httpx.NetworkError, httpx.RemoteProtocolError)):
+            httpx.post(
+                f"{server.url}/transcriptions",
+                files={"audio": ("audio.wav", make_wav(SHORT_SECONDS))},
+                timeout=EXIT_WAIT_SEC,
+            )
+        return_code = server.process.wait(EXIT_WAIT_SEC)
+
+    # 検証
+    assert return_code != 0
+    record = server.stderr_file.read_text(encoding="utf-8")
+    # Windows の仮想環境の python.exe は本体を子プロセスで起動するため、起動したプロセスの番号とは比べない
+    assert re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d サーバーを起動した（pid \d+）\n", record)
+    crashed_at = record.index(CRASH_LINE)
+    assert "in transcribe_chunks" in record[crashed_at:]

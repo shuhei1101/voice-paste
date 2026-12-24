@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from typing import TYPE_CHECKING
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -17,7 +18,7 @@ from tests.support.audio import write_silent_wav
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from voice_paste.integrations.haas.settings import HaasSettings
@@ -72,6 +73,8 @@ def _transcribe(
     settings: HaasSettings | None = None,
     *,
     allow_focus: bool = False,
+    ensure_server: Callable[[], object] | None = None,
+    get_settings: Callable[[], HaasSettings] | None = None,
 ) -> Transcript:
     """録音のファイルを作り、差し替えた送信先で transcribe を呼ぶ。"""
     from voice_paste.integrations.haas.transcriber import HaasTranscriber
@@ -83,7 +86,8 @@ def _transcribe(
     transcriber = HaasTranscriber(
         port=PORT,
         get_vocabulary=lambda: vocabulary or [],
-        get_settings=lambda: haas_settings,
+        get_settings=get_settings or (lambda: haas_settings),
+        ensure_server=ensure_server or MagicMock(),
         transport=httpx.MockTransport(handler),
     )
     return transcriber.transcribe(audio_path, allow_focus=allow_focus)
@@ -170,13 +174,16 @@ def test_transcribe_when_empty_text(tmp_path: Path) -> None:
 def test_transcribe_when_server_error(tmp_path: Path) -> None:
     """サーバーが失敗を返したら EngineError を送出する（異常系）。"""
     # 準備
-    response = httpx.Response(500, json={"detail": "GPU のメモリが足りない"})
+    handler = MagicMock(return_value=httpx.Response(500, json={"detail": "GPU のメモリが足りない"}))
+    ensure_server = MagicMock()
 
     # 実行・検証
     with pytest.raises(EngineError) as exc_info:
-        _transcribe(tmp_path, lambda _request: response)
+        _transcribe(tmp_path, handler, ensure_server=ensure_server)
     assert "500" in str(exc_info.value)
     assert "GPU のメモリが足りない" in str(exc_info.value)
+    handler.assert_called_once()
+    ensure_server.assert_not_called()
 
 
 def test_transcribe_when_invalid_body(tmp_path: Path) -> None:
@@ -190,30 +197,108 @@ def test_transcribe_when_invalid_body(tmp_path: Path) -> None:
     assert "sentences" in str(exc_info.value)
 
 
-def _raise_connect_error(_request: httpx.Request) -> httpx.Response:
-    """接続できない。"""
-    msg = "refused"
-    raise httpx.ConnectError(msg)
-
-
-def _raise_read_timeout(_request: httpx.Request) -> httpx.Response:
-    """応答がタイムアウトする。"""
-    msg = "timeout"
-    raise httpx.ReadTimeout(msg)
-
-
 def test_transcribe_when_unreachable(tmp_path: Path) -> None:
-    """接続できなければ EngineError を送出する（異常系）。"""
+    """再送も届かなければ失敗にする（異常系）。"""
+    # 準備
+    handler = MagicMock(side_effect=httpx.ConnectError("refused"))
+    ensure_server = MagicMock()
+
     # 実行・検証
-    with pytest.raises(EngineError):
-        _transcribe(tmp_path, _raise_connect_error)
+    with pytest.raises(EngineError, match="ConnectError"):
+        _transcribe(tmp_path, handler, ensure_server=ensure_server)
+    assert handler.call_count == 2
+    ensure_server.assert_called_once_with()
 
 
 def test_transcribe_when_timeout(tmp_path: Path) -> None:
     """応答がタイムアウトすれば EngineError を送出する（異常系）。"""
+    # 準備
+    handler = MagicMock(side_effect=httpx.ReadTimeout("timeout"))
+    ensure_server = MagicMock()
+
     # 実行・検証
-    with pytest.raises(EngineError):
-        _transcribe(tmp_path, _raise_read_timeout)
+    with pytest.raises(EngineError, match="ReadTimeout"):
+        _transcribe(tmp_path, handler, ensure_server=ensure_server)
+    handler.assert_called_once()
+    ensure_server.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(httpx.RemoteProtocolError("disconnected"), id="remote_protocol_error"),
+        pytest.param(httpx.ReadError("reset"), id="read_error"),
+        pytest.param(httpx.ConnectError("refused"), id="connect_error"),
+        pytest.param(httpx.ConnectTimeout("timeout"), id="connect_timeout"),
+    ],
+)
+def test_transcribe_when_server_dies(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, error: httpx.TransportError
+) -> None:
+    """サーバーへ届かなければ、サーバーを確認して同じ録音を再送する（正常系）。"""
+    from voice_paste.shared.settings import HintVocabularyWord
+
+    # 準備（サーバーの確認の間に、設定の手がかりの強さが変わる）
+    requests: list[httpx.Request] = []
+    outcomes: Iterator[httpx.TransportError | httpx.Response] = iter(
+        [
+            error,
+            httpx.Response(
+                200, json={"text": "文字", "sentences": [{"text": "文字", "start_sec": 0.0}]}
+            ),
+        ]
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """要求を覚えて、1 回目は例外、2 回目は起こした文字にする。"""
+        requests.append(request)
+        outcome = next(outcomes)
+        if isinstance(outcome, httpx.TransportError):
+            raise outcome
+        return outcome
+
+    focus_audio = write_silent_wav(tmp_path / "me.wav", 1.0)
+    current = {"settings": _haas_settings(alpha=2.0, focus_audio=str(focus_audio))}
+    changed = _haas_settings(alpha=5.0, focus_audio=str(focus_audio))
+    ensure_server = MagicMock(side_effect=lambda: current.update(settings=changed))
+
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        result = _transcribe(
+            tmp_path,
+            handler,
+            [HintVocabularyWord("突合", "とつごう")],
+            allow_focus=True,
+            ensure_server=ensure_server,
+            get_settings=lambda: current["settings"],
+        )
+
+    # 検証
+    assert result.text == "文字"
+    ensure_server.assert_called_once_with()
+    first, second = requests
+    assert _form_fields(first) == _form_fields(second)
+    assert _form_fields(second)["alpha"] == b"2.0"
+    assert _form_fields(second)["audio"] == WAV_BYTES
+    assert _form_fields(second)["speaker_audio"] == focus_audio.read_bytes()
+    assert "vocabulary" in _form_fields(second)
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+    assert type(error).__name__ in caplog.text
+
+
+def test_transcribe_when_restart_failed(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """サーバーを再起動できなければ再送しない（異常系）。"""
+    # 準備
+    handler = MagicMock(side_effect=httpx.ConnectError("refused"))
+    restart_error = EngineError("60 秒以内に応答しない")
+    ensure_server = MagicMock(side_effect=restart_error)
+
+    # 実行・検証
+    with pytest.raises(EngineError) as exc_info:
+        _transcribe(tmp_path, handler, ensure_server=ensure_server)
+    assert exc_info.value is restart_error
+    handler.assert_called_once()
+    assert [record.levelname for record in caplog.records] == ["WARNING", "ERROR"]
 
 
 def test_transcribe_when_tuning(tmp_path: Path) -> None:

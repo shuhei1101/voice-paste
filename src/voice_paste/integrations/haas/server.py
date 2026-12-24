@@ -32,6 +32,9 @@ HAAS_HEALTH_INTERVAL_SEC: float = 0.5
 HAAS_SERVER_DIR: Path = REPO_ROOT / "haas_server"
 """リポジトリの haas_server フォルダ。wsl.exe の --cd に渡す。"""
 
+HAAS_STDERR_FILE: str = "~/.local/state/voice-paste/haas_server_stderr.log"
+"""サーバーが標準エラー出力を記録する、WSL の中のファイル。異常終了の理由の確認先としてログに出す。"""
+
 WSL_EXECUTABLE: str = "wsl.exe"
 """サーバーを起動するコマンド。"""
 
@@ -60,51 +63,71 @@ class HaasServer:
         self._transport = transport
         self._stopped = threading.Event()
         self._process: subprocess.Popen[bytes] | None = None
+        # 別々のスレッドの録音が同時に失敗しても、サーバーを 1 つだけ起動する。stop は起動の待ちを打ち切るため取らない
+        self._lock = threading.Lock()
 
     def ensure_started(self) -> tuple[StartupItem, ...]:
         """接続先が応答すれば設定と起動の引数を比べてそのまま使い、応答が無ければ wsl.exe で起動して応答を待つ。
 
         起動の前から動いていたサーバーのうち設定と違う項目を model・dtype・device の順で返す（起動したときは空）。
+        起動の後に、サーバーへ届かなくなった場合にも呼ぶ。別のスレッドが起動を待っていれば、終わるまで待つ。
         """
-        # 1. 動いているサーバーがあれば、設定と比べてそのまま使う
-        health = self._read_health()
-        if health is not None:
-            logger.info("動いている Haas のサーバーを使う（ポート %s）", self._settings.port)
-            return self._compare_with_settings(health)
+        with self._lock:
+            # 1. 動いているサーバーがあれば、設定と比べてそのまま使う
+            health = self._read_health()
+            if health is not None:
+                logger.info("動いている Haas のサーバーを使う（ポート %s）", self._settings.port)
+                return self._compare_with_settings(health)
 
-        # 2. wsl.exe でサーバーを起動する
-        process = self._start_process()
-
-        # 3. 応答を待つ。起動スクリプトの失敗と stop で打ち切る
-        started = self._clock()
-        while self._clock() - started < HAAS_START_TIMEOUT_SEC:
-            if self._stopped.wait(HAAS_HEALTH_INTERVAL_SEC):
-                process.terminate()
-                msg = "Haas のサーバーの起動を待つ間に止められた"
+            # 2. 止めた後は起動しない。前に起動したサーバーが応答しなければ、wsl.exe を残さない
+            if self._stopped.is_set():
+                msg = "Haas のサーバーを止めた後のため起動しない"
                 raise EngineError(msg)
-            if self._read_health() is not None:
-                logger.info(
-                    "Haas のサーバーを起動した（%.1f 秒・ポート %s）",
-                    self._clock() - started,
-                    self._settings.port,
+            if self._process is not None:
+                return_code = self._process.poll()
+                logger.warning(
+                    "起動した Haas のサーバーが応答しないため再起動する"
+                    "（wsl.exe の終了コード %s・標準エラー出力の記録は WSL の中の %s）",
+                    return_code,
+                    HAAS_STDERR_FILE,
                 )
-                return ()
-            return_code = process.poll()
-            if return_code:
-                msg = f"Haas のサーバーの起動に失敗した（終了コード {return_code}）"
-                raise EngineError(msg)
+                # 応答しないサーバーが、GPU とポートを使い続けないようにする
+                if return_code is None:
+                    self._process.terminate()
 
-        # 4. 読み込み中のサーバーが残って GPU を使い続けないよう、wsl.exe を終わらせる
-        process.terminate()
-        msg = f"Haas のサーバーが {HAAS_START_TIMEOUT_SEC:.0f} 秒以内に応答しない"
-        raise EngineError(msg)
+            # 3. wsl.exe でサーバーを起動する
+            process = self._start_process()
+
+            # 4. 応答を待つ。起動スクリプトの失敗と stop で打ち切る
+            started = self._clock()
+            while self._clock() - started < HAAS_START_TIMEOUT_SEC:
+                if self._stopped.wait(HAAS_HEALTH_INTERVAL_SEC):
+                    process.terminate()
+                    msg = "Haas のサーバーの起動を待つ間に止められた"
+                    raise EngineError(msg)
+                if self._read_health() is not None:
+                    logger.info(
+                        "Haas のサーバーを起動した（%.1f 秒・ポート %s）",
+                        self._clock() - started,
+                        self._settings.port,
+                    )
+                    return ()
+                return_code = process.poll()
+                if return_code:
+                    msg = f"Haas のサーバーの起動に失敗した（終了コード {return_code}）"
+                    raise EngineError(msg)
+
+            # 5. 読み込み中のサーバーが残って GPU を使い続けないよう、wsl.exe を終わらせる
+            process.terminate()
+            msg = f"Haas のサーバーが {HAAS_START_TIMEOUT_SEC:.0f} 秒以内に応答しない"
+            raise EngineError(msg)
 
     def stop(self) -> None:
         """このインスタンスが起動したサーバーを止める。起動の待ちも打ち切る。応答は待たない。"""
         self._stopped.set()
         process = self._process
-        # 起動の前から動いていたサーバーは止めない
-        if process is None:
+        # 起動の前から動いていたサーバーと、起動したサーバーの終了後に別に起動されたサーバーは止めない
+        if process is None or process.poll() is not None:
             return
         try:
             with self._client() as client:

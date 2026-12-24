@@ -1,0 +1,50 @@
+id: DATA-19
+visibility: internal
+title: Haas の文字起こしのサーバーの標準エラー出力の記録
+lead: WSL の中のサーバーが、標準エラー出力と異常終了のスタックトレースを書き込む記録。異常終了の理由を調べる利用者が参照する。
+datastore: ファイル（テキスト、UTF-8）
+fields:
+  - key: startups[]
+    title: 起動ごとの記録
+    type: array
+    description: サーバーの起動 1 回につき 1 件。起動した順に並ぶ
+  - key: startups[].started_at
+    title: 起動日時
+    type: datetime
+    required: true
+    description: サーバーが記録を始めた日時。標準エラー出力の行は日時を持たないため、どの起動の異常終了かをこの値で見分ける
+    example: '2026-12-24 09:10:03'
+  - key: startups[].pid
+    title: プロセス番号
+    type: int
+    required: true
+    description: サーバーのプロセスの番号
+    example: '45970'
+  - key: startups[].lines[]
+    title: 標準エラー出力の行
+    type: array
+    description: プロセスが標準エラー出力へ出した行。サーバーのログに入らないライブラリの出力（C++ の例外・CUDA のエラー・NeMo の WARNING 以上のログ）を含む
+    example: 'CUDA error: an illegal memory access was encountered'
+  - key: startups[].stack_trace
+    title: スタックトレース
+    type: string
+    description: 異常終了のシグナル（SIGABRT・SIGSEGV など）を受けた時点の、全てのスレッドの Python のスタックトレース。異常終了した起動のみが持つ
+lifecycle:
+  - key: startups[]
+    growth: サーバーの起動ごとに 1 件
+    retention: ファイルの大きさの上限を超えるまで
+    deletion: サーバーの起動時に上限を超えていれば 1 つ前の世代へ移し、それより前の世代を削除する。常駐アプリのログの保持期間の削除の対象にしない
+refs:
+  - to: ER-2
+    item: tables[~/.local/state/voice-paste/haas_server_stderr.log]
+    type: references
+    when: '『ER 図: 常駐アプリのファイル』のテーブル「~/.local/state/voice-paste/haas_server_stderr.log」の列と制約を確認するとき。'
+notes:
+  サーバーのログとの分担: サーバーのログ（文字起こしの記録・失敗）は [Haas の文字起こしのサーバーのログ](id:DATA-16) に残し、この記録には書き込まない。NeMo は WARNING 以上のログを標準エラー出力へ出し、上位のロガーへ引き渡さないため、サーバーのログではなくこの記録に入る。サーバーのログは書き込みの途中でファイルを切り替えるため、プロセスが開いたままにする標準エラー出力の書き込み先にすると、切り替えた後の行が前の世代に入る。
+tags:
+  - name: topic:ログ
+    main: true
+  - name: topic:サーバー
+  - name: topic:クラッシュ
+  - name: topic:エラー
+  - name: tool:wsl

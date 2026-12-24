@@ -1,7 +1,7 @@
 title: Haas の文字起こしのサーバー / サーバー
 lead: WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。依存が重く Linux でしか動かないため、voice_paste のパッケージとは別の Python の環境で動かす。
 notes:
-  ログ: ログは WSL の中の `~/.local/state/voice-paste/haas_server.log` に書き込む（logging の RotatingFileHandler。1 MB を 3 世代）。起動の前から動いているサーバーでは常駐アプリが標準エラーを受けられないため、WSL の中のファイルにする。
+  ログ: ログは WSL の中の `~/.local/state/voice-paste/haas_server.log` に書き込む（logging の RotatingFileHandler。1 MB を 3 世代）。起動の前から動いているサーバーでは常駐アプリが標準エラーを受けられないため、WSL の中のファイルにする。標準エラー出力と異常終了のスタックトレースは、同じフォルダの `haas_server_stderr.log` に分けて書き込む（main.py の _record_stderr）。
   テスト: 単体テストと結合テストは Windows の常駐アプリと同じ `.venv` で実行する。haas_asr は main.py の load_engine の中でだけ import し、app.py・audio.py は関数を受けるため、GPU も haas_asr も要らない。pytest は直下の `pyproject.toml` の `pythonpath` で `haas_server/src` を import の検索先に加え、別のプロセスでサーバーを動かす結合テストは環境変数 `PYTHONPATH` で同じフォルダを渡す。
   起動スクリプト: '`wsl.exe -e bash` は `.profile` を読み込まず `uv` が見つからないため、start.sh は `uv` を使用せず `$HOME/.local/share/voice-paste/haas_server/.venv/bin/python` を起動する。`python -m haas_server.main` は `haas_server` の親フォルダで実行するため、start.sh が `cd "$(dirname "$0")/src"` する。2026-11-14 に `wsl.exe -d Ubuntu-24.04 --cd {haas_server/ の Windows のパス} -e bash start.sh --help` で実行し、終了コード 0 で `$HOME` の下の環境の python が起動し、haas_server.main が引数を受けて使い方を出すことを確認した'
   スワップ: start.sh は `systemd-run --user --scope -p MemorySwapMax=0` でサーバーを起動し、待機中にモデルのメモリがスワップへ退避されて次の文字起こしが遅れることを防ぐ。ユーザーの systemd を使用できない環境では、制限なしで起動する

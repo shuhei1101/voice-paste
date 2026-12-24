@@ -978,6 +978,14 @@ files:
       - topic:testing
       - topic:結合テスト
       - tool:haas-asr
+  - path: "integration/haas_server/server_process.py"
+    name: "別のプロセスで動かす Haas の文字起こしのサーバーの結合テストの部品"
+    description: "偽のモデルのサーバーを別のプロセスで起動して終わらせる結合テストの部品を受け持ち、サーバーの起動と終了を伴う結合テストを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - tool:haas-asr
+      - topic:プロセス
   - path: "integration/haas_server/test_health.py"
     name: "準備できたかを返すの結合テスト"
     description: "Haas の文字起こしのサーバーの準備できたかを返す（GET /health）を検証する結合テストを受け持ち、サーバーの準備の確認を変えるときに参照する。"

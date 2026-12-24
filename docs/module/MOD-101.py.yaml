@@ -39,6 +39,25 @@ constants:
         type: requires
         when: "『haas_asr』の使い方と制約を確認するとき。"
     status: planned
+  - name: STDERR_FILE
+    title: 標準エラー出力の記録のファイル
+    container: haas_server/src/haas_server/main.py
+    usecase: 録音を文字に起こす
+    summary: 標準エラー出力と、異常終了のスタックトレースの書き込み先。LOG_FILE と同じフォルダに配置する
+    value: LOG_FILE.with_name("haas_server_stderr.log")
+    refs:
+      - to: ER-2
+        item: tables[~/.local/state/voice-paste/haas_server_stderr.log]
+        type: requires
+        when: 記録のファイルの場所・大きさ・世代を確認するとき。
+    status: planned
+  - name: STDERR_FD
+    title: 標準エラー出力のファイルディスクリプタ
+    container: haas_server/src/haas_server/main.py
+    usecase: 録音を文字に起こす
+    summary: C++ のライブラリが直接書き込む標準エラー出力の番号
+    value: '2'
+    status: planned
 functions:
   - name: parse_args
     title: 起動の引数の読み取り
@@ -177,19 +196,65 @@ functions:
     process: |-
       1. parse_args で引数を読み込む
       2. ログの設定をする（分類『サーバー』の補足『ログ』）
-      3. load_engine でモデルを読み込む（読み込みの間は待ち受けない）
+      3. _record_stderr で標準エラー出力の記録を始める（torch と NeMo の import の前に始め、読み込みの間の異常終了も残す）
+      4. load_engine でモデルを読み込む（読み込みの間は待ち受けない）
          - 例外の場合（読み込めないモデル・使用できない装置を含む）、終了コード 1 で終える
            - `[ERROR]` モデルの読み込みに失敗した（スタックトレースつき）
-      4. create_app で app を作り、uvicorn.Server を 127.0.0.1:{ポート} で動かす。request_shutdown は should_exit を True にする
+      5. create_app で app を作り、uvicorn.Server を 127.0.0.1:{ポート} で動かす。request_shutdown は should_exit を True にする
     status: planned
     unit_tests:
       - name: test_main_when_load_failed
         case: 異常
         summary: モデルの読み込みの失敗をログへ書き込んで終わる
         condition: load_engine が RuntimeError を送出する
-        mock: load_engine・LOG_FILE
+        mock: load_engine・LOG_FILE・_record_stderr
         expected: 終了コード 1。ログのファイルに [ERROR] と例外の文がある
         exception: モデルを読み込めない
+  - name: _record_stderr
+    title: 標準エラー出力の記録の開始
+    kind: 関数
+    container: haas_server/src/haas_server/main.py
+    usecase: 録音を文字に起こす
+    scope: internal
+    summary: プロセスの標準エラー出力を STDERR_FILE へ向け、異常終了のスタックトレースも同じファイルへ書き込むようにする
+    side_effects: プロセスの標準エラー出力の書き込み先を変える
+    returns:
+      type: None
+      description: なし
+    process: |
+      1. STDERR_FILE のフォルダを作る
+      2. STDERR_FILE が LOG_MAX_BYTES を超えている場合、`{ファイル名}.1` に置き換える（1 つ前の世代があれば上書きする）
+      3. STDERR_FILE を追記で開き、起動の行 `{日時} サーバーを起動した（pid {プロセス番号}）` を書き込む（日時は端末の時刻の `YYYY-MM-DD HH:MM:SS`）
+      4. os.dup2 で STDERR_FD を開いたファイルへ向ける（sys.stderr の差し替えでは、C++ の例外と CUDA のエラーが入らない）
+      5. faulthandler.enable(file=STDERR_FD, all_threads=True) を呼ぶ
+    unit_tests:
+      - name: test_record_stderr
+        case: 正常
+        summary: 起動の行を追記し、標準エラー出力とスタックトレースをファイルへ向ける
+        condition: STDERR_FILE に前の起動の記録が 1 行ある
+        mock: STDERR_FILE・os.dup2・faulthandler.enable
+        expected: 前の記録の後に、プロセス番号を含む起動の行がある。os.dup2 の 2 つ目の引数と faulthandler.enable の file が STDERR_FD
+      - name: test_record_stderr_when_over_limit
+        case: 正常
+        summary: 上限を超えていれば 1 つ前の世代へ切り替える
+        condition: STDERR_FILE が LOG_MAX_BYTES を 1 バイト超え、`.1` のファイルもある
+        mock: STDERR_FILE・LOG_MAX_BYTES・os.dup2・faulthandler.enable
+        expected: '`.1` の中身が切り替えの前の STDERR_FILE の中身になり、STDERR_FILE には起動の行だけがある'
+      - name: test_record_stderr_when_at_limit
+        case: 正常
+        summary: 上限ちょうどでは切り替えない
+        condition: STDERR_FILE が LOG_MAX_BYTES と同じ大きさ
+        mock: STDERR_FILE・LOG_MAX_BYTES・os.dup2・faulthandler.enable
+        expected: '`.1` ができず、STDERR_FILE の末尾に起動の行がある'
+    refs:
+      - to: DATA-19
+        type: requires
+        when: 記録に書き込む項目を確認するとき。
+      - to: IF-12
+        item: flows[異常系（起こしている最中の異常終了）]
+        type: requires
+        when: 異常終了した場合に記録へ残る順番を確認するとき。
+    status: planned
 refs:
   - to: SC-5
     type: references
@@ -231,6 +296,12 @@ data_models:
     status: planned
 notes:
   起動スクリプト: '`haas_server/start.sh` は受けた引数を全て（`"$@"`）`python -m haas_server.main` へ引き渡す。'
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | _record_stderr | faulthandler・dup2・crash・標準エラー | 文字起こしワーカーと話者分離ワーカーの worker.py の faulthandler.enable（スタックトレースのみ。標準エラー出力は親プロセスが受ける） | 別に新規作成する。サーバーは voice_paste と別の Python の環境で動き import できず、標準エラー出力を受ける親プロセスも無い |
+    | STDERR_FILE・STDERR_FD | stderr・log | LOG_FILE（別のファイル） | 別に新規作成する。LOG_FILE は書き込みの途中で切り替わるため、同じファイルにできない |
+    | 記録の大きさの上限 | max_bytes・上限 | LOG_MAX_BYTES | 既存を使用する。ログの 1 世代の大きさという意味が同じ |
 lead: 起動の引数を読み込み、モデルを読み込んでから 127.0.0.1 で待ち受ける処理を受け持ち、Haas のサーバーの起動の引数やモデルを変えるときに参照する。
 tags:
   - name: topic:起動
@@ -238,3 +309,5 @@ tags:
   - name: topic:モデル
   - name: topic:サーバー
   - name: tool:haas-asr
+  - name: topic:ログ
+  - name: topic:クラッシュ

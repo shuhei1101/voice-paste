@@ -39,7 +39,7 @@ classes:
     role: アダプタ
     kind: クラス
     summary: WSL の中の Haas の文字起こしのサーバーを、必要なら wsl.exe で起動して応答を待ち、自分が起動したサーバーだけを止める
-    description: 起動の前から応答するサーバーは使用するだけで止めない。止めるのは POST /shutdown で、モデルの読み込み中など /shutdown が届かないときだけ wsl.exe のプロセスを終わらせる。wsl.exe を終わらせると WSL の中のプロセスも終わることを、2026-11-06 に Windows の Stop-Process で確認した（torch を import した python。wsl.exe を止めた直後に終了した）。
+    description: 起動の前から応答するサーバーは使用するだけで止めない。ensure_started は常駐アプリの起動時と、録音がサーバーへ届かなかった場合に呼ばれ、どちらも _settings（常駐アプリの起動時の設定）の値で起動する。止めるのは POST /shutdown で、モデルの読み込み中など /shutdown が届かないときだけ wsl.exe のプロセスを終わらせる。wsl.exe を終わらせると WSL の中のプロセスも終わることを、2026-11-06 に Windows の Stop-Process で確認した（torch を import した python。wsl.exe を止めた直後に終了した）。
     properties:
       - name: _settings
         type: HaasSettings
@@ -69,6 +69,11 @@ classes:
         access: 内部 (_)
         default: None
         description: このインスタンスが起動した wsl.exe。None なら起動していない
+      - name: _lock
+        type: threading.Lock
+        access: 内部 (_)
+        default: threading.Lock()
+        description: ensure_started を 1 つずつにする。録音とブラウザの音声が別のスレッドから同時に失敗しても、サーバーを 1 つのみ起動する。stop は取らない（起動の待ちを打ち切るため）
     methods:
       - name: ensure_started
         title: サーバーの起動の確認
@@ -79,22 +84,28 @@ classes:
           type: tuple[Literal["model", "dtype", "device"], ...]
           description: 起動の前から動いていたサーバーのうち設定と違う項目を model・dtype・device の順で。起動したときと全て同じときは空
         process: |-
-          1. GET /health を送信する（_read_health）
+          1. _lock を取る（別のスレッドが起動を待っていれば、終わるまで待つ。2 から始めるため、先の起動で応答していれば起動しない）
+          2. GET /health を送信する（_read_health）
              - 200 の場合、応答の model・dtype・device を設定の値と文字列で比べ、違う項目（応答に無い項目も違うものとする）を返却して終える
                - `[INFO]` 動いている Haas のサーバーを使用する（ポート）
                - 違う項目がある場合
                  - `[WARNING]` 動いている Haas のサーバーが設定と違う（項目ごとのサーバーの値と設定の値。設定の値で動かすにはサーバーを止めてから起動し直す）
-          2. `wsl.exe [-d {distribution}] --cd {HAAS_SERVER_DIR} -e bash start.sh {port} {model} {dtype} {device}` を _popen で起動し、_process に持つ（標準入出力は開かない。Windows では CREATE_NO_WINDOW）
+          3. 起動の前の確認をする
+             - _stopped がセットされている場合、起動せずに EngineError を送出する
+             - _process がある場合（前に起動したサーバーが応答しなくなった）
+               - `[WARNING]` 起動した Haas のサーバーが応答しないため再起動する（wsl.exe の終了コード。動いていれば None・WSL の中の標準エラー出力の記録の場所）
+               - wsl.exe がまだ動いている場合、terminate で終わらせる（応答しないサーバーが残って、GPU とポートを使用し続けないようにする）
+          4. `wsl.exe [-d {distribution}] --cd {HAAS_SERVER_DIR} -e bash start.sh {port} {model} {dtype} {device}` を _popen で起動し、_process に持つ（標準入出力は開かない。Windows では CREATE_NO_WINDOW）
              - wsl.exe を起動できない（OSError）場合、EngineError を送出する
-          3. HAAS_START_TIMEOUT_SEC まで、HAAS_HEALTH_INTERVAL_SEC ごとに _read_health を呼ぶ
+          5. HAAS_START_TIMEOUT_SEC まで、HAAS_HEALTH_INTERVAL_SEC ごとに _read_health を呼ぶ
              - 200 の場合、空を返却して終える
                - `[INFO]` Haas のサーバーを起動した（かかった秒・ポート）
              - 起動した wsl.exe が 0 以外で終わった場合、EngineError を送出する
              - stop が呼ばれた場合、_process.terminate で wsl.exe を終わらせ（stop が _process を確認した後に起動しても残さない）、EngineError を送出する
-          4. _process.terminate で wsl.exe を終わらせ、EngineError を送出する（理由は待ち時間までに応答が無いこと。読み込み中のサーバーが残って GPU を使用し続けないようにする）
+          6. _process.terminate で wsl.exe を終わらせ、EngineError を送出する（理由は待ち時間までに応答が無いこと。読み込み中のサーバーが残って GPU を使用し続けないようにする）
         exceptions:
           - name: EngineError
-            condition: wsl.exe を起動できない・起動スクリプトが失敗して終わった・待ち時間までに応答が無い・起動の待ちの間に stop された
+            condition: wsl.exe を起動できない・起動スクリプトが失敗して終わった・待ち時間までに応答が無い・起動の待ちの間に stop された・応答が無く、既に stop されている
         unit_tests:
           - name: test_ensure_started_when_already_running
             case: 正常
@@ -147,7 +158,33 @@ classes:
             condition: /health が 200 で model だけを返却する（前のバージョンのサーバー）。model は設定と同じ
             mock: httpx.MockTransport・_popen
             expected: ("dtype", "device") が返る
+          - name: test_ensure_started_when_restarting
+            case: 正常
+            summary: 起動したサーバーが終了していれば再起動する
+            condition: ensure_started で起動した後、Popen.poll が 134 を返却し、/health が 1 回目は接続エラー、2 回目は 200 になる状態で、もう一度 ensure_started を呼ぶ
+            mock: httpx.MockTransport・_popen・_clock
+            expected: _popen が同じ引数で 2 回呼ばれ、空が返る。[WARNING] のログに 134 がある。前の Popen.terminate が呼ばれない
+          - name: test_ensure_started_when_previous_process_alive
+            case: 正常
+            summary: 応答しないサーバーの wsl.exe が動いていれば、終わらせてから起動する
+            condition: ensure_started で起動した後、Popen.poll が None のまま、/health が 1 回目は接続エラー、2 回目は 200 になる状態で、もう一度 ensure_started を呼ぶ
+            mock: httpx.MockTransport・_popen・_clock
+            expected: 前の Popen.terminate が 1 回呼ばれた後に、_popen がもう一度呼ばれる
+          - name: test_ensure_started_when_stopped
+            case: 異常
+            summary: 止めた後は起動しない
+            condition: stop の後に、/health が接続エラーの状態で ensure_started を呼ぶ
+            mock: httpx.MockTransport・_popen
+            expected: EngineError。_popen が呼ばれない
+            exception: 既に stop されている
+          - name: test_ensure_started_when_concurrent
+            case: 正常
+            summary: 同時に呼ばれても 1 つのみ起動する
+            condition: /health が _popen の呼ばれるまでは接続エラー、呼ばれた後は 200。2 つのスレッドから同時に ensure_started を呼ぶ
+            mock: httpx.MockTransport・_popen・_clock
+            expected: _popen が 1 回だけ呼ばれ、どちらの呼び出しも例外を出さずに終わる
         status: planned
+        thread_safe: true
       - name: stop
         title: サーバーの停止
         kind: メソッド
@@ -208,6 +245,9 @@ classes:
       - to: IF-14
         type: requires
         when: "『停止する』の入出力とフローと突き合わせるとき。"
+      - to: SC-9
+        type: references
+        when: 『録音を文字に起こす』の異常終了からの復旧の流れと突き合わせるとき。
     status: planned
 id: MOD-96
 visibility: internal
@@ -223,3 +263,9 @@ tags:
   - name: tool:haas-asr
   - name: action:起動
   - name: action:停止
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | サーバーの再起動 | restart・立て直し・ensure_started | HaasServer.ensure_started（応答を確認し、無ければ起動して待つ）・WhisperWorkerClient._restart（子プロセスの標準入出力に結び付く） | 既存を広げる。ensure_started を起動の後にも呼べるようにし、別のメソッドを作らない |
+    | _lock | lock・排他 | WhisperWorkerClient._lock（別のクラスの内部の状態） | 別に新規作成する。ロックは、守る状態を持つクラスごとに持つ |

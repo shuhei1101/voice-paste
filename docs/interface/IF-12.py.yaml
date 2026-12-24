@@ -7,7 +7,7 @@ test_file: tests/integration/haas_server/test_transcribe.py
 identifier: transcribe
 permissions: なし（トークンを求めない。Host と Origin だけを確認する）
 idempotent: true
-side_effects: なし（受けた音声と登録音声を保存しない。最後の登録音声の話者の特徴量だけをメモリに持つ）
+side_effects: ログと標準エラー出力の記録への書き込みのみ（受けた音声と登録音声を保存しない。最後の登録音声の話者の特徴量だけをメモリに持つ）
 exclusivity: 1 件ずつ起こす。起こしている間に届いた要求は、前の要求が終わるまで待たせる（GPU のモデルを 1 つだけ持つ）
 request:
   - name: audio
@@ -160,8 +160,8 @@ constraints:
     constraint: 返却しない
     notes: 起こし終えたときに 1 回だけ応答する
   - item: 起こしている最中の異常終了
-    constraint: プロセスが異常終了した要求には応答を返却せず、接続が切れる。異常終了の前に出た標準エラー出力と、全てのスレッドの Python のスタックトレースを、[標準エラー出力の記録](id:DATA-19)へ書き込む
-    notes: C++ の例外や CUDA のエラーでプロセスが終わる失敗は、500 にできない。要求は冪等のため、常駐アプリはサーバーを再起動した後に同じ要求を再送する（[録音を文字に起こす の 正常シナリオ（Haas のサーバーが異常終了する）](id:SC-9#scenarios[正常シナリオ（Haas のサーバーが異常終了する）])）
+    constraint: プロセスが異常終了した要求には応答を返却せず、接続が切れる。異常終了の前に出た標準エラー出力を、[標準エラー出力の記録](id:DATA-19)へ書き込む。異常終了のシグナル（SIGABRT・SIGSEGV・SIGFPE・SIGBUS・SIGILL）で終わる場合は、全てのスレッドの Python のスタックトレースも書き込む
+    notes: C++ の例外や CUDA のエラーでプロセスが終わる失敗は、500 にできない。SIGKILL による強制終了（WSL のメモリ不足など）では、起動の行とそれまでの標準エラー出力のみが残る。要求は冪等のため、常駐アプリはサーバーを再起動した後に同じ要求を再送する（[録音を文字に起こす の 正常シナリオ（Haas のサーバーが異常終了する）](id:SC-9#scenarios[正常シナリオ（Haas のサーバーが異常終了する）])）
 flows:
   - name: 正常系
     summary: 短い WAV を、読みのある単語と読みの無い単語の手がかりつきで起こす

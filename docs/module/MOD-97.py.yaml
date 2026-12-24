@@ -24,6 +24,18 @@ constants:
         type: requires
         when: "『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認するとき。"
     status: planned
+  - name: UNREACHABLE_ERRORS
+    title: サーバーへ届かない失敗
+    container: integrations/haas/transcriber.py
+    usecase: 録音を文字に起こす
+    summary: 再送の対象にする httpx の例外（接続できない・読み書きの途中か応答の前に接続が切れた）。応答のタイムアウト（httpx.ReadTimeout）は含めない
+    value: (httpx.NetworkError, httpx.RemoteProtocolError, httpx.ConnectTimeout)
+    refs:
+      - to: NFR-1
+        item: requirements[Haasの文字起こしのタイムアウト]
+        type: requires
+        when: 『非機能要件』の要件「Haasの文字起こしのタイムアウト」の再送の対象と回数を確認するとき。
+    status: planned
 classes:
   - name: HaasTranscriber
     title: Haas の文字起こし
@@ -50,6 +62,10 @@ classes:
         type: Callable[[], HaasSettings]
         access: 内部 (_)
         description: 送信するたびに要求ごとの調整の値を読み込む関数（設定画面で保存した値が再起動せずに次の送信から有効になる）
+      - name: _ensure_server
+        type: Callable[[], object]
+        access: 内部 (_)
+        description: サーバーの応答を確認し、無ければ起動して待つ関数（HaasServer.ensure_started）。戻り値は使用しない。起動できなければ EngineError を送出する
     methods:
       - name: transcribe
         title: 文字起こし
@@ -85,20 +101,25 @@ classes:
           description: 起こした文字と、文ごとの行と始まりの時刻。起こした文字が空なら空文字と空の配列
         exceptions:
           - name: EngineError
-            condition: 接続できない・タイムアウト・200 以外の応答・200 の応答の text か sentences が無いか型が違う
-        process: |-
+            condition: 再送も届かない・サーバーを再起動できない・タイムアウト・200 以外の応答・200 の応答の text か sentences が無いか型が違う
+        process: |
           1. _get_vocabulary を呼び、空でなければ `[{"written", "reading"}]` の JSON にする
           2. _get_settings を呼び、要求ごとの調整の値（short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator・mode）を multipart の項目の文字列にする（guard は `true` / `false`）。単語が無くても全て送信する
              - allow_focus が真で focus_audio が空でない場合、read_focus_audio で登録音声を読み込む。FocusAudioError の場合は登録音声を送信しない
                - `[WARNING]` 登録音声を読み込めず、フォーカスモードを使用しない（理由）
-          3. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する。本文は multipart の audio・調整の値と、単語があれば vocabulary、登録音声を読み込めていれば speaker_audio（ファイルの名前と中身）
+          3. _post で送信する。本文は multipart の audio・調整の値と、単語があれば vocabulary、登録音声を読み込めていれば speaker_audio（ファイルの名前と中身）
+             - UNREACHABLE_ERRORS の場合
+               - `[WARNING]` Haas のサーバーへ録音が届かないため、サーバーを確認して再送する（例外の種類）
+               - _ensure_server を呼ぶ。EngineError の場合、再送せずにそのまま送出する
+                 - `[ERROR]` Haas のサーバーを再起動できない（理由）
+               - 同じ本文を _post でもう一度だけ送信する（1・2 をやり直さず、最初の送信と同じ調整の値・単語・登録音声にする）
           4. 応答を確認する
              - 200 の場合、text の前後の空白を除いた文字と、sentences の文ごとに text の前後の空白を除き空の文を除いた TranscriptLine（start_sec は文の start_sec）の並びを Transcript にして返却する
                - `[INFO]` Haas で起こした（音声のバイト数・かかった秒）
              - 200 で、text が文字列でない・sentences が配列でない・文の text が文字列でないか start_sec が数でない場合、EngineError を送出する（理由は応答の構造が違うこと。起動の前から動いていた更新前のサーバーの応答を含む）
                - `[ERROR]` Haas の応答の構造が違う（足りない・型が違う項目）
-             - それ以外の応答か httpx.HTTPError の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類）
-               - `[ERROR]` Haas の文字起こしに失敗した（ステータスか例外の種類・detail）
+             - それ以外の応答か httpx.HTTPError（再送の UNREACHABLE_ERRORS と、それ以外の送信の失敗）の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類）
+               - `[ERROR]` Haas の文字起こしに失敗した（ステータスか例外の種類・detail・再送した場合はそのこと）
         unit_tests:
           - name: test_transcribe
             case: 正常
@@ -122,22 +143,22 @@ classes:
             case: 異常
             summary: サーバーが失敗を返却する
             condition: サーバーが 500 と detail を返却する
-            mock: httpx.MockTransport
-            expected: EngineError。文に 500 と detail が入っている
+            mock: httpx.MockTransport・_ensure_server
+            expected: EngineError。文に 500 と detail が入っている。要求は 1 回で、_ensure_server が呼ばれない
             exception: 200 以外の応答
           - name: test_transcribe_when_unreachable
             case: 異常
-            summary: 接続できない
-            condition: トランスポートが httpx.ConnectError を送出する
-            mock: httpx.MockTransport
-            expected: EngineError
-            exception: 接続できない
+            summary: 再送も届かなければ失敗にする
+            condition: トランスポートが毎回 httpx.ConnectError を送出する
+            mock: httpx.MockTransport・_ensure_server
+            expected: EngineError。要求は 2 回、_ensure_server は 1 回
+            exception: 再送も届かない
           - name: test_transcribe_when_timeout
             case: 異常
             summary: 応答のタイムアウト
             condition: トランスポートが httpx.ReadTimeout を送出する
-            mock: httpx.MockTransport
-            expected: EngineError
+            mock: httpx.MockTransport・_ensure_server
+            expected: EngineError。要求は 1 回で、_ensure_server が呼ばれない
             exception: タイムアウト
           - name: test_transcribe_when_invalid_body
             case: 異常
@@ -170,6 +191,44 @@ classes:
             condition: '_get_settings が無いファイルの focus_audio を持つ設定を返却する。allow_focus=True'
             mock: 'httpx.MockTransport'
             expected: 'multipart に speaker_audio が無く、起こした文字が返り、[WARNING] のログが 1 件残る'
+          - name: test_transcribe_when_server_dies
+            case: 正常
+            summary: 応答の途中で接続が切れたら、サーバーを確認して同じ録音を再送する
+            condition: トランスポートが 1 回目は httpx.RemoteProtocolError を送出し、2 回目は 200 を返却する。_ensure_server が呼ばれた後の _get_settings は別の alpha を返却する。単語と登録音声があり、allow_focus=True
+            mock: httpx.MockTransport・_ensure_server
+            expected: 起こした文字が返る。_ensure_server が 1 回呼ばれ、2 回の要求の audio・調整の値・vocabulary・speaker_audio が同じ。[WARNING] のログが残る
+          - name: test_transcribe_when_restart_failed
+            case: 異常
+            summary: サーバーを再起動できなければ再送しない
+            condition: トランスポートが httpx.ConnectError を送出し、_ensure_server が EngineError を送出する
+            mock: httpx.MockTransport・_ensure_server
+            expected: _ensure_server の EngineError がそのまま送出され、要求は 1 回。[ERROR] のログが残る
+            exception: サーバーを再起動できない
+        status: planned
+      - name: _post
+        title: 送信
+        kind: メソッド
+        scope: internal
+        summary: 録音と項目を POST /transcriptions へ 1 回送信し、応答を返却する
+        args:
+          - name: files
+            type: dict[str, tuple[str, bytes]]
+            required: true
+            passing: positional
+            description: multipart のファイル（audio・speaker_audio）
+          - name: form
+            type: dict[str, str]
+            required: true
+            passing: positional
+            description: multipart の項目（調整の値・vocabulary）
+        returns:
+          type: httpx.Response
+          description: サーバーの応答（ステータスは確認しない）
+        process: |
+          1. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する
+        exceptions:
+          - name: httpx.HTTPError
+            condition: 接続できない・接続が切れた・タイムアウト
         status: planned
     refs:
       - to: IF-12
@@ -194,3 +253,11 @@ tags:
   - name: tool:httpx
   - name: topic:フォーカスモード
   - name: topic:登録音声
+  - name: topic:リトライ
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | UNREACHABLE_ERRORS | 届かない・unreachable・TransportError・NetworkError | integrations/openai/transcriber.py と integrations/http/client.py の httpx.TransportError（応答のタイムアウトを含む） | 別に新規作成する。応答のタイムアウトを除いた、サーバーの終了を表す失敗のみを指す |
+    | _post | post・送信・multipart | HaasTranscriber.transcribe の中の送信 | 既存の処理をメソッドに分ける。2 回の送信で使用する |
+    | _ensure_server | ensure・確認・起動 | HaasServer.ensure_started | 既存を使用する。関数として受け取り、server.py を import しない（server.py がこのファイルの定数を import している） |

@@ -646,7 +646,7 @@ requirements:
     name: Haasのサーバーの起動の待ち時間
     english_name: haas_server_start_timeout
     category: 耐障害
-    external_constraint: サーバーはモデルを読み込み終えてから待ち受ける。PoC の実測は WSL が起動済みで wsl.exe の起動から最初の応答まで 22.2 秒（うちモデルの読み込み 13.9 秒。1 回）。Haas-ja-v1.5 では 20.5 秒（2026-12-22。1 回）。WSL が止まっている状態からの時間は測っていない
+    external_constraint: サーバーはモデルを読み込み終えてから待ち受ける。PoC の実測は WSL が起動済みで wsl.exe の起動から最初の応答まで 22.2 秒（うちモデルの読み込み 13.9 秒。1 回）。Haas-ja-v1.5 では 20.5 秒（2026-12-22。1 回）。別のポートで利用中のサーバーが動いている状態では、初回の起動が 42.7 秒、異常終了の後の再起動が 29.4 秒（2026-12-24。各 1 回。wsl.exe を使用せず start.sh を直接起動した値）。WSL が止まっている状態からの時間は測っていない
     source_kind: PC 性能
     value: 60 秒（応答の確認の間隔 0.5 秒）
     unit: 秒

@@ -56,7 +56,9 @@ docs:
   - page: docs/guide/文字起こしのエンジン/guide-engine-haas.yaml
     new: false
     change: 異常終了したサーバーの自動の再起動と、異常終了の理由を確認するログの場所を追記し、削除の手順に新しいログのファイルを含める
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T03:11:12.696298+00:00'
 scope_out:
   - item: CUDA の不正メモリアクセスが起きた原因の特定と修正
     reason: 要望は復旧と、理由をログで確認できるようにすることで、原因の修正を含まない。同じ録音は再起動後に文字に起こせており、再現の条件が分かっていない。再発した場合に、今回追加するログを基に起票する

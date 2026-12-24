@@ -1,0 +1,30 @@
+# Haas の文字起こしのサーバー
+
+## 現状
+
+<!-- table: {"kind": "data"} -->
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| ドキュメント | [音声を文字に起こす](https://docs.shuhdev.com/voice-input/docs/interface/IF-12.py.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | POST /transcriptions の入出力とフロー。異常終了のフローは無い | 更新対象 |
+| ドキュメント | [準備できたかを返す](https://docs.shuhdev.com/voice-input/docs/interface/IF-13.py.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | GET /health。常駐アプリが起動時に使用すると記載 | 更新対象（復旧時の使用の追記） |
+| ドキュメント | [サーバー](https://docs.shuhdev.com/voice-input/docs/module/MOD-98.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery)・[main.py](https://docs.shuhdev.com/voice-input/docs/module/MOD-101.py.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | ログの置き場所と、サーバーの入口 | 更新対象 |
+| ドキュメント | [サーバーのログ](https://docs.shuhdev.com/voice-input/docs/data/DATA-16.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery)・[ER 図](https://docs.shuhdev.com/voice-input/docs/er/ER-2.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | `~/.local/state/voice-paste/haas_server.log` の構造 | 更新対象 |
+| 実装 | [haas_server/src/haas_server/main.py](https://github.com/shuhei1101/voice-paste/blob/develop/haas_server/src/haas_server/main.py) | ログは Python の logging のみをファイルへ書き込み、標準エラー出力は残らない | 更新対象 |
+| 実装 | [haas_server/start.sh](https://github.com/shuhei1101/voice-paste/blob/develop/haas_server/start.sh) | `systemd-run --scope` か直接の `exec` で Python を起動する | 記録をどちらで行うかにより更新対象 |
+
+<!-- /table -->
+
+## 変更方針
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| 標準エラー出力の記録 | プロセスの標準エラー出力を、WSL の中の `~/.local/state/voice-paste/` のファイルへ追記する | C++ の `terminate` と CUDA のエラーは Python の logging を通らないため、ファイルディスクリプタの単位で受ける。常駐アプリが起動していないサーバーでも残る |
+| ファイルの分割 | `haas_server.log` とは別のファイルにする | `haas_server.log` は大きさで切り替わり、開いたままの標準エラー出力の書き込み先とずれるため。名前と大きさの上限はデータ設計で決める |
+| スタックトレース | `faulthandler` で、SIGABRT・SIGSEGV などの異常終了時に Python のスタックトレースを同じファイルへ書き込む | 標準ライブラリのため依存は増えない。文字起こしワーカーの `worker_crash.log` と同じ方法 |
+| 起動の区切り | 起動ごとに日時とプロセスの番号を 1 行書き込む | 標準エラー出力の行は日時を持たないため、どの起動の異常終了かを特定できるようにする |
+| API | 変えない | 異常終了した要求は応答を返却できず、接続が切れる |
+
+## テスト結果
+
+未実施

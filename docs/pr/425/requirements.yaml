@@ -1,0 +1,62 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: changed
+    detail: Haas のサーバーが異常終了しても、サーバーを再起動して同じ録音を 1 回のみ再送し、文字起こしの結果を届ける。復旧できない録音は失敗を通知し、次の録音で復旧を再度試みる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: following
+    detail: 起動の流れは同じで、起動後にサーバーが異常終了した場合の扱いの記載を追随させる
+    depends_on:
+      - docs/scenario/SC-9.yaml
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 終了・再起動の流れは同じで、復旧時に起動したサーバーも停止の対象になる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字を貼り付ける流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: ほかのシステムが録音を文字で受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとに文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末から送信した音声の文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 指定した音声ファイルを文字に起こす流れは同じ
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 『Haasの文字起こしのタイムアウト』の「再送なし」を、サーバーを再起動した後の 1 回にし、根拠と超えたときの扱いを更新する。『Haasのサーバーの起動の待ち時間』に復旧時の使用を追記する
+    status: todo
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: Haas の文字起こしのサーバーの役割に、異常終了した場合に常駐アプリが再起動することを追記する
+    status: todo
+  - page: docs/guide/文字起こしのエンジン/guide-engine-haas.yaml
+    new: false
+    change: 異常終了したサーバーの自動の再起動と、異常終了の理由を確認するログの場所を追記し、削除の手順に新しいログのファイルを含める
+    status: todo
+scope_out:
+  - item: CUDA の不正メモリアクセスが起きた原因の特定と修正
+    reason: 要望は復旧と、理由をログで確認できるようにすることで、原因の修正を含まない。同じ録音は再起動後に文字に起こせており、再現の条件が分かっていない。再発した場合に、今回追加するログを基に起票する
+    plan: none
+  - item: 起動後の異常終了でのローカルの Whisper への切り戻し
+    reason: Haas とローカルの Whisper のモデルを同時に GPU へ読み込まないため、切り戻しを起動時のみとした決定（#264）を維持する。サーバーの再起動で文字起こしを続けられる
+    plan: none

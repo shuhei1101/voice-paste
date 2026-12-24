@@ -317,7 +317,6 @@ tables:
         item: functions[main]
         type: references
         when: 『Haas の文字起こしのサーバー / サーバー / main.py』の関数「main」を呼ぶ・変えるときに、引数と戻り値を確認するとき。
-    status: planned
 tags:
   - name: topic:ファイル
     main: true

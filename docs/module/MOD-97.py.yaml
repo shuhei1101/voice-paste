@@ -35,7 +35,6 @@ constants:
         item: requirements[Haasの文字起こしのタイムアウト]
         type: requires
         when: 『非機能要件』の要件「Haasの文字起こしのタイムアウト」の再送の対象と回数を確認するとき。
-    status: planned
 classes:
   - name: HaasTranscriber
     title: Haas の文字起こし
@@ -204,7 +203,6 @@ classes:
             mock: httpx.MockTransport・_ensure_server
             expected: _ensure_server の EngineError がそのまま送出され、要求は 1 回。[ERROR] のログが残る
             exception: サーバーを再起動できない
-        status: planned
       - name: _post
         title: 送信
         kind: メソッド
@@ -229,7 +227,6 @@ classes:
         exceptions:
           - name: httpx.HTTPError
             condition: 接続できない・接続が切れた・タイムアウト
-        status: planned
     refs:
       - to: IF-12
         type: requires
@@ -237,7 +234,6 @@ classes:
       - to: SC-9
         type: references
         when: "『録音を文字に起こす』の流れと突き合わせるとき。"
-    status: planned
 id: MOD-97
 visibility: internal
 test_files:

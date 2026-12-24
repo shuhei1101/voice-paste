@@ -50,14 +50,12 @@ constants:
         item: tables[~/.local/state/voice-paste/haas_server_stderr.log]
         type: requires
         when: 記録のファイルの場所・大きさ・世代を確認するとき。
-    status: planned
   - name: STDERR_FD
     title: 標準エラー出力のファイルディスクリプタ
     container: haas_server/src/haas_server/main.py
     usecase: 録音を文字に起こす
     summary: C++ のライブラリが直接書き込む標準エラー出力の番号
     value: '2'
-    status: planned
 functions:
   - name: parse_args
     title: 起動の引数の読み取り
@@ -201,7 +199,6 @@ functions:
          - 例外の場合（読み込めないモデル・使用できない装置を含む）、終了コード 1 で終える
            - `[ERROR]` モデルの読み込みに失敗した（スタックトレースつき）
       5. create_app で app を作り、uvicorn.Server を 127.0.0.1:{ポート} で動かす。request_shutdown は should_exit を True にする
-    status: planned
     unit_tests:
       - name: test_main_when_load_failed
         case: 異常
@@ -263,7 +260,6 @@ functions:
         item: flows[異常系（起こしている最中の異常終了）]
         type: requires
         when: 異常終了した場合に記録へ残る順番を確認するとき。
-    status: planned
 refs:
   - to: SC-5
     type: references

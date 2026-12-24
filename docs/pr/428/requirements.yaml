@@ -1,0 +1,24 @@
+docs:
+  - page: docs/library/LIB-46.yaml
+    new: false
+    change: '`createTheme` の用途に、押せる要素のカーソル（`cursorType`）の指定を追加する'
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: ESLint の検査内容に、テーマの `cursorType` が `pointer` であることを追加する
+    status: todo
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: none
+    detail: 画面の操作の手順と結果は変わらず、押せる要素に重ねたカーソルの表示のみが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 音声の送信の手順と結果は変わらず、押せる要素に重ねたカーソルの表示のみが変わる
+    depends_on: []
+scope_out:
+  - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）のカーソル
+    reason: Issue が参照する規約は React と Mantine の画面を対象にしており、Qt の画面には適用しない
+    plan: none

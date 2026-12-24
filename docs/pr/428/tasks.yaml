@@ -1,0 +1,92 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。Mantine のテーマの指定と ESLint の組み込みの規則のみを使用する
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作の手順は変わらない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: モック作成
+    status: skipped
+    reason: カーソルの種類を依頼が指定しており、作る人が決める余地が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 画面を配信する処理（IF-6）と API の入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの定義を変えない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用する処理を変えない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を追加・変更しない。カーソルはテーマの指定で変わる
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: LIB-46（createTheme の用途）と TP-1（ESLint の検査内容）
+  - process: 単体テスト作成
+    status: skipped
+    reason: 変更するコードはテーマの値の定義と ESLint の設定のみで、単体テストの対象になる処理が無い（MOD-128）
+    updated_by: planner
+    updated_at: '2026-12-24T03:43:43.880538+00:00'
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

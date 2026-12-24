@@ -56,7 +56,7 @@ lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。
 
 ### 結合テストの実行範囲
 
-常駐アプリの変更も含む。最後の行は、結合テスト作成の工程で変更する予定のファイル（`fake_server.py` の行は、変更した時点で追加する）。
+常駐アプリの変更も含む。`pyproject.toml` の変更は lint の対象外の指定のみ。
 設計書・PR ドキュメント・単体テストを参照する結合テストは無い。
 
 <!-- table: {"kind": "data"} -->
@@ -96,6 +96,12 @@ lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。
 | `tests/unit/voice_paste/features/transcription/engines/test_haas.py` | R7 | - | - |
 | `tests/unit/voice_paste/integrations/haas/test_server.py` | R7 | - | - |
 | `tests/unit/voice_paste/integrations/haas/test_transcriber.py` | R7 | - | - |
+| `pyproject.toml` | R7 | - | - |
+| `tests/files.yml` | R7 | - | - |
+| `tests/integration/haas_server/fake_server.py` | R7 | `tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `tests/integration/haas_server/helpers.py` | R7 | `tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py`・`tests/integration/haas_server/test_health.py` | - |
+| `tests/integration/haas_server/server_process.py` | R7 | `tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `tests/integration/haas_server/test_shutdown.py` | R2 | `tests/integration/haas_server/test_shutdown.py` | - |
 | `tests/integration/haas_server/test_transcribe.py` | R2 | `tests/integration/haas_server/test_transcribe.py` | - |
 
 <!-- /table -->

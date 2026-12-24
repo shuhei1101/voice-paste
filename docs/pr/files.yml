@@ -2986,3 +2986,21 @@ files:
   tags:
   - topic:pr
   - pr:435
+- path: 435/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #435 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #435「files.yml のソースコードの行から、規約が認めない action: のタグを削除する」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:435
+- path: 435/常駐アプリ.mark.md
+  name: 'PR #435 常駐アプリの計画書'
+  description: 'PR #435「files.yml のソースコードの行から、規約が認めない action: のタグを削除する」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:435
+- path: 435/要件.mark.md
+  name: 'PR #435 要件と変更箇所の由来'
+  description: 'PR #435「files.yml のソースコードの行から、規約が認めない action: のタグを削除する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:435

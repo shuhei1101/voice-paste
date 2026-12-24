@@ -1,14 +1,14 @@
 scope_out:
-  - item: '`content/prompts/` のプロンプト 2 件の先頭行の `$schema`（v14.1.0・v12.0.0）の更新'
+  - item: '`content/prompts/` にあるプロンプト 2 件の `$schema`（先頭行。v14.1.0・v12.0.0）更新'
     reason: '`project-index.yaml` の参照と以前からそろっておらず、今回の更新でずれが生じるものではない。要望にも含まれない'
     plan: none
-  - item: 非機能要件 NFR-35〜37・NFR-40〜47 のテストの作成
-    reason: テストのファイルは develop にも無く、テストの作成は要望に含まれない。この作業 PR では、実在しない test_file の記録のみを削除する
+  - item: 非機能要件 NFR-35〜37・NFR-40〜47 のテスト作成
+    reason: テストファイルは develop にも無く、テスト作成は要望に含まれない。この作業 PR では、実在しない test_file の記録のみを削除する
     plan: '#432'
 docs:
   - page: project-index.yaml
     new: false
-    change: knowledge のスキーマの ref 33 件を design-schemas/v16.0.0 にする
+    change: knowledge スキーマの ref 33 件を design-schemas/v16.0.0 にする
     status: done
     updated_by: planner
     updated_at: '2026-12-24T16:06:31.391714+00:00'
@@ -164,7 +164,7 @@ docs:
     updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: テストのファイルが実在しない要件 11 件（NFR-35〜37・NFR-40〜47）の test_file を削除する。tests のケースは残す
+    change: テストファイルが実在しない要件 11 件（NFR-35〜37・NFR-40〜47）から test_file を削除する。tests のケースは残す
     status: done
     updated_by: planner
     updated_at: '2026-12-24T16:06:31.391714+00:00'

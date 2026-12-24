@@ -2946,7 +2946,7 @@ files:
   - pr:428
 - path: 431/README.md
   name: 'PR #431 目次と概要'
-  description: 'PR #431「design-schemas のタグを v16.0.0 へ上げ、画面設計 SCR-1・SCR-10 の画像の要素から overflow を削除する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #431「design-schemas のタグを v16.0.0 へ上げ、画面設計 SCR-1・SCR-10 の画像要素から overflow を削除する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:431

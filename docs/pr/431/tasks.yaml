@@ -76,7 +76,7 @@ tasks:
     updated_at: '2026-12-24T16:00:56.649072+00:00'
   - process: 画面設計
     status: skipped
-    reason: UI 項目と操作は変わらない。SCR-1・SCR-10 の不要な記載の削除は、スキーマの参照の更新と同じ commit にするため、工程『ドキュメント修正』で実施する
+    reason: UI 項目と操作は変わらない。SCR-1・SCR-10 にある不要な記載は、スキーマ参照の更新と同じ commit で削除するため、工程『ドキュメント修正』で実施する
     updated_by: planner
     updated_at: '2026-12-24T16:00:56.649072+00:00'
   - process: モジュール構成設計
@@ -86,7 +86,7 @@ tasks:
     updated_at: '2026-12-24T16:00:56.649072+00:00'
   - process: ドキュメント修正
     status: done
-    note: project-index.yaml の ref の更新、SCR-1・SCR-10 の overflow と description の記載の削除、手順書 23 件の先頭行の $schema の更新
+    note: project-index.yaml の ref 更新、SCR-1・SCR-10 の overflow と description の記載削除、手順書 23 件の先頭行にある $schema の更新、NFR-1 の test_file 11 件の削除
     updated_by: planner
     updated_at: '2026-12-24T16:06:00.385320+00:00'
   - process: 単体テスト作成

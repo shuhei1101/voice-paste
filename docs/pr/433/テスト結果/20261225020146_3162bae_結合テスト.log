@@ -1,0 +1,96 @@
+$ テスト実行方法の結合テスト（バック）のランナーでの実行（run_runner）
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/test_apply_glossary_changes.py tests/integration/test_check_glossary_changes.py tests/integration/test_list_glossaries.py tests/integration/test_search_glossary_entries.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 1860 秒は、workflow の timeout-minutes（26 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 1860))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 1860 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until timeout -k 30 120 gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then break; fi
+    sleep 30
+  done
+  if [ $n -lt 3 ]; then
+    cat "/tmp/test-log-$run_id/test.log"
+  else
+    log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+    if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+    printf '%s\n' "$log"
+  fi
+  [ "$result" = "completed success" ]
+)
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 55 items
+
+tests/integration/test_apply_glossary_changes.py::test_normal PASSED     [  1%]
+tests/integration/test_apply_glossary_changes.py::test_normal_when_multiple_changes PASSED [  3%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_not_confirmed PASSED [  5%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_check_id_invalid[unknown] PASSED [  7%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_check_id_invalid[used] PASSED [  9%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_check_id_invalid[discarded] PASSED [ 10%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_glossary_changed[target_rows] PASSED [ 12%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_glossary_changed[other_rows] PASSED [ 14%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_glossary_changed[preset] PASSED [ 16%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_glossary_changed[glossary_deleted] PASSED [ 18%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_settings_open PASSED [ 20%]
+tests/integration/test_apply_glossary_changes.py::test_error_when_write_failed PASSED [ 21%]
+tests/integration/test_check_glossary_changes.py::test_normal PASSED     [ 23%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_short_wrong PASSED [ 25%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_related_entries[duplicate] PASSED [ 27%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_related_entries[replaces_result] PASSED [ 29%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_related_entries[result_replaced] PASSED [ 30%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_related_entries[deletes_text] PASSED [ 32%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_shorter_entry_precedes[shadowed] PASSED [ 34%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_shorter_entry_precedes[shadows_other] PASSED [ 36%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_shorter_entry_precedes[reordered] PASSED [ 38%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_changes_related_each_other[delete_and_add] PASSED [ 40%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_changes_related_each_other[right_changed] PASSED [ 41%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_changes_related_each_other[chained_additions] PASSED [ 43%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_update_and_delete PASSED [ 45%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_no_history PASSED [ 47%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_history_exceeds_limit PASSED [ 49%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_glossary_not_in_use PASSED [ 50%]
+tests/integration/test_check_glossary_changes.py::test_normal_when_other_glossary_unreadable PASSED [ 52%]
+tests/integration/test_check_glossary_changes.py::test_error_when_glossary_not_found PASSED [ 54%]
+tests/integration/test_check_glossary_changes.py::test_error_when_glossary_unreadable PASSED [ 56%]
+tests/integration/test_check_glossary_changes.py::test_error_when_entry_not_found[update] PASSED [ 58%]
+tests/integration/test_check_glossary_changes.py::test_error_when_entry_not_found[delete] PASSED [ 60%]
+tests/integration/test_check_glossary_changes.py::test_error_when_entry_not_found[position] PASSED [ 61%]
+tests/integration/test_check_glossary_changes.py::test_error_when_entry_ambiguous PASSED [ 63%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[blank_wrong] PASSED [ 65%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[line_break] PASSED [ 67%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[same_as_right] PASSED [ 69%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[too_long] PASSED [ 70%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[nothing_changed] PASSED [ 72%]
+tests/integration/test_check_glossary_changes.py::test_error_when_change_invalid[same_entry_twice] PASSED [ 74%]
+tests/integration/test_check_glossary_changes.py::test_error_when_too_many_changes[empty] PASSED [ 76%]
+tests/integration/test_check_glossary_changes.py::test_error_when_too_many_changes[too_many] PASSED [ 78%]
+tests/integration/test_list_glossaries.py::test_normal PASSED            [ 80%]
+tests/integration/test_list_glossaries.py::test_normal_when_markdown PASSED [ 81%]
+tests/integration/test_list_glossaries.py::test_error_when_token_mismatch[no_token] PASSED [ 83%]
+tests/integration/test_list_glossaries.py::test_error_when_token_mismatch[other_token] PASSED [ 85%]
+tests/integration/test_list_glossaries.py::test_error_when_origin_present PASSED [ 87%]
+tests/integration/test_search_glossary_entries.py::test_normal PASSED    [ 89%]
+tests/integration/test_search_glossary_entries.py::test_normal_when_long_entries PASSED [ 90%]
+tests/integration/test_search_glossary_entries.py::test_normal_when_no_match PASSED [ 92%]
+tests/integration/test_search_glossary_entries.py::test_normal_when_paginated PASSED [ 94%]
+tests/integration/test_search_glossary_entries.py::test_normal_when_unreadable_glossary_exists PASSED [ 96%]
+tests/integration/test_search_glossary_entries.py::test_error_when_glossary_not_found PASSED [ 98%]
+tests/integration/test_search_glossary_entries.py::test_error_when_cursor_invalid PASSED [100%]
+
+============================= 55 passed in 15.30s =============================
+exit=0

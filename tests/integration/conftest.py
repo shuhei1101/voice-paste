@@ -8,7 +8,6 @@ import pytest
 from playwright.sync_api import Browser, sync_playwright
 
 import voice_paste.server.app as app_module
-from tests.integration.glossary_helpers import GlossaryStack, build_glossary_stack
 from tests.integration.helpers import (
     BROWSER_ARGS,
     EngineReply,
@@ -21,6 +20,7 @@ from tests.integration.helpers import (
     open_web_page,
     stop_stack,
 )
+from tests.support.fixtures import glossary_stack as glossary_stack
 from tests.support.fixtures import receiver as receiver
 from voice_paste.features.web_transcription.service import (
     WEB_FINISHED_JOBS_KEPT,
@@ -29,10 +29,9 @@ from voice_paste.features.web_transcription.service import (
 from voice_paste.server.body_limit import BodyLimitMiddleware
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from tests.unit.voice_paste.features.correction.helpers import Row
     from voice_paste.shared.settings import Settings
 
 
@@ -154,22 +153,3 @@ def web_page(browser: Browser, stack: Stack) -> Iterator[Callable[..., WebPage]]
     yield _open
     for page in opened:
         page.page.context.close()
-
-
-@pytest.fixture
-def glossary_stack(tmp_path: Path) -> Iterator[Callable[..., GlossaryStack]]:
-    """用語集とプリセットを受けて、本物の app を立てた一式を作る関数を返す。テストの後に立てた一式を止める。"""
-    built: list[GlossaryStack] = []
-
-    def _build(
-        glossaries: Mapping[str, Sequence[Row] | None],
-        presets: Mapping[str, Sequence[str]] | None = None,
-    ) -> GlossaryStack:
-        """用語集とプリセットで一式を作り、後片付けの対象に覚える。"""
-        stack = build_glossary_stack(tmp_path, glossaries, presets)
-        built.append(stack)
-        return stack
-
-    yield _build
-    for stack in built:
-        stack.runner.stop()

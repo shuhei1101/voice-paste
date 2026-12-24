@@ -1,0 +1,29 @@
+$ .venv/Scripts/python.exe -X utf8 -m pytest tests/nfr/test_api_graceful_shutdown.py tests/nfr/test_diarization_idle_stop.py tests/nfr/test_diarization_ready_timeout.py tests/nfr/test_diarization_worker_stop_timeout.py tests/nfr/test_glossary_changes_per_request.py tests/nfr/test_glossary_check_example_limit.py tests/nfr/test_glossary_check_history_limit.py tests/nfr/test_glossary_check_kept.py tests/nfr/test_glossary_check_response_time.py tests/nfr/test_glossary_entry_length.py tests/nfr/test_glossary_short_wrong_length.py --run-e2e -v -s -rs
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\shuhe\AppData\Local\Temp\vp-433\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\shuhe\AppData\Local\Temp\vp-433
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+collecting ... collected 11 items
+
+tests/nfr/test_api_graceful_shutdown.py::test_api_graceful_shutdown api_graceful_shutdown: 3.14 sec
+PASSED
+tests/nfr/test_diarization_idle_stop.py::test_diarization_idle_stop diarization_idle_stop: rss=1626 MiB vram=632 MiB
+PASSED
+tests/nfr/test_diarization_ready_timeout.py::test_diarization_ready_timeout diarization_ready_timeout: n=10 raw=[4.8, 4.7, 5.0, 4.9, 4.7, 4.9, 4.6, 4.5, 4.7, 4.5] median=4.7 max=5.0 sec
+PASSED
+tests/nfr/test_diarization_worker_stop_timeout.py::test_diarization_worker_stop_timeout diarization_worker_stop_timeout: n=20 raw=[0.7, 0.53, 0.57, 0.6, 0.59, 0.53, 0.8, 0.57, 0.58, 0.55, 0.56, 0.62, 0.55, 0.59, 0.63, 0.56, 0.55, 0.67, 0.57, 0.58] median=0.57 max=0.80 sec
+PASSED
+tests/nfr/test_glossary_changes_per_request.py::test_glossary_changes_per_request glossary_changes_per_request: markdown=13135 json=18459 chars
+PASSED
+tests/nfr/test_glossary_check_example_limit.py::test_glossary_check_example_limit PASSED
+tests/nfr/test_glossary_check_history_limit.py::test_glossary_check_history_limit PASSED
+tests/nfr/test_glossary_check_kept.py::test_glossary_check_kept PASSED
+tests/nfr/test_glossary_check_response_time.py::test_glossary_check_response_time glossary_check_response_time: n=5 raw=[0.52, 0.07, 0.07, 0.07, 0.07] median=0.07 max=0.52 sec
+PASSED
+tests/nfr/test_glossary_entry_length.py::test_glossary_entry_length PASSED
+tests/nfr/test_glossary_short_wrong_length.py::test_glossary_short_wrong_length PASSED
+
+======================= 11 passed in 372.14s (0:06:12) ========================
+exit=0

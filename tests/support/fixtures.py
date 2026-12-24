@@ -1,4 +1,4 @@
-"""実機のテストの共通フィクスチャ（コールバック先の受信先と、OpenAI API の代わりのエンドポイントと、本物の常駐サービスの起動と、pytest のプロセスの中で配線した常駐アプリ）。conftest が import して使う。"""
+"""結合テストと実機のテストの共通フィクスチャ（コールバック先の受信先と、pytest のプロセスの中で配線した常駐アプリと、用語集のツールを待ち受けさせた app）。conftest が import して使う。"""
 
 from __future__ import annotations
 
@@ -6,13 +6,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.integration.glossary_helpers import GlossaryStack, build_glossary_stack
 from tests.integration.helpers import CallbackReceiver
 from tests.support.inprocess import InProcessApp, WavInput, start_inprocess_app
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping, Sequence
     from pathlib import Path
 
+    from tests.unit.voice_paste.features.correction.helpers import Row
     from voice_paste.shared.settings import Settings
 
 
@@ -41,3 +43,22 @@ def start_inprocess(
     yield _start
     for app in started:
         app.close()
+
+
+@pytest.fixture
+def glossary_stack(tmp_path: Path) -> Iterator[Callable[..., GlossaryStack]]:
+    """用語集とプリセットを受けて、本物の app を立てた一式を作る関数を返す。テストの後に立てた一式を止める。"""
+    built: list[GlossaryStack] = []
+
+    def _build(
+        glossaries: Mapping[str, Sequence[Row] | None],
+        presets: Mapping[str, Sequence[str]] | None = None,
+    ) -> GlossaryStack:
+        """用語集とプリセットで一式を作り、後片付けの対象に覚える。"""
+        stack = build_glossary_stack(tmp_path, glossaries, presets)
+        built.append(stack)
+        return stack
+
+    yield _build
+    for stack in built:
+        stack.runner.stop()

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from voice_paste.shared.settings import Settings
     from voice_paste.shared.types import GlossaryEntry, RecentTexts
 
-CHANGES_PER_REQUEST_LIMIT: int = 7
+CHANGES_PER_REQUEST_LIMIT: int = 6
 """影響の確認が受け付ける変更の件数の上限。"""
 
 CHECK_HISTORY_LIMIT: int = 1000

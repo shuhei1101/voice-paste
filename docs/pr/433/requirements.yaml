@@ -1,0 +1,65 @@
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: '11 件の要件に test_file を記載し、NFR-40〜47 の status: planned を削除する。NFR-35〜37 の根拠を実測で更新し（決定値は維持）、NFR-43 の決定値を 7 件から 6 件にする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:39.806099+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 非機能要件テストの前提に、2 人の会話の WAV の作成方法と配置先、話者分離のテストを skip する条件を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:39.806099+00:00'
+  - page: tests/files.yml
+    new: false
+    change: 作成したテスト 11 件と、追加した補助コードの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:39.806099+00:00'
+  - page: docs/module/MOD-159.py.yaml
+    new: false
+    change: CHANGES_PER_REQUEST_LIMIT の値を 6 にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:41.469800+00:00'
+  - page: docs/module/MOD-162.py.yaml
+    new: false
+    change: 件数の範囲の外を断る単体テストの期待値を 6 件までにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:41.469800+00:00'
+  - page: docs/guide/文字の補正/guide-correction-glossary-claude-code.yaml
+    new: false
+    change: 1 回の依頼にまとめられる件数を 6 件にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:42:41.469800+00:00'
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: none
+    detail: 決定値を維持したため、話者分離ワーカーを止める動作は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: none
+    detail: 決定値を維持したため、話者分離を指定した文字起こしの動作は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: none
+    detail: 決定値を維持したため、前の常駐サービスと入れ替わる動作は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-19.yaml
+    impact: run_only
+    detail: 用語集を編集する流れは同じで、1 回の依頼にまとめられる変更が 7 件から 6 件になる
+    depends_on: []
+scope_out:
+  - item: NFR-35〜37 以外の実機のテストが使用する固めた入力（whisper.env・録音・用語集）の用意
+    reason: 要望に含まれない。今回のテストは 2 人の会話の WAV のみを使用する
+    plan: none
+  - item: '`tests/files.yml` の既存の 4 行に付いた `action:` のタグの削除'
+    reason: 規約『タグと用語の登録』の `tag-scope-02`（ソースコードの行のファセットは `topic:`・`tool:` のみ）からの逸脱で、要望に含まれない
+    plan: '#434'

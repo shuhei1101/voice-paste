@@ -1566,7 +1566,7 @@ files:
   - topic:pr
 - path: 315/Haas の文字起こしのサーバー.md
   name: 'PR #315 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #315「YAML の設計書とコード・テストの files.yml の行に、タグ・エイリアス・description を付ける」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #315「YAML の設計書とコード・テストの files.yml の行に、タグ・エイリアス・description を付ける」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
 - path: 315/README.md
@@ -2466,7 +2466,7 @@ files:
   - pr:368
 - path: 368/Haas の文字起こしのサーバー.mark.md
   name: 'PR #368 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」の Haas の文字起こしのサーバーの現状と変更方針を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #368「Python の lint・型検査（ruff・pyright）を入れ、Any を段階的に減らす」のHaas の文字起こしのサーバーの現状と変更方針を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:368
@@ -2478,7 +2478,7 @@ files:
   - pr:370
 - path: 370/Haas の文字起こしのサーバー.mark.md
   name: 'PR #370 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #370「basedpyright のベースラインと ruff の per-file-ignores に記録した既存の違反を修正して、両方の記録を空にする」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:370
@@ -2526,7 +2526,7 @@ files:
   - pr:376
 - path: 376/Haas の文字起こしのサーバー.mark.md
   name: 'PR #376 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #376「文字起こしの依頼ごとに話者分離と改行を選べるようにし、エンジンの対応の可否を返却する」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #376「文字起こしの依頼ごとに話者分離と改行を選べるようにし、エンジンの対応の可否を返却する」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:376
@@ -2574,7 +2574,7 @@ files:
   - pr:385
 - path: 385/Haas の文字起こしのサーバー.mark.md
   name: 'PR #385 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #385「ファイルの文字起こしの結果に、区間ごとの発話の始まりの時刻を追加する」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #385「ファイルの文字起こしの結果に、区間ごとの発話の始まりの時刻を追加する」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:385
@@ -2652,7 +2652,7 @@ files:
   - pr:391
 - path: 391/Haas の文字起こしのサーバー.mark.md
   name: 'PR #391 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #391「型検査の設定を knowledge の規約（Any の禁止・ベースラインの lock・Literal の網羅）にそろえる」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:391
@@ -2682,7 +2682,7 @@ files:
   - pr:396
 - path: 396/Haas の文字起こしのサーバー.mark.md
   name: 'PR #396 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #396「ruff の select を pyproject.toml 標準テンプレートにそろえる（PLC2701・PLW1514・TID251 と banned-api）」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #396「ruff の select を pyproject.toml 標準テンプレートにそろえる（PLC2701・PLW1514・TID251 と banned-api）」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:396
@@ -2706,7 +2706,7 @@ files:
   - pr:398
 - path: 398/Haas の文字起こしのサーバー.mark.md
   name: 'PR #398 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #398「Haas の既定モデルを Haas-ja-v1.5 に上げ、表記の切り替えとフォーカスモードを設定から選べるようにする」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #398「Haas の既定モデルを Haas-ja-v1.5 に上げ、表記の切り替えとフォーカスモードを設定から選べるようにする」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:398
@@ -2736,7 +2736,7 @@ files:
   - pr:401
 - path: 401/Haas の文字起こしのサーバー.mark.md
   name: 'PR #401 Haas の文字起こしのサーバーの計画書'
-  description: 'PR #401「取り下げられた PyAV 18.1.0 を 18.1.1 以上へ上げる」の Haas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  description: 'PR #401「取り下げられた PyAV 18.1.0 を 18.1.1 以上へ上げる」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
   - pr:401

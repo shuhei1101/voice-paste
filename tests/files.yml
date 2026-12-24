@@ -1373,7 +1373,6 @@ files:
       - topic:非機能要件
       - topic:サーバー
       - topic:タイムアウト
-      - action:停止
   - path: "nfr/test_api_session_limit.py"
     name: "API の録音セッションの上限時間の非機能要件テスト"
     description: "API の録音セッションの上限時間（api_session_limit）を検証する非機能要件テストを受け持ち、API の録音の上限時間を変えるときに参照する。"
@@ -1414,7 +1413,6 @@ files:
       - topic:非機能要件
       - topic:話者分離
       - topic:ワーカー
-      - action:停止
   - path: "nfr/test_diarization_ready_timeout.py"
     name: "話者分離ワーカーの準備を待つ時間の非機能要件テスト"
     description: "話者分離ワーカーの準備を待つ時間（diarization_ready_timeout）を検証する非機能要件テストを受け持ち、話者分離ワーカーの起動を変えるときに参照する。"
@@ -1424,7 +1422,6 @@ files:
       - topic:話者分離
       - topic:ワーカー
       - topic:タイムアウト
-      - action:起動
   - path: "nfr/test_diarization_worker_stop_timeout.py"
     name: "話者分離ワーカーの終わりを待つ時間の非機能要件テスト"
     description: "話者分離ワーカーの終わりを待つ時間（diarization_worker_stop_timeout）を検証する非機能要件テストを受け持ち、話者分離ワーカーの停止を変えるときに参照する。"
@@ -1434,7 +1431,6 @@ files:
       - topic:話者分離
       - topic:ワーカー
       - topic:タイムアウト
-      - action:停止
   - path: "nfr/test_engine_extensibility.py"
     name: "エンジンの追加のしやすさの非機能要件テスト"
     description: "エンジンを追加するときに変える既存のモジュール（engine_extensibility）を検証する非機能要件テストを受け持ち、エンジンの追加の構成を変えるときに参照する。"

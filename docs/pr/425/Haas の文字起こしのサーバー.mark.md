@@ -53,6 +53,7 @@
 | [tests/unit/haas_server/test_main.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/unit/haas_server/test_main.py) | 全実行 | 変更 | ✓ | 1234 件 pass・61 件 skip（`tests/unit` の全件）<br>`テスト結果/20261224124014_764e47e_単体テスト.log` |
 
 lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。結合テストのコードを追加した後も違反なし（`テスト結果/20261224125506_86add27_lint.log`）。
+`develop` を取り込んだ後の全件も、単体テストは 1234 件 pass・61 件 skip（`テスト結果/20261224131245_cb03946_単体テスト.log`）、lint は違反なし（`テスト結果/20261224131245_cb03946_lint.log`）。
 
 ### 結合テストの実行範囲
 
@@ -84,6 +85,9 @@ lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。�
 | `docs/pr/425/テスト結果/20261224123127_590a080_lint.log` | R7 | - | - |
 | `docs/pr/425/テスト結果/20261224124014_764e47e_単体テスト.log` | R7 | - | - |
 | `docs/pr/425/テスト結果/20261224125506_86add27_lint.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224131245_cb03946_lint.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224131245_cb03946_単体テスト.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224131245_cb03946_結合テスト.log` | R7 | - | - |
 | `docs/pr/425/常駐アプリ.mark.md` | R7 | - | - |
 | `docs/pr/425/要件.mark.md` | R7 | - | - |
 | `docs/pr/files.yml` | R7 | - | - |
@@ -109,4 +113,8 @@ lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。�
 
 ### 結合
 
-未実施
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/integration/haas_server/test_transcribe.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_transcribe.py) | 全実行 | 変更 | ✓ | 22 件 pass。`test_error_when_server_crashed` を新規に追加<br>`テスト結果/20261224131245_cb03946_結合テスト.log` |
+| [tests/integration/haas_server/test_shutdown.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_shutdown.py) | 全実行 | 変更 | ✓ | 3 件 pass。同上のログ |
+| [tests/integration/haas_server/test_health.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_health.py) | 全実行 | 実行のみ | ✓ | 2 件 pass。同上のログ |

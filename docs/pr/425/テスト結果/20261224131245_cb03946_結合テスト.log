@@ -1,0 +1,69 @@
+# develop を取り込んだ後の実行（実行した commit: cb03946a）
+$ テスト実行方法『結合テスト（バック）』の run_runner
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/haas_server/test_shutdown.py tests/integration/haas_server/test_transcribe.py tests/integration/haas_server/test_health.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 1860 秒は、workflow の timeout-minutes（26 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 1860))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 1860 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until timeout -k 30 120 gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then break; fi
+    sleep 30
+  done
+  if [ $n -lt 3 ]; then
+    cat "/tmp/test-log-$run_id/test.log"
+  else
+    log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+    if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+    printf '%s\n' "$log"
+  fi
+  [ "$result" = "completed success" ]
+)
+# 出力
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 27 items
+
+tests/integration/haas_server/test_shutdown.py::test_normal PASSED       [  3%]
+tests/integration/haas_server/test_shutdown.py::test_normal_when_transcribing PASSED [  7%]
+tests/integration/haas_server/test_shutdown.py::test_error_when_origin_not_allowed PASSED [ 11%]
+tests/integration/haas_server/test_transcribe.py::test_normal PASSED     [ 14%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_longer_than_30_seconds PASSED [ 18%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_no_vocabulary PASSED [ 22%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_browser_audio PASSED [ 25%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_audio_unreadable PASSED [ 29%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[empty_written] PASSED [ 33%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_array] PASSED [ 37%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_json] PASSED [ 40%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_transcription_failed PASSED [ 44%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[host] PASSED [ 48%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[origin] PASSED [ 51%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_tuning_values PASSED [ 55%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[batch_size_zero] PASSED [ 59%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[guard_yes] PASSED [ 62%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_timestamp_transcription_failed PASSED [ 66%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_mode_and_speaker_audio PASSED [ 70%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_model_lacks_features PASSED [ 74%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_alpha_zero PASSED [ 77%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[not_audio] PASSED [ 81%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[too_short] PASSED [ 85%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[too_long] PASSED [ 88%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_server_crashed PASSED [ 92%]
+tests/integration/haas_server/test_health.py::test_normal PASSED         [ 96%]
+tests/integration/haas_server/test_health.py::test_error_when_origin_not_allowed PASSED [100%]
+
+============================= 27 passed in 5.37s ==============================
+exit=0

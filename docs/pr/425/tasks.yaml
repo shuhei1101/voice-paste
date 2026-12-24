@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T02:32:45.442846+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-96・MOD-97・MOD-110（常駐アプリ）と MOD-98・MOD-101（サーバー）
+    updated_by: planner
+    updated_at: '2026-12-24T03:01:01.298385+00:00'
   - process: ドキュメント修正
     status: todo
     note: 更新ドキュメント（requirements.yaml の docs）のページ

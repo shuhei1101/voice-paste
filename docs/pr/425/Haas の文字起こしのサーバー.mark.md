@@ -11,7 +11,7 @@
 | ドキュメント | [サーバー](https://docs.shuhdev.com/voice-input/docs/module/MOD-98.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery)・[main.py](https://docs.shuhdev.com/voice-input/docs/module/MOD-101.py.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | ログの置き場所と、サーバーの入口 | 更新対象 |
 | ドキュメント | [サーバーのログ](https://docs.shuhdev.com/voice-input/docs/data/DATA-16.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery)・[ER 図](https://docs.shuhdev.com/voice-input/docs/er/ER-2.yaml?rev=fix%2Ftranscription%2Fhaas-server-recovery) | `~/.local/state/voice-paste/haas_server.log` の構造 | 更新対象 |
 | 実装 | [haas_server/src/haas_server/main.py](https://github.com/shuhei1101/voice-paste/blob/develop/haas_server/src/haas_server/main.py) | ログは Python の logging のみをファイルへ書き込み、標準エラー出力は残らない | 更新対象 |
-| 実装 | [haas_server/start.sh](https://github.com/shuhei1101/voice-paste/blob/develop/haas_server/start.sh) | `systemd-run --scope` か直接の `exec` で Python を起動する | 記録をどちらで行うかにより更新対象 |
+| 実装 | [haas_server/start.sh](https://github.com/shuhei1101/voice-paste/blob/develop/haas_server/start.sh) | `systemd-run --scope` か直接の `exec` で Python を起動する | 参照のみ。記録は `main.py` で行う |
 
 <!-- /table -->
 
@@ -32,6 +32,7 @@
 | --- | --- | --- |
 | データ設計 | `2e60bc98..51e64b0b` | SC-9 の補足「異常終了の理由」の記録先の名前を含む |
 | インターフェース定義設計 | `51e64b0b..43e25eb0` | データ設計のレビューの提案の反映（DATA-19・ER-2）を含む |
+| モジュール構成設計 | `43e25eb0..2dba3c44` | インターフェース定義設計のレビューの提案の反映（IF-12）を含む |
 
 ## テスト結果
 

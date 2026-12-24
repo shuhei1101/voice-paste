@@ -9,104 +9,162 @@ docs:
   - page: project-index.yaml
     new: false
     change: knowledge のスキーマの ref 33 件を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/screen/SCR-1.py.yaml
     new: false
     change: 「トレイのアイコン」の overflow と、description の「値は文字を持たない（状態か音量）ため、長さで崩れない」を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/screen/SCR-10.py.yaml
     new: false
     change: 「波形」の overflow と、description の「値は文字を持たない（状態か音量）ため、長さで崩れない」を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/外の端末/guide-remote-file.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/外の端末/guide-remote-publish.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/外の端末/guide-remote-record.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/外の端末/guide-remote-resend.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/導入/guide-setup-linux.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/導入/guide-setup-wayland-paste.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/導入/guide-setup-windows.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/常駐アプリ/guide-app-autostart-linux.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/常駐アプリ/guide-app-history.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/常駐アプリ/guide-app-settings.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/常駐アプリ/guide-app-start.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字の補正/guide-correction-edge-phrase.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字の補正/guide-correction-glossary-claude-code.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字の補正/guide-correction-glossary.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字の補正/guide-correction-hint.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字の補正/guide-correction-preset-shortcut.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字起こしのエンジン/guide-engine-haas-focus.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字起こしのエンジン/guide-engine-haas.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/文字起こしのエンジン/guide-engine-openai.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/録音/guide-record-file.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/録音/guide-record-paste.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
   - page: docs/guide/録音/guide-record-preset.yaml
     new: false
     change: 先頭行の $schema を design-schemas/v16.0.0 にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: テストのファイルが実在しない要件 11 件（NFR-35〜37・NFR-40〜47）の test_file を削除する。tests のケースは残す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:31.391714+00:00'

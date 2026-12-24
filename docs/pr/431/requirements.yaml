@@ -2,6 +2,9 @@ scope_out:
   - item: '`content/prompts/` のプロンプト 2 件の先頭行の `$schema`（v14.1.0・v12.0.0）の更新'
     reason: '`project-index.yaml` の参照と以前からそろっておらず、今回の更新でずれが生じるものではない。要望にも含まれない'
     plan: none
+  - item: 非機能要件 NFR-35〜37・NFR-40〜47 のテストの作成
+    reason: テストのファイルは develop にも無く、テストの作成は要望に含まれない。この作業 PR では、実在しない test_file の記録のみを削除する
+    plan: '#432'
 docs:
   - page: project-index.yaml
     new: false

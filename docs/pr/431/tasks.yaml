@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T16:00:56.649072+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: project-index.yaml の ref の更新、SCR-1・SCR-10 の overflow と description の記載の削除、手順書 23 件の先頭行の $schema の更新
+    updated_by: planner
+    updated_at: '2026-12-24T16:06:00.385320+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードの変更が無い

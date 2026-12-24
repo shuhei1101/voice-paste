@@ -28,6 +28,8 @@ export const theme = createTheme({
   colors: { voice },
   // フォーカスの枠線をデザイン方針のリンク・選択の青にする（既定は主の色）
   ...(focusClassName === undefined ? {} : { focusClassName }),
+  // 押せる要素のカーソル（既定は default）
+  cursorType: "pointer",
   components: {
     Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }),
   },

@@ -1,0 +1,120 @@
+# 結合テスト（テスト実行方法 TL-2 の run_runner。実行: https://github.com/shuhei1101/voice-paste/actions/runs/51506278416）
+```bash
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/test_serve_web_page.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 1860 秒は、workflow の timeout-minutes（26 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 1860))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 1860 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until timeout -k 30 120 gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then break; fi
+    sleep 30
+  done
+  if [ $n -lt 3 ]; then
+    cat "/tmp/test-log-$run_id/test.log"
+  else
+    log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+    if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+    printf '%s\n' "$log"
+  fi
+  [ "$result" = "completed success" ]
+)
+```
+
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 77 items
+
+tests/integration/test_serve_web_page.py::test_normal PASSED             [  1%]
+tests/integration/test_serve_web_page.py::test_normal_when_allowed_origin PASSED [  2%]
+tests/integration/test_serve_web_page.py::test_error_when_origin_not_allowed PASSED [  3%]
+tests/integration/test_serve_web_page.py::test_error_when_host_not_loopback PASSED [  5%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[diarize_check] PASSED [  6%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[line_breaks_check] PASSED [  7%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[diarize_check] PASSED [  9%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[line_breaks_check] PASSED [ 10%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_label PASSED [ 11%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[both] PASSED [ 12%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[diarize_only] PASSED [ 14%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[line_breaks_only] PASSED [ 15%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[neither] PASSED [ 16%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[forbidden] PASSED [ 18%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[unavailable] PASSED [ 19%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[diarize_check] PASSED [ 20%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[line_breaks_check] PASSED [ 22%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[diarize_check] PASSED [ 23%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[line_breaks_check] PASSED [ 24%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[diarize_check] PASSED [ 25%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[line_breaks_check] PASSED [ 27%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state_when_not_supported PASSED [ 28%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_off] PASSED [ 29%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[diarize_on] PASSED [ 31%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[line_breaks_on] PASSED [ 32%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_on] PASSED [ 33%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[on_but_not_shown] PASSED [ 35%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target_when_recorded PASSED [ 36%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_recorded PASSED [ 37%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_file PASSED [ 38%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[missing_file] PASSED [ 40%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[outside_directory] PASSED [ 41%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[without_origin] PASSED [ 42%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [ 44%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[render_failed] PASSED [ 45%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[rendered] PASSED [ 46%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_label PASSED [ 48%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[render_failed] PASSED [ 49%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[rendered] PASSED [ 50%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_label PASSED [ 51%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_action PASSED [ 53%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[record_button] PASSED [ 54%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[file_input] PASSED [ 55%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[preset_select] PASSED [ 57%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check] PASSED [ 58%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check_label] PASSED [ 59%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[line_breaks_check] PASSED [ 61%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[keep_screen_check] PASSED [ 62%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[copy_button] PASSED [ 63%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[delete_button] PASSED [ 64%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[result_toggle] PASSED [ 66%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_preset_option PASSED [ 67%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[stop_button] PASSED [ 68%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[pause_button] PASSED [ 70%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[discard_button] PASSED [ 71%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[download_button] PASSED [ 72%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[resend_button] PASSED [ 74%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_render_error PASSED [ 75%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[preset_select] PASSED [ 76%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check] PASSED [ 77%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check_label] PASSED [ 79%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[line_breaks_check] PASSED [ 80%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[keep_screen_check] PASSED [ 81%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[record_button] PASSED [ 83%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[file_input] PASSED [ 84%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[page_title] PASSED [ 85%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_heading] PASSED [ 87%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_hint] PASSED [ 88%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_heading] PASSED [ 89%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_meta] PASSED [ 90%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_time] PASSED [ 92%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_source] PASSED [ 93%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_text] PASSED [ 94%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_status PASSED [ 96%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[delete_dialog] PASSED [ 97%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[discard_dialog] PASSED [ 98%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[replace_dialog] PASSED [100%]
+
+======================== 77 passed in 82.53s (0:01:22) ========================
+終了コード 0

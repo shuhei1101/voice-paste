@@ -1,0 +1,134 @@
+# lint（テスト実行方法 TL-5 の全件実行の検査を、検査ごとに分けて並列で実行。UV_PROJECT_ENVIRONMENT=.venv-wsl）
+
+$ uv lock --check
+Resolved 122 packages in 1ms
+終了コード 0
+
+$ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 148 files, 376 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+終了コード 0
+
+$ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json
+
+終了コード 0
+
+$ npm run lint
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
+終了コード 0
+
+$ npm run lint:css
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
+終了コード 0
+
+$ npm run build && npm run theme:css && git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css && test -z "$(git ls-files --others --exclude-standard -- src/voice_paste/server/web)"
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3242 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-BMU4Foja.css    268.33 kB │ gzip:  39.38 kB
+src/voice_paste/server/web/assets/index-C7QYEhg1.js     546.88 kB │ gzip: 169.93 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.52s
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
+終了コード 0
+
+$ actionlint
+終了コード 0
+
+$ uv run --frozen ruff format --check .
+499 files already formatted
+終了コード 0
+
+$ uv run --frozen ruff check .
+All checks passed!
+終了コード 0
+
+$ p=.; b="$p/.basedpyright/baseline.json"; t=$(mktemp -d); rc=0; if [ -f "$b" ]; then cp "$b" "$t/baseline.json"; fi; uv run --frozen basedpyright -p "$p" --writebaseline --baselinefile "$t/baseline.json" || rc=1; if [ -f "$b" ] || [ -f "$t/baseline.json" ]; then cmp -s "$b" "$t/baseline.json" || { echo "$b が今の違反と食い違う" >&2; rc=1; }; fi; rm -rf "$t"; exit $rc
+updated undefined with 1819 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード 0
+
+$ p=haas_server; b="$p/.basedpyright/baseline.json"; t=$(mktemp -d); rc=0; if [ -f "$b" ]; then cp "$b" "$t/baseline.json"; fi; uv run --frozen basedpyright -p "$p" --writebaseline --baselinefile "$t/baseline.json" || rc=1; if [ -f "$b" ] || [ -f "$t/baseline.json" ]; then cmp -s "$b" "$t/baseline.json" || { echo "$b が今の違反と食い違う" >&2; rc=1; }; fi; rm -rf "$t"; exit $rc
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+終了コード 0
+
+# テーマの検査の動作確認（theme.ts を一時的に書き換えて実行）
+
+## cursorType を削除
+$ npx eslint frontend/src/shared/styles/theme.ts
+
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-frontend-pointer-cursor/frontend/src/shared/styles/theme.ts
+  22:34  error  テーマの cursorType に "pointer" を指定する  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+終了コード 1
+## cursorType を default に変更
+$ npx eslint frontend/src/shared/styles/theme.ts
+
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-frontend-pointer-cursor/frontend/src/shared/styles/theme.ts
+  22:34  error  テーマの cursorType に "pointer" を指定する  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+終了コード 1
+## enum を追加
+$ npx eslint frontend/src/shared/styles/theme.ts
+
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/design-frontend-pointer-cursor/frontend/src/shared/styles/theme.ts
+  107:8  error  enum ではなく union のリテラルか as const を使用する  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+終了コード 1
+## 元に戻した状態
+$ npx eslint frontend/src/shared/styles/theme.ts
+終了コード 0

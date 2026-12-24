@@ -652,4 +652,14 @@ tags:
   - name: action:送信
   - name: tool:mantine
   - name: topic:部品
+  - name: topic:カーソル
 test_file: tests/integration/test_serve_web_page.py
+notes:
+  カーソル: |-
+    マウスを重ねた際のカーソルは、要素の状態で決める。
+
+    | 要素 | カーソル |
+    | --- | --- |
+    | 押せる要素（ボタン・選択欄と選択肢・チェックとその文言） | `pointer` |
+    | 活性条件を満たさず押せない要素 | `not-allowed` |
+    | 操作を持たない要素（見出し・補足・状態・起こした文字など） | `pointer` 以外 |

@@ -2,15 +2,21 @@ docs:
   - page: files.yml
     new: false
     change: '5 行（frontend/scripts/write-theme-css.ts・haas_server/start.sh・voice-paste.bat・voice-paste.desktop・voice-paste.sh）から action: のタグを削除する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:18:59.743932+00:00'
   - page: src/files.yml
     new: false
     change: '4 行（voice_paste/__main__.py・voice_paste/integrations/haas/focus_audio.py・voice_paste/integrations/display/adapter.py・voice_paste/integrations/display/adapter_linux.py）から action: のタグを削除し、voice_paste/__main__.py に topic:起動・topic:常駐 を付ける'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:18:59.743932+00:00'
   - page: tests/files.yml
     new: false
     change: '4 行（integration/haas_server/test_shutdown.py・integration/test_settings_migration.py・integration/test_stop_idle_diarization_worker.py・support/real_service.py）から action: のタグを削除する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T17:18:59.743932+00:00'
 scope_out:
   - item: docs/files.yml にある design-policy.md の行の action:採用
     reason: Markdown の行であり、規約『タグと用語の登録』の tag-scope-02 が全てのファセットを認めている

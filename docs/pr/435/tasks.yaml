@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T17:16:15.691731+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 'files.yml・src/files.yml・tests/files.yml の 13 行から action: のタグを削除し、voice_paste/__main__.py の行に topic:起動・topic:常駐 を付ける'
+    updated_by: planner
+    updated_at: '2026-12-24T17:19:00.901574+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードの変更が無い

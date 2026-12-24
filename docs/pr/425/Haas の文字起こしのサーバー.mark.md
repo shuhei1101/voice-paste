@@ -52,7 +52,7 @@
 | --- | --- | --- | --- | --- |
 | [tests/unit/haas_server/test_main.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/unit/haas_server/test_main.py) | 全実行 | 変更 | ✓ | 1234 件 pass・61 件 skip（`tests/unit` の全件）<br>`テスト結果/20261224124014_764e47e_単体テスト.log` |
 
-lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。
+lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。結合テストのコードを追加した後も違反なし（`テスト結果/20261224125506_86add27_lint.log`）。
 
 ### 結合テストの実行範囲
 
@@ -83,6 +83,7 @@ lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。
 | `docs/pr/425/テスト結果/20261224123116_1c889ac_単体テスト.log` | R7 | - | - |
 | `docs/pr/425/テスト結果/20261224123127_590a080_lint.log` | R7 | - | - |
 | `docs/pr/425/テスト結果/20261224124014_764e47e_単体テスト.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224125506_86add27_lint.log` | R7 | - | - |
 | `docs/pr/425/常駐アプリ.mark.md` | R7 | - | - |
 | `docs/pr/425/要件.mark.md` | R7 | - | - |
 | `docs/pr/files.yml` | R7 | - | - |

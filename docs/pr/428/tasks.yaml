@@ -79,7 +79,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T03:46:02.258001+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T03:52:30.228506+00:00'
   - process: ドキュメント修正
     status: todo
     note: LIB-46（createTheme の用途）と TP-1（ESLint の検査内容）

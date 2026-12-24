@@ -2,11 +2,15 @@ docs:
   - page: docs/library/LIB-46.yaml
     new: false
     change: '`createTheme` の用途に、押せる要素のカーソル（`cursorType`）の指定を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T03:52:31.374529+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: ESLint の検査内容に、テーマの `cursorType` が `pointer` であることを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T03:52:31.374529+00:00'
 use_cases:
   - kind: composite
     scenario: docs/scenario/SC-13.yaml

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -21,6 +23,8 @@ if TYPE_CHECKING:
 
 PORT = 47824
 TICK_SEC = 1.0
+CONCURRENT_START_SEC = 0.2
+THREAD_WAIT_SEC = 10.0
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -294,3 +298,129 @@ def test_ensure_started_when_running_without_fields() -> None:
     # 検証
     assert result == ("dtype", "device")
     popen.assert_not_called()
+
+
+def test_ensure_started_when_restarting(caplog: pytest.LogCaptureFixture) -> None:
+    """起動したサーバーが終了していれば再起動する（正常系）。"""
+    # 準備（1 回目の起動の後に wsl.exe が 134 で終わり、2 回目の起動では動き続ける）
+    server, popen = _make_server(_health(False, True, False, True))
+    first = MagicMock()
+    first.poll.return_value = None
+    second = MagicMock()
+    second.poll.return_value = None
+    popen.side_effect = [first, second]
+    server.ensure_started()
+    first.poll.return_value = 134
+
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        result = server.ensure_started()
+
+    # 検証
+    assert result == ()
+    assert popen.call_count == 2
+    assert popen.call_args_list[0] == popen.call_args_list[1]
+    assert [record.levelno for record in caplog.records] == [logging.WARNING]
+    assert "134" in caplog.text
+    first.terminate.assert_not_called()
+
+
+def test_ensure_started_when_previous_process_alive() -> None:
+    """応答しないサーバーの wsl.exe が動いていれば、終わらせてから起動する（正常系）。"""
+    # 準備（起動と終了の順を 1 つの一覧に覚える）
+    server, popen = _make_server(_health(False, True, False, True))
+    events: list[str] = []
+    first = MagicMock()
+    first.poll.return_value = None
+    first.terminate.side_effect = lambda: events.append("terminate")
+    second = MagicMock()
+    second.poll.return_value = None
+    processes = iter([first, second])
+
+    def start(*_args: object, **_kwargs: object) -> MagicMock:
+        """起動を覚えて、順に wsl.exe の偽物を返却する。"""
+        events.append("popen")
+        return next(processes)
+
+    popen.side_effect = start
+    server.ensure_started()
+
+    # 実行
+    server.ensure_started()
+
+    # 検証
+    assert events == ["popen", "terminate", "popen"]
+
+
+def test_ensure_started_when_stopped() -> None:
+    """止めた後は起動しない（異常系）。"""
+    # 準備
+    server, popen = _make_server(_health(False))
+    server.stop()
+
+    # 実行・検証
+    with pytest.raises(EngineError, match="止め"):
+        server.ensure_started()
+    popen.assert_not_called()
+
+
+def test_ensure_started_when_concurrent() -> None:
+    """同時に呼ばれても 1 つのみ起動する（正常系）。"""
+    # 準備（2 つのスレッドがそろってから呼び、起動の途中にもう一方が確認へ進める間を作る）
+    started = threading.Event()
+    barrier = threading.Barrier(2)
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        """起動するまでは接続エラー、起動した後は 200。"""
+        if not started.is_set():
+            msg = "refused"
+            raise httpx.ConnectError(msg)
+        return _ready()
+
+    server, popen = _make_server(handler)
+    process = popen.return_value
+
+    def start(*_args: object, **_kwargs: object) -> MagicMock:
+        """もう一方のスレッドが追い付く時間を置いてから、起動したことにする。"""
+        time.sleep(CONCURRENT_START_SEC)
+        started.set()
+        return process
+
+    popen.side_effect = start
+
+    def ensure() -> tuple[str, ...]:
+        """2 つのスレッドをそろえてから確認を呼ぶ。"""
+        barrier.wait(THREAD_WAIT_SEC)
+        return server.ensure_started()
+
+    # 実行
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(ensure), executor.submit(ensure)]
+        results = [future.result(THREAD_WAIT_SEC) for future in futures]
+
+    # 検証
+    assert results == [(), ()]
+    popen.assert_called_once()
+
+
+def test_stop_when_started_server_exited() -> None:
+    """起動したサーバーが終了していれば、別に起動されたサーバーを止めない（正常系）。"""
+    # 準備
+    paths: list[str] = []
+    inner = _health(False, True)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """パスを覚えて台本へ渡す。"""
+        paths.append(request.url.path)
+        return inner(request)
+
+    server, popen = _make_server(handler)
+    server.ensure_started()
+    popen.return_value.poll.return_value = 134
+
+    # 実行
+    server.stop()
+
+    # 検証
+    assert "/shutdown" not in paths
+    popen.return_value.terminate.assert_not_called()

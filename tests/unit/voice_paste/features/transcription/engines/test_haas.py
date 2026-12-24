@@ -45,6 +45,10 @@ def test_start_haas(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert callable(engine)
     assert stop == server_class.return_value.stop
     assert transcriber_class.call_args.kwargs["port"] == 47824
+    assert (
+        transcriber_class.call_args.kwargs["ensure_server"]
+        == server_class.return_value.ensure_started
+    )
     deps.on_engine_created.assert_called_once_with(server_class.return_value.stop)  # pyright: ignore[reportFunctionMemberAccess] Mock の関数
     notify.assert_not_called()
 

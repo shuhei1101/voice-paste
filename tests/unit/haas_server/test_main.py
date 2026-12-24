@@ -1,9 +1,12 @@
-"""haas_server/main.py（parse_args・load_engine・main）の単体テスト。"""
+"""haas_server/main.py（parse_args・load_engine・main・_record_stderr）の単体テスト。"""
 
 from __future__ import annotations
 
 import logging
+import os
+import re
 import sys
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, NoReturn
 from unittest.mock import MagicMock
@@ -45,6 +48,7 @@ def test_main_when_load_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
         raise RuntimeError(msg)
 
     monkeypatch.setattr(main_module, "LOG_FILE", log_file)
+    monkeypatch.setattr(main_module, "_record_stderr", lambda: None)
     monkeypatch.setattr(main_module, "load_engine", fail_to_load)
 
     # 実行
@@ -283,3 +287,104 @@ def test_load_engine_when_features_missing(fake_haas_asr: MagicMock) -> None:
     # 検証
     assert engine.supports_mode is False
     assert engine.embed_speaker is None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StderrRecording:
+    """_record_stderr の書き込み先と、差し替えた OS と faulthandler の関数。"""
+
+    file: Path
+    dup2: MagicMock
+    enable: MagicMock
+
+
+@pytest.fixture
+def stderr_recording(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> StderrRecording:
+    """記録のファイルを一時フォルダにし、テストのプロセスの標準エラー出力を変えないようにする。"""
+    import haas_server.main as main_module
+
+    recording = StderrRecording(
+        file=tmp_path / "state" / "haas_server_stderr.log", dup2=MagicMock(), enable=MagicMock()
+    )
+    recording.file.parent.mkdir()
+    monkeypatch.setattr(main_module, "STDERR_FILE", recording.file)
+    monkeypatch.setattr(main_module, "LOG_MAX_BYTES", 10)
+    monkeypatch.setattr("os.dup2", recording.dup2)
+    monkeypatch.setattr("faulthandler.enable", recording.enable)
+    return recording
+
+
+def test_record_stderr(stderr_recording: StderrRecording) -> None:
+    """起動の行を追記し、標準エラー出力とスタックトレースをファイルへ向ける（正常系）。"""
+    import haas_server.main as main_module
+
+    # 準備
+    stderr_recording.file.write_text("before\n", encoding="utf-8")
+
+    # 実行
+    main_module._record_stderr()
+
+    # 検証
+    before, started = stderr_recording.file.read_text(encoding="utf-8").splitlines()
+    assert before == "before"
+    assert re.fullmatch(
+        rf"\d{{4}}-\d\d-\d\d \d\d:\d\d:\d\d サーバーを起動した（pid {os.getpid()}）", started
+    )
+    stderr_recording.dup2.assert_called_once()
+    assert stderr_recording.dup2.call_args.args[1] == 2
+    stderr_recording.enable.assert_called_once_with(file=2, all_threads=True)
+
+
+def test_record_stderr_when_over_limit(stderr_recording: StderrRecording) -> None:
+    """上限を超えていれば 1 つ前の世代へ切り替える（正常系）。"""
+    import haas_server.main as main_module
+
+    # 準備（上限の 10 バイトを 1 バイト超える）
+    previous = stderr_recording.file.with_name("haas_server_stderr.log.1")
+    stderr_recording.file.write_text("0123456789\n", encoding="utf-8", newline="")
+    previous.write_text("older", encoding="utf-8")
+
+    # 実行
+    main_module._record_stderr()
+
+    # 検証
+    assert previous.read_text(encoding="utf-8") == "0123456789\n"
+    lines = stderr_recording.file.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    assert "サーバーを起動した" in lines[0]
+
+
+def test_record_stderr_when_at_limit(stderr_recording: StderrRecording) -> None:
+    """上限ちょうどでは切り替えない（正常系）。"""
+    import haas_server.main as main_module
+
+    # 準備（上限と同じ 10 バイト）
+    stderr_recording.file.write_text("012345678\n", encoding="utf-8", newline="")
+
+    # 実行
+    main_module._record_stderr()
+
+    # 検証
+    assert not stderr_recording.file.with_name("haas_server_stderr.log.1").exists()
+    lines = stderr_recording.file.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "012345678"
+    assert "サーバーを起動した" in lines[-1]
+
+
+def test_record_stderr_when_unwritable(
+    stderr_recording: StderrRecording, caplog: pytest.LogCaptureFixture
+) -> None:
+    """記録のファイルを開けなくても起動を続ける（異常系）。"""
+    import haas_server.main as main_module
+
+    # 準備（ファイルの場所にフォルダを置く）
+    stderr_recording.file.mkdir()
+
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        main_module._record_stderr()
+
+    # 検証
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+    stderr_recording.dup2.assert_not_called()
+    stderr_recording.enable.assert_not_called()

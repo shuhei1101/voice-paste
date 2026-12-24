@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-24T16:26:55.064001+00:00'
   - process: モジュール構成設計
     status: skipped
-    reason: モジュールの構成は変わらない。MOD-84 の定数の値は、工程『実装』の実測で決定するため、変わる場合に『実装』で更新する
+    reason: モジュールの構成は変わらない。MOD-159 の定数の値と MOD-162 の期待値は、工程『実装』の実測で決定したため、『実装』で更新した
     updated_by: planner
     updated_at: '2026-12-24T16:26:55.064001+00:00'
   - process: ドキュメント修正
@@ -95,10 +95,12 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T16:26:55.064001+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 非機能要件テスト 11 件の作成、2 人の会話の WAV の用意、Windows の端末での実測、決定値の再決定と追随
-  - process: 結合テスト作成
-    status: skipped
-    reason: インターフェースと画面の動作が変わらず、追加する結合テストが無い。既存の結合テストの実行範囲は、工程『実装』の後に判定する
     updated_by: planner
-    updated_at: '2026-12-24T16:26:55.064001+00:00'
+    updated_at: '2026-12-24T16:51:31.673723+00:00'
+  - process: 結合テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2026-12-24T16:51:31.673723+00:00'
+    note: 既存の結合テストの実行（用語集の MCP のツールの 4 ファイル）

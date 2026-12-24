@@ -60,3 +60,6 @@ scope_out:
   - item: NFR-35〜37 以外の実機のテストが使用する固めた入力（whisper.env・録音・用語集）の用意
     reason: 要望に含まれない。今回のテストは 2 人の会話の WAV のみを使用する
     plan: none
+  - item: '`tests/files.yml` の既存の 4 行に付いた `action:` のタグの削除'
+    reason: 規約『タグと用語の登録』の `tag-scope-02`（ソースコードの行のファセットは `topic:`・`tool:` のみ）からの逸脱で、要望に含まれない
+    plan: '#434'

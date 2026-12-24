@@ -422,9 +422,7 @@ def test_error_when_server_crashed(tmp_path: Path) -> None:
     # 検証
     assert return_code != 0
     record = server.stderr_file.read_text(encoding="utf-8")
-    assert re.match(
-        rf"\d{{4}}-\d\d-\d\d \d\d:\d\d:\d\d サーバーを起動した（pid {server.process.pid}）\n",
-        record,
-    )
+    # Windows の仮想環境の python.exe は本体を子プロセスで起動するため、起動したプロセスの番号とは比べない
+    assert re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d サーバーを起動した（pid \d+）\n", record)
     crashed_at = record.index(CRASH_LINE)
     assert "in transcribe_chunks" in record[crashed_at:]

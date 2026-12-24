@@ -11,10 +11,7 @@ from typing import TYPE_CHECKING
 import httpx
 import pytest
 
-from tests.integration.haas_server.helpers import (
-    FAKE_TEXT,
-    make_wav,
-)
+from tests.integration.haas_server.helpers import FAKE_TEXT, make_wav
 from tests.integration.haas_server.server_process import (
     EXIT_WAIT_SEC,
     START_WAIT_SEC,

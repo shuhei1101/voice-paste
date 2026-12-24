@@ -83,8 +83,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T03:52:30.228506+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: LIB-46（createTheme の用途）と TP-1（ESLint の検査内容）
+    updated_by: planner
+    updated_at: '2026-12-24T03:58:31.987496+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 変更するコードはテーマの値の定義と ESLint の設定のみで、単体テストの対象になる処理が無い（MOD-128）

@@ -37,6 +37,70 @@
 | モジュール構成設計 | `43e25eb0..2dba3c44` | インターフェース定義設計のレビューの提案の反映（IF-12）を含む |
 | モジュール構成設計 | `2dba3c44..bde132fb` | レビューの指摘の修正 |
 
+## 実装
+
+| 項目 | 内容 |
+| --- | --- |
+| 標準エラー出力の量の実測 | 2026-12-24 に、GPU（RTX 5070）で Haas-ja-v1.5 のサーバーを別のポートと一時フォルダの記録で起動し、合成した音声を 10 件（5 秒 8 件・40 秒 2 件、単語あり 8 件・なし 2 件）送信した。起動 1 回で 490 バイト（起動の行と NeMo の WARNING 2 件）増え、要求では 1 件も増えなかった。1 MB に達するのは約 2,000 回の起動の後のため、切り替えの方法は変えない |
+| 異常終了の記録の確認 | `_record_stderr` を呼んだ後に C のライブラリから標準エラー出力へ書き込み、`os.abort` で終わらせた（モデルは読み込まない）。起動の行・C の出力・Python の出力・スタックトレースがこの順に残った |
+
 ## テスト結果
+
+### 単体
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/unit/haas_server/test_main.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/unit/haas_server/test_main.py) | 全実行 | 変更 | ✓ | 1234 件 pass・61 件 skip（`tests/unit` の全件）<br>`テスト結果/20261224124014_764e47e_単体テスト.log` |
+
+lint は違反なし（`テスト結果/20261224123127_590a080_lint.log`）。
+
+### 結合テストの実行範囲
+
+常駐アプリの変更も含む。最後の 2 行は、結合テスト作成の工程で変更する予定のファイル。
+設計書・PR ドキュメント・単体テストを参照する結合テストは無い。
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `docs/architecture/ARCH-1.yaml` | R7 | - | - |
+| `docs/data/DATA-19.yaml` | R7 | - | - |
+| `docs/data/index.yaml` | R7 | - | - |
+| `docs/er/ER-2.yaml` | R7 | - | - |
+| `docs/guide/文字起こしのエンジン/guide-engine-haas.yaml` | R7 | - | - |
+| `docs/interface/IF-12.py.yaml` | R7 | - | - |
+| `docs/interface/IF-13.py.yaml` | R7 | - | - |
+| `docs/module/MOD-101.py.yaml` | R7 | - | - |
+| `docs/module/MOD-110.py.yaml` | R7 | - | - |
+| `docs/module/MOD-96.py.yaml` | R7 | - | - |
+| `docs/module/MOD-97.py.yaml` | R7 | - | - |
+| `docs/module/MOD-98.yaml` | R7 | - | - |
+| `docs/nonfunctional/NFR-1.yaml` | R7 | - | - |
+| `docs/pr/425/Haas の文字起こしのサーバー.mark.md` | R7 | - | - |
+| `docs/pr/425/README.md` | R7 | - | - |
+| `docs/pr/425/requirements.yaml` | R7 | - | - |
+| `docs/pr/425/tasks.yaml` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224123116_1c889ac_単体テスト.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224123127_590a080_lint.log` | R7 | - | - |
+| `docs/pr/425/テスト結果/20261224124014_764e47e_単体テスト.log` | R7 | - | - |
+| `docs/pr/425/常駐アプリ.mark.md` | R7 | - | - |
+| `docs/pr/425/要件.mark.md` | R7 | - | - |
+| `docs/pr/files.yml` | R7 | - | - |
+| `docs/scenario/SC-5.yaml` | R7 | - | - |
+| `docs/scenario/SC-9.yaml` | R7 | - | - |
+| `haas_server/src/haas_server/main.py` | R7 | `tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `src/voice_paste/features/transcription/engines/haas.py` | R7 | - | エンジンの準備（`start_haas`）。単体テスト `test_haas.py` で確認する |
+| `src/voice_paste/integrations/haas/server.py` | R7 | - | サーバーの起動と停止（`HaasServer`）。単体テスト `test_server.py` で確認する |
+| `src/voice_paste/integrations/haas/transcriber.py` | R7 | - | 録音の送信（`HaasTranscriber`）。単体テスト `test_transcriber.py` で確認する |
+| `tests/unit/haas_server/test_main.py` | R7 | - | - |
+| `tests/unit/voice_paste/features/transcription/engines/test_haas.py` | R7 | - | - |
+| `tests/unit/voice_paste/integrations/haas/test_server.py` | R7 | - | - |
+| `tests/unit/voice_paste/integrations/haas/test_transcriber.py` | R7 | - | - |
+| `tests/integration/haas_server/fake_server.py` | R2 | `tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `tests/integration/haas_server/test_transcribe.py` | R2 | `tests/integration/haas_server/test_transcribe.py` | - |
+
+<!-- /table -->
+
+### 結合
 
 未実施

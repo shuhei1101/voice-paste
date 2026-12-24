@@ -26,6 +26,8 @@ from tests.support.audio import write_silent_wav
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from playwright.sync_api import Page
+
 type OpenWebPage = Callable[..., WebPage]
 """conftest の web_page が返す、画面をブラウザで開く関数。"""
 
@@ -52,6 +54,20 @@ BROKEN_RESULTS = json.dumps(
 )
 """送信日時を日時として読めない結果の一覧。画面は日時を表示するときに例外を投げ、描画のエラーを出す。"""
 
+LONG_RESULT = json.dumps(
+    [
+        {
+            "job_id": "done",
+            "state": "done",
+            "source": "a.mp3",
+            "duration_sec": None,
+            "sent_at": "2099-01-01T00:00:00+00:00",
+            "text": "あ" * 2000,
+        }
+    ]
+)
+"""起こした文字が 5 行を超え、「続きを読む」を出す結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
+
 RENDER_ERROR_LOG = "app:error-boundary"
 """描画のエラーを書き込むロガーの部品の名前（ブラウザのコンソールの JSON の component）。"""
 
@@ -59,6 +75,9 @@ UNSUPPORTED_DIARIZE = UploadReply(
     status=422, body={"detail": "今のエンジンは diarize に対応していません"}
 )
 """エンジンが話者分離に対応していないときの、音声の送信の応答。"""
+
+SEND_FAILED = UploadReply(status=503, body={"detail": "文字起こしを受け付けられません"})
+"""音声の送信が失敗するときの応答。"""
 
 
 def _gateway_headers(stack: Stack, **extra: str) -> dict[str, str]:
@@ -76,6 +95,13 @@ def _asset_paths(stack: Stack) -> list[str]:
 def _element(name: str) -> str:
     """画面設計の要素の id を持つ要素の CSS セレクタ。"""
     return f'[data-element="{name}"]'
+
+
+def _fail_to_send_recording(page: Page) -> None:
+    """録音して送信し、送信の失敗で端末内の音声が残るまで待つ（音声の送信の応答は SEND_FAILED にしておく）。"""
+    page.locator(_element("record_button")).click()
+    page.locator(_element("stop_button")).click()
+    expect(page.locator(_element("kept_state"))).to_have_text("送信失敗")
 
 
 def test_normal(stack: Stack) -> None:
@@ -565,3 +591,202 @@ def test_normal_render_error_retry_action(web_page: OpenWebPage) -> None:
     # 検証
     expect(page.locator(_element("render_error"))).to_be_visible()
     assert page.evaluate(f"localStorage.getItem('{RESULTS_KEY}')") == BROKEN_RESULTS
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param(_element("record_button"), id="record_button"),
+        pytest.param("button:has-text('ファイル送信')", id="file_input"),
+        pytest.param(_element("preset_select"), id="preset_select"),
+        pytest.param(_element("diarize_check"), id="diarize_check"),
+        pytest.param("label:has-text('話者分離')", id="diarize_check_label"),
+        pytest.param(_element("line_breaks_check"), id="line_breaks_check"),
+        pytest.param(_element("keep_screen_check"), id="keep_screen_check"),
+        pytest.param(_element("copy_button"), id="copy_button"),
+        pytest.param(_element("delete_button"), id="delete_button"),
+        pytest.param(_element("result_toggle"), id="result_toggle"),
+    ],
+)
+def test_normal_cursor_when_pressable(web_page: OpenWebPage, selector: str) -> None:
+    """画面を開いたときに押せるボタン・選択欄・チェックとその文言のカーソルは pointer（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: LONG_RESULT})
+
+    # 検証
+    expect(opened.page.locator(selector)).to_have_css("cursor", "pointer")
+
+
+def test_normal_cursor_when_preset_option(web_page: OpenWebPage) -> None:
+    """用語集のプリセットの選択肢のカーソルは pointer（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+
+    # 実行
+    page.locator(_element("preset_select")).click()
+
+    # 検証
+    expect(page.get_by_role("option").first).to_have_css("cursor", "pointer")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("stop_button", id="stop_button"),
+        pytest.param("pause_button", id="pause_button"),
+        pytest.param("discard_button", id="discard_button"),
+    ],
+)
+def test_normal_cursor_when_recording(web_page: OpenWebPage, name: str) -> None:
+    """録音中に出す操作のボタンのカーソルは pointer（正常系）。"""
+    # 準備
+    opened = web_page()
+
+    # 実行
+    opened.page.locator(_element("record_button")).click()
+
+    # 検証
+    expect(opened.page.locator(_element(name))).to_have_css("cursor", "pointer")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("download_button", id="download_button"),
+        pytest.param("resend_button", id="resend_button"),
+    ],
+)
+def test_normal_cursor_when_kept_audio(web_page: OpenWebPage, name: str) -> None:
+    """送信に失敗した端末内の音声の、ダウンロード・再送信のボタンのカーソルは pointer（正常系）。"""
+    # 準備
+    opened = web_page(upload=SEND_FAILED)
+
+    # 実行
+    _fail_to_send_recording(opened.page)
+
+    # 検証
+    expect(opened.page.locator(_element(name))).to_have_css("cursor", "pointer")
+
+
+def test_normal_cursor_when_render_error(web_page: OpenWebPage) -> None:
+    """描画のエラーの再試行ボタンのカーソルは pointer（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: BROKEN_RESULTS})
+
+    # 検証
+    expect(opened.page.locator(_element("render_error_retry"))).to_have_css("cursor", "pointer")
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param(_element("preset_select"), id="preset_select"),
+        pytest.param(_element("diarize_check"), id="diarize_check"),
+        pytest.param("label:has-text('話者分離')", id="diarize_check_label"),
+        pytest.param(_element("line_breaks_check"), id="line_breaks_check"),
+        pytest.param(_element("keep_screen_check"), id="keep_screen_check"),
+    ],
+)
+def test_normal_cursor_when_disabled_by_recording(web_page: OpenWebPage, selector: str) -> None:
+    """録音中に押せない選択欄・チェックとその文言のカーソルは not-allowed（正常系）。"""
+    # 準備
+    opened = web_page()
+
+    # 実行
+    opened.page.locator(_element("record_button")).click()
+
+    # 検証
+    expect(opened.page.locator(selector)).to_have_css("cursor", "not-allowed")
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param(_element("record_button"), id="record_button"),
+        pytest.param("button:has-text('ファイル送信')", id="file_input"),
+    ],
+)
+def test_normal_cursor_when_disabled_by_sending(
+    web_page: OpenWebPage, tmp_path: Path, selector: str
+) -> None:
+    """ファイルの送信中に押せない録音開始・ファイル送信のボタンのカーソルは not-allowed（正常系）。"""
+    # 準備（音声の送信に応答せず、送信中のままにする）
+    opened = web_page()
+    page = opened.page
+    page.route("**/web/transcriptions", lambda _route: None)
+    audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
+
+    # 実行
+    page.locator("input[type=file]").set_input_files(audio)
+
+    # 検証
+    expect(page.locator(selector)).to_have_css("cursor", "not-allowed")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("page_title", id="page_title"),
+        pytest.param("send_heading", id="send_heading"),
+        pytest.param("send_hint", id="send_hint"),
+        pytest.param("results_heading", id="results_heading"),
+        pytest.param("results_meta", id="results_meta"),
+        pytest.param("result_time", id="result_time"),
+        pytest.param("result_source", id="result_source"),
+        pytest.param("result_text", id="result_text"),
+    ],
+)
+def test_normal_cursor_when_not_operable(web_page: OpenWebPage, name: str) -> None:
+    """操作を持たない見出し・補足・結果の文字のカーソルは pointer にしない（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: LONG_RESULT})
+
+    # 検証
+    element = opened.page.locator(_element(name))
+    expect(element).to_be_visible()
+    expect(element).not_to_have_css("cursor", "pointer")
+
+
+def _open_delete_dialog(page: Page) -> None:
+    """結果の削除の確認を開く。"""
+    page.locator(_element("delete_button")).click()
+
+
+def _open_discard_dialog(page: Page) -> None:
+    """録音を始めて、録音の破棄の確認を開く。"""
+    page.locator(_element("record_button")).click()
+    page.locator(_element("discard_button")).click()
+
+
+def _open_replace_dialog(page: Page) -> None:
+    """録った音声の送信に失敗した後に録音を始めて、音声の置換の確認を開く。"""
+    _fail_to_send_recording(page)
+    page.locator(_element("record_button")).click()
+
+
+@pytest.mark.parametrize(
+    ("open_dialog", "prefix"),
+    [
+        pytest.param(_open_delete_dialog, "delete", id="delete_dialog"),
+        pytest.param(_open_discard_dialog, "discard", id="discard_dialog"),
+        pytest.param(_open_replace_dialog, "replace", id="replace_dialog"),
+    ],
+)
+def test_normal_dialog_cursor(
+    web_page: OpenWebPage, open_dialog: Callable[[Page], None], prefix: str
+) -> None:
+    """確認モーダルのカーソルは、フッターのボタンを pointer にし、見出し・本文・外側を pointer にしない（正常系）。"""
+    # 準備
+    opened = web_page(upload=SEND_FAILED, stored={RESULTS_KEY: LONG_RESULT})
+    page = opened.page
+
+    # 実行
+    open_dialog(page)
+
+    # 検証
+    expect(page.locator(_element(f"{prefix}_cancel"))).to_have_css("cursor", "pointer")
+    expect(page.locator(_element(f"{prefix}_confirm"))).to_have_css("cursor", "pointer")
+    expect(page.locator(_element(f"{prefix}_title"))).not_to_have_css("cursor", "pointer")
+    expect(page.locator(_element(f"{prefix}_body"))).not_to_have_css("cursor", "pointer")
+    expect(page.locator(".mantine-Modal-overlay")).not_to_have_css("cursor", "pointer")

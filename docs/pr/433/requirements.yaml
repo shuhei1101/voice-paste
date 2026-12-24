@@ -1,0 +1,54 @@
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: '11 件の要件に test_file を記載し、NFR-40〜47 の status: planned を削除する。NFR-35・NFR-36 の決定値と rationale を実測で更新し、NFR-36 が変わる場合は NFR-15 の内訳と決定値も更新する'
+    status: todo
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: 決定値が変わる場合に、DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・SINGLE_INSTANCE_TIMEOUT_SEC の値を更新する
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 非機能要件テストの前提に、2 人の会話の WAV の作成方法と配置先、話者分離のテストを skip する条件を追加する
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: 作成したテスト 11 件と、追加した補助コードの行を追加する
+    status: todo
+  - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
+    new: false
+    change: NFR-35 の決定値が変わる場合に、準備の上限の 140 秒を更新する
+    status: todo
+  - page: docs/guide/外の端末/guide-remote-record.yaml
+    new: false
+    change: NFR-35 の決定値が変わる場合に、準備の上限の 140 秒を更新する
+    status: todo
+  - page: docs/guide/常駐アプリ/guide-app-start.yaml
+    new: false
+    change: NFR-15 の決定値が変わる場合に、前の常駐アプリの終了を待つ 61 秒を更新する
+    status: todo
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 使用されない話者分離ワーカーを止める流れは同じで、終了を待つ時間のみが変わりうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 話者分離を指定した文字起こしの流れは同じで、準備を待つ時間のみが変わりうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: run_only
+    detail: 前の常駐サービスと入れ替わる流れは同じで、終了を待つ時間のみが変わりうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-19.yaml
+    impact: none
+    detail: 上限と応答時間を検証するテストの追加のみで、用語集を編集する動作は変わらない
+    depends_on: []
+scope_out:
+  - item: NFR-35〜37 以外の実機のテストが使用する固めた入力（whisper.env・録音・用語集）の用意
+    reason: 要望に含まれない。今回のテストは 2 人の会話の WAV のみを使用する
+    plan: none

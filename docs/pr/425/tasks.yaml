@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T02:48:43.993755+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-12 の文字起こし中の異常終了のフローと、IF-13 の復旧時の使用。入出力は変えない
+    updated_by: planner
+    updated_at: '2026-12-24T02:52:50.451580+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP のツールを変えないため

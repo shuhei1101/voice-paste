@@ -66,9 +66,7 @@ elements:
     id: waveform
     kind: image
     position: 窓 > 見出しの下
-    description: 録音中の音量を棒の並びで表示する。一時停止中は棒を止め、最後の形状のまま出す。値は文字を持たない（状態か音量）ため、長さで崩れない
-    overflow:
-      type: wrap
+    description: 録音中の音量を棒の並びで表示する。一時停止中は棒を止め、最後の形状のまま出す
     io: output
     visible_when: 常時
     source: UiDeps.level（Recorder.level。`ui.wave_gain` を掛けて高さを決める）

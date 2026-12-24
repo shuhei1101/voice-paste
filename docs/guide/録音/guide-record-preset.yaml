@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v14.1.2/schemas/guide.schema.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v16.0.0/schemas/guide.schema.yaml
 id: guide-record-preset
 kind: guide
 name: カスタムプリセットを追加する

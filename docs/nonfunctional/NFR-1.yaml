@@ -738,7 +738,6 @@ requirements:
     rationale: 規約『資源の値の決め方』の自分の処理の完了を待つだけのタイムアウト（ハングの検知）として、実測 13.9 秒の 10 倍を切り上げた。モデルの取得がある最初の起動にも、落ちた後の再起動にもかける。待つ間は処理と停止を並べるロックを持つため、ブラウザの音声の後ろのジョブもこの時間まで待つ。話者分離を指定した連続録音の最初の区間は、この起動を待つ分だけ『区切ってから返送が届くまでの時間』（オプションを指定しない録音で測る）より遅れる。`main.py` の DIARIZATION_READY_TIMEOUT_SEC がこの値を使用する
     measurement: 実機で、モデルを取得済みの状態から話者分離ワーカーを起動して ready を受けるまでを測る
     overflow: 上限までに ready が届かなければ子プロセスを止め、その依頼を失敗にする（EngineError）。次に話者分離を指定した依頼で起動し直す
-    test_file: tests/nfr/test_diarization_ready_timeout.py
     tests:
       - name: test_diarization_ready_timeout
         summary: 話者分離ワーカーが、起動から決定値以内に ready を返却する
@@ -757,7 +756,6 @@ requirements:
     rationale: 使用されない話者分離ワーカーを止めるときと常駐の終了時に、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。話者分離ワーカーは文字起こしワーカーと同じく標準入力の終わりでモデルを手放して終わる作りのため、文字起こしワーカーの終わりを待つ時間（実測の最大 0.81 秒に余裕 50% を加算して切り上げた 2 秒）と同じ値を仮に配置し、非機能要件テストの実測で再決定する。値を変えたら『前の常駐サービスの終わりを待つ時間』の内訳も再導出する。`main.py` の DIARIZATION_STOP_TIMEOUT_SEC がこの値を使用する
     measurement: モデルを読み込んだ話者分離ワーカーの標準入力を閉じてからプロセスが終わるまでを実機で測る
     overflow: 標準入力を閉じて待ちきれなければ terminate、さらに同じ時間待って終わらなければ kill する
-    test_file: tests/nfr/test_diarization_worker_stop_timeout.py
     tests:
       - name: test_diarization_worker_stop_timeout
         summary: モデルを読み込んだ話者分離ワーカーが、標準入力を閉じてから決定値以内に終わる
@@ -777,7 +775,6 @@ requirements:
     rationale: 使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。設定の `diarization.idle_stop_minutes` で変えられる。確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。待機中に話者分離ワーカーが持つメモリ・VRAM は非機能要件テストで測って記録する
     measurement: 実機で、話者分離ワーカーが待機中に持つメモリ・VRAM と、止めた後に空いたことを測る
     overflow: 処理中は止めず、処理を終えてから数え直す。止めた後に話者分離を指定した依頼が来たら起動し直す（その依頼は準備を待つ時間だけ遅れる）
-    test_file: tests/nfr/test_diarization_idle_stop.py
     tests:
       - name: test_diarization_idle_stop
         summary: 使用されない時間が設定の分数を超えた話者分離ワーカーが止まり、GPU のメモリが空く
@@ -829,7 +826,6 @@ requirements:
         notes: PoC で猶予を 2 秒にした実測 2.2 秒との差
     overflow: 猶予を過ぎた接続と処理中の要求を打ち切って、待ち受けを終える（受け付けの途中のブラウザの音声は送信失敗になる）
     measurement: pytest のプロセスの中で API のサーバーを起動し、`GET /mcp` の SSE の接続を開いたまま停止する
-    test_file: tests/nfr/test_api_graceful_shutdown.py
     tests:
       - name: test_api_graceful_shutdown
         summary: 接続を開いたままの停止が、待ち受けのスレッドの待ちの上限より前に終わる
@@ -851,7 +847,6 @@ requirements:
       Windows の端末で、1,280 字のファイル 1,000 件を読み込み、20 個の変換を適用した実測は、5 回の最大が 0.54 秒だった（3,000 件は 1.24 秒。2026-12-22）。
     overflow: 新しい順に決定値の件数だけを確認し、確認していない古い履歴があることを返却する
     measurement: 決定値より多い履歴を配置し、影響の確認で確認した件数を調べる
-    test_file: tests/nfr/test_glossary_check_history_limit.py
     tests:
       - name: test_glossary_check_history_limit
         summary: 決定値を超える履歴は、新しい順に決定値の件数だけ確認する
@@ -873,7 +868,6 @@ requirements:
       履歴 1,000 件の読み込みと変換の適用の実測の最大 0.54 秒に、規約『資源の値の決め方』の余裕 50% を加えた 0.81 秒を、秒の単位へ切り上げた。実測は 5 回のため、決定値はタイムアウトに使用せず、目標として測定する。
     overflow: 打ち切らずに、確認を終えてから返却する
     measurement: 決定値の件数の履歴を配置し、`check_glossary_changes` を呼んで応答までを測る
-    test_file: tests/nfr/test_glossary_check_response_time.py
     tests:
       - name: test_glossary_check_response_time
         summary: 上限いっぱいの履歴と変更の件数で、影響の確認が決定値以内に返る
@@ -917,7 +911,6 @@ requirements:
         notes: 上の合計
     overflow: 依頼を断り、受け付けられる件数を返却する
     measurement: 決定値と同じ件数と、1 件多い件数の変更を確認する
-    test_file: tests/nfr/test_glossary_changes_per_request.py
     tests:
       - name: test_glossary_changes_per_request
         summary: 決定値の件数までの変更を受け付け、最も長くなる結果が 20,000 字に収まる
@@ -940,7 +933,6 @@ requirements:
       置き換わる履歴の総数は、例の件数によらず返却する。
     overflow: 新しい履歴の例から決定値の件数だけを返却する
     measurement: 決定値より多い履歴で置き換わる変更を確認する
-    test_file: tests/nfr/test_glossary_check_example_limit.py
     tests:
       - name: test_glossary_check_example_limit
         summary: 変更ごとの例が決定値までになり、総数は全件になる
@@ -962,7 +954,6 @@ requirements:
       1 件は、変更の内容と、確認に使用した用語集の中身を比べるための値で、結果の上限の 20,000 字（約 60 KB）でも 100 件で約 6 MB に収まる。
     overflow: 最も古い控えを捨て、その確認の ID での書き込みは、影響の確認からやり直すエラーになる
     measurement: 影響の確認を決定値より 1 回多く呼び、最初と最後の確認の ID で書き込む
-    test_file: tests/nfr/test_glossary_check_kept.py
     tests:
       - name: test_glossary_check_kept
         summary: 控えが決定値を超えると、最も古い確認の ID から使用できなくなる
@@ -1005,7 +996,6 @@ requirements:
         notes: 同上
     overflow: 警告を付けて確認の ID を返却し、登録するかはユーザーが決める
     measurement: 決定値の文字数と、1 字長い誤変換の追加を確認する
-    test_file: tests/nfr/test_glossary_short_wrong_length.py
     tests:
       - name: test_glossary_short_wrong_length
         summary: 決定値の文字数までの誤変換に警告が付く
@@ -1028,7 +1018,6 @@ requirements:
       設定画面から登録する変換には適用しない（今の動作を変えない）。
     overflow: 依頼を断り、受け付けられる長さを返却する
     measurement: 決定値の長さと、1 字長い変換の追加を確認する
-    test_file: tests/nfr/test_glossary_entry_length.py
     tests:
       - name: test_glossary_entry_length
         summary: 決定値の長さまでの変換を受け付ける

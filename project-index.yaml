@@ -53,7 +53,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/data.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     writable: true
     metadata:
       name: title
@@ -68,7 +68,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/architecture.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -82,7 +82,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/nonfunctional.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -96,7 +96,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/scenario.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -110,7 +110,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/interface.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -124,7 +124,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/module.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -138,7 +138,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/screen.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -152,7 +152,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/er.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -166,7 +166,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/config.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -180,7 +180,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/external_api.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -194,7 +194,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/library.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -208,7 +208,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/test_procedure.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -222,7 +222,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/dev_command.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -236,7 +236,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/layout.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -250,7 +250,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/glossary.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: terms
     alias_type: term
   - id: index
@@ -259,7 +259,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       description: summary
   - id: files_repo
@@ -269,7 +269,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: files_docs
@@ -279,7 +279,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
     metadata:
@@ -291,7 +291,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: pr_tasks
@@ -309,7 +309,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/guide.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     converter: knowledge-markdown
     metadata:
       tags: tags[].name
@@ -321,7 +321,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
     metadata:
@@ -333,7 +333,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: files_src
@@ -344,7 +344,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: files_haas_server
@@ -353,7 +353,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: files_tests
@@ -362,7 +362,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     records: files
     body_file: path
   - id: agent
@@ -372,7 +372,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -387,7 +387,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/mcp_server.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -402,7 +402,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/launch.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -417,7 +417,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent_flow.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: summary
@@ -431,7 +431,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/llm_call.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -446,7 +446,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/evaluation.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       description: lead
@@ -461,7 +461,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_criterion.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: title
       visibility: visibility
@@ -473,7 +473,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_case.schema.yaml
-      ref: design-schemas/v14.1.2
+      ref: design-schemas/v16.0.0
     metadata:
       name: summary
       visibility: visibility

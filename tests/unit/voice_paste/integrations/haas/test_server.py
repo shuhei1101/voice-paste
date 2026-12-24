@@ -41,6 +41,22 @@ class FakeClock:
         return self.now
 
 
+class FakeProcess:
+    """終了コードを差し替えられ、終わらせた回数を覚える wsl.exe の偽物。"""
+
+    def __init__(self) -> None:
+        self.exit_code: int | None = None
+        self.terminate_count = 0
+
+    def poll(self) -> int | None:
+        """終了コードを返却する。動いていれば None。"""
+        return self.exit_code
+
+    def terminate(self) -> None:
+        """終わらせた回数を増やす。"""
+        self.terminate_count += 1
+
+
 @pytest.fixture(autouse=True)
 def no_interval(monkeypatch: pytest.MonkeyPatch) -> None:
     """応答の確認の間隔を 0 にする。"""
@@ -304,13 +320,10 @@ def test_ensure_started_when_restarting(caplog: pytest.LogCaptureFixture) -> Non
     """起動したサーバーが終了していれば再起動する（正常系）。"""
     # 準備（1 回目の起動の後に wsl.exe が 134 で終わり、2 回目の起動では動き続ける）
     server, popen = _make_server(_health(False, True, False, True))
-    first = MagicMock()
-    first.poll.return_value = None
-    second = MagicMock()
-    second.poll.return_value = None
-    popen.side_effect = [first, second]
+    first = FakeProcess()
+    popen.side_effect = [first, FakeProcess()]
     server.ensure_started()
-    first.poll.return_value = 134
+    first.exit_code = 134
 
     # 実行
     with caplog.at_level(logging.WARNING):
@@ -322,25 +335,20 @@ def test_ensure_started_when_restarting(caplog: pytest.LogCaptureFixture) -> Non
     assert popen.call_args_list[0] == popen.call_args_list[1]
     assert [record.levelno for record in caplog.records] == [logging.WARNING]
     assert "134" in caplog.text
-    first.terminate.assert_not_called()
+    assert first.terminate_count == 0
 
 
 def test_ensure_started_when_previous_process_alive() -> None:
     """応答しないサーバーの wsl.exe が動いていれば、終わらせてから起動する（正常系）。"""
-    # 準備（起動と終了の順を 1 つの一覧に覚える）
+    # 準備（2 回目の起動の時点で、前の wsl.exe を終わらせた回数を覚える）
     server, popen = _make_server(_health(False, True, False, True))
-    events: list[str] = []
-    first = MagicMock()
-    first.poll.return_value = None
-    first.terminate.side_effect = lambda: events.append("terminate")
-    second = MagicMock()
-    second.poll.return_value = None
-    processes = iter([first, second])
+    first = FakeProcess()
+    terminated_at_start: list[int] = []
 
-    def start(*_args: object, **_kwargs: object) -> MagicMock:
-        """起動を覚えて、順に wsl.exe の偽物を返却する。"""
-        events.append("popen")
-        return next(processes)
+    def start(*_args: object, **_kwargs: object) -> FakeProcess:
+        """1 回目は前の wsl.exe、2 回目は別の wsl.exe を返却する。"""
+        terminated_at_start.append(first.terminate_count)
+        return first if len(terminated_at_start) == 1 else FakeProcess()
 
     popen.side_effect = start
     server.ensure_started()
@@ -349,7 +357,8 @@ def test_ensure_started_when_previous_process_alive() -> None:
     server.ensure_started()
 
     # 検証
-    assert events == ["popen", "terminate", "popen"]
+    assert terminated_at_start == [0, 1]
+    assert first.terminate_count == 1
 
 
 def test_ensure_started_when_stopped() -> None:
@@ -378,13 +387,12 @@ def test_ensure_started_when_concurrent() -> None:
         return _ready()
 
     server, popen = _make_server(handler)
-    process = popen.return_value
 
-    def start(*_args: object, **_kwargs: object) -> MagicMock:
+    def start(*_args: object, **_kwargs: object) -> FakeProcess:
         """もう一方のスレッドが追い付く時間を置いてから、起動したことにする。"""
         time.sleep(CONCURRENT_START_SEC)
         started.set()
-        return process
+        return FakeProcess()
 
     popen.side_effect = start
 
@@ -415,12 +423,14 @@ def test_stop_when_started_server_exited() -> None:
         return inner(request)
 
     server, popen = _make_server(handler)
+    process = FakeProcess()
+    popen.side_effect = [process]
     server.ensure_started()
-    popen.return_value.poll.return_value = 134
+    process.exit_code = 134
 
     # 実行
     server.stop()
 
     # 検証
     assert "/shutdown" not in paths
-    popen.return_value.terminate.assert_not_called()
+    assert process.terminate_count == 0

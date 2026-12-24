@@ -284,6 +284,39 @@ tables:
         type: references
         when: "『Haas の文字起こしのサーバー / サーバー / main.py』の関数「main」を呼ぶ・変えるときに、引数と戻り値を確認するとき。"
     status: planned
+  - name: ~/.local/state/voice-paste/haas_server_stderr.log
+    title: Haas の文字起こしのサーバーの標準エラー出力の記録
+    source: DATA-19#
+    datastore: ファイル（テキスト、UTF-8）
+    summary: WSL の中のサーバーの標準エラー出力と、異常終了のスタックトレース
+    growth: サーバーの起動ごとに起動の行を 1 行と、標準エラー出力へ出た行を追記する
+    scale: 起動時に 1 MB を超えていれば切り替え、2 世代（今の記録と `haas_server_stderr.log.1`）を残す
+    retention: 世代を超えた分を削除する
+    deletion: 物理削除（サーバーの起動時に、今の記録で 1 つ前の世代を置き換える。常駐アプリの保持期間の削除の対象にしない）
+    access: 全件（利用者がファイルを開いて参照する。常駐アプリは読み書きしない）
+    description: WSL の中のファイル。サーバーのプロセスが開いたまま追記するため、動いている間は切り替えない。1 MB はサーバーのログの 1 世代と同じ値。
+    columns:
+      - name: startup_line
+        title: 起動の行
+        source: DATA-19#fields[startups[]]
+        type: string
+        description: 起動日時とプロセス番号を持つ 1 行
+      - name: line
+        title: 標準エラー出力の行
+        source: DATA-19#fields[startups[].lines[]]
+        type: string
+        description: 出力のままの行
+      - name: stack_trace
+        title: スタックトレース
+        source: DATA-19#fields[startups[].stack_trace]
+        type: string
+        description: 複数の行。異常終了した起動のみが持ち、その起動の記録の最後に続く
+    refs:
+      - to: MOD-101
+        item: functions[main]
+        type: references
+        when: 『Haas の文字起こしのサーバー / サーバー / main.py』の関数「main」を呼ぶ・変えるときに、引数と戻り値を確認するとき。
+    status: planned
 tags:
   - name: topic:ファイル
     main: true
@@ -292,3 +325,4 @@ tags:
   - name: topic:ログ
   - name: topic:トークン
   - name: tool:platformdirs
+  - name: topic:クラッシュ

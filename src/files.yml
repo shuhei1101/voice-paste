@@ -363,7 +363,6 @@ files:
       - topic:登録音声
       - topic:音声
       - tool:haas-asr
-      - action:検証
     related:
       - to: MOD-158
         type: implements
@@ -974,7 +973,8 @@ files:
     name: "常駐アプリのモジュールとしての起動"
     description: "`python -m voice_paste` から main を呼ぶ処理を受け持ち、モジュールとしての起動のしかたを変えるときに参照する。"
     tags:
-      - action:起動
+      - topic:起動
+      - topic:常駐
   - path: "voice_paste/features/__init__.py"
     name: "機能のパッケージの入口"
     description: "録音セッション・録音・文字起こし・補正・出力先・履歴の機能のパッケージの入口を受け持ち、録音セッション・録音・文字起こし・補正・出力先・履歴の機能のモジュールの置き場所を確かめるときに参照する。"
@@ -1099,7 +1099,6 @@ files:
       - topic:消灯
       - topic:windows
       - tool:windows-power-request
-      - action:抑制
     related:
       - to: MOD-102
         type: implements
@@ -1111,7 +1110,6 @@ files:
       - topic:linux
       - tool:gnome-session-inhibit
       - topic:子プロセス
-      - action:抑制
     related:
       - to: MOD-103
         type: implements

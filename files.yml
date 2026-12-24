@@ -141,7 +141,6 @@ files:
       - topic:css
       - tool:mantine
       - tool:stylelint
-      - action:生成
       - topic:web
     related:
       - to: MOD-129
@@ -950,7 +949,6 @@ files:
     name: "Haas の文字起こしのサーバーの起動のスクリプト"
     description: "WSL の中で環境の Python から Haas の文字起こしのサーバーを起動する処理を受け持ち、サーバーの起動のしかたを変えるときに参照する。"
     tags:
-      - action:起動
       - topic:サーバー
       - tool:haas-asr
       - tool:wsl
@@ -1052,7 +1050,6 @@ files:
     name: "Windows の起動のバッチファイル"
     description: "Windows で環境を確かめて常駐アプリを起動し、起動の記録を残す処理を受け持ち、Windows での起動のしかたを変えるときに参照する。"
     tags:
-      - action:起動
       - topic:windows
       - topic:ログ
   - path: "voice-paste.code-workspace"
@@ -1064,13 +1061,11 @@ files:
     name: "Linux のアプリの一覧の項目"
     description: "Linux のアプリの一覧と自動起動から常駐アプリを起動する項目を受け持ち、Linux での起動の項目を変えるときに参照する。"
     tags:
-      - action:起動
       - topic:linux
   - path: "voice-paste.sh"
     name: "Linux の起動のスクリプト"
     description: "Linux で環境を確かめて常駐アプリを起動し、起動の記録と通知を残す処理を受け持ち、Linux での起動のしかたを変えるときに参照する。"
     tags:
-      - action:起動
       - topic:linux
       - topic:ログ
 checkpoint:

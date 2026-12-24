@@ -29,6 +29,13 @@ HAAS_CONNECT_TIMEOUT_SEC: float = 3.0
 HAAS_RESPONSE_TIMEOUT_SEC: float = 200.0
 """応答を待つ秒数。"""
 
+UNREACHABLE_ERRORS: tuple[type[httpx.TransportError], ...] = (
+    httpx.NetworkError,
+    httpx.RemoteProtocolError,
+    httpx.ConnectTimeout,
+)
+"""再送の対象にする、サーバーへ届かない失敗。応答のタイムアウトは、サーバーが動いているため含めない。"""
+
 HTTP_OK: int = 200
 """文字起こしに成功したときのステータス。"""
 
@@ -42,12 +49,17 @@ class HaasTranscriber:
         port: int,
         get_vocabulary: Callable[[], list[HintVocabularyWord]],
         get_settings: Callable[[], HaasSettings],
+        ensure_server: Callable[[], object],
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        """サーバーのポートと、送信するたびに表記と読みの組・調整の値を読む関数を受ける。transport はテストで差し替える。"""
+        """サーバーのポートと、送信するたびに表記と読みの組・調整の値を読む関数を受ける。transport はテストで差し替える。
+
+        ensure_server は、サーバーの応答を確認し、無ければ起動して待つ関数。起動できなければ EngineError を送出する。
+        """
         self._port = port
         self._get_vocabulary = get_vocabulary
         self._get_settings = get_settings
+        self._ensure_server = ensure_server
         self._transport = transport
 
     def transcribe(
@@ -85,25 +97,33 @@ class HaasTranscriber:
             else:
                 files["speaker_audio"] = (Path(settings.focus_audio).name, focus_audio)
 
-        # 3. 録音・語・登録音声を送信する
-        timeout = httpx.Timeout(HAAS_RESPONSE_TIMEOUT_SEC, connect=HAAS_CONNECT_TIMEOUT_SEC)
+        # 3. 録音・語・登録音声を送信する。サーバーへ届かなければ、サーバーを確認して同じ本文を 1 回だけ再送する
         started = time.perf_counter()
+        resent = ""
         try:
-            with httpx.Client(timeout=timeout, transport=self._transport) as client:
-                response = client.post(
-                    f"http://127.0.0.1:{self._port}/transcriptions",
-                    files=files,
-                    data=form,
+            try:
+                response = self._post(files, form)
+            except UNREACHABLE_ERRORS as error:
+                logger.warning(
+                    "Haas のサーバーへ録音が届かないため、サーバーを確認して再送する（%s）",
+                    type(error).__name__,
                 )
+                try:
+                    self._ensure_server()
+                except EngineError:
+                    logger.exception("Haas のサーバーを再起動できない")
+                    raise
+                resent = "・再送"
+                response = self._post(files, form)
         except httpx.HTTPError as error:
-            logger.exception("Haas の文字起こしに失敗した（%s）", type(error).__name__)
+            logger.exception("Haas の文字起こしに失敗した（%s%s）", type(error).__name__, resent)
             msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
             raise EngineError(msg) from error
 
         # 4. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
         if response.status_code != HTTP_OK:
             reason = _describe_failure(response)
-            logger.error("Haas の文字起こしに失敗した（%s）", reason)
+            logger.error("Haas の文字起こしに失敗した（%s%s）", reason, resent)
             msg = f"Haas の文字起こしに失敗した（{reason}）"
             raise EngineError(msg)
         transcript = _read_transcript(response.json())
@@ -111,6 +131,14 @@ class HaasTranscriber:
             "Haas で起こした（%s バイト・%.2f 秒）", len(audio), time.perf_counter() - started
         )
         return transcript
+
+    def _post(self, files: dict[str, tuple[str, bytes]], form: dict[str, str]) -> httpx.Response:
+        """録音と項目を POST /transcriptions へ 1 回送信し、応答を返却する（ステータスは確認しない）。"""
+        timeout = httpx.Timeout(HAAS_RESPONSE_TIMEOUT_SEC, connect=HAAS_CONNECT_TIMEOUT_SEC)
+        with httpx.Client(timeout=timeout, transport=self._transport) as client:
+            return client.post(
+                f"http://127.0.0.1:{self._port}/transcriptions", files=files, data=form
+            )
 
 
 def _read_transcript(body: object) -> Transcript:

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import argparse
 import copy
+import faulthandler
 import importlib
 import logging
+import os
 import sys
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
@@ -49,6 +52,12 @@ LOG_MAX_BYTES: int = 1_000_000
 
 LOG_BACKUP_COUNT: int = 3
 """残すログの世代の数。"""
+
+STDERR_FILE: Path = LOG_FILE.with_name("haas_server_stderr.log")
+"""標準エラー出力と、異常終了のスタックトレースの書き込み先。"""
+
+STDERR_FD: int = 2
+"""C++ のライブラリが直接書き込む標準エラー出力のファイルディスクリプタ。"""
 
 
 class _VocabularyFactory(Protocol):
@@ -314,11 +323,33 @@ def _setup_logging() -> None:
     root.addHandler(handler)
 
 
+def _record_stderr() -> None:
+    """標準エラー出力を STDERR_FILE へ向け、異常終了のスタックトレースも同じファイルへ書き込むようにする。"""
+    try:
+        STDERR_FILE.parent.mkdir(parents=True, exist_ok=True)
+        # 動いている間は切り替えられないため、起動のたびに大きさを確認する
+        if STDERR_FILE.is_file() and STDERR_FILE.stat().st_size > LOG_MAX_BYTES:
+            STDERR_FILE.replace(STDERR_FILE.with_name(f"{STDERR_FILE.name}.1"))
+        with STDERR_FILE.open("a", encoding="utf-8") as record:
+            started_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            record.write(f"{started_at} サーバーを起動した（pid {os.getpid()}）\n")
+            record.flush()
+            # sys.stderr の差し替えでは、C++ の例外と CUDA のエラーが入らない
+            os.dup2(record.fileno(), STDERR_FD)
+    except OSError as error:
+        # 調査に使用する補助の記録のため、サーバーの起動は続ける
+        logger.warning("標準エラー出力を記録できない（%s）", error)
+        return
+    faulthandler.enable(file=STDERR_FD, all_threads=True)
+
+
 def main(argv: list[str]) -> None:
     """引数を読み、ログを設定し、モデルを読み込んでから 127.0.0.1 で待ち受ける。サーバーが止まると戻る。"""
     args = parse_args(argv)
     port = args.port
     _setup_logging()
+    # torch と NeMo の import の間の異常終了も残すため、読み込みの前に始める
+    _record_stderr()
     # 読み込みの間は待ち受けない（/health の応答が準備できたことを表す）
     try:
         engine = load_engine(args)

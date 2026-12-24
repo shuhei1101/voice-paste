@@ -50,7 +50,10 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
 
     # 4. 表記のヒントと調整の値を送信するたびに読み込む文字起こしを作る
     transcriber = HaasTranscriber(
-        port=settings.port, get_vocabulary=deps.get_vocabulary, get_settings=get_haas_settings
+        port=settings.port,
+        get_vocabulary=deps.get_vocabulary,
+        get_settings=get_haas_settings,
+        ensure_server=server.ensure_started,
     )
 
     def transcribe(

@@ -193,8 +193,8 @@ classes:
             expected: 'multipart に speaker_audio が無く、起こした文字が返り、[WARNING] のログが 1 件残る'
           - name: test_transcribe_when_server_dies
             case: 正常
-            summary: 応答の途中で接続が切れたら、サーバーを確認して同じ録音を再送する
-            condition: トランスポートが 1 回目は httpx.RemoteProtocolError を送出し、2 回目は 200 を返却する。_ensure_server が呼ばれた後の _get_settings は別の alpha を返却する。単語と登録音声があり、allow_focus=True
+            summary: サーバーへ届かなければ、サーバーを確認して同じ録音を再送する
+            condition: トランスポートが 1 回目は例外を送出し、2 回目は 200 を返却する。例外は httpx の RemoteProtocolError・ReadError・ConnectError・ConnectTimeout のそれぞれ（パラメータ化）。_ensure_server が呼ばれた後の _get_settings は別の alpha を返却する。単語と登録音声があり、allow_focus=True
             mock: httpx.MockTransport・_ensure_server
             expected: 起こした文字が返る。_ensure_server が 1 回呼ばれ、2 回の要求の audio・調整の値・vocabulary・speaker_audio が同じ。[WARNING] のログが残る
           - name: test_transcribe_when_restart_failed

@@ -224,9 +224,12 @@ functions:
     process: |
       1. STDERR_FILE のフォルダを作る
       2. STDERR_FILE が LOG_MAX_BYTES を超えている場合、`{ファイル名}.1` に置き換える（1 つ前の世代があれば上書きする）
-      3. STDERR_FILE を追記で開き、起動の行 `{日時} サーバーを起動した（pid {プロセス番号}）` を書き込む（日時は端末の時刻の `YYYY-MM-DD HH:MM:SS`）
+      3. STDERR_FILE を追記で開き、起動の行 `{日時} サーバーを起動した（pid {プロセス番号}）` を書き込む（日時は端末の時刻の `YYYY-MM-DD HH:MM:SS`）。4 の前にファイルへ書き出し（flush）、起動の行を標準エラー出力の行より先にする
       4. os.dup2 で STDERR_FD を開いたファイルへ向ける（sys.stderr の差し替えでは、C++ の例外と CUDA のエラーが入らない）
       5. faulthandler.enable(file=STDERR_FD, all_threads=True) を呼ぶ
+
+      1〜4 で OSError の場合、記録せずに終える（調査に使用する補助の記録のため、サーバーの起動は続ける）
+      - `[WARNING]` 標準エラー出力を記録できない（理由）
     unit_tests:
       - name: test_record_stderr
         case: 正常
@@ -246,6 +249,12 @@ functions:
         condition: STDERR_FILE が LOG_MAX_BYTES と同じ大きさ
         mock: STDERR_FILE・LOG_MAX_BYTES・os.dup2・faulthandler.enable
         expected: '`.1` ができず、STDERR_FILE の末尾に起動の行がある'
+      - name: test_record_stderr_when_unwritable
+        case: 異常
+        summary: 記録のファイルを開けなくても起動を続ける
+        condition: STDERR_FILE の場所にフォルダがあり、ファイルとして開けない
+        mock: STDERR_FILE・os.dup2・faulthandler.enable
+        expected: 例外が出ず、[WARNING] のログが 1 件残る。os.dup2 と faulthandler.enable が呼ばれない
     refs:
       - to: DATA-19
         type: requires

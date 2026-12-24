@@ -748,6 +748,18 @@ def test_normal_cursor_when_not_operable(web_page: OpenWebPage, name: str) -> No
     expect(element).not_to_have_css("cursor", "pointer")
 
 
+def test_normal_cursor_when_status(web_page: OpenWebPage) -> None:
+    """端末内の音声の状態の表示のカーソルは pointer にしない（正常系）。"""
+    # 準備
+    opened = web_page(upload=SEND_FAILED)
+
+    # 実行
+    _fail_to_send_recording(opened.page)
+
+    # 検証
+    expect(opened.page.locator(_element("kept_state"))).not_to_have_css("cursor", "pointer")
+
+
 def _open_delete_dialog(page: Page) -> None:
     """結果の削除の確認を開く。"""
     page.locator(_element("delete_button")).click()

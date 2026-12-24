@@ -1,0 +1,1 @@
+# design-schemas のタグを v16.0.0 へ上げ、画面設計 SCR-1・SCR-10 の画像の要素から overflow を削除する

@@ -5,82 +5,39 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
 import threading
-from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
 import pytest
 
-from tests.integration.haas_server.helpers import FAKE_TEXT, make_wav
+from tests.integration.haas_server.helpers import (
+    FAKE_TEXT,
+    make_wav,
+)
+from tests.integration.haas_server.server_process import (
+    EXIT_WAIT_SEC,
+    START_WAIT_SEC,
+    ServerProcess,
+    run_server,
+)
 from tests.integration.helpers import wait_until
-from tests.support.real_service import free_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
-EXIT_WAIT_SEC = 30.0
-START_WAIT_SEC = 30.0
 WAV_SECONDS = 1
-HAAS_SERVER_SRC_DIR = Path(__file__).resolve().parents[3] / "haas_server" / "src"
-"""別のプロセスのサーバーが haas_server を import するフォルダ（pytest の pythonpath は別のプロセスに伝わらない）。"""
-
-
-@dataclass
-class Server:
-    """別のプロセスで動くサーバー。"""
-
-    process: subprocess.Popen[bytes]
-    url: str
-    work_dir: Path
-    log_file: Path
-
-
-def _responds(url: str) -> bool:
-    """GET /health に接続できるかを返す。"""
-    try:
-        return httpx.get(f"{url}/health", timeout=1.0).status_code == 200
-    except httpx.HTTPError:
-        return False
 
 
 @pytest.fixture
-def server(tmp_path: Path) -> Iterator[Server]:
+def server(tmp_path: Path) -> Iterator[ServerProcess]:
     """偽のモデルのサーバーを別のプロセスで起動し、テストの後に残っていれば終わらせる。"""
-    port = free_port()
-    log_file = tmp_path / "haas_server.log"
-    process = subprocess.Popen(  # noqa: S603 テストのサーバーを今の Python で起動する
-        [
-            sys.executable,
-            "-m",
-            "tests.integration.haas_server.fake_server",
-            str(port),
-            str(log_file),
-            str(tmp_path),
-        ],
-        env={
-            **os.environ,
-            "PYTHONPATH": os.pathsep.join(
-                filter(None, [str(HAAS_SERVER_SRC_DIR), os.environ.get("PYTHONPATH")])
-            ),
-        },
-    )
-    url = f"http://127.0.0.1:{port}"
-    assert wait_until(lambda: _responds(url), START_WAIT_SEC)
-
-    yield Server(process, url, tmp_path, log_file)
-
-    (tmp_path / "released").touch()
-    if process.poll() is None:
-        process.terminate()
-    process.wait(EXIT_WAIT_SEC)
+    with run_server(tmp_path, "wait") as running:
+        yield running
 
 
-def test_normal(server: Server) -> None:
+def test_normal(server: ServerProcess) -> None:
     """停止を受け付けて 202 を返し、プロセスを終える（正常系）。"""
     # 実行
     response = httpx.post(f"{server.url}/shutdown")
@@ -88,10 +45,10 @@ def test_normal(server: Server) -> None:
     # 検証
     assert response.status_code == 202
     assert server.process.wait(EXIT_WAIT_SEC) == 0
-    assert not _responds(server.url)
+    assert not server.responds()
 
 
-def test_normal_when_transcribing(server: Server) -> None:
+def test_normal_when_transcribing(server: ServerProcess) -> None:
     """起こしている要求の応答を返し終えてから終わる（正常系）。"""
     # 準備（起こしている要求をモデルで待たせる）
     responses: list[httpx.Response] = []
@@ -122,7 +79,7 @@ def test_normal_when_transcribing(server: Server) -> None:
     assert server.process.wait(EXIT_WAIT_SEC) == 0
 
 
-def test_error_when_origin_not_allowed(server: Server) -> None:
+def test_error_when_origin_not_allowed(server: ServerProcess) -> None:
     """Origin が付いた停止の要求を断り、サーバーは動き続ける（異常系）。"""
     # 実行
     response = httpx.post(f"{server.url}/shutdown", headers={"Origin": "http://evil.example"})
@@ -130,6 +87,6 @@ def test_error_when_origin_not_allowed(server: Server) -> None:
     # 検証
     assert response.status_code == 403
     assert response.headers["content-type"].startswith("application/problem+json")
-    assert _responds(server.url)
+    assert server.responds()
     assert server.process.poll() is None
     assert "evil.example" in server.log_file.read_text(encoding="utf-8")

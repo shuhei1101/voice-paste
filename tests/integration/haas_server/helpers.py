@@ -33,6 +33,10 @@ FAKE_CHAR_STEP_SEC = 0.1
 SOURCE_RATE = 48000
 MODEL_RATE = 16000
 TOLERANCE_SAMPLES = 1600
+LOG_FILE_NAME = "haas_server.log"
+STDERR_FILE_NAME = "haas_server_stderr.log"
+CRASH_LINE = "CUDA error: an illegal memory access was encountered"
+"""異常終了する偽物のモデルが、標準エラー出力へ出す行。"""
 
 
 @dataclass

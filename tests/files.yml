@@ -1004,7 +1004,6 @@ files:
       - topic:testing
       - topic:結合テスト
       - tool:haas-asr
-      - action:停止
     related:
       - to: IF-14
         type: see_also
@@ -1203,7 +1202,6 @@ files:
       - topic:testing
       - topic:結合テスト
       - topic:設定
-      - action:移行
   - path: "integration/test_start_session.py"
     name: "録音を開始するの結合テスト"
     description: "API から録音を開始する（POST /sessions）を検証する結合テストを受け持ち、API の録音の開始を変えるときに参照する。"
@@ -1223,7 +1221,6 @@ files:
       - topic:結合テスト
       - topic:話者分離
       - topic:ワーカー
-      - action:停止
     related:
       - to: IF-17
         type: see_also
@@ -1696,7 +1693,6 @@ files:
     tags:
       - topic:testing
       - topic:api
-      - action:起動
   - path: "support/settings.py"
     name: "結合テスト・非機能要件テストの設定の組み立て"
     description: "config/defaults.yaml を読んで結合テスト・非機能要件テストの設定を組み立てる関数を受け持ち、テストの設定の組み立てを変えるときに参照する。"

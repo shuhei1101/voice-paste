@@ -44,11 +44,15 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 『Haasの文字起こしのタイムアウト』の「再送なし」を、サーバーを再起動した後の 1 回にし、根拠と超えたときの扱いを更新する。『Haasのサーバーの起動の待ち時間』に復旧時の使用を追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T02:35:31.859653+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: Haas の文字起こしのサーバーの役割に、異常終了した場合に常駐アプリが再起動することを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T02:35:31.859653+00:00'
   - page: docs/guide/文字起こしのエンジン/guide-engine-haas.yaml
     new: false
     change: 異常終了したサーバーの自動の再起動と、異常終了の理由を確認するログの場所を追記し、削除の手順に新しいログのファイルを含める

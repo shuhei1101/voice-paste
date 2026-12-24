@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T02:32:45.442846+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-9 の異常終了からの復旧のシナリオと、SC-5 の補足の追従
+    updated_by: planner
+    updated_at: '2026-12-24T02:35:32.947603+00:00'
   - process: モック作成
     status: skipped
     reason: 利用者に見える画面の見た目が変わらないため（判定フローチャート『モック要否』）

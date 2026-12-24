@@ -301,6 +301,7 @@ tables:
         source: DATA-19#fields[startups[]]
         type: string
         description: 起動日時とプロセス番号を持つ 1 行
+        not_null: true
       - name: line
         title: 標準エラー出力の行
         source: DATA-19#fields[startups[].lines[]]

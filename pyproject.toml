@@ -139,10 +139,11 @@ runtime-evaluated-decorators = [
 "tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許可する
 "typings/**" = ["N802"]   # 外部ライブラリの型は、ライブラリの関数の名前をそのまま写す
 "src/voice_paste/main.py" = ["TID251"]   # 起動と配線は環境変数を参照し、EngineDeps・ワーカーの窓口へ引き渡す
-# 非機能要件テストは本物の文字起こしワーカーを起動するため、今の環境変数を窓口へ引き渡す
+# 非機能要件テストは本物のワーカーを起動するため、今の環境変数を窓口へ引き渡す
 "tests/nfr/test_transcription_parity.py" = ["TID251"]
 "tests/nfr/test_worker_recovery_time.py" = ["TID251"]
 "tests/nfr/test_worker_stop_timeout.py" = ["TID251"]
+"tests/support/diarization_fixtures.py" = ["TID251"]
 # FBT を有効にした時点の既存の違反（違反を修正したら、そのファイルの行から規則を除く）
 "haas_server/src/haas_server/app.py" = ["FBT001"]
 "src/voice_paste/features/session/service.py" = ["FBT001", "FBT002"]

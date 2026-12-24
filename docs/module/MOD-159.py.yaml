@@ -8,7 +8,7 @@ constants:
     container: features/correction/types.py
     usecase: 用語集を Claude Code から編集する
     summary: check_glossary_changes が受け付ける変更の件数の上限（NFR-43）
-    value: '7'
+    value: '6'
   - name: CHECK_HISTORY_LIMIT
     title: 確認する履歴の件数
     container: features/correction/types.py

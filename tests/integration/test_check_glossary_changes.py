@@ -479,7 +479,7 @@ def test_error_when_change_invalid(
     assert message in reply.text
 
 
-@pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(8, id="too_many")])
+@pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(7, id="too_many")])
 def test_error_when_too_many_changes(
     glossary_stack: Callable[..., GlossaryStack], count: int
 ) -> None:
@@ -493,4 +493,4 @@ def test_error_when_too_many_changes(
 
     # 検証
     _assert_rejected(stack, reply, "共通", before)
-    assert "7 件まで" in reply.text
+    assert "6 件まで" in reply.text

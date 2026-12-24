@@ -1365,6 +1365,15 @@ files:
     tags:
       - topic:testing
       - tool:git
+  - path: "nfr/test_api_graceful_shutdown.py"
+    name: "API サーバーの停止の猶予の非機能要件テスト"
+    description: "API サーバーの停止の猶予（api_graceful_shutdown）を検証する非機能要件テストを受け持ち、API サーバーの停止を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:サーバー
+      - topic:タイムアウト
+      - action:停止
   - path: "nfr/test_api_session_limit.py"
     name: "API の録音セッションの上限時間の非機能要件テスト"
     description: "API の録音セッションの上限時間（api_session_limit）を検証する非機能要件テストを受け持ち、API の録音の上限時間を変えるときに参照する。"
@@ -1397,6 +1406,35 @@ files:
       - topic:非機能要件
       - topic:上限
       - topic:連続録音
+  - path: "nfr/test_diarization_idle_stop.py"
+    name: "使用されない話者分離ワーカーを止めるまでの時間の非機能要件テスト"
+    description: "使用されない話者分離ワーカーを止めるまでの時間（diarization_idle_stop）を検証する非機能要件テストを受け持ち、話者分離ワーカーを止める時期を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:話者分離
+      - topic:ワーカー
+      - action:停止
+  - path: "nfr/test_diarization_ready_timeout.py"
+    name: "話者分離ワーカーの準備を待つ時間の非機能要件テスト"
+    description: "話者分離ワーカーの準備を待つ時間（diarization_ready_timeout）を検証する非機能要件テストを受け持ち、話者分離ワーカーの起動を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:タイムアウト
+      - action:起動
+  - path: "nfr/test_diarization_worker_stop_timeout.py"
+    name: "話者分離ワーカーの終わりを待つ時間の非機能要件テスト"
+    description: "話者分離ワーカーの終わりを待つ時間（diarization_worker_stop_timeout）を検証する非機能要件テストを受け持ち、話者分離ワーカーの停止を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:タイムアウト
+      - action:停止
   - path: "nfr/test_engine_extensibility.py"
     name: "エンジンの追加のしやすさの非機能要件テスト"
     description: "エンジンを追加するときに変える既存のモジュール（engine_extensibility）を検証する非機能要件テストを受け持ち、エンジンの追加の構成を変えるときに参照する。"
@@ -1404,6 +1442,72 @@ files:
       - topic:testing
       - topic:非機能要件
       - topic:エンジン
+  - path: "nfr/test_glossary_changes_per_request.py"
+    name: "1 回の依頼で扱う変換の件数の非機能要件テスト"
+    description: "1 回の依頼で扱う変換の件数（glossary_changes_per_request）を検証する非機能要件テストを受け持ち、影響の確認結果の項目か、変更の件数の上限を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - tool:mcp
+  - path: "nfr/test_glossary_check_example_limit.py"
+    name: "影響の確認結果に入れる例の件数の非機能要件テスト"
+    description: "影響の確認結果に入れる例の件数（glossary_check_example_limit）を検証する非機能要件テストを受け持ち、影響の確認結果の例を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - topic:履歴
+      - tool:mcp
+  - path: "nfr/test_glossary_check_history_limit.py"
+    name: "影響の確認で参照する履歴の件数の非機能要件テスト"
+    description: "影響の確認で参照する履歴の件数（glossary_check_history_limit）を検証する非機能要件テストを受け持ち、影響の確認で読み込む履歴を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - topic:履歴
+      - tool:mcp
+  - path: "nfr/test_glossary_check_kept.py"
+    name: "影響の確認を控える件数の非機能要件テスト"
+    description: "影響の確認を控える件数（glossary_check_kept）を検証する非機能要件テストを受け持ち、影響の確認の控えを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - tool:mcp
+  - path: "nfr/test_glossary_check_response_time.py"
+    name: "影響の確認の応答時間の非機能要件テスト"
+    description: "影響の確認の応答時間（glossary_check_response_time）を検証する非機能要件テストを受け持ち、影響の確認の処理を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:待ち時間
+      - topic:履歴
+      - tool:mcp
+  - path: "nfr/test_glossary_entry_length.py"
+    name: "誤変換と正しい表記の長さの非機能要件テスト"
+    description: "誤変換と正しい表記の長さ（glossary_entry_length）を検証する非機能要件テストを受け持ち、変換の長さの上限を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - tool:mcp
+  - path: "nfr/test_glossary_short_wrong_length.py"
+    name: "短い変換元とみなす文字数の非機能要件テスト"
+    description: "短い変換元とみなす文字数（glossary_short_wrong_length）を検証する非機能要件テストを受け持ち、短い変換元の警告を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:用語集
+      - topic:上限
+      - tool:mcp
   - path: "nfr/test_max_segment_length.py"
     name: "区間の最大の長さの非機能要件テスト"
     description: "区間の最大の長さ（max_segment_length）を検証する非機能要件テストを受け持ち、区間の区切り方を変えるときに参照する。"
@@ -1529,6 +1633,14 @@ files:
     tags:
       - topic:testing
       - topic:音声
+  - path: "support/diarization_fixtures.py"
+    name: "実機の話者分離のテストの入力と窓口の組み立て"
+    description: "実機の話者分離の非機能要件テストが使う 2 人の会話の WAV の場所・skip の条件・話者分離ワーカーの窓口の組み立てを受け持ち、話者分離の実機のテストの前提を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:話者分離
+      - topic:ワーカー
   - path: "support/feed_mic.py"
     name: "PipeWire の FIFO へ音声を流す補助"
     description: "WAV の PCM を PipeWire の FIFO へ実時間の速さで書き込む処理を受け持ち、実機のテストのマイクの入力を変えるときに参照する。"
@@ -1537,8 +1649,8 @@ files:
       - topic:マイク
       - topic:linux
   - path: "support/fixtures.py"
-    name: "実機のテストの共通のフィクスチャ"
-    description: "コールバック先の受信先・OpenAI API の代わりのエンドポイント・本物の常駐サービスの起動などの実機のテストのフィクスチャを受け持ち、実機のテストの前提を変えるときに参照する。"
+    name: "結合テストと実機のテストの共通のフィクスチャ"
+    description: "コールバック先の受信先・pytest のプロセスの中で配線した常駐アプリ・用語集のツールを待ち受けさせた app のフィクスチャを受け持ち、結合テストと実機のテストの共通の前提を変えるときに参照する。"
     tags:
       - topic:testing
       - topic:コールバック
@@ -1578,7 +1690,7 @@ files:
       - topic:モック
   - path: "support/processes.py"
     name: "実機のテストのプロセスの補助"
-    description: "実機の非機能要件テストが使うプロセスの一覧と終了の補助を受け持ち、実機のテストのプロセスの扱いを変えるときに参照する。"
+    description: "実機の非機能要件テストが使うプロセスの一覧・終了・メモリの計測の補助を受け持ち、実機のテストのプロセスの扱いを変えるときに参照する。"
     tags:
       - topic:testing
       - topic:プロセス
@@ -1595,6 +1707,15 @@ files:
     tags:
       - topic:testing
       - topic:設定
+  - path: "support/two_speakers_wav.py"
+    name: "2 人の会話の WAV を作るスクリプト"
+    description: "Windows の音声合成の 2 つの声で 2 人の会話の WAV を作る処理を受け持ち、実機の話者分離のテストの入力を用意するときと、会話の内容を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:非機能要件
+      - topic:話者分離
+      - topic:音声合成
+      - topic:音声
   - path: "support/web_body.py"
     name: "大きさを指定した multipart の本文を作る補助"
     description: "`POST /web/transcriptions` に送信する大きさを指定した multipart の本文を作る補助を受け持ち、ブラウザの本文の上限のテストを変えるときに参照する。"

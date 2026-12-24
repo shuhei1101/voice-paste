@@ -299,7 +299,7 @@ functions:
         summary: 件数の範囲の外を断る
         condition: 0 件と、上限より 1 件多い変更
         mock: なし
-        expected: GlossaryEditError。7 件までと入る
+        expected: GlossaryEditError。6 件までと入る
         exception: 件数が範囲の外
   - name: check_history
     title: 履歴への影響

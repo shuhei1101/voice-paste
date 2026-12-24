@@ -117,6 +117,8 @@ layers:
       - 区間の最大の長さのテスト（`tests/nfr/test_max_segment_length.py`）の WAV は、音声合成（Windows では Windows の音声合成（SAPI）、Linux では Open JTalk）で書き出す
       - Ubuntu 24.04 の Xorg のセッション（検証環境の VM `voice-paste-ubuntu`）でも実行できる（実行方法は `notes` の『検証環境の VM で流す』）。GPU を前提にするテスト（`tests/support/whisper_fixtures.py` の `requires_real_whisper` を付けたテスト・`test_transcription_parity.py`・`test_segment_callback_latency.py`）と、外の端末のブラウザの文字起こしを使用するテスト（`test_web_*.py`。常駐アプリが Linux でブラウザの文字起こしを持たない）は Linux では skip する。決定値は OS で分けない
       - Linux では、開発コマンド『環境構築（クローン直後）』の手順 2（`local-whisper` の extra）・手順 3（Open JTalk を sudo を使用せず `~/.local/opt/open-jtalk` へ展開する）と、『起動・停止』の前提の OS のパッケージを済ませておき、Xorg のセッションの端末で実行する（クリップボードの `xclip` が `DISPLAY` を要る）。Open JTalk の配置先は環境変数 `VOICE_PASTE_OPEN_JTALK_HOME` で替えられる
+      - 話者分離のテスト（`tests/nfr/test_diarization_*.py`）は、Windows と NVIDIA GPU・`diarization` の extra・2 人の会話の WAV（`tests/nfr/fixtures/two_speakers.wav`）が要る（GPU か WAV が無ければ skip する）。`--run-e2e` を付けたときだけ走る（付けなければ skip する）。WAV は、環境ごとに 1 回 `.venv/Scripts/python.exe -X utf8 -m tests.support.two_speakers_wav` を実行し、Windows の音声合成の 2 つの声（Haruka・Ichiro）で作る
+      - 用語集と API サーバーの停止のテスト（`tests/nfr/test_glossary_*.py`・`test_api_graceful_shutdown.py`）は、一時フォルダの用語集と履歴で app を 127.0.0.1 に待ち受けさせる。GPU・録音・`--run-e2e` は要らない
     run_one:
       label: ファイル
       command: |-

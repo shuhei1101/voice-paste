@@ -8,7 +8,7 @@ import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from voice_paste.integrations.whisper.client import WORKER_MODULE
 from voice_paste.shared.os_kind import CURRENT_OS, OsKind
@@ -32,6 +32,53 @@ class ProcessInfo:
     pid: int
     parent_pid: int
     command_line: str
+
+
+@dataclass(frozen=True)
+class MemoryUsage:
+    """プロセスの集まりが使用しているメモリ（RSS）と、GPU の専用メモリの合計。"""
+
+    rss_bytes: int
+    vram_bytes: int
+
+
+def gpu_process_ids() -> set[int]:
+    """nvidia-smi に出る、GPU を使用しているプロセスの番号を返す。"""
+    result = subprocess.run(
+        ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"],  # noqa: S607 OS のコマンドを PATH から起動する
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=POWERSHELL_TIMEOUT_SEC,
+        check=True,
+    )
+    return {int(line) for line in result.stdout.split()}
+
+
+def measure_memory(process_ids: Iterable[int]) -> MemoryUsage:
+    """Windows のプロセスの集まりの、メモリ（ワーキングセット）と GPU の専用メモリの合計を測る。
+
+    Windows の nvidia-smi はプロセスごとの使用量を返さない（[N/A]）ため、GPU はパフォーマンスカウンターから読む。
+    """
+    ids = ",".join(str(process_id) for process_id in process_ids)
+    script = (
+        f"$ids = @({ids});"
+        "$rss = (Get-Process -Id $ids | Measure-Object WorkingSet64 -Sum).Sum;"
+        "$samples = (Get-Counter '\\GPU Process Memory(*)\\Dedicated Usage' -ErrorAction SilentlyContinue).CounterSamples"
+        " | Where-Object { [int]($_.InstanceName -split '_')[1] -in $ids };"
+        "$vram = ($samples | Measure-Object CookedValue -Sum).Sum;"
+        "@{rss = [long]$rss; vram = [long]$vram} | ConvertTo-Json -Compress"
+    )
+    result = subprocess.run(  # noqa: S603 固定のコマンドに、プロセスの番号だけを入れる
+        ["powershell", "-NoProfile", "-Command", script],  # noqa: S607 OS のコマンドを PATH から起動する
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=POWERSHELL_TIMEOUT_SEC,
+        check=True,
+    )
+    usage = cast("dict[str, int]", json.loads(result.stdout))
+    return MemoryUsage(rss_bytes=usage["rss"], vram_bytes=usage["vram"])
 
 
 def process_table() -> list[ProcessInfo]:

@@ -315,7 +315,7 @@ def test_plan_changes_when_invalid(make_changes: Callable[[], list[Change]], mes
         plan_changes(rows, changes)
 
 
-@pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(8, id="too_many")])
+@pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(7, id="too_many")])
 def test_plan_changes_when_count_out_of_range(count: int) -> None:
     """件数の範囲の外を断る（異常系）。"""
     from voice_paste.features.correction.editing import plan_changes
@@ -325,7 +325,7 @@ def test_plan_changes_when_count_out_of_range(count: int) -> None:
     changes = [_add(f"誤変換その{number}", "dev1") for number in range(count)]
 
     # 実行・検証
-    with pytest.raises(GlossaryEditError, match="7 件まで"):
+    with pytest.raises(GlossaryEditError, match="6 件まで"):
         plan_changes([], changes)
 
 

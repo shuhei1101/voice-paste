@@ -735,7 +735,7 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/379
     value: '140'
     unit: 秒
-    rationale: 規約『資源の値の決め方』の自分の処理の完了を待つだけのタイムアウト（ハングの検知）として、実測 13.9 秒の 10 倍を切り上げた。モデルの取得がある最初の起動にも、落ちた後の再起動にもかける。待つ間は処理と停止を並べるロックを持つため、ブラウザの音声の後ろのジョブもこの時間まで待つ。話者分離を指定した連続録音の最初の区間は、この起動を待つ分だけ『区切ってから返送が届くまでの時間』（オプションを指定しない録音で測る）より遅れる。`main.py` の DIARIZATION_READY_TIMEOUT_SEC がこの値を使用する
+    rationale: 規約『資源の値の決め方』の自分の処理の完了を待つだけのタイムアウト（ハングの検知）として、最も重い入力になるモデルの取得を含む最初の起動の実測 13.9 秒の 10 倍を切り上げた。2026-12-25 の実測（Windows 11・RTX 5070）は、モデルを取得済みの起動が 10 回の最大 8.9 秒（中央値 4.8 秒）、モデルの取得を含む最初の起動が 3 回の最大 12.3 秒で、どちらも 13.9 秒を超えない。モデルの取得がある最初の起動にも、落ちた後の再起動にもかける。待つ間は処理と停止を並べるロックを持つため、ブラウザの音声の後ろのジョブもこの時間まで待つ。話者分離を指定した連続録音の最初の区間は、この起動を待つ分だけ『区切ってから返送が届くまでの時間』（オプションを指定しない録音で測る）より遅れる。`main.py` の DIARIZATION_READY_TIMEOUT_SEC がこの値を使用する
     measurement: 実機で、モデルを取得済みの状態から話者分離ワーカーを起動して ready を受けるまでを測る
     overflow: 上限までに ready が届かなければ子プロセスを止め、その依頼を失敗にする（EngineError）。次に話者分離を指定した依頼で起動し直す
     tests:
@@ -744,7 +744,8 @@ requirements:
         condition: 実機の子プロセスで DiarizationWorkerClient を作り、モデルを取得済みの状態で 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 10 回続ける
         measurement: 毎回、ログの「話者分離ワーカーが立ち上がった」のかかった秒を読み込み、生の値と中央値・最大を出す
         expected: 10 回とも話者の時間の範囲が返り、最大が 140 秒以内
-        notes: 測った最大の 10 倍で決定値を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+        notes: 測った最大と、モデルの取得を含む最初の起動の実測の、大きい方の 10 倍で決定値を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+    test_file: tests/nfr/test_diarization_ready_timeout.py
   - id: NFR-36
     name: 話者分離ワーカーの終わりを待つ時間
     english_name: diarization_worker_stop_timeout
@@ -753,7 +754,7 @@ requirements:
     source_kind: 制限なし
     value: '2'
     unit: 秒
-    rationale: 使用されない話者分離ワーカーを止めるときと常駐の終了時に、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。話者分離ワーカーは文字起こしワーカーと同じく標準入力の終わりでモデルを手放して終わる作りのため、文字起こしワーカーの終わりを待つ時間（実測の最大 0.81 秒に余裕 50% を加算して切り上げた 2 秒）と同じ値を仮に配置し、非機能要件テストの実測で再決定する。値を変えたら『前の常駐サービスの終わりを待つ時間』の内訳も再導出する。`main.py` の DIARIZATION_STOP_TIMEOUT_SEC がこの値を使用する
+    rationale: 使用されない話者分離ワーカーを止めるときと常駐の終了時に、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。話者分離ワーカーは文字起こしワーカーと同じく標準入力の終わりでモデルを手放して終わる作りで、2 人の会話の WAV を分けた後に止めた 20 回の実測は中央値 0.60 秒・最大 0.77 秒だった（2026-12-25、Windows 11・RTX 5070）。規約『資源の値の決め方』の下流を待つタイムアウトとして、実測の最大を p99.9 の代わりに配置して余裕 50% を加算した 1.16 秒を切り上げた。値を変えたら『前の常駐サービスの終わりを待つ時間』の内訳も再導出する。`main.py` の DIARIZATION_STOP_TIMEOUT_SEC がこの値を使用する
     measurement: モデルを読み込んだ話者分離ワーカーの標準入力を閉じてからプロセスが終わるまでを実機で測る
     overflow: 標準入力を閉じて待ちきれなければ terminate、さらに同じ時間待って終わらなければ kill する
     tests:
@@ -763,6 +764,7 @@ requirements:
         measurement: 毎回、標準入力を閉じてから子プロセスが終わるまでの時間（秒）を測り、生の値と中央値・最大を出す
         expected: 20 回とも terminate せずに終わり、最大が 2 秒以内
         notes: 測った最大から規約『資源の値の決め方』の下流を待つタイムアウトで決定値を再決定する。`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+    test_file: tests/nfr/test_diarization_worker_stop_timeout.py
   - id: NFR-37
     name: 使用されない話者分離ワーカーを止めるまでの時間
     english_name: diarization_idle_stop
@@ -772,16 +774,17 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/376#issuecomment-7613180654
     value: 既定 30 分・設定できる範囲 1〜1440 分（使用されないかを確認する間隔 60 秒）
     unit: 分
-    rationale: 使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。設定の `diarization.idle_stop_minutes` で変えられる。確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。待機中に話者分離ワーカーが持つメモリ・VRAM は非機能要件テストで測って記録する
+    rationale: 使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。設定の `diarization.idle_stop_minutes` で変えられる。確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。待機中に話者分離ワーカーが持つ量の実測は、メモリ 1,626 MiB・VRAM 632 MiB だった（2026-12-25、Windows 11・RTX 5070）
     measurement: 実機で、話者分離ワーカーが待機中に持つメモリ・VRAM と、止めた後に空いたことを測る
     overflow: 処理中は止めず、処理を終えてから数え直す。止めた後に話者分離を指定した依頼が来たら起動し直す（その依頼は準備を待つ時間だけ遅れる）
     tests:
       - name: test_diarization_idle_stop
         summary: 使用されない時間が設定の分数を超えた話者分離ワーカーが止まり、GPU のメモリが空く
         condition: '`diarization.idle_stop_minutes` を 1 にした常駐サービスを build_handlers で配線して起動し、外部の端末の音声の受け付けに 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize=true で 1 回送信して、結果が done になってから 150 秒待つ'
-        measurement: 結果が done になった直後と 150 秒後に、話者分離ワーカーのプロセスの有無と、そのプロセスのメモリ（RSS）・VRAM（nvidia-smi のプロセスごとの使用量）を測る
+        measurement: 結果が done になった直後と 150 秒後に、話者分離ワーカーのプロセスの有無と、そのプロセスのメモリ（RSS）・VRAM（Windows のパフォーマンスカウンター GPU Process Memory の専用メモリ。Windows の nvidia-smi はプロセスごとの使用量を返却しない）を測る
         expected: done の直後は話者分離ワーカーが動いていてメモリ・VRAM の値を記録でき、150 秒後（1 分と確認の間隔 60 秒と余裕 30 秒）には話者分離ワーカーのプロセスが無く、nvidia-smi にそのプロセスが出ない
         notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
+    test_file: tests/nfr/test_diarization_idle_stop.py
   - id: NFR-38
     name: 改行する無音の長さ
     english_name: line_break_min_silence
@@ -832,7 +835,7 @@ requirements:
         condition: MCP のクライアントで接続し、`GET /mcp` の応答を開いたままにする
         measurement: 停止を始めてからスレッドが終わるまでの時間（秒）と、スレッドの生存
         expected: 5 秒以内にスレッドが終わっている
-    status: planned
+    test_file: tests/nfr/test_api_graceful_shutdown.py
   - id: NFR-41
     name: 影響の確認で参照する履歴の件数
     english_name: glossary_check_history_limit
@@ -853,7 +856,7 @@ requirements:
         condition: 起こした文字の履歴を 1,001 件配置する
         measurement: 影響の確認の結果の checked_count と truncated
         expected: checked_count が 1,000、truncated が true
-    status: planned
+    test_file: tests/nfr/test_glossary_check_history_limit.py
   - id: NFR-42
     name: 影響の確認の応答時間
     english_name: glossary_check_response_time
@@ -874,7 +877,7 @@ requirements:
         condition: 1,280 字の履歴を 1,000 件配置し、変更の件数の上限の変更を 5 回確認する
         measurement: ツールを呼んでから応答を受けるまでの時間（秒）
         expected: 5 回とも成功し、中央値が 1 秒以内
-    status: planned
+    test_file: tests/nfr/test_glossary_check_response_time.py
   - id: NFR-43
     name: 1 回の依頼で扱う変換の件数
     english_name: glossary_changes_per_request
@@ -882,11 +885,12 @@ requirements:
     external_constraint: Claude Code が 1 回の MCP のツールの結果を会話に入れる上限 25,000 トークン（既定）と 50,000 字
     source_kind: 実行基盤の制限
     source: https://code.claude.com/docs/en/mcp
-    value: '7'
+    value: '6'
     unit: 件
     rationale: |-
       影響の確認の結果が、全ての変更に警告と例が付いた場合でも上限に収まる件数にする。上限から安全率 20% を除いた 20,000 トークンを、日本語の 1 字を 1 トークンと見積もって 20,000 字とする。
-      誤変換と正しい表記がどちらも上限の 50 字で、1 件の変更に重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く場合を最大とすると、1 件は 2,780 字になる。20,000 ÷ 2,780 = 7.2 を件の単位へ切り捨てた。
+      誤変換と正しい表記がどちらも上限の 50 字で、1 件の変更に重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く場合を最大とすると、json の結果で最も長くなる修正は 1 件が 3,050 字になる。（20,000 − 280）÷ 3,050 = 6.5 を件の単位へ切り捨てた。
+      内訳は、非機能要件テストと同じ条件の json の結果の実測から求めた。用語集の名前が 40 字でも、6 件の結果は 20,000 字に収まる。
     breakdown:
       - part: 結果の上限
         value: 25,000 トークン
@@ -894,30 +898,33 @@ requirements:
       - part: 安全率
         value: − 20%
         notes: 規約『資源の値の決め方』の既定
+      - part: 変更によらない項目
+        value: 280 字
+        notes: 確認の ID・用語集の名前・確認した履歴の件数と期間
       - part: 変更の前と後
-        value: 380 字
-        notes: （値 100 字 + 項目名 50 字）× 2 + ほかの項目 80 字
+        value: 420 字
+        notes: 変換 2 つ（値 100 字と項目名）+ ほかの項目
       - part: 重複の警告
-        value: 290 字
-        notes: 文 80 字 + 関係する変換 150 字 + 項目名 60 字
+        value: 335 字
+        notes: 文・関係する変換（値 100 字と項目名）・ほかの項目
       - part: 連鎖と、適用されない変換の警告 4 種類
-        value: 1,360 字
-        notes: （文 80 字 + 関係する変換 150 字 + 適用後の表記 50 字 + 項目名 60 字）× 4
+        value: 1,545 字
+        notes: 文・関係する変換・適用後の表記 50 字・ほかの項目の、4 種類の合計
       - part: 例 3 件
         value: 750 字
         notes: （前後 20 字ずつと値 50 字）× 2 + 日時と項目名 70 字 = 250 字 × 3
       - part: 1 件の合計
-        value: 2,780 字
-        notes: 上の合計
+        value: 3,050 字
+        notes: 変更の前と後から例 3 件までの合計
     overflow: 依頼を断り、受け付けられる件数を返却する
     measurement: 決定値と同じ件数と、1 件多い件数の変更を確認する
     tests:
       - name: test_glossary_changes_per_request
         summary: 決定値の件数までの変更を受け付け、最も長くなる結果が 20,000 字に収まる
-        condition: 誤変換と正しい表記が 50 字で、重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く追加を 7 件と 8 件確認する。全ての誤変換を含む履歴を 3 件配置する
+        condition: 誤変換と正しい表記が 50 字で、重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く修正を 6 件と 7 件確認する。全ての誤変換を含む履歴を 3 件配置する
         measurement: 結果の text の文字数（markdown と json）と、エラーの有無
-        expected: 7 件は成功してどちらの形式も 20,000 字以内、8 件はエラー
-    status: planned
+        expected: 6 件は成功してどちらの形式も 20,000 字以内、7 件はエラー
+    test_file: tests/nfr/test_glossary_changes_per_request.py
   - id: NFR-44
     name: 影響の確認結果に入れる例の件数
     english_name: glossary_check_example_limit
@@ -939,7 +946,7 @@ requirements:
         condition: 誤変換を含む履歴を 4 件配置し、1 件の追加を確認する
         measurement: examples の件数と affected_count
         expected: examples が 3 件、affected_count が 4
-    status: planned
+    test_file: tests/nfr/test_glossary_check_example_limit.py
   - id: NFR-45
     name: 影響の確認を控える件数
     english_name: glossary_check_kept
@@ -960,7 +967,7 @@ requirements:
         condition: 別々の追加を 101 回確認する
         measurement: 1 回目と 101 回目の確認の ID での書き込みの結果
         expected: 1 回目がエラー、101 回目が成功
-    status: planned
+    test_file: tests/nfr/test_glossary_check_kept.py
   - id: NFR-46
     name: 短い変換元とみなす文字数
     english_name: glossary_short_wrong_length
@@ -1002,7 +1009,7 @@ requirements:
         condition: 4 字と 5 字の誤変換の追加を確認する
         measurement: warnings の short_wrong の有無
         expected: 4 字に付き、5 字に付かない
-    status: planned
+    test_file: tests/nfr/test_glossary_short_wrong_length.py
   - id: NFR-47
     name: 誤変換と正しい表記の長さ
     english_name: glossary_entry_length
@@ -1024,7 +1031,7 @@ requirements:
         condition: 誤変換と正しい表記のそれぞれを 50 字と 51 字にした追加を確認する
         measurement: エラーの有無
         expected: 50 字は成功、51 字はエラー
-    status: planned
+    test_file: tests/nfr/test_glossary_entry_length.py
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

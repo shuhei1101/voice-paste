@@ -627,14 +627,19 @@ class InProcessApi:
         origin: str | None = None,
         filename: str = "recording.webm",
         glossary_preset: str | None = None,
+        diarize: bool = False,
     ) -> httpx.Response:
-        """音声を multipart の audio で POST /web/transcriptions へ送信する。origin が None なら画面と同じオリジンで送信し、glossary_preset があれば用語集のプリセットの名前を一緒に送信する。"""
+        """音声を multipart の audio で POST /web/transcriptions へ送信する。origin が None なら画面と同じオリジンで送信し、glossary_preset があれば用語集のプリセットの名前を、diarize が真なら話者分離の指定を一緒に送信する。"""
         headers = self.web_headers(Origin=self.web_origin if origin is None else origin)
-        form = None if glossary_preset is None else {"glossary_preset": glossary_preset}
+        form: dict[str, str] = {}
+        if glossary_preset is not None:
+            form["glossary_preset"] = glossary_preset
+        if diarize:
+            form["diarize"] = "true"
         return self.http.post(
             "/web/transcriptions",
             files={"audio": (filename, data, "audio/webm")},
-            data=form,
+            data=form or None,
             headers=headers,
         )
 
@@ -726,6 +731,7 @@ class InProcessApp:
     notifications: Notifications
     api: InProcessApi | None = None
     limit_timer: RepeatingTimer | None = None
+    idle_timer: RepeatingTimer | None = None
 
     @property
     def manager(self) -> SessionManager:
@@ -787,8 +793,17 @@ class InProcessApp:
         )
         self.limit_timer.start()
 
+    def start_idle_timer(self) -> None:
+        """常駐中と同じ間隔で、使用されない話者分離ワーカーを止めるタイマーを回す。"""
+        self.idle_timer = RepeatingTimer(
+            self.handlers.diarization_client.stop_if_idle, main_module.IDLE_CHECK_INTERVAL_SEC
+        )
+        self.idle_timer.start()
+
     def close(self) -> None:
-        """上限のタイマーと API を止め、残った録音を捨て、文字起こしのエンジンを止める。"""
+        """タイマーと API を止め、残った録音を捨て、文字起こしのエンジンと話者分離ワーカーを止める。"""
+        if self.idle_timer is not None:
+            self.idle_timer.stop()
         if self.limit_timer is not None:
             self.limit_timer.stop()
         if self.api is not None:
@@ -799,6 +814,7 @@ class InProcessApp:
             # した: ブラウザの音声のキューを閉じる
             self.handlers.web_api.queue.close()
         self.handlers.stop_engine()
+        self.handlers.diarization_client.close()
 
 
 def start_inprocess_app(

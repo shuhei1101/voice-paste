@@ -46,3 +46,9 @@ scope_out:
   - item: 折りたたんだ結果の本文に、6 行目の上端が表示される不具合（`result-item.tsx` の `COLLAPSED_HEIGHT_PX`）
     reason: SCR-6 の「`maxHeight` は 5 行分の高さ」と異なる。変更前からあり、見た目を変えない今回の要望に含まれない
     plan: '#446'
+  - item: 切れ目の無い長い値（ファイル名・プリセット名・エラーの詳細）が、横スクロールになるか途切れる不具合
+    reason: SCR-6 の `file_sending_name` の省略と、`send_error`・`result_detail` の折り返しの記載と異なる。変更前からあり、表示を変えない今回の要望に含まれない
+    plan: '#447'
+  - item: コピー失敗のメッセージが、結果の頭の行の中に表示される不具合（`result-item.tsx` の `CopyButton`）
+    reason: SCR-6 の `copy_button` の `feedback.failure`「その結果の頭の行の下に」と異なる。変更前からあり、表示を変えない今回の要望に含まれない
+    plan: '#448'

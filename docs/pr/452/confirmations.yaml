@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 起こした文字の領域の読み上げ用の名前
+    decision: 一覧の順番を使用し、`{n} 件目の起こした文字` にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 402b2d5
+    thread: https://github.com/shuhei1101/voice-paste/pull/452#discussion_r5062312334

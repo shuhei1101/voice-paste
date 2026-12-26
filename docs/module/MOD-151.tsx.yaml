@@ -17,6 +17,7 @@ components:
     description: |-
       - `results_heading`（`Title order={2} size="h3"`）と `results_meta`（`Text size="xs" variant="dimmed"`）を `Group justify="space-between"` で並べる。件数は 0 件なら `最大 10 件・保存 7 日`、それ以外は `{件数} 件・最大 10 件・保存 7 日`
       - 0 件は `results_empty`（`Text size="sm" variant="dimmed"` の `結果 0 件`）、1 件以上は `results_list`（`Stack component="ul" gap="sm" aria-live="polite"`。`ul` の既定の余白とマーカーは、CSS Modules（`results-section.module.css`）で削除する）
+      - `ResultItem` の `position` に、`results` の並びの順番（1 始まり）を指定する
       - `ResultItem` の削除で `deleting` を入れて `DeleteResultDialog` を開き、確定で `removeResult(jobId)` して閉じる
     unit_tests:
       - name: test_results_section_when_empty
@@ -37,6 +38,12 @@ components:
         condition: 1 件目の `delete_button` の後に `delete_confirm` を押す
         mock: なし
         expected: '`results` が 1 件になり、確認が閉じる'
+      - name: test_results_section_region_names
+        case: 正常
+        summary: 領域の読み上げ名を結果ごとに変える
+        condition: '`results` が 3 件で、上から `done`・`running`・`done`。`done` の 2 件は `sentAt` と `source` が同じ'
+        mock: なし
+        expected: '`region` の名前が、上から `1 件目の起こした文字`・`3 件目の起こした文字`'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

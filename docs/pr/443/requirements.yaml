@@ -53,55 +53,81 @@ docs:
   - page: docs/mock/pages/index.md
     new: false
     change: recording-window・transcribing-indicator・tray・busy-dialog・settings・web-confirm-dialog の現役の案を、画面設計の mock が指す案へのリンクに変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/recording-window/index.md
     new: false
     change: '#94 の採用案を a-cool-gray にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/recording-window/94/index.md
     new: false
     change: a-cool-gray に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/transcribing-indicator/index.md
     new: false
     change: '#108 の採用案を c-both にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/transcribing-indicator/108/index.md
     new: false
     change: c-both に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/web-confirm-dialog/index.md
     new: false
     change: '#389 の採用案を a-mantine にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/web-confirm-dialog/389/index.md
     new: false
     change: a-mantine に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/tray-notification/index.md
     new: false
     change: '#37 の採用案を a-notification にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/tray-notification/37/index.md
     new: false
     change: a-notification に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/settings-discard-dialog/index.md
     new: false
     change: '#37 の採用案を a-standard にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/settings-discard-dialog/37/index.md
     new: false
     change: a-standard に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/settings-reset-dialog/index.md
     new: false
     change: '#37 の採用案を a-standard にする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/mock/pages/settings-reset-dialog/37/index.md
     new: false
     change: a-standard に採用マークを付ける
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:19:02.268735+00:00'
   - page: docs/images/web-record-stop.png
     new: false
     change: ボタンの配置を修正した録音中の画面で再撮影する

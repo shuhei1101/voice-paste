@@ -3022,3 +3022,9 @@ files:
   tags:
   - topic:pr
   - pr:438
+- path: 443/README.md
+  name: 'PR #443 目次と概要'
+  description: 'PR #443「録音中の表示・0 行の文字起こしの補正・モックの画面索引を設計書に合わせて修正する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:443

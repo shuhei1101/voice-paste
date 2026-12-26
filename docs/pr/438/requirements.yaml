@@ -19,7 +19,9 @@ docs:
   - page: docs/images/web-record-stop.png
     new: false
     change: 波形を表示した録音中の画面で再撮影する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:24:32.715459+00:00'
   - page: docs/design-policy.md
     new: false
     change: 「動き」の表に録音中の波形の行を追加する（今の記載は、表に無い場所を動かさないと定めている）。外部の端末の画面の一時停止中の状態色を --mantine-color-yellow-light-color に修正する（今の --mantine-color-yellow-text は、ライトの白地とのコントラストが部品の基準の 3:1 に届かない）
@@ -29,7 +31,9 @@ docs:
   - page: files.yml
     new: false
     change: 追加するソースコードとテストの行を登録する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:24:32.715459+00:00'
 scope_out:
   - item: 常駐アプリの録音の画面（SCR-10）の波形の変更
     reason: 波形を表示済みで、要望はブラウザの録音画面のみを対象にしている

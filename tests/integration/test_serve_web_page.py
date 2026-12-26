@@ -979,10 +979,11 @@ def test_normal_recording_waveform_description_when_reduced_motion(
     # 実行
     page.emulate_media(reduced_motion="reduce")
 
-    # 検証（音がある間は、左端の棒が塗った色、右端の棒が塗らない色になる）
+    # 検証（音がある間は左端の棒が録音中の色になり、無音の間は塗らない色に戻る）
     _wait_for_waveform(
         page,
         1,
         "bars.length > 1 && bars.every((bar) => bar.height === bars[0].height)"
-        " && bars[0].color !== bars.at(-1).color",
+        " && bars[0].color === '209,36,47'",
     )
+    _wait_for_waveform(page, 1, "bars.every((bar) => bar.color === '209,217,224')")

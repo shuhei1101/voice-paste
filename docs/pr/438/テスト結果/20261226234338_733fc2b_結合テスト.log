@@ -1,0 +1,267 @@
+$ gh workflow run test.yml -f layer=integration -f paths="tests/integration/test_serve_web_page.py"（TP-1 の TL-2 の run_runner）
+
+==== 1 回目（fed6cea） ====
+run_id=51962023218 https://github.com/shuhei1101/voice-paste/actions/runs/51962023218
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 85 items
+
+tests/integration/test_serve_web_page.py::test_normal PASSED             [  1%]
+tests/integration/test_serve_web_page.py::test_normal_when_allowed_origin PASSED [  2%]
+tests/integration/test_serve_web_page.py::test_error_when_origin_not_allowed PASSED [  3%]
+tests/integration/test_serve_web_page.py::test_error_when_host_not_loopback PASSED [  4%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[diarize_check] PASSED [  5%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[line_breaks_check] PASSED [  7%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[diarize_check] PASSED [  8%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[line_breaks_check] PASSED [  9%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_label PASSED [ 10%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[both] PASSED [ 11%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[diarize_only] PASSED [ 12%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[line_breaks_only] PASSED [ 14%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[neither] PASSED [ 15%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[forbidden] PASSED [ 16%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[unavailable] PASSED [ 17%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[diarize_check] PASSED [ 18%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[line_breaks_check] PASSED [ 20%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[diarize_check] PASSED [ 21%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[line_breaks_check] PASSED [ 22%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[diarize_check] PASSED [ 23%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[line_breaks_check] PASSED [ 24%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state_when_not_supported PASSED [ 25%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_off] PASSED [ 27%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[diarize_on] PASSED [ 28%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[line_breaks_on] PASSED [ 29%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_on] PASSED [ 30%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[on_but_not_shown] PASSED [ 31%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target_when_recorded PASSED [ 32%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_recorded PASSED [ 34%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_file PASSED [ 35%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[missing_file] PASSED [ 36%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[outside_directory] PASSED [ 37%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[without_origin] PASSED [ 38%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [ 40%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[render_failed] PASSED [ 41%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[rendered] PASSED [ 42%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_label PASSED [ 43%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[render_failed] PASSED [ 44%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[rendered] PASSED [ 45%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_label PASSED [ 47%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_action PASSED [ 48%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[record_button] PASSED [ 49%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[file_input] PASSED [ 50%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[preset_select] PASSED [ 51%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check] PASSED [ 52%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check_label] PASSED [ 54%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[line_breaks_check] PASSED [ 55%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[keep_screen_check] PASSED [ 56%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[copy_button] PASSED [ 57%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[delete_button] PASSED [ 58%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[result_toggle] PASSED [ 60%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_preset_option PASSED [ 61%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[stop_button] PASSED [ 62%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[pause_button] PASSED [ 63%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[discard_button] PASSED [ 64%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[download_button] PASSED [ 65%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[resend_button] PASSED [ 67%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_render_error PASSED [ 68%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[preset_select] PASSED [ 69%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check] PASSED [ 70%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check_label] PASSED [ 71%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[line_breaks_check] PASSED [ 72%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[keep_screen_check] PASSED [ 74%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[record_button] PASSED [ 75%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[file_input] PASSED [ 76%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[page_title] PASSED [ 77%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_heading] PASSED [ 78%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_hint] PASSED [ 80%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_heading] PASSED [ 81%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_meta] PASSED [ 82%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_time] PASSED [ 83%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_source] PASSED [ 84%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_text] PASSED [ 85%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_status PASSED [ 87%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[delete_dialog] PASSED [ 88%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[discard_dialog] PASSED [ 89%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[replace_dialog] PASSED [ 90%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when[recording] PASSED [ 91%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when[paused] PASSED [ 92%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when_not_recording[stopped] PASSED [ 94%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when_not_recording[discarded] PASSED [ 95%]
+tests/integration/test_serve_web_page.py::test_error_recording_waveform_visible_when_unavailable PASSED [ 96%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description PASSED [ 97%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description_when_paused PASSED [ 98%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description_when_reduced_motion FAILED [100%]
+
+================================== FAILURES ===================================
+_______ test_normal_recording_waveform_description_when_reduced_motion ________
+
+web_page = <function web_page.<locals>._open at 0x00000245693E77F0>
+
+    def test_normal_recording_waveform_description_when_reduced_motion(
+        web_page: OpenWebPage,
+    ) -> None:
+        """\u7aef\u672b\u306e\u300c\u52d5\u304d\u3092\u6e1b\u3089\u3059\u300d\u8a2d\u5b9a\u3092\u9332\u97f3\u4e2d\u306b\u6709\u52b9\u306b\u3059\u308b\u3068\u3001\u540c\u3058\u9ad8\u3055\u306e\u68d2\u3092\u4eca\u306e\u97f3\u91cf\u306e\u5206\u306e\u307f\u5de6\u304b\u3089\u5857\u308b\u8868\u793a\u306b\u5909\u308f\u308b\uff08\u6b63\u5e38\u7cfb\uff09\u3002"""
+        # \u6e96\u5099
+        opened = web_page()
+        page = opened.page
+        _start_recording(page)
+        _wait_for_waveform(page, -2, "bars.some((bar) => bar.height !== bars[0].height)")
+    
+        # \u5b9f\u884c
+        page.emulate_media(reduced_motion="reduce")
+    
+        # \u691c\u8a3c\uff08\u97f3\u304c\u3042\u308b\u9593\u306f\u5de6\u7aef\u306e\u68d2\u304c\u9332\u97f3\u4e2d\u306e\u8272\u306b\u306a\u308a\u3001\u7121\u97f3\u306e\u9593\u306f\u5857\u3089\u306a\u3044\u8272\u306b\u623b\u308b\uff09
+        _wait_for_waveform(
+            page,
+            1,
+            "bars.length > 1 && bars.every((bar) => bar.height === bars[0].height)"
+            " && bars[0].color === '209,36,47'",
+        )
+>       _wait_for_waveform(page, 1, "bars.every((bar) => bar.color === '209,217,224')")
+
+tests\integration\test_serve_web_page.py:991: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_serve_web_page.py:852: in _wait_for_waveform
+    page.wait_for_function(
+.venv\Lib\site-packages\playwright\sync_api\_generated.py:21502: in wait_for_function
+    self._sync(
+.venv\Lib\site-packages\playwright\_impl\page.py:1611: in wait_for_function
+    return await self._main_frame.wait_for_function(
+.venv\Lib\site-packages\playwright\_impl\frame.py:1197: in wait_for_function
+    result = await self._channel.waitForFunction(
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:410: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:394: in finish
+    raise e from None
+.venv\Lib\site-packages\playwright\_impl\channel_owner.py:353: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <playwright._impl.utils.zones.Zone object at 0x00000245698AB750>
+func = <function ChannelOwner._wrap_api_call.<locals>.finish.<locals>.<lambda> at 0x00000245693FE8D0>
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -> R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+>           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+
+.venv\Lib\site-packages\playwright\_impl\utils\zones.py:58: TimeoutError
+=========================== short test summary info ===========================
+FAILED tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description_when_reduced_motion - playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+================== 1 failed, 84 passed in 102.13s (0:01:42) ===================
+result=completed failure
+exit=1
+
+==== 2 回目（733fc2b） ====
+run_id=51962592181 https://github.com/shuhei1101/voice-paste/actions/runs/51962592181
+============================= test session starts =============================
+platform win32 -- Python 3.14.11, pytest-9.1.1, pluggy-1.7.0 -- D:\a\voice-paste\voice-paste\.venv\Scripts\python.exe
+rootdir: D:\a\voice-paste\voice-paste
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+timeout: 110.0s
+timeout method: thread
+timeout func_only: False
+collecting ... collected 85 items
+
+tests/integration/test_serve_web_page.py::test_normal PASSED             [  1%]
+tests/integration/test_serve_web_page.py::test_normal_when_allowed_origin PASSED [  2%]
+tests/integration/test_serve_web_page.py::test_error_when_origin_not_allowed PASSED [  3%]
+tests/integration/test_serve_web_page.py::test_error_when_host_not_loopback PASSED [  4%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[diarize_check] PASSED [  5%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_label[line_breaks_check] PASSED [  7%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[diarize_check] PASSED [  8%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_initial_value[line_breaks_check] PASSED [  9%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_label PASSED [ 10%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[both] PASSED [ 11%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[diarize_only] PASSED [ 12%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[line_breaks_only] PASSED [ 14%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_visible_when[neither] PASSED [ 15%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[forbidden] PASSED [ 16%]
+tests/integration/test_serve_web_page.py::test_normal_engine_fetch_notice_visible_when[unavailable] PASSED [ 17%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[diarize_check] PASSED [ 18%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_enabled_when[line_breaks_check] PASSED [ 20%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[diarize_check] PASSED [ 21%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_action[line_breaks_check] PASSED [ 22%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[diarize_check] PASSED [ 23%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state[line_breaks_check] PASSED [ 24%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_retained_state_when_not_supported PASSED [ 25%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_off] PASSED [ 27%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[diarize_on] PASSED [ 28%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[line_breaks_on] PASSED [ 29%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[both_on] PASSED [ 30%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target[on_but_not_shown] PASSED [ 31%]
+tests/integration/test_serve_web_page.py::test_normal_option_check_target_when_recorded PASSED [ 32%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_recorded PASSED [ 34%]
+tests/integration/test_serve_web_page.py::test_error_when_option_unsupported_file PASSED [ 35%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[missing_file] PASSED [ 36%]
+tests/integration/test_serve_web_page.py::test_error_when_asset_not_found[outside_directory] PASSED [ 37%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[without_origin] PASSED [ 38%]
+tests/integration/test_serve_web_page.py::test_error_when_running_on_linux[not_allowed_origin] PASSED [ 40%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[render_failed] PASSED [ 41%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_visible_when[rendered] PASSED [ 42%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_label PASSED [ 43%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[render_failed] PASSED [ 44%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_visible_when[rendered] PASSED [ 45%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_label PASSED [ 47%]
+tests/integration/test_serve_web_page.py::test_normal_render_error_retry_action PASSED [ 48%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[record_button] PASSED [ 49%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[file_input] PASSED [ 50%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[preset_select] PASSED [ 51%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check] PASSED [ 52%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[diarize_check_label] PASSED [ 54%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[line_breaks_check] PASSED [ 55%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[keep_screen_check] PASSED [ 56%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[copy_button] PASSED [ 57%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[delete_button] PASSED [ 58%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_pressable[result_toggle] PASSED [ 60%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_preset_option PASSED [ 61%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[stop_button] PASSED [ 62%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[pause_button] PASSED [ 63%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_recording[discard_button] PASSED [ 64%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[download_button] PASSED [ 65%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_kept_audio[resend_button] PASSED [ 67%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_render_error PASSED [ 68%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[preset_select] PASSED [ 69%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check] PASSED [ 70%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[diarize_check_label] PASSED [ 71%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[line_breaks_check] PASSED [ 72%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_recording[keep_screen_check] PASSED [ 74%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[record_button] PASSED [ 75%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_disabled_by_sending[file_input] PASSED [ 76%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[page_title] PASSED [ 77%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_heading] PASSED [ 78%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[send_hint] PASSED [ 80%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_heading] PASSED [ 81%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[results_meta] PASSED [ 82%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_time] PASSED [ 83%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_source] PASSED [ 84%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_not_operable[result_text] PASSED [ 85%]
+tests/integration/test_serve_web_page.py::test_normal_cursor_when_status PASSED [ 87%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[delete_dialog] PASSED [ 88%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[discard_dialog] PASSED [ 89%]
+tests/integration/test_serve_web_page.py::test_normal_dialog_cursor[replace_dialog] PASSED [ 90%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when[recording] PASSED [ 91%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when[paused] PASSED [ 92%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when_not_recording[stopped] PASSED [ 94%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_visible_when_not_recording[discarded] PASSED [ 95%]
+tests/integration/test_serve_web_page.py::test_error_recording_waveform_visible_when_unavailable PASSED [ 96%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description PASSED [ 97%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description_when_paused PASSED [ 98%]
+tests/integration/test_serve_web_page.py::test_normal_recording_waveform_description_when_reduced_motion PASSED [100%]
+
+======================= 85 passed in 114.31s (0:01:54) ========================
+result=completed success
+exit=0

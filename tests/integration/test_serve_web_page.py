@@ -960,8 +960,10 @@ def test_normal_recording_waveform_description_when_paused(web_page: OpenWebPage
     # 検証
     assert _waveform_shape(page) == paused
     page.locator(_element("pause_button")).click()
+    # 再開すると棒の色も変わるため、高さの並びのみで比べる
     page.wait_for_function(
-        f"(paused) => JSON.stringify(({READ_WAVEFORM_BARS})(-2)) !== paused",
+        f"(paused) => JSON.stringify(({READ_WAVEFORM_BARS})(-2).map((bar) => bar.height))"
+        " !== JSON.stringify(JSON.parse(paused).map((bar) => bar.height))",
         arg=paused,
     )
 

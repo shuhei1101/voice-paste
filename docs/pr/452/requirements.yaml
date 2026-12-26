@@ -8,7 +8,9 @@ docs:
   - page: docs/library/LIB-46.yaml
     new: false
     change: '`Spoiler` の `role="region"` の要素に読み上げ用の名前を付ける方法を記載する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T19:21:26.421953+00:00'
 scope_out:
   - item: axe-core を自動テストの依存に追加し、画面の全ての検査を結合テストで実行すること
     reason: 要望はこの不具合の修正のみで、`landmark-unique` の確認は画面の検査ツールで足りるため。結合テストでは領域の名前の有無と重複を確認する

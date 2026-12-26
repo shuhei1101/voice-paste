@@ -80,11 +80,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:55:27.186110+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-151・MOD-152
+    updated_by: planner
+    updated_at: '2026-12-26T19:21:24.835746+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: LIB-46 の Spoiler の領域に名前を付ける方法
+    updated_by: planner
+    updated_at: '2026-12-26T19:21:24.835746+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

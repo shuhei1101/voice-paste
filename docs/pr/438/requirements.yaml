@@ -1,0 +1,30 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 画面で録音している間、話した声に反応する波形を確認できるようにする。一時停止・上限での停止・波形を表示できない場合の録音の継続を含む
+    depends_on: []
+docs:
+  - page: docs/guide/外の端末/guide-remote-record.yaml
+    new: false
+    change: 録音中に波形で声の入力を確認できることと、話しても波形が反応しない場合の対処を追加する
+    status: todo
+  - page: docs/images/web-record-stop.png
+    new: false
+    change: 波形を表示した録音中の画面で再撮影する
+    status: todo
+  - page: docs/design-policy.md
+    new: false
+    change: 「動き」の表に録音中の波形の行を追加する（今の記載は、表に無い場所を動かさないと定めている）
+    status: todo
+  - page: files.yml
+    new: false
+    change: 追加するソースコードとテストの行を登録する
+    status: todo
+scope_out:
+  - item: 常駐アプリの録音の画面（SCR-10）の波形の変更
+    reason: 波形を表示済みで、要望はブラウザの録音画面のみを対象にしている
+    plan: none
+  - item: 波形の倍率の設定（常駐アプリの ui.wave_gain に相当する項目）
+    reason: 要望に含まれない。画面には設定の項目が無く、固定の描画で声への反応を確認できる
+    plan: none

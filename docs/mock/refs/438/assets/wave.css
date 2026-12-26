@@ -1,0 +1,10 @@
+/* PR 438 の画面モックの、録音中の波形のスタイル。#389 の共有 CSS の後に読み込む */
+
+@layer components {
+  /* 波形の描画領域。色は wave.js が data-wave-state ごとの --wave-color を参照して描く */
+  .wave { display: block; width: 100%; max-width: 100%; height: 3rem; --wave-color: var(--mantine-color-red-filled); --wave-rest: var(--mantine-color-default-border); }
+  .wave[data-wave-state="paused"] { --wave-color: var(--mantine-color-yellow-light-color); }
+
+  /* 案 B: 状態と経過時間の間に、残りの幅で配置する */
+  .wave--inline { flex: 1 1 0; width: 0; min-width: 0; height: 2rem; }
+}

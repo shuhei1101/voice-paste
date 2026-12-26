@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport: スマホの幅でも見本を縦に並べて読めるようにする -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>録音中の波形 | voice-paste のモック</title>
+  <!-- #389 の共有 CSS に、#438 の波形の CSS を重ねる -->
+  <link rel="stylesheet" href="../../refs/389/assets/style.css">
+  <link rel="stylesheet" href="../../refs/438/assets/wave.css">
+  <script type="module" src="../../refs/389/assets/scheme.js"></script>
+  <script type="module" src="../../refs/438/assets/wave.js"></script>
+</head>
+<body>
+  <!-- モック専用の操作列: 明暗の切り替え -->
+  <nav class="mock-bar" data-mock-bar aria-label="明暗の切り替え（モック専用）">
+    <span class="mock-bar__label">明暗</span>
+    <ul>
+      <li><button type="button" data-scheme="auto">OS に従う</button></li>
+      <li><button type="button" data-scheme="light">ライト</button></li>
+      <li><button type="button" data-scheme="dark">ダーク</button></li>
+    </ul>
+  </nav>
+  <!-- モック専用の操作列: 撮影用に波形を止める切り替え -->
+  <nav class="mock-bar" data-mock-bar aria-label="動きの切り替え（モック専用）">
+    <span class="mock-bar__label">動き</span>
+    <ul>
+      <li><button type="button" data-wave="play">波形を再生</button></li>
+      <li><button type="button" data-wave="still">波形を停止（撮影用）</button></li>
+    </ul>
+  </nav>
+
+  <main class="web-main">
+    <!-- パンくず -->
+    <nav class="crumb" aria-label="パンくず"><a href="../">components</a> / <span>web-recording-waveform</span></nav>
+
+    <!-- 部品の説明 -->
+    <header class="intro">
+      <h1>録音中の波形</h1>
+      <p>外の端末の文字起こしの画面で、録音中のマイクの音量を示す波形を、配置の案と状態ごとに並べる。</p>
+    </header>
+
+    <div class="desk">
+      <h2>案 A: 幅いっぱい（高さ 48px）</h2>
+      <section class="specimen" aria-labelledby="h-a-talk">
+        <h3 id="h-a-talk">話している</h3>
+        <canvas class="wave" data-wave-state="talk" data-wave-motion="normal" aria-hidden="true"></canvas>
+      </section>
+      <section class="specimen" aria-labelledby="h-a-silent">
+        <h3 id="h-a-silent">無音</h3>
+        <canvas class="wave" data-wave-state="silent" data-wave-motion="normal" aria-hidden="true"></canvas>
+      </section>
+      <section class="specimen" aria-labelledby="h-a-paused">
+        <h3 id="h-a-paused">一時停止中</h3>
+        <canvas class="wave" data-wave-state="paused" data-wave-motion="normal" aria-hidden="true"></canvas>
+      </section>
+      <h2>案 B: 状態と経過時間の間（高さ 32px）</h2>
+      <section class="specimen" aria-labelledby="h-b-talk">
+        <h3 id="h-b-talk">話している</h3>
+        <div class="recorder__head">
+          <span class="state state--rec"><span class="dot" aria-hidden="true"></span>録音中</span>
+          <canvas class="wave wave--inline" data-wave-state="talk" data-wave-motion="normal" aria-hidden="true"></canvas>
+          <span class="recorder__time num">02:14</span>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-b-silent">
+        <h3 id="h-b-silent">無音</h3>
+        <div class="recorder__head">
+          <span class="state state--rec"><span class="dot" aria-hidden="true"></span>録音中</span>
+          <canvas class="wave wave--inline" data-wave-state="silent" data-wave-motion="normal" aria-hidden="true"></canvas>
+          <span class="recorder__time num">02:14</span>
+        </div>
+      </section>
+      <section class="specimen" aria-labelledby="h-b-paused">
+        <h3 id="h-b-paused">一時停止中</h3>
+        <div class="recorder__head">
+          <span class="state state--paused"><span class="dot" aria-hidden="true"></span>一時停止中</span>
+          <canvas class="wave wave--inline" data-wave-state="paused" data-wave-motion="normal" aria-hidden="true"></canvas>
+          <span class="recorder__time num">02:14</span>
+        </div>
+      </section>
+      <h2>端末の「動きを減らす」設定（今の音量のみ）</h2>
+      <section class="specimen" aria-labelledby="h-r-talk">
+        <h3 id="h-r-talk">話している</h3>
+        <canvas class="wave" data-wave-state="talk" data-wave-motion="reduce" aria-hidden="true"></canvas>
+      </section>
+      <section class="specimen" aria-labelledby="h-r-silent">
+        <h3 id="h-r-silent">無音</h3>
+        <canvas class="wave" data-wave-state="silent" data-wave-motion="reduce" aria-hidden="true"></canvas>
+      </section>
+      <section class="specimen" aria-labelledby="h-r-paused">
+        <h3 id="h-r-paused">一時停止中</h3>
+        <canvas class="wave" data-wave-state="paused" data-wave-motion="reduce" aria-hidden="true"></canvas>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

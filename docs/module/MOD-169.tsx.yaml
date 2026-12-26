@@ -32,7 +32,7 @@ components:
 
       外部のシステムとの同期は、次の 3 つの `useEffect` で行う。
 
-      1. `stream` が変わった場合: `openAudioLevelMeter(stream)` で取得を始め、`visibilitychange` で画面へ戻ったら、最後に取得した時刻を今にして `resume` する。`document` の `pointerdown` でも `resume` する（開始時の `resume` を拒否するブラウザで、次の操作から取得を始める。取得中は何も起きない）。null が返ったら `available` を偽にする。後始末で `close` する
+      1. `stream` が変わった場合: `openAudioLevelMeter(stream)` で取得を始め、`visibilitychange` で画面へ戻ったら、最後に取得した時刻を今にして `resume` する。`document` の `click` でも `resume` する（開始時の `resume` を拒否するブラウザで、次の操作から取得を始める。タッチの `pointerdown` は利用者の操作として扱われないため使用しない。取得中は何も起きない）。null が返ったら `available` を偽にする。後始末で `close` する
       2. 一時停止していない間: `WAVE_SAMPLE_MS` ごとに `read` する。始めるときに、最後に取得した時刻を今にする
          - 数値: 並びの末尾に追加し、`available` を真にして描く
          - null: 並びを変えない。`document.visibilityState` が `visible` で、最後の取得から `WAVE_STALL_MS` を過ぎたら `available` を偽にし、logger の warn に 1 回出す。再び数値が取れたら真に戻る
@@ -96,10 +96,10 @@ components:
         condition: '`document.visibilityState` が `hidden` で `read` が null を返却し続けて 1.2 秒待つ。`visible` に戻して `visibilitychange` を発火し、200 ms の間は null を返却する'
         mock: '`audio-level`・`logger`・`document.visibilityState`'
         expected: '`canvas` が残り、logger の warn が呼ばれない'
-      - name: test_recording_waveform_when_pointer_down
+      - name: test_recording_waveform_when_clicked
         case: 正常
         summary: 次の操作で取得を始める
-        condition: '`document` で `pointerdown` を発火する'
+        condition: '`document` で `click` を発火する'
         mock: '`audio-level`'
         expected: '`resume` が 1 回呼ばれる'
       - name: test_recording_waveform_when_paused_and_resized

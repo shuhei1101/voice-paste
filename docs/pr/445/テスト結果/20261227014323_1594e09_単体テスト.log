@@ -1,0 +1,215 @@
+実装の前の Red。失敗は次の 5 件のみで、どれも実装が無いことによる。
+- test_recorder_panel: 残り時間に data-variant="dimmed" が無い
+- test_recorder_panel_when_low_remaining: 残り時間に data-variant="text" と data-low が無い
+- test_recorder_panel_elapsed_color: 経過時間の data-variant が無い（色は style props の c で指定している）
+- test_status_text_when_busy・test_status_text_when_error: 根の要素に data-tone が無い
+pass した 139 件は、変更していない既存のテスト。
+
+$ gh workflow run test.yml -f layer=frontend-unit（TP-1 の TL-7 の run_runner）
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 14ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 418ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (8 tests | 3 failed) 368ms
+   × test_recorder_panel 75ms
+   × test_recorder_panel_when_low_remaining 14ms
+   ✓ test_recorder_panel_when_paused 61ms
+   ✓ test_recorder_panel_discard 105ms
+   ✓ test_recorder_panel_when_stopped_with_discard_opened 72ms
+   ✓ test_recorder_panel_waveform 12ms
+   ✓ test_recorder_panel_when_no_stream 9ms
+   × test_recorder_panel_elapsed_color 19ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 9ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 562ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 11ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 504ms
+ ✓  jsdom  src/features/web-transcription/transcription/waveform.test.ts (5 tests) 6ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (6 tests) 256ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 188ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 39ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 330ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 135ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 331ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 213ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 147ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 227ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 227ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 243ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 124ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 5ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 4ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 74ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests | 2 failed) 88ms
+   × test_status_text_when_busy 75ms
+   × test_status_text_when_error 10ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 5ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 88ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx (12 tests) 5231ms
+   ✓ test_recording_waveform 417ms
+   ✓ test_recording_waveform_when_paused 530ms
+   ✓ test_recording_waveform_when_hidden 1519ms
+   ✓ test_recording_waveform_when_paused_and_resized 357ms
+   ✓ test_recording_waveform_when_paused_and_color_scheme_changed 371ms
+   ✓ test_recording_waveform_when_stalled 1264ms
+   ✓ test_recording_waveform_unmount 305ms
+ ✓  browser (chromium)  src/shared/adapters/audio-level.browser.test.ts (7 tests) 413ms
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_paused
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_discarded
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (5 tests) 4155ms
+   ✓ test_use_recorder 1263ms
+   ✓ test_use_recorder_when_paused 2758ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 110ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 9ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 694ms
+   ✓ test_send_section_discard_focus 693ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 86ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel
+Error: expect(element).toHaveAttribute("data-variant", "dimmed") // element.getAttribute("data-variant") === "dimmed"
+
+Expected the element to have attribute:
+  data-variant="dimmed"
+Received:
+  null
+ ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:36:21
+     34|   const remaining = element(container, "recording_remaining");
+     35|   expect(remaining).toHaveTextContent("残り 28:55");
+     36|   expect(remaining).toHaveAttribute("data-variant", "dimmed");
+       |                     ^
+     37|   expect(remaining).not.toHaveAttribute("data-low");
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel_when_low_remaining
+Error: expect(element).toHaveAttribute("data-variant", "text") // element.getAttribute("data-variant") === "text"
+
+Expected the element to have attribute:
+  data-variant="text"
+Received:
+  null
+ ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:46:21
+     44|   const remaining = element(container, "recording_remaining");
+     45|   expect(remaining).toHaveTextContent("残り 0:50（上限で自動送信）");
+     46|   expect(remaining).toHaveAttribute("data-variant", "text");
+       |                     ^
+     47|   expect(remaining).toHaveAttribute("data-low");
+     48| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel_elapsed_color
+AssertionError: expected null to be 'text' // Object.is equality
+
+- Expected:
+"text"
+
++ Received:
+null
+
+ ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:132:28
+    130|   });
+    131|   // 検証
+    132|   expect(recordingVariant).toBe("text");
+       |                            ^
+    133|   expect(pausedVariant).toBe("dimmed");
+    134|   expect(variantOf()).toBe("text");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx > test_status_text_when_busy
+Error: expect(element).toHaveAttribute("data-tone", "busy") // element.getAttribute("data-tone") === "busy"
+
+Expected the element to have attribute:
+  data-tone="busy"
+Received:
+  null
+ ❯ src/features/web-transcription/transcription/components/status-text.test.tsx:12:18
+     10|   const status = screen.getByRole("status");
+     11|   expect(status).toHaveTextContent("送信中 40%");
+     12|   expect(status).toHaveAttribute("data-tone", "busy");
+       |                  ^
+     13|   expect(status.querySelector(".mantine-Loader-root")).not.toBeNull();
+     14| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx > test_status_text_when_error
+Error: expect(element).toHaveAttribute("data-tone", "error") // element.getAttribute("data-tone") === "error"
+
+Expected the element to have attribute:
+  data-tone="error"
+Received:
+  null
+ ❯ src/features/web-transcription/transcription/components/status-text.test.tsx:22:18
+     20|   const status = container.querySelector('[data-element="kept_state"]'…
+     21|   expect(status).toHaveTextContent("送信失敗");
+     22|   expect(status).toHaveAttribute("data-tone", "error");
+       |                  ^
+     23| });
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed | 31 passed (33)
+      Tests  5 failed | 139 passed (144)
+   Start at  16:41:11
+   Duration  26.88s (tests 31%, environment 28%, import 27%, setup 7%, transform 5%, worker 1%)
+
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel,line=36,column=21::Error: expect(element).toHaveAttribute("data-variant", "dimmed") // element.getAttribute("data-variant") === "dimmed"%0A%0AExpected the element to have attribute:%0A  data-variant="dimmed"%0AReceived:%0A  null%0A ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:36:21%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel_when_low_remaining,line=46,column=21::Error: expect(element).toHaveAttribute("data-variant", "text") // element.getAttribute("data-variant") === "text"%0A%0AExpected the element to have attribute:%0A  data-variant="text"%0AReceived:%0A  null%0A ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:46:21%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/recorder-panel.test.tsx > test_recorder_panel_elapsed_color,line=132,column=28::AssertionError: expected null to be 'text' // Object.is equality%0A%0A- Expected:%0A"text"%0A%0A+ Received:%0Anull%0A%0A ❯ src/features/web-transcription/transcription/components/recorder-panel.test.tsx:132:28%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/status-text.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/status-text.test.tsx > test_status_text_when_busy,line=12,column=18::Error: expect(element).toHaveAttribute("data-tone", "busy") // element.getAttribute("data-tone") === "busy"%0A%0AExpected the element to have attribute:%0A  data-tone="busy"%0AReceived:%0A  null%0A ❯ src/features/web-transcription/transcription/components/status-text.test.tsx:12:18%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/status-text.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/status-text.test.tsx > test_status_text_when_error,line=22,column=18::Error: expect(element).toHaveAttribute("data-tone", "error") // element.getAttribute("data-tone") === "error"%0A%0AExpected the element to have attribute:%0A  data-tone="error"%0AReceived:%0A  null%0A ❯ src/features/web-transcription/transcription/components/status-text.test.tsx:22:18%0A%0A
+exit=1

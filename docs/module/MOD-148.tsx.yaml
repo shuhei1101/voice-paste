@@ -35,10 +35,10 @@ components:
       画面設計の次の要素を描く。
 
       - `recording_state`: `Badge variant="light"`。録音中は `color="red"` と丸の点、一時停止中は `color="yellow"` と四角のマーカー（`leftSection`）
-      - `recording_elapsed`: `formatClock(elapsedSec)`。`role="timer"`、`aria-label` は `経過時間 {分} 分 {秒} 秒`。大きさは CSS Modules の `rem(26)`・`font-weight: 500`・`font-variant-numeric: tabular-nums`。`Text component="span"` で描き、一時停止中のみ `c="dimmed"` を指定する
+      - `recording_elapsed`: `formatClock(elapsedSec)`。`role="timer"`、`aria-label` は `経過時間 {分} 分 {秒} 秒`。大きさは CSS Modules の `rem(26)`・`font-weight: 500`・`font-variant-numeric: tabular-nums`。`Text component="span"` で描き、`variant` は一時停止中なら `dimmed`、それ以外は `text` にする
       - `recording_waveform`: `stream` があれば `RecordingWaveform` を、`recording_elapsed` の行と `recording_progress` の間に描く
       - `recording_progress`: `Progress size="md" radius="xl"`、値は `elapsedSec / RECORDING_LIMIT_SEC * 100`
-      - `recording_remaining`: `残り {formatDuration(残り)}`。残りが `LOW_REMAINING_SEC` 未満は `c="red" fw={700}` と `（上限で自動送信）`
+      - `recording_remaining`: `残り {formatDuration(残り)}`。上限の時間と同じ `Text size="xs" variant="dimmed"` で描く。残りが `LOW_REMAINING_SEC` 未満は `variant="text"` と `data-low` にし、`（上限で自動送信）` を続ける。`data-low` の色（`--mantine-color-red-text`）と太さ（`font-weight: 700`）は CSS Modules で指定する
       - `stop_button`・`pause_button`・`discard_button`: CSS Modules（`recorder-panel.module.css`）のグリッドで並べ、録音中の表示の外側の `Stack` をコンテナ（`container-type: inline-size`）にしたコンテナクエリで配置を切り替える。30rem 以上は中身の幅の 3 列。30rem 未満は同じ幅の 2 列で、`stop_button` が 2 列分を使用し、どのボタンも左右の余白を `--mantine-spacing-xs` にする。`pause_button` の文言とアイコンは一時停止中なら `再開` と `Play`、それ以外は `一時停止` と `Pause`
       - `discard_button` で `DiscardRecordingDialog` を開き、破棄せずに閉じたら `discard_button` へフォーカスを戻す（Mantine の Modal の `returnFocus`）
     unit_tests:
@@ -47,13 +47,13 @@ components:
         summary: 経過時間と残り時間
         condition: '`{ status: "recording", elapsedSec: 65 }`'
         mock: なし
-        expected: '`recording_elapsed` が `01:05`、`aria-label` が `経過時間 1 分 5 秒`、`recording_remaining` が `残り 28:55`'
+        expected: '`recording_elapsed` が `01:05`、`aria-label` が `経過時間 1 分 5 秒`、`recording_remaining` が `残り 28:55` で、`data-variant` が `dimmed`、`data-low` が無い'
       - name: test_recorder_panel_when_low_remaining
         case: 正常
         summary: 残り 60 秒未満
         condition: '`elapsedSec: 1750`'
         mock: なし
-        expected: '`recording_remaining` が `残り 0:50（上限で自動送信）`'
+        expected: '`recording_remaining` が `残り 0:50（上限で自動送信）` で、`data-variant` が `text`、`data-low` がある'
       - name: test_recorder_panel_when_paused
         case: 正常
         summary: 一時停止中
@@ -89,7 +89,7 @@ components:
         summary: 一時停止中のみ経過時間を補足の色にする
         condition: '`status: "recording"` で描画した後、`status: "paused"` に変え、`status: "recording"` に戻す'
         mock: なし
-        expected: '`recording_elapsed` の `color` が、一時停止中のみ `var(--mantine-color-dimmed)` で、録音中は指定が無い'
+        expected: '`recording_elapsed` の `data-variant` が、一時停止中のみ `dimmed` で、録音中は `text`'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -105,6 +105,9 @@ refs:
   - to: MOD-169
     type: requires
     when: 録音中の波形を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:録音
   - name: topic:部品

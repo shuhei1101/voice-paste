@@ -79,7 +79,7 @@ export const SendOptions = () => {
           data-element="preset_select"
         />
         {recording && (
-          <Text size="xs" c="dimmed" id={helpId} data-element="preset_help">
+          <Text size="xs" variant="dimmed" id={helpId} data-element="preset_help">
             録音中は変更不可
           </Text>
         )}
@@ -124,7 +124,7 @@ export const SendOptions = () => {
           data-element="keep_screen_check"
         />
         {!wakeLockSupported && (
-          <Text size="xs" c="dimmed" id={unsupportedId} data-element="keep_screen_unsupported">
+          <Text size="xs" variant="dimmed" id={unsupportedId} data-element="keep_screen_unsupported">
             このブラウザでは使えません。録音はできます
           </Text>
         )}

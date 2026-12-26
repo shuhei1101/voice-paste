@@ -19,10 +19,10 @@ components:
         required: true
         description: 削除ボタンを押した
     description: |-
-      - 頭の行: `result_time`（`formatDateTime(sentAt)`。元の音声の名前が長くても折り返さない）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）
+      - 頭の行: `result_time`（`formatDateTime(sentAt)`。元の音声の名前が長くても折り返さない）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）。どちらも `Text size="xs" variant="dimmed"`。2 つを並べる `Group` は、名前を省略できるよう CSS Modules（`result-item.module.css`）で `min-width: 0` にする
       - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="md" radius="xl"`）を出す
       - `done`: `result_text` を `Spoiler maxHeight` 5 行分（`showLabel` は `続きを読む` と lucide-react の `ChevronDown`、`hideLabel` は `折りたたむ` と `ChevronUp`、`transitionDuration={0}`（開閉に動きを付けない）、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`Tooltip` と `ActionIcon variant="light" color="red" size="input-sm"`、`aria-label` は `この結果を削除`）
-        - `copy_button`: `Tooltip` と、`useMediaQuery("(min-width: 48em)")` が真なら `Button variant="default"`（文言 `コピー`）、偽なら `ActionIcon variant="default" size="input-sm"`（`aria-label` は `コピー`）。Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check`（色は `--mantine-color-green-text`）にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" c="red" role="alert"` で `COPY_FAILED_TEXT`）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
+        - `copy_button`: `Tooltip` と、`useMediaQuery("(min-width: 48em)")` が真なら `Button variant="default"`（文言 `コピー`）、偽なら `ActionIcon variant="default" size="input-sm"`（`aria-label` は `コピー`）。Mantine の `useClipboard({ timeout: COPIED_MS })`。`copied` の間はアイコンを `Check`（色は `--mantine-color-green-text`）にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" role="alert"` で `COPY_FAILED_TEXT`。色は CSS Modules で `--mantine-color-red-text` にする）は `useClipboard` の `error` が null でない間だけ出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
       - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail`（`Alert variant="light" color="red" role="status"`。結果の一覧の `aria-live="polite"` の中で即時に読み上げない）に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
     unit_tests:
       - name: test_result_item_when_running
@@ -79,6 +79,9 @@ refs:
   - to: MOD-144
     type: requires
     when: 状態の表示を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:結果
   - name: topic:コピー

@@ -10,7 +10,7 @@ elements:
     label: voice-paste 文字起こし
     visible_when: 常時
     notes:
-      部品: '`Container size="sm"` の頭に `Title order={1}` と `Text c="dimmed"`'
+      部品: '`Container size="sm"` の頭に `Title order={1}` と `Text variant="dimmed"`'
   - name: 音声送信の見出し
     id: send_heading
     kind: label
@@ -73,7 +73,7 @@ elements:
         type: requires
         when: "『非機能要件』の要件「ブラウザの本文の上限」の決定値を確認するとき。"
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: 録音中の状態
     id: recording_state
     kind: label
@@ -92,7 +92,7 @@ elements:
     visible_when: 録音中・一時停止中
     display_format: '`mm:ss`（例 `02:14`）'
     notes:
-      部品: '`Text`。大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする。色は、一時停止中のみ `--mantine-color-dimmed` にする'
+      部品: '`Text`。大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする。色は、一時停止中のみ `variant="dimmed"` で補足の色にする'
   - name: 上限までの録音時間
     id: recording_progress
     kind: progress
@@ -112,7 +112,7 @@ elements:
     visible_when: 録音中・一時停止中
     display_format: '`m:ss`（例 `27:46`・`0:48`）'
     notes:
-      部品: '`Text size="xs" c="dimmed"`。残り 60 秒未満の残り時間は `c="red" fw={700}`'
+      部品: '`Text size="xs" variant="dimmed"`。残り 60 秒未満の残り時間は `variant="text"` にし、CSS Modules で色を `--mantine-color-red-text`、太さを `font-weight: 700` にする'
   - name: 録音停止・送信ボタン
     id: stop_button
     kind: button
@@ -159,7 +159,7 @@ elements:
     visible_when: 端末（IndexedDB）に音声があるとき
     display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）'
     notes:
-      部品: 区画は `Paper withBorder`、見出しは `Text size="sm" fw={600}`、情報は `Text size="xs" c="dimmed"`
+      部品: '区画は `Paper withBorder`、見出しは `Text size="sm"`、情報は `Text size="xs" variant="dimmed"`。見出しの太さは CSS Modules で `font-weight: 600` にする'
   - name: 端末内の音声の状態
     id: kept_state
     kind: label
@@ -168,7 +168,7 @@ elements:
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
     notes:
-      部品: '`Text size="xs" fw={700}` と状態のマーカー。送信中は `c="blue"` と `Loader type="oval" size="xs"`、送信失敗・未送信・文字起こし前は `c="red"` と lucide-react の `CircleAlert`、送信済みは `c="dimmed"` と lucide-react の `Check`'
+      部品: '`Text size="xs"` と状態のマーカー。CSS Modules で、太さを `font-weight: 700`、色を状態ごとの値にする。送信中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`、送信失敗・未送信・文字起こし前は `--mantine-color-red-text` と lucide-react の `CircleAlert`、送信済みは `--mantine-color-dimmed` と lucide-react の `Check`'
   - name: 送信の進捗
     id: kept_progress
     kind: progress
@@ -223,7 +223,7 @@ elements:
     io: output
     visible_when: 常時
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: 結果なしの表示
     id: results_empty
     kind: label
@@ -232,7 +232,7 @@ elements:
     label: 結果 0 件
     visible_when: 一覧に件が無いとき
     notes:
-      部品: '`Text size="sm" c="dimmed"`'
+      部品: '`Text size="sm" variant="dimmed"`'
   - name: 結果の一覧
     id: results_list
     kind: list
@@ -263,7 +263,7 @@ elements:
     visible_when: 常時
     display_format: '`MM/DD HH:mm`'
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: 結果の元の音声
     id: result_source
     kind: label
@@ -272,7 +272,7 @@ elements:
     io: output
     visible_when: 常時
     notes:
-      部品: '`Text size="xs" c="dimmed" truncate="end"`'
+      部品: '`Text size="xs" variant="dimmed" truncate="end"`'
   - name: 結果の状態
     id: result_status
     kind: label
@@ -285,7 +285,7 @@ elements:
     visible_when: state が queued・running・failed か 404 のとき
     source: 文字起こしの結果を返却する.state・文字起こしの結果を返却する.reports_progress
     notes:
-      部品: '端末内の音声の状態と同じ `Text size="xs" fw={700}` と状態のマーカー。文字起こし待ち・文字起こし中は `c="blue"` と `Loader type="oval" size="xs"`、文字起こし失敗・結果消失は `c="red"` と lucide-react の `CircleAlert`'
+      部品: '端末内の音声の状態と同じ `Text size="xs"`（太さは `font-weight: 700`）と状態のマーカー。文字起こし待ち・文字起こし中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`、文字起こし失敗・結果消失は `--mantine-color-red-text` と lucide-react の `CircleAlert`'
   - name: 文字起こしの進捗
     id: result_progress
     kind: progress
@@ -369,7 +369,7 @@ elements:
     visible_when: 選んだファイルを送信している間（202 か失敗を受けたら削除する）
     display_format: '`{ファイル名}・{大きさ}`（例 `interview-part2.m4a・38.4 MB`）'
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: ファイルの送信の状態
     id: file_sending_state
     kind: label
@@ -379,7 +379,7 @@ elements:
     io: output
     visible_when: 選んだファイルを送信している間
     notes:
-      部品: '端末内の音声の状態の送信中と同じ `Text size="xs" fw={700} c="blue"` と `Loader type="oval" size="xs"`'
+      部品: '端末内の音声の状態の送信中と同じ `Text size="xs"`（太さは `font-weight: 700`、色は `--mantine-color-blue-text`）と `Loader type="oval" size="xs"`'
   - name: ファイルの送信の進捗
     id: file_sending_progress
     kind: progress
@@ -423,7 +423,7 @@ elements:
     label: 録音中は変更不可
     visible_when: 録音中・一時停止中
     notes:
-      部品: '`Text size="xs" c="dimmed"`。id を選択欄とチェックの `aria-describedby` に指定する'
+      部品: '`Text size="xs" variant="dimmed"`。id を選択欄とチェックの `aria-describedby` に指定する'
   - name: 画面を暗くしないかのチェック
     id: keep_screen_check
     kind: checkbox
@@ -458,7 +458,7 @@ elements:
     label: このブラウザでは使えません。録音はできます
     visible_when: '`navigator.wakeLock` が無いとき'
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: 一覧の取得失敗のメッセージ
     id: preset_fetch_notice
     kind: label
@@ -489,7 +489,7 @@ elements:
     visible_when: 選んだファイルを送信している間
     display_format: プリセット「{名前}」（例 プリセット「下書き」）
     notes:
-      部品: '`Text size="xs" c="dimmed"`'
+      部品: '`Text size="xs" variant="dimmed"`'
   - name: 一時停止・再開ボタン
     id: pause_button
     kind: button

@@ -11,11 +11,11 @@ export const FileSendingRow = () => {
   if (fileSending === null) return null;
   return (
     <Stack gap={4} data-element="file_sending">
-      <Text size="xs" c="dimmed" data-element="file_sending_name">
+      <Text size="xs" variant="dimmed" data-element="file_sending_name">
         {`${fileSending.name}・${formatBytes(fileSending.size)}`}
       </Text>
       <StatusText tone="busy" label={`送信中 ${String(fileSending.percent)}%`} element="file_sending_state" />
-      <Text size="xs" c="dimmed" data-element="file_sending_preset">
+      <Text size="xs" variant="dimmed" data-element="file_sending_preset">
         {`プリセット「${fileSending.presetLabel}」`}
       </Text>
       <Progress

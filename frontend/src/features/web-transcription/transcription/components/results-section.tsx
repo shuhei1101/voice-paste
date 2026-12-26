@@ -23,16 +23,16 @@ export const ResultsSection = () => {
           <Title order={2} size="h3" id="results-heading" data-element="results_heading">
             結果
           </Title>
-          <Text size="xs" c="dimmed" data-element="results_meta">
+          <Text size="xs" variant="dimmed" data-element="results_meta">
             {results.length === 0 ? LIMITS_TEXT : `${String(results.length)} 件・${LIMITS_TEXT}`}
           </Text>
         </Group>
         {results.length === 0 ? (
-          <Text size="sm" c="dimmed" data-element="results_empty">
+          <Text size="sm" variant="dimmed" data-element="results_empty">
             結果 0 件
           </Text>
         ) : (
-          <Stack component="ul" gap="sm" p={0} m={0} className={classes["list"]} aria-live="polite" data-element="results_list">
+          <Stack component="ul" gap="sm" className={classes["list"]} aria-live="polite" data-element="results_list">
             {results.map((entry) => (
               <ResultItem
                 key={entry.jobId}

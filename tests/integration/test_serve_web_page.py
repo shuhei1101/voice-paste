@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -67,6 +68,20 @@ LONG_RESULT = json.dumps(
     ]
 )
 """起こした文字が 5 行を超え、「続きを読む」を出す結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
+
+LONG_SOURCE_RESULT = json.dumps(
+    [
+        {
+            "job_id": "done",
+            "state": "done",
+            "source": "a" * 120 + ".mp3",
+            "duration_sec": None,
+            "sent_at": "2099-01-01T00:00:00+00:00",
+            "text": "x",
+        }
+    ]
+)
+"""元の音声の名前が長い結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
 
 RENDER_ERROR_LOG = "app:error-boundary"
 """描画のエラーを書き込むロガーの部品の名前（ブラウザのコンソールの JSON の component）。"""
@@ -1117,3 +1132,143 @@ def test_normal_result_text_description_when_empty(web_page: OpenWebPage) -> Non
 
     # 検証
     expect(opened.page.locator(_element("result_text"))).to_have_text("文字なし")
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param(f"{_element('page_title')} > p", id="page_title"),
+        pytest.param(_element("send_hint"), id="send_hint"),
+        pytest.param(_element("results_meta"), id="results_meta"),
+        pytest.param(_element("results_empty"), id="results_empty"),
+    ],
+)
+def test_normal_dimmed_color(web_page: OpenWebPage, selector: str) -> None:
+    """画面名・送信の補足・結果の件数・結果なしの表示は、補足の色にする（正常系）。"""
+    # 実行
+    opened = web_page()
+
+    # 検証
+    expect(opened.page.locator(selector)).to_have_css("color", "rgb(89, 99, 110)")
+
+
+def test_normal_dimmed_color_when_dark(web_page: OpenWebPage) -> None:
+    """暗い配色では、補足の文字を暗い配色の補足の色にする（正常系）。"""
+    # 準備
+    page = web_page().page
+
+    # 実行
+    page.emulate_media(color_scheme="dark")
+
+    # 検証
+    expect(page.locator(_element("send_hint"))).to_have_css("color", "rgb(145, 152, 161)")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("result_time", id="result_time"),
+        pytest.param("result_source", id="result_source"),
+    ],
+)
+def test_normal_dimmed_color_when_result(web_page: OpenWebPage, name: str) -> None:
+    """結果の日時と元の音声は、補足の色にする（正常系）。"""
+    # 実行
+    opened = web_page(stored={RESULTS_KEY: LONG_RESULT})
+
+    # 検証
+    expect(opened.page.locator(_element(name))).to_have_css("color", "rgb(89, 99, 110)")
+
+
+def test_normal_dimmed_color_when_recording(web_page: OpenWebPage) -> None:
+    """録音中の選択欄の補足は、補足の色にする（正常系）。"""
+    # 準備
+    page = web_page().page
+
+    # 実行
+    _start_recording(page)
+
+    # 検証
+    expect(page.locator(_element("preset_help"))).to_have_css("color", "rgb(89, 99, 110)")
+
+
+def test_normal_file_sending_color(web_page: OpenWebPage, tmp_path: Path) -> None:
+    """送信中のファイルの名前とプリセットは補足の色、送信の状態は青の太字にする（正常系）。"""
+    # 準備（音声の送信に応答せず、送信中のままにする）
+    page = web_page().page
+    page.route("**/web/transcriptions", lambda _route: None)
+    audio = write_silent_wav(tmp_path / "sample.wav", 1.0)
+
+    # 実行
+    page.locator("input[type=file]").set_input_files(audio)
+
+    # 検証
+    expect(page.locator(_element("file_sending_name"))).to_have_css("color", "rgb(89, 99, 110)")
+    expect(page.locator(_element("file_sending_preset"))).to_have_css("color", "rgb(89, 99, 110)")
+    state = page.locator(f"{_element('file_sending_state')} > p")
+    expect(state).to_have_css("color", "rgb(9, 105, 218)")
+    expect(state).to_have_css("font-weight", "700")
+
+
+def test_normal_kept_audio_color_when_sent(web_page: OpenWebPage) -> None:
+    """端末内の音声の見出しは太さ 600、情報は補足の色、送信済みの状態は補足の色の太字にする（正常系）。"""
+    # 準備
+    page = web_page().page
+
+    # 実行
+    _stop_recording(page)
+
+    # 検証
+    expect(page.locator(_element("kept_label"))).to_have_css("font-weight", "600")
+    expect(page.locator(_element("kept_meta"))).to_have_css("color", "rgb(89, 99, 110)")
+    state = page.locator(f"{_element('kept_state')} > p")
+    expect(state).to_have_css("color", "rgb(89, 99, 110)")
+    expect(state).to_have_css("font-weight", "700")
+
+
+def test_normal_kept_audio_color_when_send_failed(web_page: OpenWebPage) -> None:
+    """送信に失敗した端末内の音声の状態は、文字とマーカーを赤にし、文字を太字にする（正常系）。"""
+    # 準備
+    page = web_page(upload=SEND_FAILED).page
+
+    # 実行
+    _fail_to_send_recording(page)
+
+    # 検証
+    state = page.locator(f"{_element('kept_state')} > p")
+    expect(state).to_have_css("color", "rgb(209, 36, 47)")
+    expect(state).to_have_css("font-weight", "700")
+    expect(page.locator(f"{_element('kept_state')} > svg")).to_have_css("color", "rgb(209, 36, 47)")
+
+
+def test_normal_recording_remaining_color_when_low(web_page: OpenWebPage) -> None:
+    """残り時間は、残り 60 秒未満になると赤の太字にする（正常系）。"""
+    # 準備
+    page = web_page().page
+    _start_recording(page)
+    remaining = page.locator(_element("recording_remaining"))
+    expect(remaining).to_have_css("font-weight", "400")
+
+    # 実行（画面の時計を、録音の上限 30 分の 50 秒前まで進める）
+    page.clock.set_fixed_time(datetime.now(UTC) + timedelta(seconds=1750))
+
+    # 検証
+    expect(remaining).to_contain_text("上限で自動送信")
+    expect(remaining).to_have_css("color", "rgb(209, 36, 47)")
+    expect(remaining).to_have_css("font-weight", "700")
+
+
+def test_normal_result_source_description_when_long_name(web_page: OpenWebPage) -> None:
+    """狭い幅で元の音声の名前が長くても、名前を 1 行で省略し、横スクロールを出さない（正常系）。"""
+    # 準備
+    page = web_page(stored={RESULTS_KEY: LONG_SOURCE_RESULT}).page
+
+    # 実行
+    page.set_viewport_size({"width": 390, "height": 844})
+
+    # 検証
+    source = page.locator(_element("result_source"))
+    expect(source).to_have_css("text-overflow", "ellipsis")
+    assert source.evaluate("(element) => element.scrollWidth > element.clientWidth") is True
+    root = page.locator("html")
+    assert root.evaluate("(element) => element.scrollWidth <= element.clientWidth") is True

@@ -60,7 +60,7 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
         </Badge>
         <Text
           component="span"
-          {...(paused && { c: "dimmed" })}
+          variant={paused ? "dimmed" : "text"}
           className={classes["elapsed"]}
           role="timer"
           aria-label={elapsedLabel(elapsedSec)}
@@ -78,8 +78,14 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
         data-element="recording_progress"
       />
       <Group justify="space-between">
-        <Text size="xs" c="dimmed">{`上限 ${formatClock(RECORDING_LIMIT_SEC)}`}</Text>
-        <Text size="xs" c={low ? "red" : "dimmed"} fw={low ? 700 : undefined} data-element="recording_remaining">
+        <Text size="xs" variant="dimmed">{`上限 ${formatClock(RECORDING_LIMIT_SEC)}`}</Text>
+        <Text
+          size="xs"
+          variant={low ? "text" : "dimmed"}
+          className={classes["remaining"]}
+          data-low={low || undefined}
+          data-element="recording_remaining"
+        >
           {`残り ${formatDuration(remainingSec)}${low ? "（上限で自動送信）" : ""}`}
         </Text>
       </Group>

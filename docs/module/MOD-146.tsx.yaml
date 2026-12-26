@@ -12,7 +12,7 @@ components:
     description: |-
       1. `useKeptAudioRestore`・`useResultPolling` を呼ぶ
       2. ストアの `keepScreenOn` と `recording` から `useWakeLock(keepScreenOn && recording !== null)` を呼ぶ
-      3. `page_title` は `Title order={1}` と `Text c="dimmed"`（文言は画面設計のとおり）
+      3. `page_title` は `Title order={1}` と `Text variant="dimmed"`（文言は画面設計のとおり）
       4. 区画の間は `Stack gap="md"`。余白はテーマの段階だけを使用し、独自の値は CSS Modules（`transcription-screen.module.css`）に配置する
     unit_tests:
       - name: test_transcription_screen
@@ -51,6 +51,9 @@ refs:
   - to: MOD-157
     type: requires
     when: 起動時の端末内の音声の復元を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:画面
   - name: topic:文字起こし

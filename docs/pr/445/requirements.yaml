@@ -1,0 +1,54 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 録音中・一時停止中・送信中の表示と操作が、スタイルの指定方法の変更の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 文字起こしの結果の表示と操作が変わらないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末からの音声の送信から文字の受け取りまでの流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層の ESLint の検査内容に、余白以外の style props とテーマのキー以外の余白の禁止を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:32.725958+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: '`eslint.config.mjs` の説明を、追加後の style props の検査に合わせる'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:32.725958+00:00'
+  - page: files.yml
+    new: false
+    change: '`eslint.config.mjs` の説明を追加後の検査に合わせ、新規の CSS Modules の行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:48:06.197968+00:00'
+  - page: docs/library/LIB-46.yaml
+    new: false
+    change: '`createTheme` の用途に、部品の独自の `variant` の追加を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:33.319211+00:00'
+scope_out:
+  - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）のスタイルの指定
+    reason: 規約『Mantine のスタイル』は React と Mantine の画面を対象にしており、Qt の画面には適用しない
+    plan: none
+  - item: 折りたたんだ結果の本文に、6 行目の上端が表示される不具合（`result-item.tsx` の `COLLAPSED_HEIGHT_PX`）
+    reason: SCR-6 の「`maxHeight` は 5 行分の高さ」と異なる。変更前からあり、見た目を変えない今回の要望に含まれない
+    plan: '#446'
+  - item: 切れ目の無い長い値（ファイル名・プリセット名・エラーの詳細）が、横スクロールになるか途切れる不具合
+    reason: SCR-6 の `file_sending_name` の省略と、`send_error`・`result_detail` の折り返しの記載と異なる。変更前からあり、表示を変えない今回の要望に含まれない
+    plan: '#447'
+  - item: コピー失敗のメッセージが、結果の頭の行の中に表示される不具合（`result-item.tsx` の `CopyButton`）
+    reason: SCR-6 の `copy_button` の `feedback.failure`「その結果の頭の行の下に」と異なる。変更前からあり、表示を変えない今回の要望に含まれない
+    plan: '#448'

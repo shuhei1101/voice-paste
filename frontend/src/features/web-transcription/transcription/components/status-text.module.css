@@ -1,0 +1,16 @@
+/* 文字とアイコンは、状態の色を継承する */
+.status[data-tone="busy"] {
+  color: var(--mantine-color-blue-text);
+}
+
+.status[data-tone="error"] {
+  color: var(--mantine-color-red-text);
+}
+
+.status[data-tone="ok"] {
+  color: var(--mantine-color-dimmed);
+}
+
+.label {
+  font-weight: 700;
+}

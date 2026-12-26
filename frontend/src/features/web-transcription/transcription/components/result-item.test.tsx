@@ -75,6 +75,24 @@ test("test_result_item_copy_when_denied", async () => {
   const error = await screen.findByRole("alert");
   expect(error).toHaveTextContent(COPY_FAILED_TEXT);
   expect(error).toBe(element(container, "copy_error"));
+  expect(error.previousElementSibling).toContainElement(element(container, "copy_button"));
+});
+
+// 失敗の後にもう一度コピーすると、失敗のメッセージが消える（正常系）
+test("test_result_item_copy_after_denied", async () => {
+  // 準備
+  const user = userEvent.setup();
+  vi.spyOn(navigator.clipboard, "writeText")
+    .mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"))
+    .mockResolvedValueOnce(undefined);
+  const { container } = renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: /コピー/ }));
+  await screen.findByRole("alert");
+  // 実行
+  await user.click(screen.getByRole("button", { name: /コピー/ }));
+  // 検証
+  expect(await screen.findByText("コピーしました")).toBeInTheDocument();
+  expect(element(container, "copy_error")).toBeNull();
 });
 
 test("test_result_item_when_failed", () => {

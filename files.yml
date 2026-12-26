@@ -394,6 +394,16 @@ files:
     related:
       - to: MOD-155
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx"
+    name: "結果 1 件の折りたたみの単体テスト"
+    description: "結果 1 件の折りたたみの高さを実ブラウザーで確認する単体テストを受け持ち、折りたたむ行数や高さの求め方を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/result-item.tsx
+        type: tests
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.module.css"
     name: "結果 1 件の CSS Modules"
     description: "結果 1 件のうち Mantine の部品の props で表せない見た目を受け持ち、結果 1 件の見た目を変えるときに参照する。"

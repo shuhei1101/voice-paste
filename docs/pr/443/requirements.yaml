@@ -142,3 +142,6 @@ scope_out:
   - item: busy-dialog・transcribing-indicator・tray-notification の現役の案を、mock より後の番号の採用案（#339・#291）へ変更すること
     reason: '#339 の画面設計のレビューで mock を元の案へ戻しており、画面索引は画面設計の mock を正とする'
     plan: none
+  - item: 外の端末の文字起こしの画面の色・太さの指定を、Mantine の style props から CSS Modules へ移すこと
+    reason: 規約『Mantine のスタイル』の props-01（style props は余白のみに使用する）から外れている。今回の要望に含まれない。recorder-panel.tsx の一時停止中の経過時間の色も、既存の要素に合わせて c で指定し、まとめて移す
+    plan: '#444'

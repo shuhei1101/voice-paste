@@ -1,0 +1,93 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: changed
+    detail: 話し声の無い音声をブラウザから受けた場合と、文頭・文末の文言の削除で全ての文字が消えた場合に、失敗にせず空の結果で完了する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 録音中の操作（録音停止・送信、一時停止・再開、破棄）が、配置の変更の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 文字起こしの結果の受け取りが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: API から始めた録音の空の文字が、呼び出し元へ今までどおり届くことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末からの音声の送信から文字の受け取りまでの流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/mock/pages/index.md
+    new: false
+    change: recording-window・transcribing-indicator・tray・busy-dialog・settings・web-confirm-dialog の現役の案を、画面設計の mock が指す案へのリンクに変更する
+    status: todo
+  - page: docs/mock/pages/recording-window/index.md
+    new: false
+    change: '#94 の採用案を a-cool-gray にする'
+    status: todo
+  - page: docs/mock/pages/recording-window/94/index.md
+    new: false
+    change: a-cool-gray に採用マークを付ける
+    status: todo
+  - page: docs/mock/pages/transcribing-indicator/index.md
+    new: false
+    change: '#108 の採用案を c-both にする'
+    status: todo
+  - page: docs/mock/pages/transcribing-indicator/108/index.md
+    new: false
+    change: c-both に採用マークを付ける
+    status: todo
+  - page: docs/mock/pages/web-confirm-dialog/index.md
+    new: false
+    change: '#389 の採用案を a-mantine にする'
+    status: todo
+  - page: docs/mock/pages/web-confirm-dialog/389/index.md
+    new: false
+    change: a-mantine に採用マークを付ける
+    status: todo
+  - page: docs/mock/pages/tray-notification/index.md
+    new: false
+    change: '#37 の採用案を a-notification にする'
+    status: todo
+  - page: docs/mock/pages/tray-notification/37/index.md
+    new: false
+    change: a-notification に採用マークを付ける
+    status: todo
+  - page: docs/mock/pages/settings-discard-dialog/index.md
+    new: false
+    change: '#37 の採用案を a-standard にする'
+    status: todo
+  - page: docs/mock/pages/settings-discard-dialog/37/index.md
+    new: false
+    change: a-standard に採用マークを付ける
+    status: todo
+  - page: docs/mock/pages/settings-reset-dialog/index.md
+    new: false
+    change: '#37 の採用案を a-standard にする'
+    status: todo
+  - page: docs/mock/pages/settings-reset-dialog/37/index.md
+    new: false
+    change: a-standard に採用マークを付ける
+    status: todo
+  - page: docs/images/web-record-stop.png
+    new: false
+    change: ボタンの配置を修正した録音中の画面で再撮影する
+    status: todo
+scope_out:
+  - item: '#389・#438 のモックの録音中の表示を、SCR-6 のボタンの配置と経過時間の色に合わせる修正'
+    reason: モックは作業ごとの案の記録で、配置と色は SCR-6 の記載を正とする（#439 の本文）
+    plan: none
+  - item: 画面ごとの目次で、mock が指す案より前の番号にある「未定」の行の採用案
+    reason: 画面設計の mock から採用案を判定できない
+    plan: none
+  - item: busy-dialog・transcribing-indicator・tray-notification の現役の案を、mock より後の番号の採用案（#339・#291）へ変更すること
+    reason: '#339 の画面設計のレビューで mock を元の案へ戻しており、画面索引は画面設計の mock を正とする'
+    plan: none

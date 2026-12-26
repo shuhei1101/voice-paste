@@ -17,8 +17,10 @@ use_cases:
 docs:
   - page: docs/library/LIB-46.yaml
     new: false
-    change: '`Spoiler` の記載を、5 行分の高さで折りたたむ方法に合わせる（使用をやめる場合は行を削除する）'
-    status: todo
+    change: '`Spoiler` の `maxHeight` の受け取り方と、文字の大きさの既定が 16px でない場合の制約を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:02:07.337964+00:00'
   - page: files.yml
     new: false
     change: 新規に作成する CSS Modules の行を追加する

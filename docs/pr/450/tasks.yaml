@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T17:52:49.107308+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-128・145・147・149・150・152・153
+    status: done
+    note: MOD-128・149・152
+    updated_by: planner
+    updated_at: '2026-12-26T18:02:05.619350+00:00'
   - process: ドキュメント修正
     status: todo
     note: LIB-46・files.yml

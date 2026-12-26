@@ -14,7 +14,7 @@ import {
 } from "@mantine/core";
 import { useClipboard, useMediaQuery } from "@mantine/hooks";
 import { Check, ChevronDown, ChevronUp, Copy, Trash2 } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { formatDateTime, formatDuration } from "@/shared/lib/format";
 import { logger } from "@/shared/lib/logger";
@@ -33,8 +33,10 @@ type ResultItemProps = {
 const log = logger.create("web-transcription:result-item");
 
 const ICON_SIZE = 16;
-/** 起こした文字を折りたたむ高さ（`size="sm"` の 14px・行の高さ 1.55 で 5 行分） */
-const COLLAPSED_HEIGHT_PX = Math.ceil(5 * 14 * 1.55);
+/** 起こした文字を折りたたまずに出す行数 */
+const COLLAPSED_LINES = 5;
+/** Mantine が px を rem に変換する基準 */
+const REM_BASE_PX = 16;
 
 const sourceLabel = (entry: ResultEntry): string =>
   entry.durationSec === null ? entry.source : `${entry.source}・${formatDuration(entry.durationSec)}`;
@@ -80,45 +82,83 @@ const FailedStatus = ({ entry }: { entry: ResultEntry }) => (
 /** 768px 以上はボタンの文言を出し、未満はアイコンだけにする */
 const WIDE_QUERY = "(min-width: 48em)";
 
-const CopyButton = ({ text }: { text: string }) => {
-  const clipboard = useClipboard({ timeout: COPIED_MS });
+type CopyButtonProps = {
+  copied: boolean;
+  onCopy: () => void;
+};
+
+const CopyButton = ({ copied, onCopy }: CopyButtonProps) => {
   const wide = useMediaQuery(WIDE_QUERY);
-  const { error } = clipboard;
-
-  useEffect(() => {
-    if (error !== null) log.error("クリップボードへ書き込めない", { error });
-  }, [error]);
-
-  const icon = clipboard.copied ? (
+  const icon = copied ? (
     <Check size={ICON_SIZE} color="var(--mantine-color-green-text)" aria-hidden />
   ) : (
     <Copy size={ICON_SIZE} aria-hidden />
   );
-  const copy = (): void => {
-    clipboard.reset();
-    clipboard.copy(text);
-  };
 
   return (
     <>
       <Tooltip label="コピー">
         {wide === true ? (
-          <Button variant="default" leftSection={icon} onClick={copy} data-element="copy_button">
+          <Button variant="default" leftSection={icon} onClick={onCopy} data-element="copy_button">
             コピー
           </Button>
         ) : (
-          <ActionIcon variant="default" size="input-sm" aria-label="コピー" onClick={copy} data-element="copy_button">
+          <ActionIcon variant="default" size="input-sm" aria-label="コピー" onClick={onCopy} data-element="copy_button">
             {icon}
           </ActionIcon>
         )}
       </Tooltip>
-      <VisuallyHidden aria-live="polite">{clipboard.copied ? "コピーしました" : ""}</VisuallyHidden>
-      {error !== null && (
-        <Text size="xs" className={classes["copyError"]} role="alert" data-element="copy_error">
-          {COPY_FAILED_TEXT}
-        </Text>
-      )}
+      <VisuallyHidden aria-live="polite">{copied ? "コピーしました" : ""}</VisuallyHidden>
     </>
+  );
+};
+
+type Collapse = {
+  maxHeight: number;
+  /** `Spoiler` が高さを 16px 基準の rem に変換する分を打ち消す倍率 */
+  scale: number;
+};
+
+/** 高さを取得するまでの値（折りたたまない） */
+const NOT_COLLAPSED: Collapse = { maxHeight: Number.MAX_SAFE_INTEGER, scale: 1 };
+
+/** 起こした文字。`COLLAPSED_LINES` 行を超えたら折りたたむ */
+const ResultText = ({ text }: { text: string }) => {
+  // 行の高さはテーマ、文字の大きさの既定はブラウザーが決めるため、描画した要素から求める
+  const [collapse, setCollapse] = useState(NOT_COLLAPSED);
+  // ref の関数が描画のたびに変わると、測定と再描画を繰り返すため固定する
+  const measure = useCallback((element: HTMLParagraphElement | null) => {
+    if (element === null) return;
+    const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+    const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (Number.isFinite(lineHeight) && Number.isFinite(rootFontSize)) {
+      setCollapse({ maxHeight: lineHeight * COLLAPSED_LINES, scale: REM_BASE_PX / rootFontSize });
+    }
+  }, []);
+
+  return (
+    <Spoiler
+      maxHeight={collapse.maxHeight}
+      styles={{ content: { "--mantine-scale": collapse.scale } }}
+      showLabel={
+        <Group component="span" gap={4} wrap="nowrap">
+          続きを読む
+          <ChevronDown size={ICON_SIZE} aria-hidden />
+        </Group>
+      }
+      hideLabel={
+        <Group component="span" gap={4} wrap="nowrap">
+          折りたたむ
+          <ChevronUp size={ICON_SIZE} aria-hidden />
+        </Group>
+      }
+      transitionDuration={0}
+      attributes={{ control: { "data-element": "result_toggle" } }}
+    >
+      <Text ref={measure} size="sm" className={classes["text"]} data-element="result_text">
+        {text === "" ? "文字なし" : text}
+      </Text>
+    </Spoiler>
   );
 };
 
@@ -126,6 +166,18 @@ const CopyButton = ({ text }: { text: string }) => {
 export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
   const done = entry.state === "done";
   const text = entry.text ?? "";
+  const clipboard = useClipboard({ timeout: COPIED_MS });
+  const { error } = clipboard;
+
+  useEffect(() => {
+    if (error !== null) log.error("クリップボードへ書き込めない", { error });
+  }, [error]);
+
+  const copy = (): void => {
+    clipboard.reset();
+    clipboard.copy(text);
+  };
+
   return (
     <Paper component="li" withBorder p="sm" data-element="result">
       <Stack gap="xs">
@@ -140,7 +192,7 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
           </Group>
           {done && (
             <Group gap="xs" wrap="nowrap">
-              <CopyButton text={text} />
+              <CopyButton copied={clipboard.copied} onCopy={copy} />
               <Tooltip label="この結果を削除">
                 <ActionIcon
                   variant="light"
@@ -156,31 +208,14 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
             </Group>
           )}
         </Group>
+        {error !== null && (
+          <Text size="xs" className={classes["copyError"]} role="alert" data-element="copy_error">
+            {COPY_FAILED_TEXT}
+          </Text>
+        )}
         {(entry.state === "queued" || entry.state === "running") && <PendingStatus entry={entry} />}
         {(entry.state === "failed" || entry.state === "not_found") && <FailedStatus entry={entry} />}
-        {done && (
-          <Spoiler
-            maxHeight={COLLAPSED_HEIGHT_PX}
-            showLabel={
-              <Group component="span" gap={4} wrap="nowrap">
-                続きを読む
-                <ChevronDown size={ICON_SIZE} aria-hidden />
-              </Group>
-            }
-            hideLabel={
-              <Group component="span" gap={4} wrap="nowrap">
-                折りたたむ
-                <ChevronUp size={ICON_SIZE} aria-hidden />
-              </Group>
-            }
-            transitionDuration={0}
-            attributes={{ control: { "data-element": "result_toggle" } }}
-          >
-            <Text size="sm" className={classes["text"]} data-element="result_text">
-              {text === "" ? "文字なし" : text}
-            </Text>
-          </Spoiler>
-        )}
+        {done && <ResultText text={text} />}
       </Stack>
     </Paper>
   );

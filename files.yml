@@ -253,6 +253,16 @@ files:
     related:
       - to: MOD-154
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.module.css"
+    name: "送信中のファイルの行の CSS Modules"
+    description: "送信中のファイルの行のうち Mantine の部品の props で表せない見た目を受け持ち、送信中のファイルの行の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-149
+        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx"
     name: "送信中のファイルの行の単体テスト"
     description: "送信中のファイルの行の振る舞いを確かめる単体テストを受け持ち、送信中のファイルの行の振る舞いや期待値を変えるときに参照する。"

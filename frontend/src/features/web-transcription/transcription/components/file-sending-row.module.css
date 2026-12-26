@@ -1,0 +1,5 @@
+/* 長い名前を省略しても、大きさは縮めずに残す */
+.size {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

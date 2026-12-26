@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -316,6 +316,44 @@ def test_normal_when_line_breaks_only(stack: Stack, tmp_path: Path) -> None:
     # 検証
     assert stack.get_job(job_id).json()["text"] == "今日は晴れ\nです"
     assert diarizer.audio_paths == []
+
+
+def test_normal_when_empty(stack: Stack, tmp_path: Path) -> None:
+    """話し声の無い音声を、失敗にせず空の結果で終える（正常系）。"""
+    # 準備
+    stack.engine.segments = []
+    stack.web.glossary = [GlossaryEntry(wrong="晴れ", right="快晴")]
+    job_id = stack.submit_audio(make_audio("webm", tmp_path))
+
+    # 実行
+    assert stack.wait_for_job(job_id, "done")
+
+    # 検証
+    body = cast("dict[str, object]", stack.get_job(job_id).json())
+    assert body["progress"] == 1.0
+    assert body["text"] == ""
+    assert body["lines"] == []
+    assert body["error"] is None
+    audio_files = [path for path in _history_files(stack) if path.suffix == ".webm"]
+    assert len(audio_files) == 1
+    assert audio_files[0].with_suffix(".txt").read_text(encoding="utf-8") == ""
+
+
+def test_normal_when_edge_phrases_removed_all(edge_phrase_stack: Stack, tmp_path: Path) -> None:
+    """文頭・文末の文言の削除で全ての行が消えた音声を、空の結果で終える（正常系）。"""
+    # 準備
+    edge_phrase_stack.engine.segments = ["ありがとうございました。"]
+    edge_phrase_stack.web.glossary = [GlossaryEntry(wrong="晴れ", right="快晴")]
+    job_id = edge_phrase_stack.submit_audio(make_audio("webm", tmp_path))
+
+    # 実行
+    assert edge_phrase_stack.wait_for_job(job_id, "done")
+
+    # 検証
+    body = cast("dict[str, object]", edge_phrase_stack.get_job(job_id).json())
+    assert body["text"] == ""
+    assert body["lines"] == []
+    assert body["error"] is None
 
 
 def test_normal_when_diarization_worker_crashed_once(

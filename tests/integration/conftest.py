@@ -22,11 +22,13 @@ from tests.integration.helpers import (
 )
 from tests.support.fixtures import glossary_stack as glossary_stack
 from tests.support.fixtures import receiver as receiver
+from tests.support.settings import make_settings
 from voice_paste.features.web_transcription.service import (
     WEB_FINISHED_JOBS_KEPT,
     WEB_QUEUE_LIMIT,
 )
 from voice_paste.server.body_limit import BodyLimitMiddleware
+from voice_paste.shared.settings import EdgePhraseSettings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -123,6 +125,16 @@ def web_stack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
     yield _build
     for stack in built:
         stop_stack(stack)
+
+
+@pytest.fixture
+def edge_phrase_stack(web_stack: Callable[..., Stack]) -> Stack:
+    """文末から削除する文言を「ありがとうございました」の 1 行のみにした設定の一式を返す。"""
+    return web_stack(
+        settings=make_settings(
+            edge_phrases=[EdgePhraseSettings(text="ありがとうございました", position="end")]
+        )
+    )
 
 
 @pytest.fixture(scope="session")

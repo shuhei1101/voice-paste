@@ -26,7 +26,7 @@ from tests.support.audio import write_silent_wav
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from playwright.sync_api import Page
+    from playwright.sync_api import FloatRect, Page
 
 type OpenWebPage = Callable[..., WebPage]
 """conftest の web_page が返す、画面をブラウザで開く関数。"""
@@ -78,6 +78,30 @@ UNSUPPORTED_DIARIZE = UploadReply(
 
 SEND_FAILED = UploadReply(status=503, body={"detail": "文字起こしを受け付けられません"})
 """音声の送信が失敗するときの応答。"""
+
+EMPTY_RESULT = json.dumps(
+    [
+        {
+            "job_id": "done",
+            "state": "done",
+            "source": "a.mp3",
+            "duration_sec": None,
+            "sent_at": "2099-01-01T00:00:00+00:00",
+            "text": "",
+        }
+    ]
+)
+"""起こした文字が空の結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
+
+RECORDER_BUTTONS = ("stop_button", "pause_button", "discard_button")
+"""録音中の表示の操作（録音停止・送信、一時停止・再開、破棄）。"""
+
+READ_CLIPPED_LABELS = """(names) => names.filter((name) => {
+  const button = document.querySelector(`[data-element="${name}"]`);
+  const parts = ['.mantine-Button-inner', '.mantine-Button-label'].map((part) => button.querySelector(part));
+  return parts.some((part) => part.scrollWidth > part.clientWidth);
+})"""
+"""文言が省略されている（中身が枠からはみ出す）ボタンの要素名の並びを読む JavaScript。"""
 
 
 READ_WAVEFORM_BARS = """(start) => {
@@ -994,3 +1018,102 @@ def test_normal_recording_waveform_description_when_reduced_motion(
         "bars.filter((bar) => bar.color === '209,36,47').length < bars.length / 10"
         " && bars.at(-1).color === '209,217,224'",
     )
+
+
+def _box(page: Page, name: str) -> FloatRect:
+    """要素の位置と大きさを返す。"""
+    box = page.locator(_element(name)).bounding_box()
+    assert box is not None
+    return box
+
+
+@pytest.mark.parametrize(
+    "operate",
+    [
+        pytest.param(_start_recording, id="recording"),
+        pytest.param(_pause_recording, id="paused"),
+    ],
+)
+@pytest.mark.parametrize(
+    "width",
+    [
+        pytest.param(320, id="smallest"),
+        pytest.param(390, id="phone"),
+        pytest.param(545, id="panel_under_30rem"),
+    ],
+)
+def test_normal_stop_button_description_when_narrow(
+    web_page: OpenWebPage, width: int, operate: Callable[[Page], None]
+) -> None:
+    """録音中の表示の幅が 30rem 未満なら、録音停止・送信を 1 行目に幅いっぱい、一時停止と破棄を 2 行目に同じ幅で並べ、文言を省略しない（正常系）。"""
+    # 準備
+    page = web_page().page
+    page.set_viewport_size({"width": width, "height": 800})
+
+    # 実行
+    operate(page)
+
+    # 検証
+    recorder = _box(page, "recorder")
+    stop, pause, discard = (_box(page, name) for name in RECORDER_BUTTONS)
+    assert stop["x"] == pytest.approx(recorder["x"])
+    assert stop["width"] == pytest.approx(recorder["width"])
+    assert pause["y"] > stop["y"]
+    assert discard["y"] == pytest.approx(pause["y"])
+    assert discard["x"] > pause["x"]
+    assert discard["width"] == pytest.approx(pause["width"], abs=0.1)
+    assert page.evaluate(READ_CLIPPED_LABELS, list(RECORDER_BUTTONS)) == []
+
+
+@pytest.mark.parametrize(
+    "width",
+    [
+        pytest.param(546, id="panel_30rem"),
+        pytest.param(1280, id="desktop"),
+    ],
+)
+def test_normal_stop_button_description_when_wide(web_page: OpenWebPage, width: int) -> None:
+    """録音中の表示の幅が 30rem 以上なら、録音停止・送信、一時停止、破棄の順に 1 行に並べ、文言を省略しない（正常系）。"""
+    # 準備
+    page = web_page().page
+    page.set_viewport_size({"width": width, "height": 800})
+
+    # 実行
+    _start_recording(page)
+
+    # 検証
+    recorder = _box(page, "recorder")
+    stop, pause, discard = (_box(page, name) for name in RECORDER_BUTTONS)
+    assert stop["x"] == pytest.approx(recorder["x"])
+    assert pause["y"] == pytest.approx(stop["y"])
+    assert discard["y"] == pytest.approx(stop["y"])
+    assert pause["x"] > stop["x"] + stop["width"]
+    assert discard["x"] > pause["x"] + pause["width"]
+    assert page.evaluate(READ_CLIPPED_LABELS, list(RECORDER_BUTTONS)) == []
+
+
+def test_normal_recording_elapsed_description_when_paused(web_page: OpenWebPage) -> None:
+    """経過時間は、一時停止中のみ補足の色（残り時間と同じ色）にし、再開すると元の色に戻る（正常系）。"""
+    # 準備
+    page = web_page().page
+    _start_recording(page)
+    elapsed = page.locator(_element("recording_elapsed"))
+    expect(elapsed).to_have_css("color", "rgb(31, 35, 40)")
+
+    # 実行
+    page.locator(_element("pause_button")).click()
+
+    # 検証
+    expect(page.locator(_element("recording_remaining"))).to_have_css("color", "rgb(89, 99, 110)")
+    expect(elapsed).to_have_css("color", "rgb(89, 99, 110)")
+    page.locator(_element("pause_button")).click()
+    expect(elapsed).to_have_css("color", "rgb(31, 35, 40)")
+
+
+def test_normal_result_text_description_when_empty(web_page: OpenWebPage) -> None:
+    """起こした文字が空の結果には「文字なし」を表示する（正常系）。"""
+    # 準備・実行
+    opened = web_page(stored={RESULTS_KEY: EMPTY_RESULT})
+
+    # 検証
+    expect(opened.page.locator(_element("result_text"))).to_have_text("文字なし")

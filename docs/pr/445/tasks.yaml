@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T16:34:25.905095+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: TP-1・LAY-1・LIB-46 は設計の工程で修正済み。files.yml の行は、実装の工程で修正する
+    status: done
+    note: TP-1・LAY-1・LIB-46（設計の工程で修正済み）。files.yml の行は、新規ファイルの作成後に実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-26T16:38:43.511334+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

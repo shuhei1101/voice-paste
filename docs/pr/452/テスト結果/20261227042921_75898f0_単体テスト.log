@@ -1,0 +1,820 @@
+実装の前の Red。失敗は次の 2 件のみで、どちらも実装が無いことによる。
+- test_result_item_region_name・test_results_section_region_names: role="region" の要素に名前が無い
+
+ほかの 149 件は、変更前からあるテスト。result-item.test.tsx と result-item.browser.test.tsx は、追加する props の position を指定する変更のみで、確認する内容は変えていない。
+
+$ gh workflow run test.yml -f layer=frontend-unit（TP-1 の TL-7 の run_runner。GitHub Actions の実行 51996889331）
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 16ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 395ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (8 tests) 348ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 12ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 631ms
+   ✓ test_send_section_record_click_when_needs_resend 333ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 9ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (8 tests | 1 failed) 411ms
+   ✓ test_result_item_when_running 51ms
+   ✓ test_result_item_when_running_without_progress 6ms
+   ✓ test_result_item_copy 148ms
+   ✓ test_result_item_copy_when_denied 66ms
+   ✓ test_result_item_copy_after_denied 67ms
+   ✓ test_result_item_when_failed 12ms
+   ✓ test_result_item_when_empty_text 13ms
+   × test_result_item_region_name 46ms
+ ✓  jsdom  src/features/web-transcription/transcription/waveform.test.ts (5 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 548ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 217ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 36ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (4 tests | 1 failed) 391ms
+   ✓ test_results_section_when_empty 64ms
+   ✓ test_results_section 94ms
+   × test_results_section_region_names 64ms
+   ✓ test_results_section_delete 166ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 142ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 328ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 211ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 144ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 241ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 294ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 268ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 142ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 113ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 88ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 6ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 6ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 93ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx (12 tests) 5192ms
+   ✓ test_recording_waveform 418ms
+   ✓ test_recording_waveform_when_paused 525ms
+   ✓ test_recording_waveform_when_hidden 1508ms
+   ✓ test_recording_waveform_when_paused_and_resized 357ms
+   ✓ test_recording_waveform_when_paused_and_color_scheme_changed 356ms
+   ✓ test_recording_waveform_when_stalled 1254ms
+   ✓ test_recording_waveform_unmount 309ms
+ ✓  browser (chromium)  src/shared/adapters/audio-level.browser.test.ts (7 tests) 424ms
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_six_lines
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_five_lines
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_root_font_size_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_root_font_size_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/result-item.browser.test.tsx (4 tests) 551ms
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_paused
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_discarded
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (5 tests) 4171ms
+   ✓ test_use_recorder 1276ms
+   ✓ test_use_recorder_when_paused 2768ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 112ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 11ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 757ms
+   ✓ test_send_section_discard_focus 756ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 76ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx > test_result_item_region_name
+TestingLibraryElementError: Unable to find an accessible element with the role "region" and name "2 件目の起こした文字"
+
+Here are the accessible roles:
+
+  listitem:
+
+  Name "":
+  <li
+    class="m_1b7284a3 mantine-Paper-root"
+    data-element="result"
+    data-with-border="true"
+    style="padding: var(--mantine-spacing-sm);"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_time"
+    data-size="xs"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "a.mp3":
+  <p
+    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+    data-element="result_source"
+    data-size="xs"
+    data-truncate="end"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+    title="a.mp3"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_text"
+    data-size="sm"
+    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "コピー":
+  <button
+    aria-label="コピー"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="copy_button"
+    data-size="input-sm"
+    data-variant="default"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+    type="button"
+  />
+
+  Name "この結果を削除":
+  <button
+    aria-label="この結果を削除"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="delete_button"
+    data-size="input-sm"
+    data-variant="light"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"
+    type="button"
+  />
+
+  --------------------------------------------------
+  region:
+
+  Name "":
+  <div
+    class="m_b912df4e mantine-Spoiler-content"
+    data-reduce-motion="true"
+    id="mantine-lyavlccd6-region"
+    role="region"
+    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <li
+      class="m_1b7284a3 mantine-Paper-root"
+      data-element="result"
+      data-with-border="true"
+      style="padding: var(--mantine-spacing-sm);"
+    >
+      <div
+        class="m_6d731127 mantine-Stack-root"
+        style="--stack-gap: var(--mantine-spacing-xs); --stack-align: stretch; --stack-justify: flex-start;"
+      >
+        <div
+          class="m_4081bf90 mantine-Group-root"
+          style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: nowrap;"
+        >
+          <div
+            class="_meta_1971b7 m_4081bf90 mantine-Group-root"
+            style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+          >
+            <p
+              class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+              data-element="result_time"
+              data-size="xs"
+              data-variant="dimmed"
+              style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+            >
+              03/02 00:04
+            </p>
+            <p
+              class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+              data-element="result_source"
+              data-size="xs"
+              data-truncate="end"
+              data-variant="dimmed"
+              style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+              title="a.mp3"
+            >
+              a.mp3
+            </p>
+          </div>
+          <div
+            class="m_4081bf90 mantine-Group-root"
+            style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+          >
+            <button
+              aria-label="コピー"
+              class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+              data-element="copy_button"
+              data-size="input-sm"
+              data-variant="default"
+              style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+              type="button"
+            >
+              <span
+                class="m_8d3afb97 mantine-ActionIcon-icon"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-copy"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <rect
+                    height="14"
+                    rx="2"
+                    ry="2"
+                    width="14"
+                    x="8"
+                    y="8"
+                  />
+                  <path
+                    d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+                  />
+                </svg>
+              </span>
+            </button>
+            <span
+              aria-live="polite"
+              class="m_515a97f8 mantine-VisuallyHidden-root"
+            />
+            <button
+              aria-label="この結果を削除"
+              class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+              data-element="delete_button"
+              data-size="input-sm"
+              data-variant="light"
+              style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"
+              type="button"
+            >
+              <span
+                class="m_8d3afb97 mantine-ActionIcon-icon"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-trash lucide-trash-2"
+                  fill="none"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10 11v6"
+                  />
+                  <path
+                    d="M14 11v6"
+                  />
+                  <path
+                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"
+                  />
+                  <path
+                    d="M3 6h18"
+                  />
+                  <path
+                    d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                  />
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+        <div
+          class="m_559cce2d mantine-Spoiler-root"
+          id="mantine-lyavlccd6"
+          style="--spoiler-transition-duration: 0ms;"
+        >
+          <div
+            class="m_b912df4e mantine-Spoiler-content"
+            data-reduce-motion="true"
+            id="mantine-lyavlccd6-region"
+            role="region"
+            style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"
+          >
+            <div>
+              <p
+                class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"
+                data-element="result_text"
+                data-size="sm"
+                style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"
+              >
+                こんにちは
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  </div>
+</body>
+ ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-transcription/transcription/components/result-item.test.tsx:119:17
+    117|   const { container } = renderWithProviders(<ResultItem entry={entry({…
+    118|   // 検証
+    119|   expect(screen.getByRole("region", { name: "2 件目の起こした文字" })).toContai…
+       |                 ^
+    120| });
+    121|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx > test_results_section_region_names
+TestingLibraryElementError: Unable to find an accessible element with the role "region" and name `/件目の起こした文字$/`
+
+Here are the accessible roles:
+
+  region:
+
+  Name "結果":
+  <section
+    aria-labelledby="results-heading"
+    class="m_1b7284a3 mantine-Paper-root"
+    data-with-border="true"
+    style="--paper-radius: var(--mantine-radius-md); padding: var(--mantine-spacing-md);"
+  />
+
+  Name "":
+  <div
+    class="m_b912df4e mantine-Spoiler-content"
+    data-reduce-motion="true"
+    id="mantine-6kfpgi5ws-region"
+    role="region"
+    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"
+  />
+
+  Name "":
+  <div
+    class="m_b912df4e mantine-Spoiler-content"
+    data-reduce-motion="true"
+    id="mantine-uvr9h3eer-region"
+    role="region"
+    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"
+  />
+
+  --------------------------------------------------
+  heading:
+
+  Name "結果":
+  <h2
+    class="m_8a5d1357 mantine-Title-root"
+    data-element="results_heading"
+    data-order="2"
+    data-size="h3"
+    id="results-heading"
+    style="--title-fw: var(--mantine-h3-font-weight); --title-lh: var(--mantine-h3-line-height); --title-fz: var(--mantine-h3-font-size);"
+  />
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+    data-element="results_meta"
+    data-size="xs"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_time"
+    data-size="xs"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "a.mp3":
+  <p
+    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+    data-element="result_source"
+    data-size="xs"
+    data-truncate="end"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+    title="a.mp3"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_text"
+    data-size="sm"
+    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_time"
+    data-size="xs"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "a.mp3":
+  <p
+    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+    data-element="result_source"
+    data-size="xs"
+    data-truncate="end"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+    title="a.mp3"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _label_c2dcdd m_b6d8b162 mantine-Text-root"
+    data-size="xs"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_time"
+    data-size="xs"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+  />
+
+  Name "a.mp3":
+  <p
+    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+    data-element="result_source"
+    data-size="xs"
+    data-truncate="end"
+    data-variant="dimmed"
+    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+    title="a.mp3"
+  />
+
+  Name "":
+  <p
+    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"
+    data-element="result_text"
+    data-size="sm"
+    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"
+  />
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  <ul
+    aria-live="polite"
+    class="_list_9d7d4c m_6d731127 mantine-Stack-root"
+    data-element="results_list"
+    style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"
+  />
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  <li
+    class="m_1b7284a3 mantine-Paper-root"
+    data-element="result"
+    data-with-border="true"
+    style="padding: var(--mantine-spacing-sm);"
+  />
+
+  Name "":
+  <li
+    class="m_1b7284a3 mantine-Paper-root"
+    data-element="result"
+    data-with-border="true"
+    style="padding: var(--mantine-spacing-sm);"
+  />
+
+  Name "":
+  <li
+    class="m_1b7284a3 mantine-Paper-root"
+    data-element="result"
+    data-with-border="true"
+    style="padding: var(--mantine-spacing-sm);"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "コピー":
+  <button
+    aria-label="コピー"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="copy_button"
+    data-size="input-sm"
+    data-variant="default"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+    type="button"
+  />
+
+  Name "この結果を削除":
+  <button
+    aria-label="この結果を削除"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="delete_button"
+    data-size="input-sm"
+    data-variant="light"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"
+    type="button"
+  />
+
+  Name "コピー":
+  <button
+    aria-label="コピー"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="copy_button"
+    data-size="input-sm"
+    data-variant="default"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+    type="button"
+  />
+
+  Name "この結果を削除":
+  <button
+    aria-label="この結果を削除"
+    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+    data-element="delete_button"
+    data-size="input-sm"
+    data-variant="light"
+    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"
+    type="button"
+  />
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  <div
+    class="_status_c2dcdd m_4081bf90 mantine-Group-root"
+    data-element="result_status"
+    data-tone="busy"
+    role="status"
+    style="--group-gap: calc(0.25rem * var(--mantine-scale)); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="results-heading"
+      class="m_1b7284a3 mantine-Paper-root"
+      data-with-border="true"
+      style="--paper-radius: var(--mantine-radius-md); padding: var(--mantine-spacing-md);"
+    >
+      <div
+        class="m_6d731127 mantine-Stack-root"
+        style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"
+      >
+        <div
+          class="m_4081bf90 mantine-Group-root"
+          style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: wrap;"
+        >
+          <h2
+            class="m_8a5d1357 mantine-Title-root"
+            data-element="results_heading"
+            data-order="2"
+            data-size="h3"
+            id="results-heading"
+            style="--title-fw: var(--mantine-h3-font-weight); --title-lh: var(--mantine-h3-line-height); --title-fz: var(--mantine-h3-font-size);"
+          >
+            結果
+          </h2>
+          <p
+            class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+            data-element="results_meta"
+            data-size="xs"
+            data-variant="dimmed"
+            style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+          >
+            3 件・最大 10 件・保存 7 日
+          </p>
+        </div>
+        <ul
+          aria-live="polite"
+          class="_list_9d7d4c m_6d731127 mantine-Stack-root"
+          data-element="results_list"
+          style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"
+        >
+          <li
+            class="m_1b7284a3 mantine-Paper-root"
+            data-element="result"
+            data-with-border="true"
+            style="padding: var(--mantine-spacing-sm);"
+          >
+            <div
+              class="m_6d731127 mantine-Stack-root"
+              style="--stack-gap: var(--mantine-spacing-xs); --stack-align: stretch; --stack-justify: flex-start;"
+            >
+              <div
+                class="m_4081bf90 mantine-Group-root"
+                style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: nowrap;"
+              >
+                <div
+                  class="_meta_1971b7 m_4081bf90 mantine-Group-root"
+                  style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+                >
+                  <p
+                    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"
+                    data-element="result_time"
+                    data-size="xs"
+                    data-variant="dimmed"
+                    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+                  >
+                    03/02 00:04
+                  </p>
+                  <p
+                    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+                    data-element="result_source"
+                    data-size="xs"
+                    data-truncate="end"
+                    data-variant="dimmed"
+                    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+                    title="a.mp3"
+                  >
+                    a.mp3
+                  </p>
+                </div>
+                <div
+                  class="m_4081bf90 mantine-Group-root"
+                  style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+                >
+                  <button
+                    aria-label="コピー"
+                    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+                    data-element="copy_button"
+                    data-size="input-sm"
+                    data-variant="default"
+                    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+                    type="button"
+                  >
+                    <span
+                      class="m_8d3afb97 mantine-ActionIcon-icon"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        class="lucide lucide-copy"
+                        fill="none"
+                        height="16"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        width="16"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <rect
+                          height="14"
+                          rx="2"
+                          ry="2"
+                          width="14...
+ ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:109:15
+ ❯ src/features/web-transcription/transcription/components/results-section.test.tsx:53:26
+     51|   renderWithProviders(<ResultsSection />);
+     52|   // 検証
+     53|   const regions = screen.getAllByRole("region", { name: /件目の起こした文字$/ }…
+       |                          ^
+     54|   expect(regions).toHaveLength(2);
+     55|   expect(regions[0]).toHaveAccessibleName("1 件目の起こした文字");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 32 passed (34)
+      Tests  2 failed | 149 passed (151)
+   Start at  19:27:53
+   Duration  30.88s (import 29%, tests 29%, environment 28%, setup 7%, transform 6%, worker 2%)
+
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/result-item.test.tsx > test_result_item_region_name,line=119,column=17::TestingLibraryElementError: Unable to find an accessible element with the role "region" and name "2 件目の起こした文字"%0A%0AHere are the accessible roles:%0A%0A  listitem:%0A%0A  Name "":%0A  <li%0A    class="m_1b7284a3 mantine-Paper-root"%0A    data-element="result"%0A    data-with-border="true"%0A    style="padding: var(--mantine-spacing-sm);"%0A  />%0A%0A  --------------------------------------------------%0A  paragraph:%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_time"%0A    data-size="xs"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "a.mp3":%0A  <p%0A    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A    data-element="result_source"%0A    data-size="xs"%0A    data-truncate="end"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A    title="a.mp3"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_text"%0A    data-size="sm"%0A    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"%0A  />%0A%0A  --------------------------------------------------%0A  button:%0A%0A  Name "コピー":%0A  <button%0A    aria-label="コピー"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="copy_button"%0A    data-size="input-sm"%0A    data-variant="default"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A    type="button"%0A  />%0A%0A  Name "この結果を削除":%0A  <button%0A    aria-label="この結果を削除"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="delete_button"%0A    data-size="input-sm"%0A    data-variant="light"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"%0A    type="button"%0A  />%0A%0A  --------------------------------------------------%0A  region:%0A%0A  Name "":%0A  <div%0A    class="m_b912df4e mantine-Spoiler-content"%0A    data-reduce-motion="true"%0A    id="mantine-lyavlccd6-region"%0A    role="region"%0A    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"%0A  />%0A%0A  --------------------------------------------------%0A%0AIgnored nodes: comments, script, style%0A<body>%0A  <div>%0A    <li%0A      class="m_1b7284a3 mantine-Paper-root"%0A      data-element="result"%0A      data-with-border="true"%0A      style="padding: var(--mantine-spacing-sm);"%0A    >%0A      <div%0A        class="m_6d731127 mantine-Stack-root"%0A        style="--stack-gap: var(--mantine-spacing-xs); --stack-align: stretch; --stack-justify: flex-start;"%0A      >%0A        <div%0A          class="m_4081bf90 mantine-Group-root"%0A          style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: nowrap;"%0A        >%0A          <div%0A            class="_meta_1971b7 m_4081bf90 mantine-Group-root"%0A            style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A          >%0A            <p%0A              class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A              data-element="result_time"%0A              data-size="xs"%0A              data-variant="dimmed"%0A              style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A            >%0A              03/02 00:04%0A            </p>%0A            <p%0A              class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A              data-element="result_source"%0A              data-size="xs"%0A              data-truncate="end"%0A              data-variant="dimmed"%0A              style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A              title="a.mp3"%0A            >%0A              a.mp3%0A            </p>%0A          </div>%0A          <div%0A            class="m_4081bf90 mantine-Group-root"%0A            style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A          >%0A            <button%0A              aria-label="コピー"%0A              class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A              data-element="copy_button"%0A              data-size="input-sm"%0A              data-variant="default"%0A              style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A              type="button"%0A            >%0A              <span%0A                class="m_8d3afb97 mantine-ActionIcon-icon"%0A              >%0A                <svg%0A                  aria-hidden="true"%0A                  class="lucide lucide-copy"%0A                  fill="none"%0A                  height="16"%0A                  stroke="currentColor"%0A                  stroke-linecap="round"%0A                  stroke-linejoin="round"%0A                  stroke-width="2"%0A                  viewBox="0 0 24 24"%0A                  width="16"%0A                  xmlns="http://www.w3.org/2000/svg"%0A                >%0A                  <rect%0A                    height="14"%0A                    rx="2"%0A                    ry="2"%0A                    width="14"%0A                    x="8"%0A                    y="8"%0A                  />%0A                  <path%0A                    d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"%0A                  />%0A                </svg>%0A              </span>%0A            </button>%0A            <span%0A              aria-live="polite"%0A              class="m_515a97f8 mantine-VisuallyHidden-root"%0A            />%0A            <button%0A              aria-label="この結果を削除"%0A              class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A              data-element="delete_button"%0A              data-size="input-sm"%0A              data-variant="light"%0A              style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"%0A              type="button"%0A            >%0A              <span%0A                class="m_8d3afb97 mantine-ActionIcon-icon"%0A              >%0A                <svg%0A                  aria-hidden="true"%0A                  class="lucide lucide-trash lucide-trash-2"%0A                  fill="none"%0A                  height="16"%0A                  stroke="currentColor"%0A                  stroke-linecap="round"%0A                  stroke-linejoin="round"%0A                  stroke-width="2"%0A                  viewBox="0 0 24 24"%0A                  width="16"%0A                  xmlns="http://www.w3.org/2000/svg"%0A                >%0A                  <path%0A                    d="M10 11v6"%0A                  />%0A                  <path%0A                    d="M14 11v6"%0A                  />%0A                  <path%0A                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"%0A                  />%0A                  <path%0A                    d="M3 6h18"%0A                  />%0A                  <path%0A                    d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"%0A                  />%0A                </svg>%0A              </span>%0A            </button>%0A          </div>%0A        </div>%0A        <div%0A          class="m_559cce2d mantine-Spoiler-root"%0A          id="mantine-lyavlccd6"%0A          style="--spoiler-transition-duration: 0ms;"%0A        >%0A          <div%0A            class="m_b912df4e mantine-Spoiler-content"%0A            data-reduce-motion="true"%0A            id="mantine-lyavlccd6-region"%0A            role="region"%0A            style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"%0A          >%0A            <div>%0A              <p%0A                class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"%0A                data-element="result_text"%0A                data-size="sm"%0A                style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"%0A              >%0A                こんにちは%0A              </p>%0A            </div>%0A          </div>%0A        </div>%0A      </div>%0A    </li>%0A  </div>%0A</body>%0A ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:52:17%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:95:19%0A ❯ src/features/web-transcription/transcription/components/result-item.test.tsx:119:17%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/results-section.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/results-section.test.tsx > test_results_section_region_names,line=53,column=26::TestingLibraryElementError: Unable to find an accessible element with the role "region" and name `/件目の起こした文字$/`%0A%0AHere are the accessible roles:%0A%0A  region:%0A%0A  Name "結果":%0A  <section%0A    aria-labelledby="results-heading"%0A    class="m_1b7284a3 mantine-Paper-root"%0A    data-with-border="true"%0A    style="--paper-radius: var(--mantine-radius-md); padding: var(--mantine-spacing-md);"%0A  />%0A%0A  Name "":%0A  <div%0A    class="m_b912df4e mantine-Spoiler-content"%0A    data-reduce-motion="true"%0A    id="mantine-6kfpgi5ws-region"%0A    role="region"%0A    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"%0A  />%0A%0A  Name "":%0A  <div%0A    class="m_b912df4e mantine-Spoiler-content"%0A    data-reduce-motion="true"%0A    id="mantine-uvr9h3eer-region"%0A    role="region"%0A    style="--mantine-scale: 1; max-height: calc(562949953421311.94rem * var(--mantine-scale));"%0A  />%0A%0A  --------------------------------------------------%0A  heading:%0A%0A  Name "結果":%0A  <h2%0A    class="m_8a5d1357 mantine-Title-root"%0A    data-element="results_heading"%0A    data-order="2"%0A    data-size="h3"%0A    id="results-heading"%0A    style="--title-fw: var(--mantine-h3-font-weight); --title-lh: var(--mantine-h3-line-height); --title-fz: var(--mantine-h3-font-size);"%0A  />%0A%0A  --------------------------------------------------%0A  paragraph:%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A    data-element="results_meta"%0A    data-size="xs"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_time"%0A    data-size="xs"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "a.mp3":%0A  <p%0A    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A    data-element="result_source"%0A    data-size="xs"%0A    data-truncate="end"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A    title="a.mp3"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_text"%0A    data-size="sm"%0A    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_time"%0A    data-size="xs"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "a.mp3":%0A  <p%0A    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A    data-element="result_source"%0A    data-size="xs"%0A    data-truncate="end"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A    title="a.mp3"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _label_c2dcdd m_b6d8b162 mantine-Text-root"%0A    data-size="xs"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_time"%0A    data-size="xs"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A  />%0A%0A  Name "a.mp3":%0A  <p%0A    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A    data-element="result_source"%0A    data-size="xs"%0A    data-truncate="end"%0A    data-variant="dimmed"%0A    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A    title="a.mp3"%0A  />%0A%0A  Name "":%0A  <p%0A    class="_focus_701a47 _text_701a47 _text_1971b7 m_b6d8b162 mantine-Text-root"%0A    data-element="result_text"%0A    data-size="sm"%0A    style="--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm);"%0A  />%0A%0A  --------------------------------------------------%0A  list:%0A%0A  Name "":%0A  <ul%0A    aria-live="polite"%0A    class="_list_9d7d4c m_6d731127 mantine-Stack-root"%0A    data-element="results_list"%0A    style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"%0A  />%0A%0A  --------------------------------------------------%0A  listitem:%0A%0A  Name "":%0A  <li%0A    class="m_1b7284a3 mantine-Paper-root"%0A    data-element="result"%0A    data-with-border="true"%0A    style="padding: var(--mantine-spacing-sm);"%0A  />%0A%0A  Name "":%0A  <li%0A    class="m_1b7284a3 mantine-Paper-root"%0A    data-element="result"%0A    data-with-border="true"%0A    style="padding: var(--mantine-spacing-sm);"%0A  />%0A%0A  Name "":%0A  <li%0A    class="m_1b7284a3 mantine-Paper-root"%0A    data-element="result"%0A    data-with-border="true"%0A    style="padding: var(--mantine-spacing-sm);"%0A  />%0A%0A  --------------------------------------------------%0A  button:%0A%0A  Name "コピー":%0A  <button%0A    aria-label="コピー"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="copy_button"%0A    data-size="input-sm"%0A    data-variant="default"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A    type="button"%0A  />%0A%0A  Name "この結果を削除":%0A  <button%0A    aria-label="この結果を削除"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="delete_button"%0A    data-size="input-sm"%0A    data-variant="light"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"%0A    type="button"%0A  />%0A%0A  Name "コピー":%0A  <button%0A    aria-label="コピー"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="copy_button"%0A    data-size="input-sm"%0A    data-variant="default"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A    type="button"%0A  />%0A%0A  Name "この結果を削除":%0A  <button%0A    aria-label="この結果を削除"%0A    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A    data-element="delete_button"%0A    data-size="input-sm"%0A    data-variant="light"%0A    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-red-light); --ai-hover: var(--mantine-color-red-light-hover); --ai-color: var(--mantine-color-red-light-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent;"%0A    type="button"%0A  />%0A%0A  --------------------------------------------------%0A  status:%0A%0A  Name "":%0A  <div%0A    class="_status_c2dcdd m_4081bf90 mantine-Group-root"%0A    data-element="result_status"%0A    data-tone="busy"%0A    role="status"%0A    style="--group-gap: calc(0.25rem * var(--mantine-scale)); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A  />%0A%0A  --------------------------------------------------%0A%0AIgnored nodes: comments, script, style%0A<body>%0A  <div>%0A    <section%0A      aria-labelledby="results-heading"%0A      class="m_1b7284a3 mantine-Paper-root"%0A      data-with-border="true"%0A      style="--paper-radius: var(--mantine-radius-md); padding: var(--mantine-spacing-md);"%0A    >%0A      <div%0A        class="m_6d731127 mantine-Stack-root"%0A        style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"%0A      >%0A        <div%0A          class="m_4081bf90 mantine-Group-root"%0A          style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: wrap;"%0A        >%0A          <h2%0A            class="m_8a5d1357 mantine-Title-root"%0A            data-element="results_heading"%0A            data-order="2"%0A            data-size="h3"%0A            id="results-heading"%0A            style="--title-fw: var(--mantine-h3-font-weight); --title-lh: var(--mantine-h3-line-height); --title-fz: var(--mantine-h3-font-size);"%0A          >%0A            結果%0A          </h2>%0A          <p%0A            class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A            data-element="results_meta"%0A            data-size="xs"%0A            data-variant="dimmed"%0A            style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A          >%0A            3 件・最大 10 件・保存 7 日%0A          </p>%0A        </div>%0A        <ul%0A          aria-live="polite"%0A          class="_list_9d7d4c m_6d731127 mantine-Stack-root"%0A          data-element="results_list"%0A          style="--stack-gap: var(--mantine-spacing-sm); --stack-align: stretch; --stack-justify: flex-start;"%0A        >%0A          <li%0A            class="m_1b7284a3 mantine-Paper-root"%0A            data-element="result"%0A            data-with-border="true"%0A            style="padding: var(--mantine-spacing-sm);"%0A          >%0A            <div%0A              class="m_6d731127 mantine-Stack-root"%0A              style="--stack-gap: var(--mantine-spacing-xs); --stack-align: stretch; --stack-justify: flex-start;"%0A            >%0A              <div%0A                class="m_4081bf90 mantine-Group-root"%0A                style="--group-gap: var(--mantine-spacing-md); --group-align: center; --group-justify: space-between; --group-wrap: nowrap;"%0A              >%0A                <div%0A                  class="_meta_1971b7 m_4081bf90 mantine-Group-root"%0A                  style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A                >%0A                  <p%0A                    class="_focus_701a47 _text_701a47 _time_1971b7 m_b6d8b162 mantine-Text-root"%0A                    data-element="result_time"%0A                    data-size="xs"%0A                    data-variant="dimmed"%0A                    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A                  >%0A                    03/02 00:04%0A                  </p>%0A                  <p%0A                    class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A                    data-element="result_source"%0A                    data-size="xs"%0A                    data-truncate="end"%0A                    data-variant="dimmed"%0A                    style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A                    title="a.mp3"%0A                  >%0A                    a.mp3%0A                  </p>%0A                </div>%0A                <div%0A                  class="m_4081bf90 mantine-Group-root"%0A                  style="--group-gap: var(--mantine-spacing-xs); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A                >%0A                  <button%0A                    aria-label="コピー"%0A                    class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A                    data-element="copy_button"%0A                    data-size="input-sm"%0A                    data-variant="default"%0A                    style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A                    type="button"%0A                  >%0A                    <span%0A                      class="m_8d3afb97 mantine-ActionIcon-icon"%0A                    >%0A                      <svg%0A                        aria-hidden="true"%0A                        class="lucide lucide-copy"%0A                        fill="none"%0A                        height="16"%0A                        stroke="currentColor"%0A                        stroke-linecap="round"%0A                        stroke-linejoin="round"%0A                        stroke-width="2"%0A                        viewBox="0 0 24 24"%0A                        width="16"%0A                        xmlns="http://www.w3.org/2000/svg"%0A                      >%0A                        <rect%0A                          height="14"%0A                          rx="2"%0A                          ry="2"%0A                          width="14...%0A ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:109:15%0A ❯ src/features/web-transcription/transcription/components/results-section.test.tsx:53:26%0A%0A
+exit=1

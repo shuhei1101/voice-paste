@@ -41,6 +41,21 @@ test("test_results_section", () => {
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
 
+// 領域の読み上げ名を結果ごとに変える（正常系）
+test("test_results_section_region_names", () => {
+  // 準備
+  useTranscriptionStore.setState({
+    results: [entry("j1", "一つ目"), { ...entry("j2", ""), state: "running", text: null }, entry("j3", "三つ目")],
+  });
+  // 実行
+  renderWithProviders(<ResultsSection />);
+  // 検証
+  const regions = screen.getAllByRole("region", { name: /件目の起こした文字$/ });
+  expect(regions).toHaveLength(2);
+  expect(regions[0]).toHaveAccessibleName("1 件目の起こした文字");
+  expect(regions[1]).toHaveAccessibleName("3 件目の起こした文字");
+});
+
 test("test_results_section_delete", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "一つ目"), entry("j2", "二つ目")] });
   const user = userEvent.setup();

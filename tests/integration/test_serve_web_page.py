@@ -27,7 +27,7 @@ from tests.support.audio import write_silent_wav
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from playwright.sync_api import FloatRect, Page
+    from playwright.sync_api import FloatRect, Locator, Page
 
 type OpenWebPage = Callable[..., WebPage]
 """conftest の web_page が返す、画面をブラウザで開く関数。"""
@@ -1298,20 +1298,7 @@ def test_normal_result_source_description_when_long_name(web_page: OpenWebPage) 
 
 def _stored_result(text: str) -> dict[str, str]:
     """起こした文字が text の結果 1 件を、端末に覚えた値にする。"""
-    return {
-        RESULTS_KEY: json.dumps(
-            [
-                {
-                    "job_id": "done",
-                    "state": "done",
-                    "source": "a.mp3",
-                    "duration_sec": None,
-                    "sent_at": "2099-01-01T00:00:00+00:00",
-                    "text": text,
-                }
-            ]
-        )
-    }
+    return _stored_results(("done", "done", text))
 
 
 def _collapsed_height(page: Page) -> float:
@@ -1357,6 +1344,108 @@ def test_normal_result_text_description_when_toggled(web_page: OpenWebPage) -> N
     toggle.click()
     expect(toggle).to_have_text("続きを読む")
     assert _collapsed_height(page) == pytest.approx(101.5, abs=0.5)
+
+
+def _stored_results(*results: tuple[str, str, str | None]) -> dict[str, str]:
+    """（ジョブの ID・状態・起こした文字）の並びを、日時と元の音声が同じ結果の一覧として、端末に覚えた値にする。"""
+    return {
+        RESULTS_KEY: json.dumps(
+            [
+                {
+                    "job_id": job_id,
+                    "state": state,
+                    "source": "a.mp3",
+                    "duration_sec": None,
+                    "sent_at": "2099-01-01T00:00:00+00:00",
+                    "text": text,
+                }
+                for job_id, state, text in results
+            ]
+        )
+    }
+
+
+def _result_regions(page: Page) -> Locator:
+    """起こした文字を入れる領域を、一覧の上から順に指す。"""
+    return page.locator(f"{_element('result')} [role=region]")
+
+
+def test_normal_result_text_accessible_name(web_page: OpenWebPage) -> None:
+    """起こした文字の領域の読み上げ名は、終わっていない件を含む一覧の順番で、日時と元の音声が同じ結果でも異なる（正常系）。"""
+    # 実行（1 件目は折りたたむ 6 行、3 件目は折りたたまない 1 行）
+    page = web_page(
+        stored=_stored_results(
+            ("six-lines", "done", "1\n2\n3\n4\n5\n6"),
+            ("pending", "queued", None),
+            ("one-line", "done", "1"),
+        )
+    ).page
+
+    # 検証
+    expect(page.locator(_element("result_status"))).to_have_text("文字起こし待ち")
+    regions = _result_regions(page)
+    expect(regions).to_have_count(2)
+    expect(regions.nth(0)).to_have_accessible_name("1 件目の起こした文字")
+    expect(regions.nth(1)).to_have_accessible_name("3 件目の起こした文字")
+
+
+def test_normal_result_text_accessible_name_when_failed(web_page: OpenWebPage) -> None:
+    """失敗した件が上にあっても、起こした文字の領域の読み上げ名は、その件を含む一覧の順番にする（正常系）。"""
+    # 準備
+    page = web_page(stored=_stored_results(("failed", "queued", None), ("done", "done", "x"))).page
+
+    # 実行
+    page.route(
+        "**/web/transcriptions/failed",
+        lambda route: route.fulfill(
+            json={
+                "job_id": "failed",
+                "state": "failed",
+                "progress": 0,
+                "reports_progress": False,
+                "text": None,
+                "error": "x",
+            }
+        ),
+    )
+
+    # 検証
+    expect(page.locator(_element("result_status"))).to_have_text("文字起こし失敗")
+    expect(_result_regions(page)).to_have_accessible_name("2 件目の起こした文字")
+
+
+def test_normal_result_text_accessible_name_when_added(web_page: OpenWebPage) -> None:
+    """音声を送信して件が先頭に増えると、起こした文字の領域の読み上げ名の順番が 1 つ増える（正常系）。"""
+    # 準備
+    page = web_page(stored=_stored_results(("done", "done", "x"))).page
+    expect(_result_regions(page)).to_have_accessible_name("1 件目の起こした文字")
+
+    # 実行
+    page.locator("input[type=file]").set_input_files(
+        {"name": "b.mp3", "mimeType": "audio/mpeg", "buffer": b"0"}
+    )
+
+    # 検証
+    expect(page.locator(_element("result_status"))).to_have_text("文字起こし待ち")
+    expect(_result_regions(page)).to_have_accessible_name("2 件目の起こした文字")
+
+
+def test_normal_result_text_accessible_name_when_deleted(web_page: OpenWebPage) -> None:
+    """上の結果を削除すると、残った起こした文字の領域の読み上げ名の順番が 1 つ減る（正常系）。"""
+    # 準備
+    page = web_page(
+        stored=_stored_results(("first", "done", "一つ目"), ("second", "done", "二つ目"))
+    ).page
+    regions = _result_regions(page)
+    expect(regions.nth(1)).to_have_accessible_name("2 件目の起こした文字")
+
+    # 実行
+    page.locator(_element("delete_button")).first.click()
+    page.locator(_element("delete_confirm")).click()
+
+    # 検証
+    expect(regions).to_have_text(["二つ目"])
+    expect(regions).to_have_accessible_name("1 件目の起こした文字")
 
 
 @pytest.mark.parametrize(

@@ -33,10 +33,11 @@ export const ResultsSection = () => {
           </Text>
         ) : (
           <Stack component="ul" gap="sm" className={classes["list"]} aria-live="polite" data-element="results_list">
-            {results.map((entry) => (
+            {results.map((entry, index) => (
               <ResultItem
                 key={entry.jobId}
                 entry={entry}
+                position={index + 1}
                 onDelete={() => {
                   setDeleting(entry);
                 }}

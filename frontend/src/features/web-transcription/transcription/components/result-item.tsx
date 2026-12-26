@@ -26,6 +26,8 @@ import { StatusText } from "./status-text";
 
 type ResultItemProps = {
   entry: ResultEntry;
+  /** 結果の一覧を上から数えた順番（1 始まり） */
+  position: number;
   /** 削除ボタンを押した */
   onDelete: () => void;
 };
@@ -122,8 +124,14 @@ type Collapse = {
 /** 高さを取得するまでの値（折りたたまない） */
 const NOT_COLLAPSED: Collapse = { maxHeight: Number.MAX_SAFE_INTEGER, scale: 1 };
 
+type ResultTextProps = {
+  text: string;
+  /** 文字を入れる領域の読み上げ名 */
+  label: string;
+};
+
 /** 起こした文字。`COLLAPSED_LINES` 行を超えたら折りたたむ */
-const ResultText = ({ text }: { text: string }) => {
+const ResultText = ({ text, label }: ResultTextProps) => {
   // 行の高さはテーマ、文字の大きさの既定はブラウザーが決めるため、描画した要素から求める
   const [collapse, setCollapse] = useState(NOT_COLLAPSED);
   // ref の関数が描画のたびに変わると、測定と再描画を繰り返すため固定する
@@ -153,7 +161,7 @@ const ResultText = ({ text }: { text: string }) => {
         </Group>
       }
       transitionDuration={0}
-      attributes={{ control: { "data-element": "result_toggle" } }}
+      attributes={{ control: { "data-element": "result_toggle" }, content: { "aria-label": label } }}
     >
       <Text ref={measure} size="sm" className={classes["text"]} data-element="result_text">
         {text === "" ? "文字なし" : text}
@@ -163,7 +171,7 @@ const ResultText = ({ text }: { text: string }) => {
 };
 
 /** 結果 1 件を状態ごとに描く */
-export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
+export const ResultItem = ({ entry, position, onDelete }: ResultItemProps) => {
   const done = entry.state === "done";
   const text = entry.text ?? "";
   const clipboard = useClipboard({ timeout: COPIED_MS });
@@ -215,7 +223,7 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
         )}
         {(entry.state === "queued" || entry.state === "running") && <PendingStatus entry={entry} />}
         {(entry.state === "failed" || entry.state === "not_found") && <FailedStatus entry={entry} />}
-        {done && <ResultText text={text} />}
+        {done && <ResultText text={text} label={`${String(position)} 件目の起こした文字`} />}
       </Stack>
     </Paper>
   );

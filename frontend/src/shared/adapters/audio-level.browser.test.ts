@@ -1,3 +1,5 @@
+import { userEvent } from "vitest/browser";
+
 import { openAudioLevelMeter } from "./audio-level";
 
 const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
@@ -33,6 +35,11 @@ function recordContexts(onCreate: (context: AudioContext) => void = () => {}): A
   );
   return contexts;
 }
+
+// ブラウザは、利用者の操作が無いページの AudioContext を止めたままにする
+beforeAll(async () => {
+  await userEvent.click(document.body);
+});
 
 afterEach(async () => {
   vi.unstubAllGlobals();

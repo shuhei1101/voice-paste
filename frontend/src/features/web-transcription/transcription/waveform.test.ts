@@ -6,9 +6,10 @@ type Bar = { x: number; y: number; width: number; height: number; color: string 
 function fakeContext() {
   const bars: Bar[] = [];
   let pending: Omit<Bar, "color">[] = [];
+  const setTransform = vi.fn();
   const context = {
     fillStyle: "",
-    setTransform: vi.fn(),
+    setTransform,
     clearRect: vi.fn(),
     beginPath: () => {
       pending = [];
@@ -20,7 +21,7 @@ function fakeContext() {
       bars.push(...pending.map((bar) => ({ ...bar, color: context.fillStyle })));
     },
   };
-  return { context: context as unknown as CanvasRenderingContext2D, bars };
+  return { context: context as unknown as CanvasRenderingContext2D, bars, setTransform };
 }
 
 const COLOR = "red";
@@ -29,7 +30,7 @@ const REST_COLOR = "gray";
 // 右端を最新の音量にして並べる（正常系）
 test("test_draw_bars", () => {
   // 準備
-  const { context, bars } = fakeContext();
+  const { context, bars, setTransform } = fakeContext();
   // 実行
   drawBars({ context, levels: [0.5, 1], size: { width: 20, height: 48, scale: 2 }, color: COLOR });
   // 検証
@@ -37,7 +38,7 @@ test("test_draw_bars", () => {
     { x: 17, y: 0, width: 3, height: 48, color: COLOR },
     { x: 12, y: 12, width: 3, height: 24, color: COLOR },
   ]);
-  expect(context.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+  expect(setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
 });
 
 // 無音の棒は最小の高さになる（正常系）
@@ -67,7 +68,7 @@ test("test_draw_meter", () => {
   // 実行
   drawMeter({ context, level: 0.3, size: { width: 48, height: 48, scale: 1 }, color: COLOR, restColor: REST_COLOR });
   // 検証
-  const sorted = bars.toSorted((a, b) => a.x - b.x);
+  const sorted = [...bars].sort((a, b) => a.x - b.x);
   expect(sorted.map((bar) => bar.color)).toEqual([
     ...Array.from({ length: 3 }, () => COLOR),
     ...Array.from({ length: 7 }, () => REST_COLOR),

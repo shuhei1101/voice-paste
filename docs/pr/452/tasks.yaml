@@ -75,11 +75,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:53:17.930482+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: SCR-6 の起こした文字に、折りたたみ領域の読み上げ用の名前を記載する
+    updated_by: planner
+    updated_at: '2026-12-26T18:55:27.186110+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-152。名前に一覧の順番を使用する場合は MOD-151 も変更する
+    note: MOD-151・MOD-152
   - process: ドキュメント修正
     status: todo
     note: LIB-46 の Spoiler の領域に名前を付ける方法

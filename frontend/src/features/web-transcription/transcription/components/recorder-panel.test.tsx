@@ -31,14 +31,20 @@ test("test_recorder_panel", () => {
   const timer = screen.getByRole("timer");
   expect(timer).toHaveTextContent("01:05");
   expect(timer).toHaveAttribute("aria-label", "経過時間 1 分 5 秒");
-  expect(element(container, "recording_remaining")).toHaveTextContent("残り 28:55");
+  const remaining = element(container, "recording_remaining");
+  expect(remaining).toHaveTextContent("残り 28:55");
+  expect(remaining).toHaveAttribute("data-variant", "dimmed");
+  expect(remaining).not.toHaveAttribute("data-low");
 });
 
 test("test_recorder_panel_when_low_remaining", () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1750 } });
   const { container } = renderPanel();
 
-  expect(element(container, "recording_remaining")).toHaveTextContent("残り 0:50（上限で自動送信）");
+  const remaining = element(container, "recording_remaining");
+  expect(remaining).toHaveTextContent("残り 0:50（上限で自動送信）");
+  expect(remaining).toHaveAttribute("data-variant", "text");
+  expect(remaining).toHaveAttribute("data-low");
 });
 
 test("test_recorder_panel_when_paused", async () => {
@@ -112,18 +118,18 @@ test("test_recorder_panel_elapsed_color", () => {
   // 準備
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 10 } });
   renderPanel();
-  const colorOf = (): string => screen.getByRole("timer").style.color;
-  const recordingColor = colorOf();
+  const variantOf = (): string | null => screen.getByRole("timer").getAttribute("data-variant");
+  const recordingVariant = variantOf();
   // 実行
   act(() => {
     useTranscriptionStore.setState({ recording: { status: "paused", elapsedSec: 10 } });
   });
-  const pausedColor = colorOf();
+  const pausedVariant = variantOf();
   act(() => {
     useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 11 } });
   });
   // 検証
-  expect(recordingColor).toBe("");
-  expect(pausedColor).toBe("var(--mantine-color-dimmed)");
-  expect(colorOf()).toBe("");
+  expect(recordingVariant).toBe("text");
+  expect(pausedVariant).toBe("dimmed");
+  expect(variantOf()).toBe("text");
 });

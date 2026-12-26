@@ -30,7 +30,9 @@ docs:
   - page: files.yml
     new: false
     change: '`eslint.config.mjs` の説明を追加後の検査に合わせ、新規の CSS Modules の行を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:48:06.197968+00:00'
   - page: docs/library/LIB-46.yaml
     new: false
     change: '`createTheme` の用途に、部品の独自の `variant` の追加を記載する'
@@ -41,3 +43,6 @@ scope_out:
   - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）のスタイルの指定
     reason: 規約『Mantine のスタイル』は React と Mantine の画面を対象にしており、Qt の画面には適用しない
     plan: none
+  - item: 折りたたんだ結果の本文に、6 行目の上端が表示される不具合（`result-item.tsx` の `COLLAPSED_HEIGHT_PX`）
+    reason: SCR-6 の「`maxHeight` は 5 行分の高さ」と異なる。変更前からあり、見た目を変えない今回の要望に含まれない
+    plan: '#446'

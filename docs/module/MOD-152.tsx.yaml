@@ -22,7 +22,7 @@ components:
     description: |-
       - 頭の行: `result_time`（`formatDateTime(sentAt)`。元の音声の名前が長くても折り返さない）と `result_source`（`{source}・{formatDuration(durationSec)}`。長さが無ければ `source` だけ。`truncate` と全文の `title`）。どちらも `Text size="xs" variant="dimmed"`。2 つを並べる `Group` は、名前を省略できるよう CSS Modules（`result-item.module.css`）で `min-width: 0` にする
       - `queued`・`running`: `result_status` を `StatusText tone="busy"` で `文字起こし待ち`・`文字起こし中`。`running` で `reportsProgress` が真なら `{progress}%` を添え、`result_progress`（`Progress size="md" radius="xl"`）を出す
-      - `done`: `result_text` を、同じファイルの `ResultText` の `Spoiler` の中に出す（`maxHeight` は、描画した `Text` の ref で `getComputedStyle` の `lineHeight` を読み、`COLLAPSED_LINES`（5 行）を掛けた値。読めるまでは `Number.MAX_SAFE_INTEGER` で折りたたまない。`showLabel` は `続きを読む` と lucide-react の `ChevronDown`、`hideLabel` は `折りたたむ` と `ChevronUp`、`transitionDuration={0}`（開閉に動きを付けない）、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`Tooltip` と `ActionIcon variant="light" color="red" size="input-sm"`、`aria-label` は `この結果を削除`）
+      - `done`: `result_text` を、同じファイルの `ResultText` の `Spoiler` の中に出す（`maxHeight` は、描画した `Text` の ref で `getComputedStyle` の `lineHeight` を読み、`COLLAPSED_LINES`（5 行）を掛けた値。取得するまでは `Number.MAX_SAFE_INTEGER` で折りたたまない。`Spoiler` は `maxHeight` を 16px 基準の `rem` に変換するため、同じ ref でルート要素の `fontSize` も取得し、`styles` の `content` で `--mantine-scale` を `REM_BASE_PX`（16）÷ `fontSize` にして打ち消す。ボタンの大きさを変えないよう、`Spoiler` の根には指定しない。`showLabel` は `続きを読む` と lucide-react の `ChevronDown`、`hideLabel` は `折りたたむ` と `ChevronUp`、`transitionDuration={0}`（開閉に動きを付けない）、ボタンの根に `data-element="result_toggle"`）。文字が空なら `文字なし`。頭の行に `copy_button` と `delete_button`（`Tooltip` と `ActionIcon variant="light" color="red" size="input-sm"`、`aria-label` は `この結果を削除`）
         - `copy_button`: `Tooltip` と、`useMediaQuery("(min-width: 48em)")` が真なら `Button variant="default"`（文言 `コピー`）、偽なら `ActionIcon variant="default" size="input-sm"`（`aria-label` は `コピー`）。Mantine の `useClipboard({ timeout: COPIED_MS })` は、ボタンと失敗のメッセージの両方を描く `ResultItem` で呼び、`CopyButton` には props で `copied` と `onCopy` を指定する。`copied` の間はアイコンを `Check`（色は `--mantine-color-green-text`）にし、読み上げ用に `コピーしました` を出す（文言は `コピー` のまま）。押すたびに `reset()` してから `copy(text)` する。`copy_error`（`Text size="xs" role="alert"` で `COPY_FAILED_TEXT`。色は CSS Modules で `--mantine-color-red-text` にする）は `useClipboard` の `error` が null でない間だけ、頭の行の `Group` の外（次の行）に出す。logger の error へは `useEffect`（`error` が null から変わったとき）で出す
       - `failed`・`lost`: `result_status` を `StatusText tone="error"` で `文字起こし失敗`・`結果消失`、`result_detail`（`Alert variant="light" color="red" role="status"`。結果の一覧の `aria-live="polite"` の中で即時に読み上げない）に画面設計の本文（`failed` は `詳細: ` と `Code` のエラー）
     unit_tests:
@@ -86,6 +86,12 @@ components:
         condition: '`--mantine-line-height-sm` を 2 にして、起こした文字が 6 行'
         mock: なし（実ブラウザー。`result-item.browser.test.tsx`）
         expected: 折りたたんだ高さが、変更後の行の高さの 5 倍
+      - name: test_result_item_collapse_when_root_font_size_changed
+        case: 正常
+        summary: ブラウザーの文字の大きさの既定が変わっても 5 行で折りたたむ
+        condition: ルート要素の `font-size` を 20px にして、起こした文字が 7 行。続けて `result_toggle` を押す
+        mock: なし（実ブラウザー。`result-item.browser.test.tsx`）
+        expected: 折りたたんだ高さが `result_text` の計算後の行の高さの 5 倍で、押した後の高さが 7 倍
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -93,6 +99,7 @@ notes:
     | ResultItem | result・resultElement・applyCollapse・copyResult | `server/web/assets/app.ts` の resultElement・applyCollapse・toggleResult・copyResult、`index.html` の `#result-template` | app.ts・index.html から移す。折りたたみは Mantine の `Spoiler`、コピーは `useClipboard` に置き換え、高さを測る処理と画面の幅の変化の監視を削除する |
     | ResultText | 折りたたみ・collapse・lineHeight・行の高さ・lineClamp | Mantine の `Spoiler`（`maxHeight` は px のみ）、`delete-result-dialog.tsx` の `Text lineClamp={3}`（全文へ切り替えない省略） | 別に新規作成する。`Spoiler` を使用し、行の高さから `maxHeight` を求める既存の処理が無いため追加する。使用するのはこの結果 1 件のみのため、同じファイルに配置する |
     | COLLAPSED_LINES | 5 行・LINES・折りたたみ | `COLLAPSED_HEIGHT_PX`（px で持つ高さ） | `COLLAPSED_HEIGHT_PX` を置き換える。高さでなく行数を持つ |
+    | REM_BASE_PX | rem・16・mantine-scale・fontSize | Mantine の `rem`（変換の基準の 16 を export していない） | 別に新規作成する。使用するのは `ResultText` のみのため、同じファイルに配置する |
 refs:
   - to: SCR-6
     type: requires

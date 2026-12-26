@@ -332,3 +332,9 @@ items:
     summary: 外の端末の画面 / 文字起こしの画面 / use-kept-audio-restore.ts
   - page: MOD-166.sh.yaml
     summary: 常駐アプリの起動ごとのトークンを Authorization のヘッダーとして出力するスクリプトを受け持ち、トークンのファイルの探し方を変えるときに参照する。
+  - page: MOD-167.ts.yaml
+    summary: 外の端末の画面 / 共通 / audio-level.ts
+  - page: MOD-168.ts.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / waveform.ts
+  - page: MOD-169.tsx.yaml
+    summary: 外の端末の画面 / 文字起こしの画面 / recording-waveform.tsx

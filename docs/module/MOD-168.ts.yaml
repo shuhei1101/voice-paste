@@ -1,0 +1,124 @@
+id: MOD-168
+title: 外の端末の画面 / 文字起こしの画面 / waveform.ts
+lead: 音量をキャンバスに棒で描く関数（流れる波形と、動きを減らす設定の音量の表示）を受け持ち、波形の棒の大きさや描き方を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/waveform.test.ts
+functions:
+  - name: drawBars
+    title: 流れる波形の描画
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 音量の並びを、右端を最新にした棒の並びで描く
+    side_effects: キャンバスを消去して描く
+    args:
+      - name: params
+        type: '{ context: CanvasRenderingContext2D; levels: readonly number[]; size: CanvasSize; color: string }'
+        required: true
+        passing: positional
+        description: 描く先・音量の並び（0〜1。末尾が最新）・大きさ・棒の色。`CanvasSize` は `{ width; height; scale }`（CSS ピクセルの幅と高さ、1 CSS ピクセルあたりの画素の数）
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `setTransform` で `scale` を適用し、全体を消去する
+      2. 最新の音量から、右端を起点に `BAR_WIDTH + BAR_GAP` ずつ左へ、上下の中央にそろえて `roundRect` で棒を並べる。高さは音量 × `height` で、`BAR_MIN_HEIGHT` を下回らない
+      3. 音量が尽きるか、棒の左端が 0 を下回ったら終え、`color` で塗る
+    unit_tests:
+      - name: test_draw_bars
+        case: 正常
+        summary: 右端が最新になる
+        condition: 幅 20・高さ 48 で音量 `[0.5, 1]`
+        mock: '`CanvasRenderingContext2D`（呼び出しを記録する偽物）'
+        expected: 棒が 2 本で、`x` 17・高さ 48 と、`x` 12・高さ 24
+      - name: test_draw_bars_when_silent
+        case: 正常
+        summary: 無音は最小の高さ
+        condition: 音量 `[0]`
+        mock: '`CanvasRenderingContext2D`（呼び出しを記録する偽物）'
+        expected: 高さが 2
+      - name: test_draw_bars_when_overflow
+        case: 正常
+        summary: 左端からはみ出す棒を描かない
+        condition: 幅 20 で音量が 10 件
+        mock: '`CanvasRenderingContext2D`（呼び出しを記録する偽物）'
+        expected: 棒が 4 本で、`x` が全て 0 以上
+  - name: drawMeter
+    title: 今の音量の描画
+    kind: 関数
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 同じ高さの棒を幅いっぱいに並べ、今の音量の分のみ左から塗る（動きを減らす設定の表示）
+    side_effects: キャンバスを消去して描く
+    args:
+      - name: params
+        type: '{ context: CanvasRenderingContext2D; level: number; size: CanvasSize; color: string; restColor: string }'
+        required: true
+        passing: positional
+        description: 描く先・今の音量（0〜1）・大きさ・塗る棒の色・塗らない棒の色
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `setTransform` で `scale` を適用し、全体を消去する
+      2. 幅に入る本数 `floor((width + BAR_GAP) / (BAR_WIDTH + BAR_GAP))` を左端から並べる。高さは `height × METER_HEIGHT_RATIO`
+      3. 左から `round(level × 本数)` 本を `color`、残りを `restColor` で塗る
+    unit_tests:
+      - name: test_draw_meter
+        case: 正常
+        summary: 今の音量の分を塗る
+        condition: 幅 48（10 本）で音量 0.3
+        mock: '`CanvasRenderingContext2D`（呼び出しを記録する偽物）'
+        expected: 棒が 10 本で、左の 3 本が `color`、残りが `restColor`。高さは全て同じ
+      - name: test_draw_meter_when_silent
+        case: 正常
+        summary: 無音は塗らない
+        condition: 音量 0
+        mock: '`CanvasRenderingContext2D`（呼び出しを記録する偽物）'
+        expected: 全ての棒が `restColor`
+constants:
+  - name: BAR_WIDTH
+    title: 棒の幅
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    summary: CSS ピクセル。合意したモックと同じ
+    value: '3'
+  - name: BAR_GAP
+    title: 棒の間隔
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    summary: CSS ピクセル。合意したモックと同じ
+    value: '2'
+  - name: BAR_MIN_HEIGHT
+    title: 棒の最小の高さ
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    summary: CSS ピクセル。無音でも棒が見える高さで、合意したモックと同じ
+    value: '2'
+  - name: BAR_RADIUS
+    title: 棒の角丸
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    summary: CSS ピクセル。合意したモックと同じ
+    value: '1'
+  - name: METER_HEIGHT_RATIO
+    title: 今の音量の表示の棒の高さの割合
+    container: frontend/src/features/web-transcription/transcription/waveform.ts
+    usecase: ブラウザから音声を送信する
+    summary: キャンバスの高さに対する割合。合意したモックと同じ
+    value: '0.6'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | drawBars・drawMeter・棒の大きさの定数 | 波形・waveform・draw・canvas・bar | `recording_window.py` の波形の描画（Python）、モックの `docs/mock/refs/438/assets/wave.js`。`frontend/` には無し。mindstella の `voice.ts` の drawWave（別のリポジトリ） | 別に新規作成する。言語かリポジトリが異なり、共有できない。モックは画面のコードから参照しない |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 波形の見た目を確認するとき。
+tags:
+  - name: topic:波形
+  - name: topic:録音
+  - name: topic:web

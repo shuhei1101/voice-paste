@@ -38,3 +38,6 @@ scope_out:
   - item: 録音中の表示の、SCR-6 と異なるボタンの配置（幅 30rem 未満）と一時停止中の経過時間の色
     reason: 画面設計 SCR-6 の stop_button・pause_button・recording_elapsed の記載と recorder-panel.tsx が異なる。今回の要望（波形の追加）に含まれない
     plan: '#439'
+  - item: モックの画面索引（docs/mock/pages/index.md）のうち、画面設計の mock と異なる 6 行の現役の案
+    reason: 規約『モック画面構成』の、画面索引に現役の採用案へのリンクを並べる決まりから外れている。今回の要望（波形の追加）に含まれない画面の行
+    plan: '#442'

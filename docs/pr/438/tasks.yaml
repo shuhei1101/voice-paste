@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:44:20.334105+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 音量の取得・波形の描画・録音のフックと録音中の表示への接続
+    updated_by: planner
+    updated_at: '2026-12-26T13:57:06.904290+00:00'
   - process: ドキュメント修正
     status: todo
     note: requirements.yaml の更新ドキュメントの行

@@ -40,9 +40,10 @@ functions:
       1. `AudioContext` が無ければ logger の warn に出して null を返却する
       2. `AudioContext` と、`fftSize` が `FFT_SIZE` の `AnalyserNode` を作り、`createMediaStreamSource(stream)` を接続する。スピーカーへ出力しないよう `destination` には接続しない
          - 例外が出たら、作成済みの `AudioContext` を閉じ、logger の warn に出して null を返却する
-      3. `read`: `getByteTimeDomainData` の値と 128（無音）の差の最大を 128 で割り、1 で頭打ちにする
-      4. `resume`: `context.resume()` を呼ぶ。拒否されたら logger の warn に出す
-      5. `close`: `closed` でなければ `context.close()` を呼ぶ
+      3. `state` が `running` でなければ `resume` を呼ぶ（利用者の操作の外で作った `AudioContext` は、ブラウザによって `suspended` で始まる）
+      4. `read`: `getByteTimeDomainData` の値と 128（無音）の差の最大を 128 で割り、1 で頭打ちにする
+      5. `resume`: `context.resume()` を呼ぶ。拒否されたら logger の warn に出す
+      6. `close`: `closed` でなければ `context.close()` を呼ぶ
     unit_tests:
       - name: test_open_audio_level_meter
         case: 正常
@@ -80,6 +81,12 @@ functions:
         condition: '`suspend` した `AudioContext` の `resume` が reject する'
         mock: '`AudioContext.prototype.resume`・`logger`'
         expected: throw せず、logger の warn が 1 回呼ばれる
+      - name: test_open_audio_level_meter_when_started_suspended
+        case: 正常
+        summary: '`suspended` で始まる'
+        condition: 作成した直後の `state` が `suspended` の `AudioContext` で開く
+        mock: '`globalThis.AudioContext`（`state` を差し替えて `resume` を記録する派生クラス）'
+        expected: '`resume` が 1 回呼ばれる。`state` が `suspended` の間の `read` は null、`running` になった後は数値'
 constants:
   - name: FFT_SIZE
     title: 1 回に確認する波の長さ
@@ -93,7 +100,9 @@ notes:
     | --- | --- | --- | --- |
     | openAudioLevelMeter・AudioLevelMeter | 音量・level・AnalyserNode・AudioContext・analyser | 常駐アプリの録音の音量（Python）。`frontend/` には無し。mindstella の `voice.ts` の watchLevels（別のリポジトリ） | 別に新規作成する。言語かリポジトリが異なり、共有できない。ブラウザーの API との境界のため `shared/adapters/` に配置する |
     | FFT_SIZE | fftSize・FFT | 無し | 別に新規作成する |
-  開始にかかる時間: Chromium（偽のマイク）で 100 回測り、`AudioContext` の作成から `running` までの中央値は 1.1 ms、最大は 3.8 ms
+  開始にかかる時間: |-
+    Chromium（偽のマイク）で 100 回測り、`AudioContext` の作成から `running` までの中央値は 1.1 ms、最大は 3.8 ms。
+    iPhone の Safari では未確認。実機で録音を始め、波形が声に反応するかで確認する
 tags:
   - name: topic:音量
   - name: topic:波形

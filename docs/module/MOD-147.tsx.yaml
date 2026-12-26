@@ -56,9 +56,9 @@ components:
       - name: test_send_section_when_recording
         case: 正常
         summary: 録音中は録音中の表示を出す
-        condition: '`recording` が `recording`'
-        mock: '`use-recorder`・`use-send-audio`・`queries`'
-        expected: '`record_button`・`send_hint` が無く、`stop_button` が出る'
+        condition: '`recording` が `recording` で、`useRecorder` が `stream` を返却する'
+        mock: '`use-recorder`・`use-send-audio`・`queries`・`recording-waveform`'
+        expected: '`record_button`・`send_hint` が無く、`stop_button` が出る。波形に同じ `stream` が指定される'
       - name: test_send_section_when_error
         case: 異常
         summary: 送信のエラーを出す

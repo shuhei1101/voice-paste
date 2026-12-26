@@ -32,10 +32,10 @@ components:
 
       外部のシステムとの同期は、次の 3 つの `useEffect` で行う。
 
-      1. `stream` が変わった場合: `openAudioLevelMeter(stream)` で取得を始め、`visibilitychange` で画面へ戻ったら `resume` する。null が返ったら `available` を偽にする。後始末で `close` する
+      1. `stream` が変わった場合: `openAudioLevelMeter(stream)` で取得を始め、`visibilitychange` で画面へ戻ったら、最後に取得した時刻を今にして `resume` する。`document` の `pointerdown` でも `resume` する（開始時の `resume` を拒否するブラウザで、次の操作から取得を始める。取得中は何も起きない）。null が返ったら `available` を偽にする。後始末で `close` する
       2. 一時停止していない間: `WAVE_SAMPLE_MS` ごとに `read` する。始めるときに、最後に取得した時刻を今にする
          - 数値: 並びの末尾に追加し、`available` を真にして描く
-         - null: 並びを変えない。最後の取得から `WAVE_STALL_MS` を過ぎたら `available` を偽にし、logger の warn に 1 回出す。再び数値が取れたら真に戻る
+         - null: 並びを変えない。`document.visibilityState` が `visible` で、最後の取得から `WAVE_STALL_MS` を過ぎたら `available` を偽にし、logger の warn に 1 回出す。再び数値が取れたら真に戻る
          - 一時停止すると取得を止めるため、最後の形状が残る
       3. `paused`・動きを減らす設定・明暗・`available` が変わった場合と、`ResizeObserver` で大きさが変わった場合: 次の描画フレームで描き直す
 
@@ -90,6 +90,30 @@ components:
         condition: アンマウントする
         mock: '`audio-level`'
         expected: '`close` が 1 回呼ばれ、その後 `read` が呼ばれない'
+      - name: test_recording_waveform_when_hidden
+        case: 正常
+        summary: 隠れている間は途切れと判定しない
+        condition: '`document.visibilityState` が `hidden` で `read` が null を返却し続けて 1.2 秒待つ。`visible` に戻して `visibilitychange` を発火し、200 ms の間は null を返却する'
+        mock: '`audio-level`・`logger`・`document.visibilityState`'
+        expected: '`canvas` が残り、logger の warn が呼ばれない'
+      - name: test_recording_waveform_when_pointer_down
+        case: 正常
+        summary: 次の操作で取得を始める
+        condition: '`document` で `pointerdown` を発火する'
+        mock: '`audio-level`'
+        expected: '`resume` が 1 回呼ばれる'
+      - name: test_recording_waveform_when_paused_and_resized
+        case: 正常
+        summary: 一時停止中に幅が変わる
+        condition: 一時停止中に親の幅を変える
+        mock: '`audio-level`'
+        expected: '`canvas` の画素の幅が新しい幅に合い、右端に棒が描かれている'
+      - name: test_recording_waveform_when_paused_and_color_scheme_changed
+        case: 正常
+        summary: 一時停止中に明暗が変わる
+        condition: 一時停止中に明暗をダークへ切り替える
+        mock: '`audio-level`'
+        expected: 棒の色が、ダークの一時停止中の色に変わる
 constants:
   - name: WAVE_SAMPLE_MS
     title: 音量を取得する間隔

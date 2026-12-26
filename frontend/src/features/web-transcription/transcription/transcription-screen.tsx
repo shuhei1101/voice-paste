@@ -22,7 +22,7 @@ export const TranscriptionScreen = () => {
           <Title order={1} size="h2">
             voice-paste
           </Title>{" "}
-          <Text c="dimmed">文字起こし</Text>
+          <Text variant="dimmed">文字起こし</Text>
         </Group>
         <SendSection />
         <ResultsSection />

@@ -1,14 +1,33 @@
 import js from "@eslint/js";
+import { STYLE_PROPS_DATA } from "@mantine/core";
 import boundaries from "eslint-plugin-boundaries";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
-/** 値を直書きさせない style props（余白・大きさ・位置・色・文字） */
-const STYLE_PROPS =
-  "/^(m|mt|mb|ml|mr|mx|my|ms|me|p|pt|pb|pl|pr|px|py|ps|pe|w|h|miw|maw|mih|mah|top|left|right|bottom|inset|c|bg|fz|lh|lts|bd|bdrs)$/";
+/** 余白の style props の名前（`m`・`mt`・`px`・`pis` など） */
+const SPACING_PROP = /^[mp]([trblsexy]|is|ie)?$/;
 
-/** 16 進・rgb()・px の直書き */
-const RAW_VALUE = "/(#[0-9a-fA-F]{3,8}\\b|rgba?\\(|\\d+px)/";
+/** 余白以外の style props の名前（色・文字・大きさ・位置など） */
+const NON_SPACING_PROP = `/^(${Object.keys(STYLE_PROPS_DATA)
+  .filter((name) => !SPACING_PROP.test(name))
+  .join("|")})$/`;
+
+/** Mantine の部品を含む、小文字で始まらない要素（HTML・SVG の要素を除く） */
+const MANTINE_ELEMENT = "JSXOpeningElement:not([name.name=/^[a-z]/])";
+
+/** テーマのキー以外の値（条件式の比較と、オブジェクトのキーのリテラルを除く） */
+const NOT_THEME_KEY =
+  ":matches(Literal:not([value=/^(xs|sm|md|lg|xl)$/]):not(BinaryExpression > Literal):not(Property > .key), TemplateLiteral)";
+
+const NON_SPACING_MESSAGE = "style props は余白のみに使用し、色・文字・大きさは部品の props か CSS Modules で指定する";
+const SPACING_MESSAGE = "余白の style props には、テーマのキー（xs〜xl）のみを指定する";
+
+/**
+ * 展開（`{...{ c: "dimmed" }}`）の中で、名前が pattern に該当するプロパティ
+ * @param {string} pattern
+ */
+const spreadProperty = (pattern) =>
+  `${MANTINE_ELEMENT} > JSXSpreadAttribute :matches(Property[key.name=${pattern}], Property[key.value=${pattern}])`;
 
 /** enum の禁止（no-restricted-syntax は後の設定が上書きするため、指定する設定オブジェクトごとに含める） */
 const ENUM_BAN = { selector: "TSEnumDeclaration", message: "enum ではなく union のリテラルか as const を使用する" };
@@ -68,18 +87,17 @@ export default defineConfig(
           ],
         },
       ],
-      // enum の禁止と、style props・style への値の直書きの禁止
+      // enum の禁止と、style props を余白のテーマのキーに限る検査・style への値の直書きの禁止
       "no-restricted-syntax": [
         "error",
         ENUM_BAN,
+        { selector: `${MANTINE_ELEMENT} > JSXAttribute[name.name=${NON_SPACING_PROP}]`, message: NON_SPACING_MESSAGE },
+        { selector: spreadProperty(NON_SPACING_PROP), message: NON_SPACING_MESSAGE },
         {
-          selector: `JSXAttribute[name.name=${STYLE_PROPS}] Literal[value=${RAW_VALUE}]`,
-          message: "style props に色・px を直書きせず、テーマの値を使用する",
+          selector: `${MANTINE_ELEMENT} > JSXAttribute[name.name=${String(SPACING_PROP)}] ${NOT_THEME_KEY}`,
+          message: SPACING_MESSAGE,
         },
-        {
-          selector: `JSXAttribute[name.name=${STYLE_PROPS}] > JSXExpressionContainer > Literal[raw=/^[1-9]/]`,
-          message: "style props に数値（px）を直書きせず、テーマの段階を使用する",
-        },
+        { selector: `${spreadProperty(String(SPACING_PROP))} ${NOT_THEME_KEY}`, message: SPACING_MESSAGE },
         {
           selector: "JSXAttribute[name.name='style'] Property > Literal",
           message: "style に値を直書きせず、CSS Modules かテーマの値を使用する",

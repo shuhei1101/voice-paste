@@ -7,6 +7,7 @@ import { downloadName, formatBytes, formatDateTime, formatDuration, formatName }
 import { KEPT_ERROR_LABELS } from "../constants";
 import { keptNeedsResend, optionsSuffix } from "../send-rules";
 import { type SentWith, useTranscriptionStore } from "../store";
+import classes from "./kept-audio-panel.module.css";
 import { StatusText } from "./status-text";
 
 type KeptAudioPanelProps = {
@@ -54,10 +55,10 @@ export const KeptAudioPanel = ({ onResend }: KeptAudioPanelProps) => {
     <Paper withBorder p="sm" data-element="kept">
       <Stack gap="xs">
         <Stack gap={4}>
-          <Text size="sm" fw={600} data-element="kept_label">
+          <Text size="sm" className={classes["label"]} data-element="kept_label">
             端末内の音声
           </Text>
-          <Text size="xs" c="dimmed" data-element="kept_meta">
+          <Text size="xs" variant="dimmed" data-element="kept_meta">
             {keptMeta(kept, sentWith)}
           </Text>
           <KeptState kept={kept} percent={percent} />

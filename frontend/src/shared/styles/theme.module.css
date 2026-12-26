@@ -2,3 +2,7 @@
   outline: rem(2) solid var(--mantine-color-blue-filled);
   outline-offset: rem(2);
 }
+
+.text[data-variant="dimmed"] {
+  color: var(--mantine-color-dimmed);
+}

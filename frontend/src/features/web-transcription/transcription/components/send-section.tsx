@@ -100,7 +100,7 @@ export const SendSection = () => {
                 )}
               </FileButton>
             </SimpleGrid>
-            <Text size="xs" c="dimmed" data-element="send_hint">
+            <Text size="xs" variant="dimmed" data-element="send_hint">
               録音 最大 30 分・ファイル 100 MB 未満
             </Text>
           </>

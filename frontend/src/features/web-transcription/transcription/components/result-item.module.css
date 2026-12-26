@@ -7,3 +7,12 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* 元の音声の名前を省略できるよう、中身の幅より縮める */
+.meta {
+  min-width: 0;
+}
+
+.copyError {
+  color: var(--mantine-color-red-text);
+}

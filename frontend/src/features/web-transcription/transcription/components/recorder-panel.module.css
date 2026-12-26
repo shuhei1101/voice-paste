@@ -4,6 +4,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 上限で自動送信する直前の残り時間 */
+.remaining[data-low] {
+  font-weight: 700;
+  color: var(--mantine-color-red-text);
+}
+
 /* 操作の配置を、画面ではなく録音中の表示の幅で切り替える */
 .recorder {
   container-type: inline-size;

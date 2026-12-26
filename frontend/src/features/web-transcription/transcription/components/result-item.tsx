@@ -114,7 +114,7 @@ const CopyButton = ({ text }: { text: string }) => {
       </Tooltip>
       <VisuallyHidden aria-live="polite">{clipboard.copied ? "コピーしました" : ""}</VisuallyHidden>
       {error !== null && (
-        <Text size="xs" c="red" role="alert" data-element="copy_error">
+        <Text size="xs" className={classes["copyError"]} role="alert" data-element="copy_error">
           {COPY_FAILED_TEXT}
         </Text>
       )}
@@ -130,11 +130,11 @@ export const ResultItem = ({ entry, onDelete }: ResultItemProps) => {
     <Paper component="li" withBorder p="sm" data-element="result">
       <Stack gap="xs">
         <Group justify="space-between" wrap="nowrap">
-          <Group gap="xs" wrap="nowrap" miw={0}>
-            <Text size="xs" c="dimmed" className={classes["time"]} data-element="result_time">
+          <Group gap="xs" wrap="nowrap" className={classes["meta"]}>
+            <Text size="xs" variant="dimmed" className={classes["time"]} data-element="result_time">
               {formatDateTime(entry.sentAt)}
             </Text>
-            <Text size="xs" c="dimmed" truncate title={sourceLabel(entry)} data-element="result_source">
+            <Text size="xs" variant="dimmed" truncate title={sourceLabel(entry)} data-element="result_source">
               {sourceLabel(entry)}
             </Text>
           </Group>

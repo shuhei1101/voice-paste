@@ -6,7 +6,7 @@ scenarios:
     setup:
       - name: Mock
         description: Windows の Edge を偽のマイクで起動し、画面を開く。Screen Wake Lock は取得と解放を記録するものに差し替える。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
-        notes: 偽のマイクには SAPI で書き出した WAV を供給する
+        notes: 偽のマイクには SAPI で書き出した WAV を供給する。WAV は無音の区間と話している区間を持つ
       - name: 許す Origin
         description: 画面を開いたオリジンを許す Origin の一覧に入れる
     flow: |-
@@ -23,6 +23,7 @@ scenarios:
         U->>PG: 録音を始める
         PG->>PG: 画面の消灯を抑止する（Screen Wake Lock を取得する）
         PG->>PG: MediaRecorder の形式を選んで録り、残り時間を出す
+        PG->>PG: マイクの音量を取得し、声に反応する波形を出す
         U->>PG: 録音を停止する
         PG->>PG: Screen Wake Lock を解放する
         PG->>DB: 録った音声を保存日時つきで残す（前の 1 件を置き換える）
@@ -41,6 +42,8 @@ scenarios:
       - 結果の一覧の先頭に待ちの件が出ている
       - 録音を始めたときに Screen Wake Lock を 1 回取得し、停止したときに解放している
       - 録った音声で 録音を文字に起こす へ進む
+      - 話している区間の波形が、無音の区間より高く表示されている
+      - 停止した後に波形が消え、マイクのトラックが止まっている
     test: test_normal_when_record_in_page
   - name: 正常シナリオ（ファイルを選ぶ）
     setup:
@@ -103,6 +106,7 @@ scenarios:
       - 上限時間で録音が停止し、そこまでの音声が端末に残って送信されている
       - 録音が上限で停止したことが画面に出ている
       - 上限で停止したときに Screen Wake Lock を解放している
+      - 上限で停止した後に、波形が消えている
     test: test_normal_when_recording_limit_reached
   - name: 正常シナリオ（録音中に画面を離れて戻る）
     setup:
@@ -124,6 +128,7 @@ scenarios:
         U->>BR: 画面へ戻る
         BR->>PG: 画面が見えるようになったことを伝える
         PG->>PG: 録音中なので Screen Wake Lock を取得し直す
+        PG->>PG: 音量の取得が止まっていれば再開し、波形を声に反応させる
         U->>PG: 録音を停止する
         PG->>PG: Screen Wake Lock を解放する
       ```
@@ -132,6 +137,7 @@ scenarios:
     expected:
       - 画面へ戻ったときに、録音が続いていて Screen Wake Lock を取得し直している
       - 停止した後に Screen Wake Lock を解放している
+      - 画面へ戻った後に、波形が再び声に反応している
     test: test_normal_when_leave_and_return_while_recording
   - name: 正常シナリオ（画面を暗くしないかをオフにする）
     setup:
@@ -410,6 +416,7 @@ scenarios:
       - 結果の一覧に件が増えていない
       - 破棄したときに Screen Wake Lock を解放し、マイクのトラックを止めている
       - 録音開始ボタンが出て、続けて録音を始められる
+      - 破棄した後に、波形が消えている
     test: test_normal_when_discard_recording
   - name: 正常シナリオ（録音の破棄を取り消す）
     setup:
@@ -457,8 +464,10 @@ scenarios:
         U->>PG: 録音を始める
         U->>PG: 一時停止ボタンを押す
         PG->>PG: MediaRecorder を一時停止し、経過時間と残り時間を止めて「一時停止中」を出す
+        PG->>PG: 波形の変化を止め、最後の形状を残す
         U->>PG: 再開ボタンを押す
         PG->>PG: MediaRecorder を再開し、経過時間と残り時間を進める
+        PG->>PG: 波形の変化を再開する
         U->>PG: もう一度一時停止する
         U->>PG: 一時停止したまま録音を停止する
         PG->>PG: Screen Wake Lock を解放する
@@ -474,6 +483,7 @@ scenarios:
       - 文字起こしのエンジンの差し替えが受けたファイルをデコードして測った長さが、録った区間の実時間の合計（4 秒）から ±1 秒に収まり、一時停止していた時間を含んでいない
       - 一時停止している間も Screen Wake Lock を保ち、停止したときに解放している
       - 送信が `202` で返り、端末（IndexedDB）に録った音声が 1 件だけ残っている
+      - 一時停止している間、波形が最後の形状のまま変化せず、再開すると再び声に反応している
     test: test_normal_when_pause_and_resume_recording
     notes:
       上限時間: 録音の上限時間は録っていた時間の合計で数え、一時停止している間は上限に近づかない。
@@ -765,6 +775,34 @@ scenarios:
       - 再読み込みした後、話者分離のチェックがオン・改行のチェックがオフで出ている
       - 別のタブで画面を開くと、話者分離のチェックがオン・改行のチェックがオフで出ている
     test: test_normal_when_options_restored_after_reopen
+  - name: 異常シナリオ（波形の音量を取得できない）
+    setup:
+      - name: Mock
+        description: Windows の Edge を偽のマイクで起動し、画面を開く。音量を取得する Web Audio の `AudioContext` を、使用できないものに差し替える。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
+        notes: 対応しないブラウザ（`AudioContext` が無い）と、作成に失敗する場合の 2 通り。parametrize で並べる
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（波形の音量を取得できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as ユーザー
+        participant PG as 画面（ブラウザ）
+        participant API as API のサーバー
+
+        U->>PG: 録音を始める
+        PG->>PG: 音量を取得できず、ブラウザのコンソールに警告を出す
+        PG->>PG: 波形を声に反応させずに録音を続ける
+        U->>PG: 録音を停止する
+        PG->>API: 音声を送信する
+        API-->>PG: 202（job_id）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 録音中の状態・経過時間・残り時間が表示され、経過時間が進んでいる
+      - 録音が止まらず、停止した後に送信が `202` で返っている
+      - 画面にエラーが出ていない
+    test: test_error_when_waveform_unavailable
 lead: 外の端末のブラウザの画面で録るか音声ファイルを選び、端末に残してから常駐アプリへ送信して、受け付けた `job_id` を受け取る。
 primary_actor: ユーザー（外の端末のブラウザ）
 trigger: ユーザーが画面で録音を停止するか、音声ファイルを選んで送信する
@@ -788,3 +826,4 @@ tags:
   - name: action:送信
   - name: topic:話者分離
   - name: topic:改行
+  - name: topic:波形

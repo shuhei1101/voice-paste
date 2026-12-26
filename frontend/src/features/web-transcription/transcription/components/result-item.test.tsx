@@ -36,7 +36,7 @@ afterEach(() => {
 
 test("test_result_item_when_running", () => {
   const { container } = renderWithProviders(
-    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: true, progress: 30 })} onDelete={vi.fn()} />,
+    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: true, progress: 30 })} position={1} onDelete={vi.fn()} />,
   );
 
   const status = element(container, "result_status");
@@ -47,7 +47,7 @@ test("test_result_item_when_running", () => {
 
 test("test_result_item_when_running_without_progress", () => {
   const { container } = renderWithProviders(
-    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: false, progress: 30 })} onDelete={vi.fn()} />,
+    <ResultItem entry={entry({ state: "running", text: null, reportsProgress: false, progress: 30 })} position={1} onDelete={vi.fn()} />,
   );
 
   expect(element(container, "result_status")?.textContent).not.toContain("%");
@@ -57,7 +57,7 @@ test("test_result_item_when_running_without_progress", () => {
 test("test_result_item_copy", async () => {
   const user = userEvent.setup();
   const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-  renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+  renderWithProviders(<ResultItem entry={entry({})} position={1} onDelete={vi.fn()} />);
 
   await user.click(screen.getByRole("button", { name: /コピー/ }));
 
@@ -68,7 +68,7 @@ test("test_result_item_copy", async () => {
 test("test_result_item_copy_when_denied", async () => {
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
-  const { container } = renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+  const { container } = renderWithProviders(<ResultItem entry={entry({})} position={1} onDelete={vi.fn()} />);
 
   await user.click(screen.getByRole("button", { name: /コピー/ }));
 
@@ -85,7 +85,7 @@ test("test_result_item_copy_after_denied", async () => {
   vi.spyOn(navigator.clipboard, "writeText")
     .mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"))
     .mockResolvedValueOnce(undefined);
-  const { container } = renderWithProviders(<ResultItem entry={entry({})} onDelete={vi.fn()} />);
+  const { container } = renderWithProviders(<ResultItem entry={entry({})} position={1} onDelete={vi.fn()} />);
   await user.click(screen.getByRole("button", { name: /コピー/ }));
   await screen.findByRole("alert");
   // 実行
@@ -97,7 +97,7 @@ test("test_result_item_copy_after_denied", async () => {
 
 test("test_result_item_when_failed", () => {
   const { container } = renderWithProviders(
-    <ResultItem entry={entry({ state: "failed", text: null, error: "CUDA out of memory" })} onDelete={vi.fn()} />,
+    <ResultItem entry={entry({ state: "failed", text: null, error: "CUDA out of memory" })} position={1} onDelete={vi.fn()} />,
   );
 
   expect(element(container, "result_status")).toHaveTextContent("文字起こし失敗");
@@ -106,7 +106,15 @@ test("test_result_item_when_failed", () => {
 });
 
 test("test_result_item_when_empty_text", () => {
-  const { container } = renderWithProviders(<ResultItem entry={entry({ text: "" })} onDelete={vi.fn()} />);
+  const { container } = renderWithProviders(<ResultItem entry={entry({ text: "" })} position={1} onDelete={vi.fn()} />);
 
   expect(element(container, "result_text")).toHaveTextContent("文字なし");
+});
+
+// 起こした文字の領域に読み上げ名を付ける（正常系）
+test("test_result_item_region_name", () => {
+  // 実行
+  const { container } = renderWithProviders(<ResultItem entry={entry({})} position={2} onDelete={vi.fn()} />);
+  // 検証
+  expect(screen.getByRole("region", { name: "2 件目の起こした文字" })).toContainElement(element(container, "result_text"));
 });

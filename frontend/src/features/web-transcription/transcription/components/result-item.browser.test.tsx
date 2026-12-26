@@ -28,7 +28,7 @@ function entry(lines: number): ResultEntry {
 function renderLines(lines: number): HTMLElement {
   const { container } = render(
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} env="test">
-      <ResultItem entry={entry(lines)} onDelete={vi.fn()} />
+      <ResultItem entry={entry(lines)} position={1} onDelete={vi.fn()} />
     </MantineProvider>,
   );
   return container;

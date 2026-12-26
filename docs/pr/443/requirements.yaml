@@ -24,6 +24,31 @@ use_cases:
     impact: run_only
     detail: 外の端末からの音声の送信から文字の受け取りまでの流れが変わらないことを確認する
     depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: API から始めた録音の結果が空の場合に、呼び出し元が空の文字を受け取ることを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: ホットキーから始めた録音の結果が空の場合に、出力先へ届けずに待機中へ戻ることを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとの文字が、補正の修正の後も区切った順に届くことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 指定した音声ファイルの文字が、補正の修正の後も出力先へ届くことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-18.yaml
+    impact: run_only
+    detail: 登録した変換が、補正の修正の後も次の録音の文字に反映されることを確認する
+    depends_on: []
 docs:
   - page: docs/mock/pages/index.md
     new: false

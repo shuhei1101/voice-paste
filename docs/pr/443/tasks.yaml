@@ -74,7 +74,7 @@ tasks:
     updated_at: '2026-12-26T14:54:42.599659+00:00'
   - process: 画面設計
     status: todo
-    note: SCR-6 の stop_button・pause_button・discard_button・recording_elapsed の部品の記載を、幅による配置と補足の色に合わせる
+    note: SCR-6 の stop_button・pause_button・discard_button・recording_elapsed の部品の記載を、幅による配置と補足の色に合わせる。result_text に、text が空文字の場合の「文字なし」の表示を記載する
   - process: モジュール構成設計
     status: todo
     note: MOD-148（配置と経過時間の色）と MOD-11（0 行の扱い）

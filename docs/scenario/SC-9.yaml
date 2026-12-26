@@ -1546,7 +1546,7 @@ scenarios:
     setup:
       - name: Mock
         description: 常駐アプリを pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で音声を送信する
-        notes: 音声は、話し声の無い WAV
+        notes: 音声は、無音の WAV
       - name: 文字起こしのエンジン
         description: ローカルの Whisper で、無音の区間を除く設定にする
       - name: 履歴の保存

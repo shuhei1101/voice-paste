@@ -1,0 +1,33 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 録音中・一時停止中・送信中の表示と操作が、スタイルの指定方法の変更の後も変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 文字起こしの結果の表示と操作が変わらないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末からの音声の送信から文字の受け取りまでの流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層の ESLint の検査内容に、余白以外の style props とテーマのキー以外の余白の禁止を追加する
+    status: todo
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: '`eslint.config.mjs` の説明を、追加後の style props の検査に合わせる'
+    status: todo
+  - page: files.yml
+    new: false
+    change: '`eslint.config.mjs` の説明を追加後の検査に合わせ、新規の CSS Modules の行を追加する'
+    status: todo
+scope_out:
+  - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）のスタイルの指定
+    reason: 規約『Mantine のスタイル』は React と Mantine の画面を対象にしており、Qt の画面には適用しない
+    plan: none

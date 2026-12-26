@@ -1,0 +1,91 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。使用中の CSS Modules と ESLint の組み込みの規則のみを使用する
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目が変わらない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目が変わらない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作の手順と結果は変わらない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目が変わらない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 画面を配信する処理（IF-6）と API の入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの定義を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用する処理を変えない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面をまたいで共有する部品を追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-26T16:16:22.701096+00:00'
+  - process: 画面設計
+    status: todo
+    note: SCR-6 の部品の記載にある style props を、実装の指定方法に合わせる
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-144・146・148〜152 の記載と、ESLint の検査式
+  - process: ドキュメント修正
+    status: todo
+    note: TP-1・LAY-1。files.yml の行は、実装の工程で修正する
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

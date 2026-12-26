@@ -92,6 +92,7 @@ const setupBar = (name) => {
     const url = new URL(location.href);
     url.searchParams.set(name, value);
     history.replaceState(null, "", url);
+    document.documentElement.toggleAttribute("data-wave-still", settings.wave === "still");
     if (settings.wave === "still") head = STILL_AT;
     drawAll();
   };

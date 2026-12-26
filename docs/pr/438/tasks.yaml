@@ -40,8 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:02:52.523245+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: 録音中の表示に波形を追加した案を作る。依頼に配置・大きさ・色の指定が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T13:43:38.288289+00:00'
   - process: データ設計
     status: skipped
     reason: 音量は録音中の表示のみに使用し、保存するデータの構造を変えない

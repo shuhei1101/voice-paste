@@ -24,6 +24,9 @@
   .wave { display: block; width: 100%; max-width: 100%; height: 3rem; --wave-color: var(--mantine-color-red-text); --wave-rest: var(--mantine-color-default-border); }
   .wave[data-wave-state="paused"] { --wave-color: var(--mantine-color-yellow-light-color); }
 
+  /* 撮影用の停止中は、録音中のマーカーの点滅も止める（基準の画像と比べられるようにする） */
+  [data-wave-still] .state--rec .dot { animation: none; }
+
   /* 案 B: 状態と経過時間の間に、残りの幅で配置する */
   .wave--inline { flex: 1 1 0; width: 0; min-width: 0; height: 2rem; }
 }

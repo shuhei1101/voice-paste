@@ -15,8 +15,8 @@ components:
         initial: 'null'
         description: 削除の確認を開いている結果
     description: |-
-      - `results_heading`（`Title order={2} size="h3"`）と `results_meta`（`Text size="xs" c="dimmed"`）を `Group justify="space-between"` で並べる。件数は 0 件なら `最大 10 件・保存 7 日`、それ以外は `{件数} 件・最大 10 件・保存 7 日`
-      - 0 件は `results_empty`（`結果 0 件`）、1 件以上は `results_list`（`Stack component="ul" gap="sm" aria-live="polite"`）
+      - `results_heading`（`Title order={2} size="h3"`）と `results_meta`（`Text size="xs" variant="dimmed"`）を `Group justify="space-between"` で並べる。件数は 0 件なら `最大 10 件・保存 7 日`、それ以外は `{件数} 件・最大 10 件・保存 7 日`
+      - 0 件は `results_empty`（`Text size="sm" variant="dimmed"` の `結果 0 件`）、1 件以上は `results_list`（`Stack component="ul" gap="sm" aria-live="polite"`。`ul` の既定の余白とマーカーは、CSS Modules（`results-section.module.css`）で削除する）
       - `ResultItem` の削除で `deleting` を入れて `DeleteResultDialog` を開き、確定で `removeResult(jobId)` して閉じる
     unit_tests:
       - name: test_results_section_when_empty

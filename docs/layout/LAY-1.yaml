@@ -119,7 +119,7 @@ entries:
       - tool_config
   - type: file
     name: eslint.config.mjs
-    contents: 外の端末の画面（`frontend/`）の ESLint の設定（style props・`style` への直書きの検査と、eslint-plugin-boundaries による import の向きの検査）
+    contents: 外の端末の画面（`frontend/`）の ESLint の設定（Mantine の style props を余白のテーマのキーに限る検査・`style` への直書きの検査と、eslint-plugin-boundaries による import の向きの検査）
     content_types:
       - tool_config
   - type: file

@@ -10,9 +10,9 @@ components:
     usecase: ブラウザから音声を送信する
     summary: ストアの `fileSending` を描く（null なら描かない）
     description: |-
-      - `file_sending_name`: `{名前}・{formatBytes(大きさ)}`（`Text size="xs" c="dimmed"`）
+      - `file_sending_name`: `{名前}・{formatBytes(大きさ)}`（`Text size="xs" variant="dimmed"`）
       - `file_sending_state`: `StatusText tone="busy"` で `送信中 {percent}%`
-      - `file_sending_preset`: `プリセット「{presetLabel}」`（`Text size="xs" c="dimmed"`）
+      - `file_sending_preset`: `プリセット「{presetLabel}」`（`Text size="xs" variant="dimmed"`）
       - `file_sending_progress`: `Progress size="md" radius="xl"`、`aria-label` は `送信の進捗`
     unit_tests:
       - name: test_file_sending_row

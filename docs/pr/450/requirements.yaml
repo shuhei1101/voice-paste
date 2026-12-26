@@ -24,8 +24,13 @@ docs:
   - page: files.yml
     new: false
     change: 新規に作成する CSS Modules の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:18:24.581035+00:00'
 scope_out:
   - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）の長い値の表示
     reason: 要望の対象は外の端末の文字起こしの画面のみで、Qt の画面はスタイルの指定方法も原因も別のため
     plan: none
+  - item: 結果の折りたたみ領域（`Spoiler` の `role="region"`）に読み上げ用の名前が無い（axe の `landmark-unique`）
+    reason: 変更前からある不具合で、今回の要望（高さ・長い値・コピー失敗のメッセージの位置）に含まれないため
+    plan: '#451'

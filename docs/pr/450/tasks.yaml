@@ -85,11 +85,17 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T18:02:05.619350+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-46・files.yml
+    status: done
+    note: LIB-46 はモジュール構成設計と同時に修正・レビュー済み。files.yml は新規ファイルの作成と同時に行を追加する
+    updated_by: planner
+    updated_at: '2026-12-26T18:11:11.262909+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:19:50.946324+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:19:50.946324+00:00'
   - process: 結合テスト作成
     status: todo

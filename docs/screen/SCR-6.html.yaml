@@ -325,7 +325,7 @@ elements:
     description: 失敗の理由と対処。失敗した件は端末（localStorage）に残さず、画面を開いている間だけ出す
     overflow:
       type: wrap
-      max_length: 200
+      unbounded: true
     io: output
     visible_when: state が failed か 404 のとき
     source: 文字起こしの結果を返却する.error
@@ -692,3 +692,4 @@ notes:
     | 活性条件を満たさず押せない要素 | `not-allowed` |
     | 操作を持たない要素（見出し・補足・状態・起こした文字など） | `pointer` 以外 |
   長い値: '長さが変わる値の折り返しは、テーマの部品の既定（`Text`・`Alert`・`Select` の選択肢の `overflow-wrap: anywhere`）で指定し、要素ごとには指定しない。切れ目の無い長い値でも、狭い幅で横スクロールを出さない。'
+  モック: 録音中・一時停止中の表示（波形を含む）と、エンジンの情報の取得失敗の表示は、`docs/mock/pages/web-transcription/438/a-full-row/` を参照する。

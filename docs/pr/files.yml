@@ -3046,3 +3046,15 @@ files:
   tags:
   - topic:pr
   - pr:445
+- path: 445/常駐アプリ.mark.md
+  name: 'PR #445 常駐アプリの計画書'
+  description: 'PR #445「外の端末の文字起こしの画面の色・太さの指定を、Mantine の style props から CSS Modules へ移す」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:445
+- path: 445/要件.mark.md
+  name: 'PR #445 要件と変更箇所の由来'
+  description: 'PR #445「外の端末の文字起こしの画面の色・太さの指定を、Mantine の style props から CSS Modules へ移す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:445

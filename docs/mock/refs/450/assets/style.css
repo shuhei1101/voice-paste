@@ -1,5 +1,9 @@
 /* PR 450 の画面モックの共有スタイル。#389 の共有 CSS に重ね、折りたたみの高さ・長い値の表示・コピー失敗のメッセージの位置のみを変える */
 
+@layer tokens {
+  :root { --mantine-line-height-sm: 1.45; }
+}
+
 @layer components {
   /* 送信中のファイル: 名前のみを 1 行で省略し、大きさは縮めない */
   .file-sending { display: grid; gap: 0.25rem; min-width: 0; font-size: var(--mantine-font-size-xs); }
@@ -15,15 +19,23 @@
   .web-error > div { min-width: 0; overflow-wrap: anywhere; }
   .result__detail { padding: var(--mantine-spacing-xs); }
   .result__detail code { padding: 0.125rem 0.25rem; border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default-hover); font-family: var(--mantine-font-family-monospace); font-size: var(--mantine-font-size-xs); }
-  .result__status { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--mantine-font-size-xs); font-weight: 700; color: var(--mantine-color-error); }
+  .result__status { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--mantine-font-size-xs); font-weight: 700; }
+  .result__status--busy { color: var(--mantine-color-blue-light-color); }
+  .result__status--error { color: var(--mantine-color-error); }
+  .result progress::-webkit-progress-value { background: var(--mantine-color-blue-filled); }
+  .result progress::-moz-progress-bar { background: var(--mantine-color-blue-filled); }
   .result__status svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
   /* 起こした文字: Text size="sm"。折りたたみは行の高さの 5 倍 */
-  .result__text { font-size: var(--mantine-font-size-sm); line-height: 1.45; }
+  .result__text { font-size: var(--mantine-font-size-sm); line-height: var(--mantine-line-height-sm); }
   .result__text[data-collapsed="true"] { display: block; max-height: 5lh; }
 
   /* コピー失敗: 頭の行の下に全幅で表示する */
   .copy-error { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-error); }
+
+  /* 削除の確認の引用: 余白を持つ枠と 3 行で省略する文字を分け、4 行目が下の余白に出ないようにする */
+  .delete-quote { padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default-hover); color: var(--mantine-color-dimmed); }
+  .delete-quote p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 
   /* 閉じた選択欄は 1 行の入力欄のため、どちらの案も末尾を省略する */
   .preset-field select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -34,4 +46,9 @@
 
   /* 案 B: プリセット名を 1 行で省略する */
   [data-preset-overflow="truncate"] :is(.file-sending__preset, .kept__meta, .option-label) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* 部品のモックの見本の補足（実画面には無い） */
+@layer layout {
+  .scene-note { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
 }

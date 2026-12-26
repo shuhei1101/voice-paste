@@ -14,6 +14,7 @@ const LINES = ["来週の打ち合わせは火曜日の午後に移します。"
 
 /** データの量ごとの値。長い（200 字）は画面設計の最大の長さ、上限を超える（600 字）はその 3 倍 */
 const longData = (length, results) => ({
+  active: fill(PRESET, length),
   preset: fill(PRESET, length),
   file: `${fill(FILE, length)}.m4a`,
   size: "99.9 MB",
@@ -23,11 +24,11 @@ const longData = (length, results) => ({
   results,
 });
 const DATA = {
-  normal: { preset: "会議", file: "interview-part2.m4a", size: "38.4 MB", error: "文字起こしワーカー無応答", text: LINES.join("\n"), presets: ["既定", "会議", "下書き"], results: 4 },
+  normal: { active: "会議", preset: "会議", file: "interview-part2.m4a", size: "38.4 MB", error: "文字起こしワーカー無応答", text: LINES.join("\n"), presets: ["既定", "会議", "下書き"], results: 4 },
   long: longData(200, 4),
-  many: { preset: "会議", file: "interview-part2.m4a", size: "38.4 MB", error: "文字起こしワーカー無応答", text: LINES.join("\n"), presets: Array.from({ length: 500 }, (_, i) => `会議 ${String(i + 1)}`), results: 10 },
+  many: { active: "会議", preset: "会議", file: "interview-part2.m4a", size: "38.4 MB", error: "文字起こしワーカー無応答", text: LINES.join("\n"), presets: Array.from({ length: 500 }, (_, i) => `会議 ${String(i + 1)}`), results: 10 },
   over: longData(600, 10),
-  empty: { preset: "設定に従う", file: "a.m4a", size: "1 KB", error: "", text: "", presets: [], results: 0 },
+  empty: { active: "既定", preset: "設定に従う（既定）", file: "a.m4a", size: "1 KB", error: "", text: "", presets: [], results: 0 },
 };
 
 const dataName = pick("data", Object.keys(DATA), "normal");
@@ -43,7 +44,7 @@ document.querySelectorAll("[data-value-title]").forEach((e) => {
 });
 
 // 選択欄と、開いた一覧
-const options = ["設定に従う（会議）", ...data.presets];
+const options = [`設定に従う（${data.active}）`, ...data.presets];
 const selected = data.presets.includes(data.preset) ? data.preset : options[0];
 document.querySelectorAll("[data-preset-select]").forEach((select) => {
   select.replaceChildren(...options.map((name) => new Option(name, name, false, name === selected)));
@@ -77,6 +78,10 @@ const resultRow = (index) => {
   text.textContent = index === 1 ? LINES.slice(0, 5).join("\n") : data.text;
   text.id = `text-${String(index)}`;
   row.querySelector(".copy-error").dataset.first = String(index === 0);
+  row.querySelector("[data-delete]").addEventListener("click", () => {
+    scene = "delete";
+    apply();
+  });
   const toggle = row.querySelector("[data-toggle]");
   toggle.setAttribute("aria-controls", text.id);
   toggle.addEventListener("click", () => {
@@ -94,7 +99,11 @@ if (results !== null) {
   document.querySelector("[data-results-count]").textContent = `${data.results > 0 ? `${String(data.results)} 件・` : ""}最大 10 件・保存 7 日`;
 }
 
+const dialog = document.querySelector("#delete-dialog");
+
 const apply = () => {
+  if (scene === "delete" && !dialog.open) dialog.showModal();
+  if (scene !== "delete" && dialog.open) dialog.close();
   document.querySelectorAll("[data-scene-panel]").forEach((panel) => {
     panel.hidden = !panel.dataset.scenePanel.split(" ").includes(scene);
   });
@@ -125,5 +134,16 @@ buttons.forEach((b) => {
     scene = b.dataset.scene;
     apply();
   });
+});
+dialog.querySelectorAll("button").forEach((b) => {
+  b.addEventListener("click", () => {
+    dialog.close();
+  });
+});
+// Esc・外側の押下でも、閉じたら既定の場面へ戻す
+dialog.addEventListener("close", () => {
+  if (scene !== "delete") return;
+  scene = "idle";
+  apply();
 });
 apply();

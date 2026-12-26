@@ -108,7 +108,7 @@ files:
       - tool:toml
   - path: "eslint.config.mjs"
     name: "外の端末の画面の lint の設定"
-    description: "外の端末の画面（frontend/）の ESLint の規則（typescript-eslint の strictTypeChecked と switch の網羅・型の断定、style props・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
+    description: "外の端末の画面（frontend/）の ESLint の規則（typescript-eslint の strictTypeChecked と switch の網羅・型の断定、style props を余白のテーマのキーに限る検査・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
     tags:
       - topic:lint
       - tool:eslint
@@ -274,6 +274,16 @@ files:
       - topic:web
     related:
       - to: MOD-149
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.module.css"
+    name: "端末内の音声の行の CSS Modules"
+    description: "端末内の音声の行のうち Mantine の部品の props で表せない見た目を受け持ち、端末内の音声の行の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-150
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx"
     name: "端末内の音声の行の単体テスト"
@@ -502,6 +512,16 @@ files:
       - topic:web
     related:
       - to: MOD-147
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/status-text.module.css"
+    name: "状態の表示の CSS Modules"
+    description: "状態の表示のうち Mantine の部品の props で表せない見た目を受け持ち、状態の表示の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-144
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx"
     name: "状態の表示の単体テスト"

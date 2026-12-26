@@ -75,8 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:59:36.304594+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: SCR-6 の録音中の表示に波形の要素を追加する
+    updated_by: planner
+    updated_at: '2026-12-26T13:44:20.334105+00:00'
   - process: モジュール構成設計
     status: todo
     note: 音量の取得・波形の描画・録音のフックと録音中の表示への接続

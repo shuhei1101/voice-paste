@@ -1,0 +1,11 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 結果が見つからない場合の表示は変わらない
+    depends_on: []
+scope_out:
+  - item: '`store.ts` の変数 `lost` の改名'
+    reason: '`not_found` と `failed` をまとめた真偽値の変数で、状態の名前ではないため。起点 Issue も実装を変えないと定めている'
+    plan: none
+docs: []

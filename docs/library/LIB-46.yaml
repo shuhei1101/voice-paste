@@ -84,7 +84,7 @@ catalogs:
         purpose: 起こした文字を 5 行で折りたたみ、続きを読む・折りたたむで切り替える
         description: '`maxHeight`・`showLabel`・`hideLabel`。`maxHeight` は px の数値のみを受け、中身の高さが超える場合のみ切り替えのボタンを出す。中身を入れる要素は、高さによらず `role="region"` になる。読み上げ名を付けるには、`attributes` の `content` に `aria-label` を指定する（直接指定した `aria-label` は根の要素に付く）'
         verification_state: verified
-        verified_at: '2026-12-27'
+        verified_at: '2026-12-27T04:31:26+09:00'
       - name: Modal
         kind: コンポーネント
         purpose: 確認モーダル

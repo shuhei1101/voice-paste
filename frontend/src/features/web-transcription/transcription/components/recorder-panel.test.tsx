@@ -5,9 +5,12 @@ import { renderWithProviders } from "@/testing/render";
 
 import { initialState, useTranscriptionStore } from "../store";
 import { RecorderPanel } from "./recorder-panel";
+import { RecordingWaveform } from "./recording-waveform";
 
-function renderPanel() {
-  const props = { onStop: vi.fn(), onTogglePause: vi.fn(), onDiscard: vi.fn() };
+vi.mock("./recording-waveform", () => ({ RecordingWaveform: vi.fn(() => null) }));
+
+function renderPanel(stream: MediaStream | null = null) {
+  const props = { stream, onStop: vi.fn(), onTogglePause: vi.fn(), onDiscard: vi.fn() };
   const rendered = renderWithProviders(<RecorderPanel {...props} />);
   return { ...rendered, props };
 }
@@ -18,6 +21,7 @@ function element(container: HTMLElement, id: string): HTMLElement | null {
 
 beforeEach(() => {
   useTranscriptionStore.setState(initialState());
+  vi.mocked(RecordingWaveform).mockClear();
 });
 
 test("test_recorder_panel", () => {
@@ -77,4 +81,28 @@ test("test_recorder_panel_when_stopped_with_discard_opened", async () => {
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
+
+// 波形へ録音の音声と一時停止中かを指定する（正常系）
+test("test_recorder_panel_waveform", () => {
+  // 準備
+  useTranscriptionStore.setState({ recording: { status: "paused", elapsedSec: 10 } });
+  // jsdom に MediaStream が無いため、同じ参照が届くことのみを確認する
+  const stream = new EventTarget() as MediaStream;
+  // 実行
+  renderPanel(stream);
+  // 検証
+  const [props] = vi.mocked(RecordingWaveform).mock.calls[0] ?? [];
+  expect(props?.stream).toBe(stream);
+  expect(props?.paused).toBe(true);
+});
+
+// 音声が無ければ波形を描画しない（正常系）
+test("test_recorder_panel_when_no_stream", () => {
+  // 準備
+  useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 10 } });
+  // 実行
+  renderPanel(null);
+  // 検証
+  expect(RecordingWaveform).not.toHaveBeenCalled();
 });

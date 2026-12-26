@@ -85,3 +85,26 @@ test("test_use_recorder_when_mic_denied", async () => {
   expect(useTranscriptionStore.getState().sendError?.title).toBe("マイク使用不可");
   expect(useTranscriptionStore.getState().recording).toBeNull();
 });
+
+// 録音中と一時停止中のみ、録音の音声を返却する（正常系）
+test("test_use_recorder_stream", async () => {
+  // 準備
+  const { result, onFinished } = renderRecorder();
+  expect(result.current.stream).toBeNull();
+  // 実行
+  await act(() => result.current.start());
+  const { stream } = result.current;
+  act(() => {
+    result.current.togglePause();
+  });
+  // 検証
+  expect(stream).toBeInstanceOf(MediaStream);
+  expect(result.current.stream).toBe(stream);
+  act(() => {
+    result.current.stop();
+  });
+  await vi.waitFor(() => {
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(result.current.stream).toBeNull();
+  });
+});

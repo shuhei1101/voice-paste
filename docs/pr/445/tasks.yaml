@@ -75,8 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T16:16:22.701096+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: SCR-6 の部品の記載にある style props を、実装の指定方法に合わせる
+    updated_by: planner
+    updated_at: '2026-12-26T16:17:53.878723+00:00'
   - process: モジュール構成設計
     status: todo
     note: MOD-144・146・148〜152 の記載と、ESLint の検査式

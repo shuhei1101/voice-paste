@@ -12,7 +12,7 @@
 | [settings](./settings/) | 設定画面 | [291 / a-shortcuts-first](./settings/291/a-shortcuts-first/index.html) |
 | [settings-discard-dialog](./settings-discard-dialog/) | 変えた値を捨てる確認 | [37 / a-standard](./settings-discard-dialog/37/a-standard/index.html) |
 | [settings-reset-dialog](./settings-reset-dialog/) | 既定に戻す確認 | [37 / a-standard](./settings-reset-dialog/37/a-standard/index.html) |
-| [web-transcription](./web-transcription/) | 外の端末の文字起こしの画面 | [438 / a-full-row](./web-transcription/438/a-full-row/index.html) |
+| [web-transcription](./web-transcription/) | 外の端末の文字起こしの画面 | [450 / a-wrap](./web-transcription/450/a-wrap/index.html) |
 | [web-confirm-dialog](./web-confirm-dialog/) | 外の端末の取り消せない操作の確認 | [389 / a-mantine](./web-confirm-dialog/389/a-mantine/index.html) |
 
 <!-- /table -->

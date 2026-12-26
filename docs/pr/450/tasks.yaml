@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。使用中の Mantine と CSS のみを使用する
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作の手順と結果は変わらない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: モック作成
+    status: done
+    note: 長いプリセット名の表示（折り返しか省略）を決める。変わる画面のみ作る（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T17:49:52.620454+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 画面を配信する処理と API の入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの定義を変えない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用する処理を変えない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面をまたいで共有する部品を追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-26T17:27:24.551074+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-6 の長い値の扱いと部品の記載、SCR-4 の削除する結果の引用の部品の記載
+    updated_by: planner
+    updated_at: '2026-12-26T17:52:49.107308+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-128・149・152
+    updated_by: planner
+    updated_at: '2026-12-26T18:02:05.619350+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: LIB-46 はモジュール構成設計と同時に修正・レビュー済み。files.yml は新規ファイルの作成と同時に行を追加する
+    updated_by: planner
+    updated_at: '2026-12-26T18:11:11.262909+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:19:50.946324+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:19:50.946324+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:43:03.396433+00:00'

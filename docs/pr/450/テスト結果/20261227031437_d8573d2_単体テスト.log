@@ -1,0 +1,355 @@
+実装の前の Red。失敗は次の 5 件のみで、どれも実装が無いことによる。
+- test_file_sending_row: 名前と大きさが 1 つの要素にある
+- test_result_item_copy_when_denied: コピー失敗のメッセージが頭の行の中にある
+- test_result_item_collapse_when_six_lines・test_result_item_collapse_when_line_height_changed・test_result_item_collapse_when_root_font_size_changed: 折りたたんだ高さが 5 行分と違う（差は 7.5px・31px・9.375px）
+
+追加したテストのうち、次の 2 件は、作業ブランチに既にある振る舞いで pass した。どちらも develop の 7e30ba9（#389）で入った result-item.tsx の振る舞い。
+- test_result_item_copy_after_denied: CopyButton がコピーのたびに reset() を呼び、失敗の状態を消す
+- test_result_item_collapse_when_five_lines: Spoiler の maxHeight が 109px で、5 行（101.5px）の本文にはボタンを出さない
+
+$ gh workflow run test.yml -f layer=frontend-unit（TP-1 の TL-7 の run_runner。GitHub Actions の実行 51987809961）
+
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 25ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 452ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (8 tests) 507ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 15ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 813ms
+   ✓ test_send_section_record_click_when_needs_resend 460ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (7 tests | 1 failed) 468ms
+   ✓ test_result_item_when_running 61ms
+   ✓ test_result_item_when_running_without_progress 8ms
+   ✓ test_result_item_copy 185ms
+   × test_result_item_copy_when_denied 75ms
+   ✓ test_result_item_copy_after_denied 102ms
+   ✓ test_result_item_when_failed 15ms
+   ✓ test_result_item_when_empty_text 18ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 12ms
+ ✓  jsdom  src/features/web-transcription/transcription/waveform.test.ts (5 tests) 12ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 752ms
+   ✓ test_send_options 348ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 271ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 54ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 502ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 163ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 463ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 233ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 153ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 297ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 348ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 327ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 196ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 10ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests | 1 failed) 90ms
+   × test_file_sending_row 83ms
+   ✓ test_file_sending_row_when_none 4ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 6ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 119ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 11ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 140ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx (12 tests) 5216ms
+   ✓ test_recording_waveform 424ms
+   ✓ test_recording_waveform_when_paused 535ms
+   ✓ test_recording_waveform_when_hidden 1508ms
+   ✓ test_recording_waveform_when_paused_and_resized 358ms
+   ✓ test_recording_waveform_when_paused_and_color_scheme_changed 361ms
+   ✓ test_recording_waveform_when_stalled 1254ms
+   ✓ test_recording_waveform_unmount 304ms
+ ✓  browser (chromium)  src/shared/adapters/audio-level.browser.test.ts (7 tests) 457ms
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_six_lines
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_five_lines
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_root_font_size_changed
+An update to @mantine/core/Spoiler inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ❯  browser (chromium)  src/features/web-transcription/transcription/components/result-item.browser.test.tsx (4 tests | 3 failed) 3576ms
+   × test_result_item_collapse_when_six_lines 1179ms
+   ✓ test_result_item_collapse_when_five_lines 214ms
+   × test_result_item_collapse_when_line_height_changed 1100ms
+   × test_result_item_collapse_when_root_font_size_changed 1083ms
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_paused
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_discarded
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (5 tests) 4141ms
+   ✓ test_use_recorder 1266ms
+   ✓ test_use_recorder_when_paused 2759ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 116ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 15ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 868ms
+   ✓ test_send_section_discard_focus 868ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 89ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx > test_file_sending_row
+TestingLibraryElementError: Unable to find an element with the text: a.mp3. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="m_6d731127 mantine-Stack-root"
+      data-element="file_sending"
+      style="--stack-gap: calc(0.25rem * var(--mantine-scale)); --stack-align: stretch; --stack-justify: flex-start;"
+    >
+      <p
+        class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+        data-element="file_sending_name"
+        data-size="xs"
+        data-variant="dimmed"
+        style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+      >
+        a.mp3・540 KB
+      </p>
+      <div
+        class="_status_c2dcdd m_4081bf90 mantine-Group-root"
+        data-element="file_sending_state"
+        data-tone="busy"
+        role="status"
+        style="--group-gap: calc(0.25rem * var(--mantine-scale)); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"
+      >
+        <span
+          aria-hidden="true"
+          class="m_b34414df m_5ae2e3c mantine-Loader-root"
+          data-size="xs"
+          style="--loader-size: var(--loader-size-xs); --loader-color: var(--mantine-color-blue-filled);"
+        />
+        <p
+          class="_focus_701a47 _text_701a47 _label_c2dcdd m_b6d8b162 mantine-Text-root"
+          data-size="xs"
+          style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+        >
+          送信中 40%
+        </p>
+      </div>
+      <p
+        class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"
+        data-element="file_sending_preset"
+        data-size="xs"
+        data-variant="dimmed"
+        style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"
+      >
+        プリセット「会議」
+      </p>
+      <div
+        class="m_db6d6462 mantine-Progress-root"
+        data-element="file_sending_progress"
+        data-size="md"
+        radius="xl"
+        style="--progress-size: var(--progress-size-md); --progress-radius: var(--mantine-radius-xl);"
+      >
+        <div
+          aria-label="送信の進捗"
+          aria-valuemax="100"
+          aria-valuemin="0"
+          aria-valuenow="40"
+          aria-valuetext="40%"
+          class="m_2242eb65 mantine-Progress-section"
+          role="progressbar"
+          style="--progress-section-size: 40%; --progress-section-color: var(--mantine-color-voice-filled);"
+        />
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/web-transcription/transcription/components/file-sending-row.test.tsx:20:17
+     18|
+     19|   expect(container.querySelector('[data-element="file_sending_name"]')…
+     20|   expect(screen.getByText("a.mp3")).toHaveAttribute("title", "a.mp3");
+       |                 ^
+     21|   expect(screen.getByRole("status")).toHaveTextContent("送信中 40%");
+     22|   expect(screen.getByText("プリセット「会議」")).toBeInTheDocument();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx > test_result_item_copy_when_denied
+Error: expect(element).toContainElement(element)
+
+<span
+  aria-live="polite"
+  class="m_515a97f8 mantine-VisuallyHidden-root"
+/> does not contain: <button
+  aria-describedby="_r_1k_"
+  aria-label="コピー"
+  class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+  data-element="copy_button"
+  data-size="input-sm"
+  data-variant="default"
+  style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"
+  type="button"
+/>
+
+ ❯ src/features/web-transcription/transcription/components/result-item.test.tsx:78:40
+     76|   expect(error).toHaveTextContent(COPY_FAILED_TEXT);
+     77|   expect(error).toBe(element(container, "copy_error"));
+     78|   expect(error.previousElementSibling).toContainElement(element(contai…
+       |                                        ^
+     79| });
+     80|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_six_lines
+AssertionError: expected 7.5 to be less than 0.5
+
+Failure screenshot:
+  - frontend/.vitest/attachments/failure-screenshots/result-item.browser.test.tsx/browser--chromium--test_result_item_collapse_when_six_lines.png
+
+ ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60
+     47| function expectVisibleLines(container: HTMLElement, lines: number): vo…
+     48|   const height = container.querySelector('[role="region"]')?.getBoundi…
+     49|   expect(Math.abs(height - lineHeight(container) * lines)).toBeLessTha…
+       |                                                            ^
+     50| }
+     51|
+ ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:63:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed
+AssertionError: expected 31 to be less than 0.5
+
+Failure screenshot:
+  - frontend/.vitest/attachments/failure-screenshots/result-item.browser.test.tsx/browser--chromium--test_result_item_collapse_when_line_height_changed.png
+
+ ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60
+     47| function expectVisibleLines(container: HTMLElement, lines: number): vo…
+     48|   const height = container.querySelector('[role="region"]')?.getBoundi…
+     49|   expect(Math.abs(height - lineHeight(container) * lines)).toBeLessTha…
+       |                                                            ^
+     50| }
+     51|
+ ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:92:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_root_font_size_changed
+AssertionError: expected 9.375 to be less than 0.5
+
+Failure screenshot:
+  - frontend/.vitest/attachments/failure-screenshots/result-item.browser.test.tsx/browser--chromium--test_result_item_collapse_when_root_font_size_changed.png
+
+ ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60
+     47| function expectVisibleLines(container: HTMLElement, lines: number): vo…
+     48|   const height = container.querySelector('[role="region"]')?.getBoundi…
+     49|   expect(Math.abs(height - lineHeight(container) * lines)).toBeLessTha…
+       |                                                            ^
+     50| }
+     51|
+ ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:104:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  3 failed | 31 passed (34)
+      Tests  5 failed | 144 passed (149)
+   Start at  18:13:19
+   Duration  41.73s (import 32%, environment 28%, tests 27%, setup 7%, transform 5%, worker 1%)
+
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/file-sending-row.test.tsx > test_file_sending_row,line=20,column=17::TestingLibraryElementError: Unable to find an element with the text: a.mp3. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.%0A%0AIgnored nodes: comments, script, style%0A<body>%0A  <div>%0A    <div%0A      class="m_6d731127 mantine-Stack-root"%0A      data-element="file_sending"%0A      style="--stack-gap: calc(0.25rem * var(--mantine-scale)); --stack-align: stretch; --stack-justify: flex-start;"%0A    >%0A      <p%0A        class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A        data-element="file_sending_name"%0A        data-size="xs"%0A        data-variant="dimmed"%0A        style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A      >%0A        a.mp3・540 KB%0A      </p>%0A      <div%0A        class="_status_c2dcdd m_4081bf90 mantine-Group-root"%0A        data-element="file_sending_state"%0A        data-tone="busy"%0A        role="status"%0A        style="--group-gap: calc(0.25rem * var(--mantine-scale)); --group-align: center; --group-justify: flex-start; --group-wrap: nowrap;"%0A      >%0A        <span%0A          aria-hidden="true"%0A          class="m_b34414df m_5ae2e3c mantine-Loader-root"%0A          data-size="xs"%0A          style="--loader-size: var(--loader-size-xs); --loader-color: var(--mantine-color-blue-filled);"%0A        />%0A        <p%0A          class="_focus_701a47 _text_701a47 _label_c2dcdd m_b6d8b162 mantine-Text-root"%0A          data-size="xs"%0A          style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A        >%0A          送信中 40%25%0A        </p>%0A      </div>%0A      <p%0A        class="_focus_701a47 _text_701a47 m_b6d8b162 mantine-Text-root"%0A        data-element="file_sending_preset"%0A        data-size="xs"%0A        data-variant="dimmed"%0A        style="--text-fz: var(--mantine-font-size-xs); --text-lh: var(--mantine-line-height-xs);"%0A      >%0A        プリセット「会議」%0A      </p>%0A      <div%0A        class="m_db6d6462 mantine-Progress-root"%0A        data-element="file_sending_progress"%0A        data-size="md"%0A        radius="xl"%0A        style="--progress-size: var(--progress-size-md); --progress-radius: var(--mantine-radius-xl);"%0A      >%0A        <div%0A          aria-label="送信の進捗"%0A          aria-valuemax="100"%0A          aria-valuemin="0"%0A          aria-valuenow="40"%0A          aria-valuetext="40%25"%0A          class="m_2242eb65 mantine-Progress-section"%0A          role="progressbar"%0A          style="--progress-section-size: 40%25; --progress-section-color: var(--mantine-color-voice-filled);"%0A        />%0A      </div>%0A    </div>%0A  </div>%0A</body>%0A ❯ Object.getElementError ../node_modules/@testing-library/dom/dist/config.js:37:19%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:76:38%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:52:17%0A ❯ ../node_modules/@testing-library/dom/dist/query-helpers.js:95:19%0A ❯ src/features/web-transcription/transcription/components/file-sending-row.test.tsx:20:17%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.test.tsx,title=[jsdom] src/features/web-transcription/transcription/components/result-item.test.tsx > test_result_item_copy_when_denied,line=78,column=40::Error: expect(element).toContainElement(element)%0A%0A<span%0A  aria-live="polite"%0A  class="m_515a97f8 mantine-VisuallyHidden-root"%0A/> does not contain: <button%0A  aria-describedby="_r_1k_"%0A  aria-label="コピー"%0A  class="_focus_701a47 mantine-active m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"%0A  data-element="copy_button"%0A  data-size="input-sm"%0A  data-variant="default"%0A  style="--ai-size: var(--ai-size-input-sm); --ai-bg: var(--mantine-color-default); --ai-hover: var(--mantine-color-default-hover); --ai-color: var(--mantine-color-default-color); --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);"%0A  type="button"%0A/>%0A        %0A ❯ src/features/web-transcription/transcription/components/result-item.test.tsx:78:40%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx,title=[browser (chromium)] src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_six_lines,line=49,column=60::AssertionError: expected 7.5 to be less than 0.5%0A ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60%0A ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:63:5%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx,title=[browser (chromium)] src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_line_height_changed,line=49,column=60::AssertionError: expected 31 to be less than 0.5%0A ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60%0A ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:92:5%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx,title=[browser (chromium)] src/features/web-transcription/transcription/components/result-item.browser.test.tsx > test_result_item_collapse_when_root_font_size_changed,line=49,column=60::AssertionError: expected 9.375 to be less than 0.5%0A ❯ expectVisibleLines src/features/web-transcription/transcription/components/result-item.browser.test.tsx:49:60%0A ❯ src/features/web-transcription/transcription/components/result-item.browser.test.tsx:104:5%0A%0A
+exit=1

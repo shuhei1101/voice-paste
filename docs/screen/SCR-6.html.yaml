@@ -143,7 +143,7 @@ elements:
     description: 送信の失敗を、見出しと本文で出す（role=alert）。次の送信か録音を始めると削除する
     overflow:
       type: wrap
-      max_length: 200
+      max_length: 320
     io: output
     visible_when: 直前の送信か録音の開始が失敗したとき
     source: 音声を受け付ける の応答のステータス
@@ -160,6 +160,9 @@ elements:
     display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）'
     notes:
       部品: '区画は `Paper withBorder`、見出しは `Text size="sm"`、情報は `Text size="xs" variant="dimmed"`。見出しの太さは CSS Modules で `font-weight: 600` にする'
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 端末内の音声の状態
     id: kept_state
     kind: label
@@ -273,6 +276,9 @@ elements:
     visible_when: 常時
     notes:
       部品: '`Text size="xs" variant="dimmed" truncate="end"`'
+    overflow:
+      type: truncate
+      max_length: 265
   - name: 結果の状態
     id: result_status
     kind: label
@@ -311,7 +317,7 @@ elements:
     visible_when: state が done のとき
     source: 文字起こしの結果を返却する.text
     notes:
-      部品: '`Spoiler` の中に `Text`。`maxHeight` は 5 行分の高さ。改行を保つ指定と長い単語の折り返しは CSS Modules で指定する'
+      部品: '`Spoiler` の中に `Text`。`maxHeight` は、表示した `Text` の計算後の行の高さの 5 倍にし、行の高さの値を部品に持たない。改行を保つ指定は CSS Modules、長い単語の折り返しはテーマの `Text` の既定で指定する'
   - name: 失敗の詳細
     id: result_detail
     kind: label
@@ -319,7 +325,7 @@ elements:
     description: 失敗の理由と対処。失敗した件は端末（localStorage）に残さず、画面を開いている間だけ出す
     overflow:
       type: wrap
-      max_length: 200
+      unbounded: true
     io: output
     visible_when: state が failed か 404 のとき
     source: 文字起こしの結果を返却する.error
@@ -345,7 +351,7 @@ elements:
     visible_when: state が done のとき
     action: 起こした文字をクリップボードへ入れる
     notes:
-      部品: '`Button variant="default"`（768px 未満は `ActionIcon variant="default" size="input-sm"`）と `Tooltip`。書き込みと 2 秒の表示は `@mantine/hooks` の `useClipboard({ timeout: 2000 })` で行い、`error` で失敗のメッセージを出す。アイコンは lucide-react の `Copy` と `Check`（成功の色は `--mantine-color-green-text`）'
+      部品: '`Button variant="default"`（768px 未満は `ActionIcon variant="default" size="input-sm"`）と `Tooltip`。書き込みと 2 秒の表示は `@mantine/hooks` の `useClipboard({ timeout: 2000 })` で行い、`error` で失敗のメッセージを出す。失敗のメッセージは `Text size="xs" role="alert"`（色は CSS Modules で `--mantine-color-red-text`）で、頭の行の `Group` の外に幅いっぱいで配置する。アイコンは lucide-react の `Copy` と `Check`（成功の色は `--mantine-color-green-text`）'
   - name: 削除ボタン
     id: delete_button
     kind: button
@@ -364,12 +370,15 @@ elements:
     id: file_sending_name
     kind: label
     position: 音声送信 > ファイルの送信中
-    description: 選んで送信しているファイルの名前と大きさ。操作のすぐ下に出し、録音開始ボタンとファイル送信ボタンが押せない理由をその場で確認できるようにする。長い名前は名前だけを 1 行で末尾を `…` で省き、大きさは省かずに残す
+    description: 選んで送信しているファイルの名前と大きさ。操作のすぐ下に出し、録音開始ボタンとファイル送信ボタンが押せない理由をその場で確認できるようにする。長い名前は名前だけを 1 行で末尾を `…` で省き、大きさは省かずに残す。省いた全文は `title` で出す
     io: output
     visible_when: 選んだファイルを送信している間（202 か失敗を受けたら削除する）
     display_format: '`{ファイル名}・{大きさ}`（例 `interview-part2.m4a・38.4 MB`）'
     notes:
-      部品: '`Text size="xs" variant="dimmed"`'
+      部品: '`Group gap={0} wrap="nowrap"` の中に、名前の `Text size="xs" variant="dimmed" truncate="end"` と、縮めない `・{大きさ}` の `Text size="xs" variant="dimmed"` を並べる'
+    overflow:
+      type: truncate
+      max_length: 255
   - name: ファイルの送信の状態
     id: file_sending_state
     kind: label
@@ -393,7 +402,7 @@ elements:
     id: preset_select
     kind: select
     position: 音声送信 > 用語集のプリセット
-    description: 次に送信する音声の補正に使用する用語集のプリセットを選ぶ。録音開始ボタン・ファイル送信ボタンの上に配置する。録音停止・送信・ファイル送信・再送信のどれも、送信した時点の選択を送信する。送信中も次に送信する音声のために変えられる
+    description: 次に送信する音声の補正に使用する用語集のプリセットを選ぶ。録音開始ボタン・ファイル送信ボタンの上に配置する。録音停止・送信・ファイル送信・再送信のどれも、送信した時点の選択を送信する。送信中も次に送信する音声のために変えられる。長い名前は、閉じた選択欄では 1 行で末尾を `…` で省き、開いた選択肢の一覧では折り返して全文を出す（録音中・一時停止中は一覧を開けない）。選択欄にフォーカスがある間は、ブラウザが `…` を出さずに末尾を切る
     retained_state:
       - what: 選んだ用語集のプリセットの名前（「設定に従う」は空文字）
         store: local_storage
@@ -414,7 +423,10 @@ elements:
     action: 選んだら、その名前を端末（localStorage voice-paste.glossary_preset）に覚える（「設定に従う」は空文字）
     action_ref: IF-5#
     notes:
-      部品: '`Select size="md" allowDeselect={false}`。録音中・一時停止中は `disabled`'
+      部品: '`Select size="md" allowDeselect={false}`。録音中・一時停止中は `disabled`。閉じた選択欄の省略と選択肢の折り返しは、テーマの `Select` の既定で指定する'
+    overflow:
+      type: truncate
+      unbounded: true
   - name: 録音中の選択欄の補足
     id: preset_help
     kind: label
@@ -480,6 +492,9 @@ elements:
     notes:
       エラーの表示: '見出しは「選択したプリセットが見つかりません」。選んだファイル: 「「{名前}」は PC の設定から削除済みのため、{ファイル名} は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、ファイルをもう一度選択してください。」。録った音声: 「「{名前}」は PC の設定から削除済みのため、録った音声は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、再送信してください。」'
       部品: '`Alert variant="light" color="red"`。見出しは `title`'
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 送信中のファイルのプリセット
     id: file_sending_preset
     kind: label
@@ -490,6 +505,9 @@ elements:
     display_format: プリセット「{名前}」（例 プリセット「下書き」）
     notes:
       部品: '`Text size="xs" variant="dimmed"`'
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 一時停止・再開ボタン
     id: pause_button
     kind: button
@@ -640,7 +658,7 @@ elements:
     notes:
       部品: '`canvas`。Mantine に対応する部品が無いため自前で描く。高さは `rem(48)`、棒の色は録音中が `--mantine-color-red-text`、一時停止中が `--mantine-color-yellow-light-color`、「動きを減らす」設定で塗らない棒が `--mantine-color-default-border`'
 screen: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
-mock: docs/mock/pages/web-transcription/438/a-full-row/
+mock: docs/mock/pages/web-transcription/450/a-wrap/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
 screen_type: other
 leave_guard: none
@@ -673,3 +691,5 @@ notes:
     | 押せる要素（ボタン・選択欄と選択肢・チェックとその文言） | `pointer` |
     | 活性条件を満たさず押せない要素 | `not-allowed` |
     | 操作を持たない要素（見出し・補足・状態・起こした文字など） | `pointer` 以外 |
+  長い値: '長さが変わる値の折り返しは、テーマの部品の既定（`Text`・`Alert`・`Select` の選択肢の `overflow-wrap: anywhere`）で指定し、要素ごとには指定しない。切れ目の無い長い値でも、狭い幅で横スクロールを出さない。'
+  モック: 録音中・一時停止中の表示（波形を含む）と、エンジンの情報の取得失敗の表示は、`docs/mock/pages/web-transcription/438/a-full-row/` を参照する。

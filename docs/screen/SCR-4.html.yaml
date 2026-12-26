@@ -37,15 +37,16 @@ elements:
     id: delete_quote
     kind: label
     position: 削除の確認 > 本体
-    description: 削除する結果の起こした文字。長いときは 3 行で省く。全文は結果の一覧の起こした文字（続きを読む）で確認できる
+    description: 削除する結果の起こした文字。切れ目の無い長い文字も折り返し、長いときは 3 行で省く。全文は結果の一覧の起こした文字（続きを読む）で確認できる
     overflow:
       type: truncate
       unbounded: true
+      lines: 3
     io: output
     visible_when: 常時
     source: 文字起こしの結果を返却する.text（端末に残した値）
     notes:
-      部品: '`Text lineClamp={3}`'
+      部品: '`Text lineClamp={3}`。切れ目の無い長い文字の折り返しは、テーマの `Text` の既定で指定する'
   - name: 削除のキャンセルボタン
     id: delete_cancel
     kind: button

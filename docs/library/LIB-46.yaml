@@ -36,6 +36,8 @@ limitations:
     content: '`Modal` はブラウザーの戻る操作で閉じない'
   - item: CSS の import
     content: '`@mantine/core/styles.layer.css` を画面の起点で 1 回 import する。無いと部品のスタイルが適用されない'
+  - item: Spoiler の高さ
+    content: '`maxHeight` を 16px 基準の `rem` に変換して適用する。ブラウザーの既定の文字の大きさが 16px でない場合、折りたたんだ高さがその比率で変わる（20px で 1.25 倍）。`styles` の `content` で `--mantine-scale` を「16 ÷ ルート要素の文字の大きさ（px）」にすると、ボタンを出す判定とボタンの大きさを変えずに、高さのみを補正できる（9.9.1 で 12px・16px・20px・24px を測定して確認した）'
 catalogs:
   - name: テーマ
     version: 9.9.1
@@ -80,7 +82,7 @@ catalogs:
       - name: Spoiler
         kind: コンポーネント
         purpose: 起こした文字を 5 行で折りたたみ、続きを読む・折りたたむで切り替える
-        description: '`maxHeight`・`showLabel`・`hideLabel`'
+        description: '`maxHeight`・`showLabel`・`hideLabel`。`maxHeight` は px の数値のみを受け、中身の高さが超える場合のみ切り替えのボタンを出す'
         verification_state: docs_only
       - name: Modal
         kind: コンポーネント

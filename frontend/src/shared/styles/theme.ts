@@ -1,4 +1,4 @@
-import { Checkbox, type CSSVariablesResolver, type MantineColorsTuple, Text, createTheme } from "@mantine/core";
+import { Alert, Checkbox, type CSSVariablesResolver, type MantineColorsTuple, Select, Text, createTheme } from "@mantine/core";
 
 import classes from "./theme.module.css";
 
@@ -32,7 +32,10 @@ export const theme = createTheme({
   cursorType: "pointer",
   components: {
     Checkbox: Checkbox.extend({ defaultProps: { color: "blue" } }),
-    // 補足の文字の色（variant="dimmed"）
+    // 切れ目の無い長い値も折り返す。閉じた選択欄は 1 行の入力欄のため末尾を省略する
+    Alert: Alert.extend({ classNames: { root: classes["wrap"] } }),
+    Select: Select.extend({ classNames: { input: classes["selectInput"], option: classes["wrap"] } }),
+    // 長い値の折り返しと、補足の文字の色（variant="dimmed"）
     Text: Text.extend({ classNames: { root: classes["text"] } }),
   },
 });

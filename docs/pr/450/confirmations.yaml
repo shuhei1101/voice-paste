@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 長いプリセット名の扱い
+    decision: 送信中のファイル・端末内の音声・選択肢の一覧は折り返し、閉じた選択欄は末尾を省略する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/450#discussion_r5061980369

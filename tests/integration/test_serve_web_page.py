@@ -83,6 +83,26 @@ LONG_SOURCE_RESULT = json.dumps(
 )
 """元の音声の名前が長い結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
 
+PRESET_KEY = "voice-paste.glossary_preset"
+"""端末（localStorage）に用語集のプリセットの選択を覚えるキー。"""
+
+UNBROKEN_NAME = "customer_support_glossary_" * 8
+"""切れ目の無い 208 文字の名前。"""
+
+UNBROKEN_FILE = f"{UNBROKEN_NAME}.mp3"
+"""切れ目の無い長い名前の音声ファイル。"""
+
+DENY_CLIPBOARD = """() => {
+  navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+}"""
+"""クリップボードへの書き込みを拒否する JavaScript。"""
+
+READ_OVERFLOWING_TEXTS = """(root) => [root, ...root.querySelectorAll('*')]
+  .filter((element) => getComputedStyle(element).display !== 'inline')
+  .filter((element) => element.scrollWidth > element.clientWidth)
+  .map((element) => element.textContent)"""
+"""中身が枠の幅からはみ出す要素の文字の並びを読む JavaScript（要素自身と子孫を調べる）。"""
+
 RENDER_ERROR_LOG = "app:error-boundary"
 """描画のエラーを書き込むロガーの部品の名前（ブラウザのコンソールの JSON の component）。"""
 
@@ -1193,7 +1213,7 @@ def test_normal_dimmed_color_when_recording(web_page: OpenWebPage) -> None:
 
 
 def test_normal_file_sending_color(web_page: OpenWebPage, tmp_path: Path) -> None:
-    """送信中のファイルの名前とプリセットは補足の色、送信の状態は青の太字にする（正常系）。"""
+    """送信中のファイルの名前・大きさとプリセットは補足の色、送信の状態は青の太字にする（正常系）。"""
     # 準備（音声の送信に応答せず、送信中のままにする）
     page = web_page().page
     page.route("**/web/transcriptions", lambda _route: None)
@@ -1203,7 +1223,9 @@ def test_normal_file_sending_color(web_page: OpenWebPage, tmp_path: Path) -> Non
     page.locator("input[type=file]").set_input_files(audio)
 
     # 検証
-    expect(page.locator(_element("file_sending_name"))).to_have_css("color", "rgb(89, 99, 110)")
+    name = page.locator(_element("file_sending_name"))
+    expect(name.get_by_text("sample.wav", exact=True)).to_have_css("color", "rgb(89, 99, 110)")
+    expect(name.get_by_text("・32 KB", exact=True)).to_have_css("color", "rgb(89, 99, 110)")
     expect(page.locator(_element("file_sending_preset"))).to_have_css("color", "rgb(89, 99, 110)")
     state = page.locator(f"{_element('file_sending_state')} > p")
     expect(state).to_have_css("color", "rgb(9, 105, 218)")
@@ -1272,3 +1294,301 @@ def test_normal_result_source_description_when_long_name(web_page: OpenWebPage) 
     assert source.evaluate("(element) => element.scrollWidth > element.clientWidth") is True
     root = page.locator("html")
     assert root.evaluate("(element) => element.scrollWidth <= element.clientWidth") is True
+
+
+def _stored_result(text: str) -> dict[str, str]:
+    """起こした文字が text の結果 1 件を、端末に覚えた値にする。"""
+    return {
+        RESULTS_KEY: json.dumps(
+            [
+                {
+                    "job_id": "done",
+                    "state": "done",
+                    "source": "a.mp3",
+                    "duration_sec": None,
+                    "sent_at": "2099-01-01T00:00:00+00:00",
+                    "text": text,
+                }
+            ]
+        )
+    }
+
+
+def _collapsed_height(page: Page) -> float:
+    """起こした文字の、折りたたみの枠の高さを返す。"""
+    box = page.locator(f"{_element('result')} [role=region]").bounding_box()
+    assert box is not None
+    return box["height"]
+
+
+def test_normal_result_text_description_when_six_lines(web_page: OpenWebPage) -> None:
+    """起こした文字が 6 行なら、5 行分の高さに折りたたみ、続きを読むを出す（正常系）。"""
+    # 実行
+    page = web_page(stored=_stored_result("1\n2\n3\n4\n5\n6")).page
+
+    # 検証
+    expect(page.locator(_element("result_toggle"))).to_have_text("続きを読む")
+    assert _collapsed_height(page) == pytest.approx(101.5, abs=0.5)
+
+
+def test_normal_result_text_description_when_five_lines(web_page: OpenWebPage) -> None:
+    """起こした文字がちょうど 5 行なら、折りたたまず、続きを読むを出さない（正常系）。"""
+    # 実行
+    page = web_page(stored=_stored_result("1\n2\n3\n4\n5")).page
+
+    # 検証
+    expect(page.locator(_element("result_text"))).to_be_visible()
+    expect(page.locator(_element("result_toggle"))).to_have_count(0)
+    assert _collapsed_height(page) == pytest.approx(101.5, abs=0.5)
+
+
+def test_normal_result_text_description_when_toggled(web_page: OpenWebPage) -> None:
+    """続きを読むで 7 行の全文を出し、折りたたむで 5 行分の高さに戻す（正常系）。"""
+    # 準備
+    page = web_page(stored=_stored_result("1\n2\n3\n4\n5\n6\n7")).page
+    toggle = page.locator(_element("result_toggle"))
+
+    # 実行
+    toggle.click()
+
+    # 検証
+    expect(toggle).to_have_text("折りたたむ")
+    assert _collapsed_height(page) == pytest.approx(142.1, abs=0.5)
+    toggle.click()
+    expect(toggle).to_have_text("続きを読む")
+    assert _collapsed_height(page) == pytest.approx(101.5, abs=0.5)
+
+
+@pytest.mark.parametrize(
+    "width",
+    [
+        pytest.param(390, id="phone"),
+        pytest.param(1280, id="desktop"),
+    ],
+)
+def test_error_copy_button_feedback(web_page: OpenWebPage, width: int) -> None:
+    """クリップボードへ書き込めないと、結果の頭の行の下に、起こした文字と同じ幅で失敗のメッセージを出す（異常系）。"""
+    # 準備
+    page = web_page(stored=_stored_result("x")).page
+    page.set_viewport_size({"width": width, "height": 800})
+    page.evaluate(DENY_CLIPBOARD)
+
+    # 実行
+    page.locator(_element("copy_button")).click()
+
+    # 検証
+    error = page.locator(_element("copy_error"))
+    expect(error).to_have_attribute("role", "alert")
+    expect(error).to_have_text(
+        "コピーできませんでした。ブラウザがクリップボードへの書き込みを許可していません。"
+    )
+    message, button, text = (
+        _box(page, name) for name in ("copy_error", "copy_button", "result_text")
+    )
+    assert message["y"] >= button["y"] + button["height"]
+    assert message["y"] + message["height"] <= text["y"]
+    assert message["x"] == pytest.approx(text["x"])
+    assert message["width"] == pytest.approx(text["width"])
+
+
+def test_normal_copy_button_feedback_when_retried(web_page: OpenWebPage) -> None:
+    """コピーの失敗の後にもう一度コピーを押すと、失敗のメッセージを非表示にする（正常系）。"""
+    # 準備
+    page = web_page(stored=_stored_result("x")).page
+    page.evaluate(DENY_CLIPBOARD)
+    page.locator(_element("copy_button")).click()
+    expect(page.locator(_element("copy_error"))).to_be_visible()
+
+    # 実行
+    page.evaluate("() => { navigator.clipboard.writeText = () => Promise.resolve(); }")
+    page.locator(_element("copy_button")).click()
+
+    # 検証
+    expect(page.get_by_text("コピーしました", exact=True)).to_have_count(1)
+    expect(page.locator(_element("copy_error"))).to_have_count(0)
+
+
+def _open_with_long_preset(web_page: OpenWebPage, **options: UploadReply) -> Page:
+    """用語集のプリセットの一覧を切れ目の無い長い名前 1 件にし、その名前を選んだ画面を幅 390px で開く。"""
+    opened = web_page(stored={PRESET_KEY: UNBROKEN_NAME}, **options)
+    page = opened.page
+    page.route(
+        "**/web/glossary-presets",
+        lambda route: route.fulfill(json={"presets": [UNBROKEN_NAME], "active": UNBROKEN_NAME}),
+    )
+    page.evaluate("([key, name]) => localStorage.setItem(key, name)", [PRESET_KEY, UNBROKEN_NAME])
+    page.set_viewport_size({"width": 390, "height": 844})
+    opened.load(reload=True)
+    expect(page.locator(_element("preset_select"))).to_have_value(UNBROKEN_NAME)
+    return page
+
+
+def _select_long_file(page: Page) -> None:
+    """切れ目の無い長い名前の音声ファイル（540 KB）を選ぶ。"""
+    page.locator("input[type=file]").set_input_files(
+        {"name": UNBROKEN_FILE, "mimeType": "audio/mpeg", "buffer": b"0" * 540_000}
+    )
+
+
+def _hold_upload(page: Page) -> None:
+    """音声の送信に応答せず、送信中のままにする。"""
+    page.route("**/web/transcriptions", lambda _route: None)
+
+
+def _send_long_file(page: Page) -> None:
+    """長い名前のファイルを選んで、送信中のままにする。"""
+    _hold_upload(page)
+    _select_long_file(page)
+
+
+def _send_recording(page: Page) -> None:
+    """録音して、送信中のままにする。"""
+    _hold_upload(page)
+    _start_recording(page)
+    page.locator(_element("stop_button")).click()
+
+
+def _fail_transcription(page: Page) -> None:
+    """長い名前のファイルを送信し、文字起こしを切れ目の無い長い詳細で失敗させる。"""
+    page.route(
+        "**/web/transcriptions/*",
+        lambda route: route.fulfill(
+            json={
+                "job_id": "x",
+                "state": "failed",
+                "progress": 0,
+                "reports_progress": False,
+                "text": None,
+                "error": UNBROKEN_NAME,
+            }
+        ),
+    )
+    _select_long_file(page)
+
+
+@pytest.mark.parametrize(
+    ("name", "operate", "upload", "tail"),
+    [
+        pytest.param(
+            "send_error",
+            _select_long_file,
+            UploadReply(status=415, body={"detail": "x"}),
+            "対応形式: WAV・MP3・webm・ogg・mp4",
+            id="send_error",
+        ),
+        pytest.param(
+            "preset_not_found_error",
+            _select_long_file,
+            UploadReply(status=400, body={"detail": "x"}),
+            "ファイルをもう一度選択してください。",
+            id="preset_not_found_error",
+        ),
+        pytest.param(
+            "result_detail", _fail_transcription, UploadReply(), UNBROKEN_NAME, id="result_detail"
+        ),
+        pytest.param(
+            "file_sending_preset",
+            _send_long_file,
+            UploadReply(),
+            f"プリセット「{UNBROKEN_NAME}」",
+            id="file_sending_preset",
+        ),
+        pytest.param(
+            "kept_meta",
+            _send_recording,
+            UploadReply(),
+            f"プリセット「{UNBROKEN_NAME}」",
+            id="kept_meta",
+        ),
+    ],
+)
+def test_normal_overflow_when_wrap(
+    web_page: OpenWebPage,
+    name: str,
+    operate: Callable[[Page], None],
+    upload: UploadReply,
+    tail: str,
+) -> None:
+    """狭い幅で切れ目の無い長い値を折り返して最後の文まで表示し、横スクロールを出さない（正常系）。"""
+    # 準備
+    page = _open_with_long_preset(web_page, upload=upload)
+
+    # 実行
+    operate(page)
+
+    # 検証
+    target = page.locator(_element(name))
+    expect(target).to_contain_text(tail)
+    assert target.evaluate(READ_OVERFLOWING_TEXTS) == []
+    assert page.locator("html").evaluate("(e) => e.scrollWidth <= e.clientWidth") is True
+
+
+def test_normal_file_sending_name_overflow(web_page: OpenWebPage) -> None:
+    """狭い幅で送信中のファイルの名前が長いと、名前だけを 1 行で省略して全文を title に出し、大きさは省略しない（正常系）。"""
+    # 準備
+    page = web_page().page
+    page.set_viewport_size({"width": 390, "height": 844})
+
+    # 実行
+    _send_long_file(page)
+
+    # 検証
+    name = page.locator(_element("file_sending_name")).get_by_title(UNBROKEN_FILE, exact=True)
+    expect(name).to_have_css("text-overflow", "ellipsis")
+    assert name.evaluate("(e) => e.scrollWidth > e.clientWidth") is True
+    size = page.locator(_element("file_sending_name")).get_by_text("・540 KB", exact=True)
+    expect(size).to_be_in_viewport(ratio=1)
+    assert size.evaluate("(e) => e.scrollWidth <= e.clientWidth") is True
+    assert page.locator("html").evaluate("(e) => e.scrollWidth <= e.clientWidth") is True
+
+
+def test_normal_file_sending_name_display_format(web_page: OpenWebPage) -> None:
+    """送信中のファイルの名前が短ければ、名前と大きさを省略せずに出す（正常系）。"""
+    # 準備
+    page = web_page().page
+    page.set_viewport_size({"width": 390, "height": 844})
+    _hold_upload(page)
+
+    # 実行
+    page.locator("input[type=file]").set_input_files(
+        {"name": "a.mp3", "mimeType": "audio/mpeg", "buffer": b"0" * 540_000}
+    )
+
+    # 検証
+    target = page.locator(_element("file_sending_name"))
+    expect(target).to_have_text("a.mp3・540 KB")
+    assert target.evaluate(READ_OVERFLOWING_TEXTS) == []
+
+
+def test_normal_preset_select_overflow(web_page: OpenWebPage) -> None:
+    """長いプリセット名は、閉じた選択欄では末尾を省略し、開いた選択肢の一覧では折り返して全文を出す（正常系）。"""
+    # 準備・実行
+    page = _open_with_long_preset(web_page)
+
+    # 検証（閉じた選択欄）
+    select = page.locator(_element("preset_select"))
+    expect(select).not_to_be_focused()
+    expect(select).to_have_css("text-overflow", "ellipsis")
+    assert select.evaluate("(e) => e.scrollWidth > e.clientWidth") is True
+    # 検証（選択肢の一覧）
+    select.click()
+    option = page.get_by_role("option", name=UNBROKEN_NAME, exact=True)
+    expect(option).to_be_visible()
+    assert option.evaluate(READ_OVERFLOWING_TEXTS) == []
+
+
+def test_normal_delete_quote_overflow(web_page: OpenWebPage) -> None:
+    """削除する結果の切れ目の無い長い文字を、折り返して 3 行で省略する（正常系）。"""
+    # 準備
+    page = web_page(stored=_stored_result(UNBROKEN_NAME)).page
+    page.set_viewport_size({"width": 390, "height": 844})
+
+    # 実行
+    _open_delete_dialog(page)
+
+    # 検証
+    quote = page.locator(f"{_element('delete_quote')} p")
+    expect(quote).to_be_visible()
+    assert quote.evaluate("(e) => e.scrollWidth <= e.clientWidth") is True
+    assert quote.evaluate("(e) => e.scrollHeight > e.clientHeight") is True
+    assert quote.evaluate("(e) => e.clientHeight") == pytest.approx(61, abs=1)

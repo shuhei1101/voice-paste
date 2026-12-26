@@ -1,0 +1,36 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: プリセットの選択・ファイルの送信中・送信のエラーの表示が変わる。送信の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 長い結果の折りたたみ・コピーの失敗・文字起こしの失敗・削除の確認の表示が変わる。結果を受け取る流れが変わらないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末からの音声の送信から文字の受け取りまでの流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-46.yaml
+    new: false
+    change: '`Spoiler` の `maxHeight` の受け取り方と、文字の大きさの既定が 16px でない場合の制約を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:02:07.337964+00:00'
+  - page: files.yml
+    new: false
+    change: 新規に作成する CSS Modules の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T18:18:24.581035+00:00'
+scope_out:
+  - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）の長い値の表示
+    reason: 要望の対象は外の端末の文字起こしの画面のみで、Qt の画面はスタイルの指定方法も原因も別のため
+    plan: none
+  - item: 結果の折りたたみ領域（`Spoiler` の `role="region"`）に読み上げ用の名前が無い（axe の `landmark-unique`）
+    reason: 変更前からある不具合で、今回の要望（高さ・長い値・コピー失敗のメッセージの位置）に含まれないため
+    plan: '#451'

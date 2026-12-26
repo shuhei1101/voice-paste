@@ -253,6 +253,16 @@ files:
     related:
       - to: MOD-154
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.module.css"
+    name: "送信中のファイルの行の CSS Modules"
+    description: "送信中のファイルの行のうち Mantine の部品の props で表せない見た目を受け持ち、送信中のファイルの行の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-149
+        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx"
     name: "送信中のファイルの行の単体テスト"
     description: "送信中のファイルの行の振る舞いを確かめる単体テストを受け持ち、送信中のファイルの行の振る舞いや期待値を変えるときに参照する。"
@@ -394,6 +404,16 @@ files:
     related:
       - to: MOD-155
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx"
+    name: "結果 1 件の折りたたみの単体テスト"
+    description: "結果 1 件の折りたたみの高さを実ブラウザーで確認する単体テストを受け持ち、折りたたむ行数や高さの求め方を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/result-item.tsx
+        type: tests
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.module.css"
     name: "結果 1 件の CSS Modules"
     description: "結果 1 件のうち Mantine の部品の props で表せない見た目を受け持ち、結果 1 件の見た目を変えるときに参照する。"

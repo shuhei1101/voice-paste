@@ -2,15 +2,13 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
   <!-- viewport: スマホの幅でも見本を縦に積んで読めるようにする -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>結果の 1 件 | voice-paste のモック</title>
-  <!-- 採用スタイル「開発者ツール」の部品は #37、外の端末の画面の部品は #171、コピーを上に移した頭の行と折りたたみは #347 の共有 CSS に配置する -->
-  <link rel="stylesheet" href="../../refs/37/assets/style.css">
-  <link rel="stylesheet" href="../../refs/171/assets/style.css">
-  <link rel="stylesheet" href="../../refs/347/assets/style.css">
-  <!-- コピーした直後の表示 -->
-  <script type="module" src="../../refs/171/assets/app.js"></script>
+  <!-- 画面のモック（#450）と同じ共有 CSS -->
+  <link rel="stylesheet" href="../../refs/389/assets/style.css">
+  <link rel="stylesheet" href="../../refs/450/assets/style.css">
 </head>
 <body>
   <main class="web-main">
@@ -23,7 +21,7 @@
       <p>外の端末の文字起こしの画面の結果の一覧に並べる 1 件。文字起こし待ち・文字起こし中は進捗、文字起こし完了は頭の行の右のコピー・削除と起こした文字、文字起こし失敗・結果消失は原因と対処を出す。起こした文字が 5 行を超える件は折りたたみ、「続きを読む」で全文を出す。</p>
     </header>
 
-    <div class="desk desk--single">
+    <div class="desk">
 
       <!-- 順番待ち -->
       <section class="specimen" aria-labelledby="h-queued">
@@ -34,7 +32,7 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:08</span><span class="result__src" title="interview-part2.m4a">interview-part2.m4a</span></span>
               </div>
-              <div class="result__status"><span class="spinner" aria-hidden="true"></span>文字起こし待ち</div>
+              <div class="result__status result__status--busy"><span class="spinner" aria-hidden="true"></span>文字起こし待ち</div>
             </li>
           </ul>
         </div>
@@ -49,7 +47,7 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
               </div>
-              <div class="result__status"><span class="spinner" aria-hidden="true"></span>文字起こし中<span class="result__pct num">42%</span></div>
+              <div class="result__status result__status--busy"><span class="spinner" aria-hidden="true"></span>文字起こし中<span class="num">42%</span></div>
               <progress max="100" value="42" aria-label="文字起こしの進捗"></progress>
             </li>
           </ul>
@@ -65,8 +63,8 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
                 <span class="result__actions">
-                  <button type="button" class="btn" data-copy data-copied="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span data-copy-label aria-live="polite">コピー</span></button>
-                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+                  <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
                 </span>
               </div>
               <p class="result__text">来週の打ち合わせは火曜日の午後に移します。</p>
@@ -84,15 +82,35 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
                 <span class="result__actions">
-                  <button type="button" class="btn" data-copied="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span aria-live="polite">コピー済み</span></button>
-                  <button type="button" class="btn btn--icon btn--danger is-focus" aria-label="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+                  <button type="button" class="btn copy-btn" data-copied="true" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
                 </span>
               </div>
               <p class="result__text">来週の打ち合わせは火曜日の午後に移します。</p>
             </li>
           </ul>
         </div>
-        <p class="scene-note">削除ボタンはフォーカスの状態で見せている。押すと取り消せない操作の確認を出す。</p>
+        <p class="scene-note">アイコンのみをチェックに替え、文言は替えない。</p>
+      </section>
+
+      <!-- コピーの失敗 -->
+      <section class="specimen" aria-labelledby="h-copy-failed">
+        <h2 id="h-copy-failed">コピーの失敗</h2>
+        <div class="web-panel">
+          <ul class="results">
+            <li class="result">
+              <div class="result__head">
+                <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
+                <span class="result__actions">
+                  <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+                </span>
+              </div>
+              <p class="copy-error" role="alert">コピーできませんでした。ブラウザがクリップボードへの書き込みを許可していません。</p>
+              <p class="result__text">来週の打ち合わせは火曜日の午後に移します。</p>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <!-- 文字にできなかった -->
@@ -105,7 +123,7 @@
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
               </div>
               <div class="result__status result__status--error"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>文字起こし失敗</div>
-              <p class="result__detail">PC の voice-paste で文字起こしが停止。端末内の音声から再送信可<br>詳細: <code>文字起こしワーカー無応答</code></p>
+              <div class="web-error result__detail"><div>PC の voice-paste で文字起こしが停止。端末内の音声から再送信可<br>詳細: <code>文字起こしワーカー無応答</code></div></div>
             </li>
           </ul>
         </div>
@@ -121,7 +139,7 @@
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
               </div>
               <div class="result__status result__status--error"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>結果消失</div>
-              <p class="result__detail">PC の voice-paste の再起動で結果が消失。端末内の音声から再送信可</p>
+              <div class="web-error result__detail"><div>PC の voice-paste の再起動で結果が消失。端末内の音声から再送信可</div></div>
             </li>
           </ul>
         </div>
@@ -136,8 +154,8 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/22 18:30</span><span class="result__src" title="2026-10-22_定例ミーティング_議事メモ用の録音_最終版_確認済み_共有用.mp3">2026-10-22_定例ミーティング_議事メモ用の録音_最終版_確認済み_共有用.mp3</span></span>
                 <span class="result__actions">
-                  <button type="button" class="btn" data-copy data-copied="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span data-copy-label aria-live="polite">コピー</span></button>
-                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+                  <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
                 </span>
               </div>
               <p class="result__text">定例の議題は三つです。一つ目はリリースの日程、二つ目は外の端末からの文字起こし、三つ目は用語集の見直しです。
@@ -157,7 +175,7 @@
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
                 <span class="result__actions">
-                  <button type="button" class="btn" data-copy data-copied="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span data-copy-label aria-live="polite">コピー</span></button>
+                  <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
                   <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
                 </span>
               </div>
@@ -183,7 +201,7 @@ voice-paste の API は今のままで、外の端末からはゲートウェイ
               <div class="result__head">
                 <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
                 <span class="result__actions">
-                  <button type="button" class="btn" data-copy data-copied="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span data-copy-label aria-live="polite">コピー</span></button>
+                  <button type="button" class="btn copy-btn" data-copied="false" aria-label="コピー" title="コピー"><svg class="ico ico--copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><svg class="ico ico--check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="copy-btn__label" aria-hidden="true">コピー</span></button>
                   <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除" title="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
                 </span>
               </div>

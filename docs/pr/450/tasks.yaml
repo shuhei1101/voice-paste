@@ -40,8 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T17:27:24.551074+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: 長いプリセット名の表示（折り返しか省略）を決める。変わる画面のみ作る（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-26T17:49:52.620454+00:00'
   - process: データ設計
     status: skipped
     reason: データの構造を変えない

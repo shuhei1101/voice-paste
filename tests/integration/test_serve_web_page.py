@@ -9,7 +9,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import expect
@@ -78,6 +78,22 @@ UNSUPPORTED_DIARIZE = UploadReply(
 
 SEND_FAILED = UploadReply(status=503, body={"detail": "文字起こしを受け付けられません"})
 """音声の送信が失敗するときの応答。"""
+
+
+READ_WAVEFORM_BARS = """(start) => {
+  const canvas = document.querySelector('[data-element="recording_waveform"]');
+  if (canvas === null || canvas.width === 0) return [];
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+  const bars = [];
+  for (let x = start < 0 ? width + start : start; x >= 1 && x + 1 < width; x += start < 0 ? -5 : 5) {
+    const painted = Array.from({ length: height }, (_, y) => data[(y * width + x) * 4 + 3] > 0);
+    const center = (Math.floor(height / 2) * width + x) * 4;
+    bars.push({ height: painted.filter(Boolean).length, color: data.slice(center, center + 3).join(',') });
+  }
+  return bars;
+}"""
+"""波形の棒ごとの塗られた高さと中央の色を読む JavaScript。start は初めの棒の中央の列で、負なら右端から左へ、正なら左端から右へ、棒の間隔（5 px）ずつ読む。"""
 
 
 def _gateway_headers(stack: Stack, **extra: str) -> dict[str, str]:
@@ -802,3 +818,179 @@ def test_normal_dialog_cursor(
     expect(page.locator(_element(f"{prefix}_title"))).not_to_have_css("cursor", "pointer")
     expect(page.locator(_element(f"{prefix}_body"))).not_to_have_css("cursor", "pointer")
     expect(page.locator(".mantine-Modal-overlay")).not_to_have_css("cursor", "pointer")
+
+
+def _start_recording(page: Page) -> None:
+    """録音を始める。"""
+    page.locator(_element("record_button")).click()
+    expect(page.locator(_element("recording_state"))).to_have_text("録音中")
+
+
+def _pause_recording(page: Page) -> None:
+    """録音を始めて一時停止する。"""
+    _start_recording(page)
+    page.locator(_element("pause_button")).click()
+    expect(page.locator(_element("recording_state"))).to_have_text("一時停止中")
+
+
+def _stop_recording(page: Page) -> None:
+    """録音を始めて停止し、送信が済むまで待つ。"""
+    _start_recording(page)
+    page.locator(_element("stop_button")).click()
+    expect(page.locator(_element("kept_state"))).to_have_text("送信済み")
+
+
+def _discard_recording(page: Page) -> None:
+    """録音を始めて破棄する。"""
+    _open_discard_dialog(page)
+    page.locator(_element("discard_confirm")).click()
+    expect(page.locator(_element("record_button"))).to_be_visible()
+
+
+def _wait_for_waveform(page: Page, start: int, condition: str) -> None:
+    """波形の棒（bars）が condition の JavaScript の式を満たすまで待つ。start は READ_WAVEFORM_BARS に渡す。"""
+    page.wait_for_function(
+        f"(start) => {{ const bars = ({READ_WAVEFORM_BARS})(start); return {condition}; }}",
+        arg=start,
+    )
+
+
+def _waveform_shape(page: Page) -> str:
+    """波形の棒の並び（高さと色）を、右端から左への順の JSON で返す。"""
+    return cast("str", page.evaluate(f"JSON.stringify(({READ_WAVEFORM_BARS})(-2))"))
+
+
+@pytest.mark.parametrize(
+    "operate",
+    [
+        pytest.param(_start_recording, id="recording"),
+        pytest.param(_pause_recording, id="paused"),
+    ],
+)
+def test_normal_recording_waveform_visible_when(
+    web_page: OpenWebPage, operate: Callable[[Page], None]
+) -> None:
+    """録音中・一時停止中は波形を表示し、飾りとして読み上げから除外する（正常系）。"""
+    # 準備
+    opened = web_page()
+
+    # 実行
+    operate(opened.page)
+
+    # 検証
+    waveform = opened.page.locator(_element("recording_waveform"))
+    expect(waveform).to_be_visible()
+    expect(waveform).to_have_attribute("aria-hidden", "true")
+
+
+@pytest.mark.parametrize(
+    "operate",
+    [
+        pytest.param(_stop_recording, id="stopped"),
+        pytest.param(_discard_recording, id="discarded"),
+    ],
+)
+def test_normal_recording_waveform_visible_when_not_recording(
+    web_page: OpenWebPage, operate: Callable[[Page], None]
+) -> None:
+    """録音の前と、停止・破棄した後は波形を表示しない（正常系）。"""
+    # 準備
+    opened = web_page()
+    waveform = opened.page.locator(_element("recording_waveform"))
+    expect(waveform).to_have_count(0)
+
+    # 実行
+    operate(opened.page)
+
+    # 検証
+    expect(waveform).to_have_count(0)
+
+
+def test_error_recording_waveform_visible_when_unavailable(web_page: OpenWebPage) -> None:
+    """音量を取得できないブラウザでは波形もエラーも出さず、録音と送信を続けられる（異常系）。"""
+    # 準備（Web Audio を持たないブラウザにする）
+    opened = web_page()
+    page = opened.page
+    page.add_init_script("delete window.AudioContext")
+    opened.load(reload=True)
+
+    # 実行
+    _start_recording(page)
+
+    # 検証
+    expect(page.locator(_element("recording_progress"))).to_be_visible()
+    expect(page.locator(_element("recording_waveform"))).to_have_count(0)
+    expect(page.locator(_element("send_error"))).to_have_count(0)
+    page.locator(_element("stop_button")).click()
+    expect(page.locator(_element("kept_state"))).to_have_text("送信済み")
+    assert len(opened.uploads) == 1
+
+
+def test_normal_recording_waveform_description(web_page: OpenWebPage) -> None:
+    """マイクの音がある間は棒が高く、無音の間は最小の高さになる（正常系）。"""
+    # 準備（Chromium の偽物のマイクは、短い音と無音を繰り返す）
+    opened = web_page()
+
+    # 実行
+    _start_recording(opened.page)
+
+    # 検証
+    _wait_for_waveform(
+        opened.page,
+        -2,
+        "bars.some((bar) => bar.height >= 20) && bars.some((bar) => bar.height === 2)",
+    )
+
+
+def test_normal_recording_waveform_description_when_paused(web_page: OpenWebPage) -> None:
+    """一時停止中は最後の形状のまま止まり、再開すると続きから流れる（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+    _start_recording(page)
+    _wait_for_waveform(page, -2, "bars.some((bar) => bar.height >= 20)")
+
+    # 実行
+    page.locator(_element("pause_button")).click()
+    expect(page.locator(_element("recording_state"))).to_have_text("一時停止中")
+    page.wait_for_timeout(200)
+    paused = _waveform_shape(page)
+    page.wait_for_timeout(500)
+
+    # 検証
+    assert _waveform_shape(page) == paused
+    page.locator(_element("pause_button")).click()
+    # 再開すると棒の色も変わるため、高さの並びのみで比べる
+    page.wait_for_function(
+        f"(paused) => JSON.stringify(({READ_WAVEFORM_BARS})(-2).map((bar) => bar.height))"
+        " !== JSON.stringify(JSON.parse(paused).map((bar) => bar.height))",
+        arg=paused,
+    )
+
+
+def test_normal_recording_waveform_description_when_reduced_motion(
+    web_page: OpenWebPage,
+) -> None:
+    """端末の「動きを減らす」設定を録音中に有効にすると、同じ高さの棒を今の音量の分のみ左から塗る表示に変わる（正常系）。"""
+    # 準備
+    opened = web_page()
+    page = opened.page
+    _start_recording(page)
+    _wait_for_waveform(page, -2, "bars.some((bar) => bar.height !== bars[0].height)")
+
+    # 実行
+    page.emulate_media(reduced_motion="reduce")
+
+    # 検証（同じ高さの棒のうち、音がある間は半数を超えて塗り、無音の間は 1 割未満に減る。偽物のマイクの無音はごく小さい音量を持つ）
+    _wait_for_waveform(
+        page,
+        1,
+        "bars.length > 1 && bars.every((bar) => bar.height === bars[0].height)"
+        " && bars.filter((bar) => bar.color === '209,36,47').length > bars.length / 2",
+    )
+    _wait_for_waveform(
+        page,
+        1,
+        "bars.filter((bar) => bar.color === '209,36,47').length < bars.length / 10"
+        " && bars.at(-1).color === '209,217,224'",
+    )

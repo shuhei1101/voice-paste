@@ -1,0 +1,49 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 画面で録音している間、話した声に反応する波形を確認できるようにする。一時停止・上限での停止・波形を表示できない場合の録音の継続を含む
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 画面での録音から文字の受け取りまでの流れが、波形の追加の後も変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/guide/外の端末/guide-remote-record.yaml
+    new: false
+    change: 録音中に波形で声の入力を確認できることと、話しても波形が反応しない場合の対処を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:05:43.895668+00:00'
+  - page: docs/images/web-record-stop.png
+    new: false
+    change: 波形を表示した録音中の画面で再撮影する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:24:32.715459+00:00'
+  - page: docs/design-policy.md
+    new: false
+    change: 「動き」の表に録音中の波形の行を追加する（今の記載は、表に無い場所を動かさないと定めている）。外部の端末の画面の一時停止中の状態色を --mantine-color-yellow-light-color に修正する（今の --mantine-color-yellow-text は、ライトの白地とのコントラストが部品の基準の 3:1 に届かない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T13:44:19.463813+00:00'
+  - page: files.yml
+    new: false
+    change: 追加するソースコードとテストの行を登録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:24:32.715459+00:00'
+scope_out:
+  - item: 常駐アプリの録音の画面（SCR-10）の波形の変更
+    reason: 波形を表示済みで、要望はブラウザの録音画面のみを対象にしている
+    plan: none
+  - item: 波形の倍率の設定（常駐アプリの ui.wave_gain に相当する項目）
+    reason: 要望に含まれない。画面には設定の項目が無く、固定の描画で声への反応を確認できる
+    plan: none
+  - item: 録音中の表示の、SCR-6 と異なるボタンの配置（幅 30rem 未満）と一時停止中の経過時間の色
+    reason: 画面設計 SCR-6 の stop_button・pause_button・recording_elapsed の記載と recorder-panel.tsx が異なる。今回の要望（波形の追加）に含まれない
+    plan: '#439'
+  - item: モックの画面索引（docs/mock/pages/index.md）のうち、画面設計の mock と異なる 6 行の現役の案
+    reason: 規約『モック画面構成』の、画面索引に現役の採用案へのリンクを並べる決まりから外れている。今回の要望（波形の追加）に含まれない画面の行
+    plan: '#442'

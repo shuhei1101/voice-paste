@@ -1,0 +1,32 @@
+/* PR 438 の画面モックの、録音中の表示と波形のスタイル。#389 の共有 CSS の後に読み込む */
+
+@layer tokens {
+  :root {
+    /* 録音中の状態色。値は theme.ts の red-text と同じ（明暗とも red-light-color と同じ値） */
+    --mantine-color-red-text: var(--mantine-color-red-light-color);
+    /* 上限までのバーの地。Mantine の Progress の既定（ライトは gray-2・ダークは dark-4） */
+    --mantine-color-progress-track: light-dark(#e9ecef, #424242);
+  }
+}
+
+@layer components {
+  /* 録音中の表示を、実装の画面（recorder-panel.tsx）に合わせる: 枠を付けず、バーは状態によらず主の色、数字は本文の書体、操作は中身の幅で折り返す */
+  .recorder { gap: var(--mantine-spacing-sm); padding: 0; border: 0; border-radius: 0; }
+  .recorder .num { font-family: inherit; }
+  .recorder progress { background: var(--mantine-color-progress-track); }
+  .recorder progress::-webkit-progress-bar { background: var(--mantine-color-progress-track); }
+  .recorder progress::-webkit-progress-value { background: var(--mantine-primary-color-filled); }
+  .recorder progress::-moz-progress-bar { background: var(--mantine-primary-color-filled); }
+  .recorder__actions { gap: var(--mantine-spacing-sm); }
+  .recorder__actions > .btn:first-child { flex: 0 0 auto; }
+
+  /* 波形の描画領域。色はデザイン方針の状態色で、wave.js が data-wave-state ごとの --wave-color を参照して描く */
+  .wave { display: block; width: 100%; max-width: 100%; height: 3rem; --wave-color: var(--mantine-color-red-text); --wave-rest: var(--mantine-color-default-border); }
+  .wave[data-wave-state="paused"] { --wave-color: var(--mantine-color-yellow-light-color); }
+
+  /* 撮影用の停止中は、録音中のマーカーの点滅も止める（基準の画像と比べられるようにする） */
+  [data-wave-still] .state--rec .dot { animation: none; }
+
+  /* 案 B: 状態と経過時間の間に、残りの幅で配置する */
+  .wave--inline { flex: 1 1 0; width: 0; min-width: 0; height: 2rem; }
+}

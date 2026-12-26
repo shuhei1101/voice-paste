@@ -7,10 +7,12 @@ import { renderWithProviders } from "@/testing/render";
 import { useRecorder } from "../hooks/use-recorder";
 import { useSendAudio } from "../hooks/use-send-audio";
 import { initialState, useTranscriptionStore } from "../store";
+import { RecordingWaveform } from "./recording-waveform";
 import { SendSection } from "./send-section";
 
 vi.mock("../hooks/use-recorder", () => ({ useRecorder: vi.fn() }));
 vi.mock("../hooks/use-send-audio", () => ({ useSendAudio: vi.fn() }));
+vi.mock("./recording-waveform", () => ({ RecordingWaveform: vi.fn(() => null) }));
 vi.mock("../queries", () => ({
   QUERY_KEYS: { glossaryPresets: ["glossary-presets"], engine: ["engine"], keptAudio: ["kept-audio"], results: ["results"] },
   glossaryPresetsQueryOptions: () => ({
@@ -27,7 +29,7 @@ vi.mock("../queries", () => ({
   invalidateEngine: vi.fn(),
 }));
 
-const recorder = { start: vi.fn(), togglePause: vi.fn(), stop: vi.fn(), discard: vi.fn() };
+const recorder = { start: vi.fn(), togglePause: vi.fn(), stop: vi.fn(), discard: vi.fn(), stream: null };
 const sender = { sendFile: vi.fn(), sendRecorded: vi.fn(), resendKept: vi.fn() };
 
 function kept(state: KeptAudio["state"]): KeptAudio {
@@ -100,12 +102,16 @@ test("test_send_section_when_sending", () => {
 });
 
 test("test_send_section_when_recording", () => {
+  // jsdom に MediaStream が無いため、同じ参照が届くことのみを確認する
+  const stream = new EventTarget() as MediaStream;
+  vi.mocked(useRecorder).mockReturnValue({ ...recorder, stream });
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
   renderWithProviders(<SendSection />);
 
   expect(screen.queryByRole("button", { name: "録音開始" })).toBeNull();
   expect(screen.queryByText("録音 最大 30 分・ファイル 100 MB 未満")).toBeNull();
   expect(screen.getByRole("button", { name: "録音停止・送信" })).toBeInTheDocument();
+  expect(vi.mocked(RecordingWaveform).mock.calls[0]?.[0].stream).toBe(stream);
 });
 
 test("test_send_section_when_error", () => {

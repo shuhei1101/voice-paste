@@ -24,7 +24,7 @@ components:
       2. 録音していないとき: `record_button` と `file_input`（`FileButton accept="audio/*"`）を `SimpleGrid cols={{ base: 1, xs: 2 }}`（狭い幅では縦に並べる）で並べ、ボタンは `size="md" fullWidth` にし、`send_hint` を出す。送信中（ファイル・端末内の音声）は両方 `disabled`。`keptNeedsResend` が真のとき `record_button` は `variant="default"`
          - `record_button`: `keptNeedsResend` が真なら置換の確認を開き、偽なら `recorder.start()`
          - `file_input`: 選んだファイルを `sendFile` する（同じファイルを再び選べるよう `resetRef` で選択を戻す）
-      3. 録音中・一時停止中だけ `RecorderPanel` を描画する（録音が止まるとアンマウントし、破棄の確認の開閉を次の録音へ持ち越さない）
+      3. 録音中・一時停止中だけ `RecorderPanel` を描画し、`recorder.stream` を指定する（録音が止まるとアンマウントし、破棄の確認の開閉を次の録音へ持ち越さない）
       4. `FileSendingRow`（送信中のファイルがあるとき）、`limit_notice`（`Alert variant="light" color="yellow" role="status"`）、`send_error`（`Alert variant="light" color="red"`、見出しは `title`）、`KeptAudioPanel` を並べる
       5. `useRecorder` の `onFinished` は `sendRecorded`、`onDiscarded` は `focusRecordButton` を真にし、録音開始ボタンが描画された後の `useEffect`（DOM のフォーカスとの同期）で `record_button` へフォーカスを移して偽に戻す（`onDiscarded` の時点では録音開始ボタンがまだ描画されていない）
       6. `ReplaceKeptDialog` の確定で確認を閉じて `recorder.start()`
@@ -56,9 +56,9 @@ components:
       - name: test_send_section_when_recording
         case: 正常
         summary: 録音中は録音中の表示を出す
-        condition: '`recording` が `recording`'
-        mock: '`use-recorder`・`use-send-audio`・`queries`'
-        expected: '`record_button`・`send_hint` が無く、`stop_button` が出る'
+        condition: '`recording` が `recording` で、`useRecorder` が `stream` を返却する'
+        mock: '`use-recorder`・`use-send-audio`・`queries`・`recording-waveform`'
+        expected: '`record_button`・`send_hint` が無く、`stop_button` が出る。波形に同じ `stream` が指定される'
       - name: test_send_section_when_error
         case: 異常
         summary: 送信のエラーを出す

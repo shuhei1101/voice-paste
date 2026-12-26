@@ -57,7 +57,7 @@ voice-paste の画面全体に通すデザインの方向性
 | 窓の縁 | - | 枠なしの窓とメニューを持たない |
 | 差し色 | `--mantine-primary-color-filled` / `--mantine-primary-color-filled-hover` / `--mantine-primary-color-contrast` | テーマの `primaryColor` は `color.*.primary` を 6 番にした 10 階調の `voice` |
 | リンク・選択 | `--mantine-color-anchor` / `--mantine-color-blue-filled` | Mantine はリンクの文字とフォーカスの枠線を既定で主の色にするため、テーマの `cssVariablesResolver` で `--mantine-color-anchor` を `blue` に、`focusClassName` でフォーカスの枠線を `--mantine-color-blue-filled` にする。チェックボックスの既定の色も `blue` にする |
-| 状態色 | `--mantine-color-red-text`（録音中・エラー）/ `--mantine-color-yellow-text`（一時停止中）/ `--mantine-color-blue-text`（送信中・文字起こし中）/ `--mantine-color-green-text`（成功） | - |
+| 状態色 | `--mantine-color-red-text`（録音中・エラー）/ `--mantine-color-yellow-light-color`（一時停止中）/ `--mantine-color-blue-text`（送信中・文字起こし中）/ `--mantine-color-green-text`（成功） | - |
 | 通知の地 | `--mantine-color-red-light` / `--mantine-color-yellow-light` | - |
 | 追加した行の地 | - | 追加して保存する行を持たない |
 
@@ -97,6 +97,7 @@ voice-paste の画面全体に通すデザインの方向性
 | --- | --- | --- |
 | 文字起こし中の表示 | スピナーが回る（`motion.spinner_ms`） | 動きを減らす設定では止める |
 | 切り替えのつまみ | 滑る（`motion.switch_ms`） | - |
+| 録音中の波形 | 棒が右から左へ流れる | 一時停止中は止める。外部の端末の画面は、動きを減らす設定では棒を流さず、今の音量の分のみを左から塗る |
 
 ほかの場所は動かさない。
 

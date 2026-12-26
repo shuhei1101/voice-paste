@@ -1,4 +1,51 @@
 files:
+- path: "components/web-recording-waveform/index.html"
+  name: "録音中の波形"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った、外の端末の文字起こしの画面の録音中の波形を配置の案と状態ごとに並べた見本を受け持ち、波形の見た目を確認・変更するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:部品
+  - topic:波形
+- path: "pages/web-transcription/438/a-full-row/index.html"
+  name: "外の端末の文字起こしの画面の案 a-full-row（#438）"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った外の端末の文字起こしの画面の案「状態・経過時間の行の下に、幅いっぱいの波形を配置する」のモックを受け持ち、その変更の録音中の表示の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+  - topic:波形
+  - tool:mantine
+- path: "pages/web-transcription/438/b-head-inline/index.html"
+  name: "外の端末の文字起こしの画面の案 b-head-inline（#438）"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った外の端末の文字起こしの画面の案「状態と経過時間の間に波形を配置する」のモックを受け持ち、その変更の録音中の表示の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+  - topic:波形
+  - tool:mantine
+- path: "pages/web-transcription/438/index.md"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った外の端末の文字起こしの画面のモックの案を記載し、その変更の録音中の表示の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+- path: "refs/438/index.md"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った画面のモックへのリンクを記載し、その作業 PR の画面の案を確認するときに参照する。"
+  tags:
+  - topic:モック
+  - topic:画面
+- path: "refs/438/assets/wave.css"
+  name: "#438 のモックの波形のスタイル"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った画面のモックの録音中の表示と、波形の大きさと色を受け持ち、録音中の表示の見た目を変えるときに参照する。"
+  tags:
+  - topic:モック
+  - topic:スタイル
+  - topic:波形
+- path: "refs/438/assets/wave.js"
+  name: "#438 のモックの波形の描画"
+  description: "#438（ブラウザの録音画面に、録音中の音声波形を表示する）で作った画面のモックの波形の描画と、動きの切り替え（?motion= と ?wave=）を受け持ち、波形の描画方法を変えるときに参照する。"
+  tags:
+  - topic:モック
+  - topic:波形
+  - topic:アニメーション
 - path: "components/web-favicon/index.html"
   name: "外の端末の画面のファビコン"
   description: "#389（外の端末の文字起こしの画面を React にし、UI 部品とスタイルを Mantine で作る）で作った、外の端末の画面のファビコンの案をライト・ダークのタブの並びで比べる見本を受け持ち、ファビコンの案を確認するときに参照する。"

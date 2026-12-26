@@ -20,5 +20,6 @@
 | [web-glossary-preset-select](./web-glossary-preset-select/index.html) | 外の端末の文字起こしの画面の用語集のプリセットの選択欄（案 A・案 B ごとに 既定のまま・別のプリセットを選択・録音中・送信中・一覧の取得失敗・一覧に無いプリセット・長い名前） |
 | [web-mantine-parts](./web-mantine-parts/index.html) | 外の端末の画面で使用する Mantine の部品（Button・ActionIcon の通常・無効・コピーした直後、Select の通常・長い名前・無効、Checkbox のオン・オフ・無効、Alert の通知・エラー、録音の状態の Badge と Progress、送信中の Loader。ライト・ダークの切り替え） |
 | [web-favicon](./web-favicon/index.html) | 外の端末の画面のファビコン（案 A トレイのアイコンと同じマイク・案 B 波形とカーソルを、ライト・ダークのタブの並びと 16px・32px・64px で比較） |
+| [web-recording-waveform](./web-recording-waveform/index.html) | 外の端末の文字起こしの画面の録音中の波形（案 A・案 B・動きを減らす設定ごとに 話している・無音・一時停止中。ライト・ダークの切り替え） |
 
 <!-- /table -->

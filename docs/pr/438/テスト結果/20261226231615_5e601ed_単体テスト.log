@@ -1,0 +1,240 @@
+$ gh workflow run test.yml -f layer=frontend-unit（TP-1 の TL-7 の run_runner）
+実装の前の Red。新規・変更したテストの失敗は、実装のファイルか戻り値が無いことによる。
+test_send_section_discard_focus の失敗は、無いファイルの読み込みの失敗を Vite がエラー表示でボタンに重ねたことによる（手元の単独の実行では pass）。
+pass した 104 件は、変更しない既存の振る舞いの既存のテスト（新規のテストは含まない）。
+
+run_id=51959259907 https://github.com/shuhei1101/voice-paste/actions/runs/51959259907
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ❯  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (0 test)
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 14ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 8ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 418ms
+ ❯  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (0 test)
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 9ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 631ms
+ ❯  jsdom  src/features/web-transcription/transcription/waveform.test.ts (0 test)
+ ✓  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (6 tests) 344ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 223ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 38ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 398ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 605ms
+   ✓ test_transcription_screen_restores_kept_audio 383ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 169ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 138ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 246ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 176ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 240ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 252ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 138ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 6ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 5ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 98ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 70ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 91ms
+2:13:03 PM [vite] Internal server error: Failed to resolve import "./recording-waveform" from "frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx:7:0
+  20 |  const __vi_import_2__ = await import("@/shared/adapters/audio-level");
+  21 |  const __vi_import_3__ = await import("@/shared/styles/theme");
+  22 |  const __vi_import_4__ = await import("./recording-waveform");
+     |                                       ^
+  23 |  const __vi_import_5__ = await import("react/jsx-dev-runtime");
+  24 |  
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 5)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+ ❯  browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx (0 test)
+2:13:03 PM [vite] Internal server error: Failed to resolve import "./audio-level" from "frontend/src/shared/adapters/audio-level.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/audio-level.browser.test.ts:1:0
+  10 |  	create: () => log
+  11 |  } }));
+  12 |  const __vi_import_0__ = await import("./audio-level");
+     |                                       ^
+  13 |  
+  14 |  const NativeAudioContext = globalThis.AudioContext;
+      at TransformPluginContext._formatLog (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8859:39)
+      at TransformPluginContext.error (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8856:14)
+      at resolveId (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28062:18)
+      at async file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28161:23
+      at async Promise.all (index 1)
+      at async TransformPluginContext.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:28134:4)
+      at async EnvironmentPluginContainer.transform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:8625:14)
+      at async loadAndTransform (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19367:26)
+      at async viteTransformMiddleware (file:///D:/a/voice-paste/voice-paste/node_modules/vite/dist/node/chunks/node.js:19590:20)
+ ❯  browser (chromium)  src/shared/adapters/audio-level.browser.test.ts (0 test)
+ ❯  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (5 tests | 1 failed) 4290ms
+   ✓ test_use_recorder 1297ms
+   ✓ test_use_recorder_when_paused 2772ms
+   ✓ test_use_recorder_when_discarded 70ms
+   ✓ test_use_recorder_when_mic_denied 3ms
+   × test_use_recorder_stream 147ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 121ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 10ms
+ ❯  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test | 1 failed) 30038ms
+   × test_send_section_discard_focus 30037ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 85ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/waveform.test.ts [ src/features/web-transcription/transcription/waveform.test.ts ]
+Error: Failed to resolve import "./waveform" from "frontend/src/features/web-transcription/transcription/waveform.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/waveform.test.ts:1:36
+  1  |  import { drawBars, drawMeter } from "./waveform";
+     |                                       ^
+  2  |  /** 塗った棒を記録する描画先 */
+  3  |  function fakeContext() {
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx [ src/features/web-transcription/transcription/components/recorder-panel.test.tsx ]
+Error: Failed to resolve import "./recording-waveform" from "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx:8:0
+  6  |  const __vi_import_3__ = await import("../store");
+  7  |  const __vi_import_4__ = await import("./recorder-panel");
+  8  |  const __vi_import_5__ = await import("./recording-waveform");
+     |                                       ^
+  9  |  const __vi_import_6__ = await import("react/jsx-dev-runtime");
+  10 |  
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL   jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx [ src/features/web-transcription/transcription/components/send-section.test.tsx ]
+Error: Failed to resolve import "./recording-waveform" from "frontend/src/features/web-transcription/transcription/components/send-section.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/send-section.test.tsx:10:0
+  39 |  const __vi_import_4__ = await import("../hooks/use-send-audio");
+  40 |  const __vi_import_5__ = await import("../store");
+  41 |  const __vi_import_6__ = await import("./recording-waveform");
+     |                                       ^
+  42 |  const __vi_import_7__ = await import("./send-section");
+  43 |  const __vi_import_8__ = await import("react/jsx-dev-runtime");
+ ❯ TransformPluginContext._formatLog ../node_modules/vite/dist/node/chunks/node.js:8859:39
+ ❯ TransformPluginContext.error ../node_modules/vite/dist/node/chunks/node.js:8856:14
+ ❯ resolveId ../node_modules/vite/dist/node/chunks/node.js:28062:18
+ ❯ ../node_modules/vite/dist/node/chunks/node.js:28161:23
+ ❯ TransformPluginContext.transform ../node_modules/vite/dist/node/chunks/node.js:28134:4
+ ❯ EnvironmentPluginContainer.transform ../node_modules/vite/dist/node/chunks/node.js:8625:14
+ ❯ loadAndTransform ../node_modules/vite/dist/node/chunks/node.js:19367:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL   browser (chromium)  src/shared/adapters/audio-level.browser.test.ts [ src/shared/adapters/audio-level.browser.test.ts ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/audio-level.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/shared/adapters/audio-level.browser.test.ts?import&browserv=1798294383268
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx [ src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx ]
+Error: Failed to import test file D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/@fs/D:/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx?import&browserv=1798294383106
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx > test_send_section_discard_focus
+TimeoutError: locator.click: Timeout 29545ms exceeded.
+Call log:
+  - waiting for locator('[data-vitest="true"]').contentFrame().getByRole('button', { name: '録音開始' })
+    - locator resolved to <button type="button" data-size="md" data-block="true" data-variant="filled" data-element="record_button" data-with-left-section="true" class="_focus_1o7r6_1 mantine-active m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <vite-error-overlay></vite-error-overlay> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <vite-error-overlay></vite-error-overlay> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    55 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <vite-error-overlay></vite-error-overlay> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+
+Failure screenshot:
+  - frontend/.vitest/attachments/failure-screenshots/send-section.browser.test.tsx/browser--chromium--test_send_section_discard_focus.png
+
+ ❯ src/features/web-transcription/transcription/components/send-section.browser.test.tsx:20:19
+     18|   renderWithProviders(<SendSection />);
+     19|
+     20|   await userEvent.click(screen.getByRole("button", { name: "録音開始" }));
+       |                   ^
+     21|   await userEvent.click(await screen.findByRole("button", { name: "破棄"…
+     22|   const dialog = await screen.findByRole("dialog", { name: "録音を破棄しますか"…
+
+
+Trace:
+  step   locator                                               start  duration  location
+  click  getByRole('button', { name: '録音開始', exact: false })  +354ms   29564ms  src/features/web-transcription/transcription/components/send-section.browser.test.tsx:20:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL   browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream
+AssertionError: expected undefined to be null
+
+Failure screenshot:
+  - frontend/.vitest/attachments/failure-screenshots/use-recorder.browser.test.ts/browser--chromium--test_use_recorder_stream.png
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts:93:33
+     91|   // 準備
+     92|   const { result, onFinished } = renderRecorder();
+     93|   expect(result.current.stream).toBeNull();
+       |                                 ^
+     94|   // 実行
+     95|   await act(() => result.current.start());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  7 failed | 26 passed (33)
+      Tests  2 failed | 104 passed (106)
+   Start at  14:12:45
+   Duration  53.28s (tests 50%, environment 22%, import 19%, setup 5%, transform 3%, worker 1%)
+
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx,title=[browser (chromium)] src/features/web-transcription/transcription/components/send-section.browser.test.tsx > test_send_section_discard_focus,line=20,column=19::TimeoutError: locator.click: Timeout 29545ms exceeded.%0ACall log:%0A  - waiting for locator('[data-vitest="true"]').contentFrame().getByRole('button', { name: '録音開始' })%0A    - locator resolved to <button type="button" data-size="md" data-block="true" data-variant="filled" data-element="record_button" data-with-left-section="true" class="_focus_1o7r6_1 mantine-active m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root">…</button>%0A  - attempting click action%0A    2 × waiting for element to be visible, enabled and stable%0A      - element is visible, enabled and stable%0A      - scrolling into view if needed%0A      - done scrolling%0A      - <vite-error-overlay></vite-error-overlay> intercepts pointer events%0A    - retrying click action%0A    - waiting 20ms%0A    2 × waiting for element to be visible, enabled and stable%0A      - element is visible, enabled and stable%0A      - scrolling into view if needed%0A      - done scrolling%0A      - <vite-error-overlay></vite-error-overlay> intercepts pointer events%0A    - retrying click action%0A      - waiting 100ms%0A    55 × waiting for element to be visible, enabled and stable%0A       - element is visible, enabled and stable%0A       - scrolling into view if needed%0A       - done scrolling%0A       - <vite-error-overlay></vite-error-overlay> intercepts pointer events%0A     - retrying click action%0A       - waiting 500ms%0A%0A ❯ src/features/web-transcription/transcription/components/send-section.browser.test.tsx:20:19%0A%0A
+
+::error file=D%3A/a/voice-paste/voice-paste/frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts,title=[browser (chromium)] src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream,line=93,column=33::AssertionError: expected undefined to be null%0A%0A- Expected:%0Anull%0A%0A+ Received:%0Aundefined%0A%0A ❯ src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts:93:33%0A%0A
+result=completed failure
+exit=1

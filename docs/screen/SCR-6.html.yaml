@@ -630,8 +630,17 @@ elements:
     action: 画面をもう一度描画する
     notes:
       部品: '`Button variant="default"`'
+  - name: 録音中の波形
+    id: recording_waveform
+    kind: image
+    position: 音声送信 > 録音中の表示
+    description: 'マイクの音量を棒の並びで出し、声が入っていることを示す。経過時間の行と上限までの録音時間の間に幅いっぱいで配置する。右端が最新の音量で、古い棒は左へ流れ、左端からはみ出す分は出さない。無音の棒は最小の高さで出す。一時停止中は最後の形状のまま止め、再開すると続きから流す。録音中に画面が隠れて音量の取得が止まったときは、画面へ戻ったとき（visibilitychange）に取得を再開する。端末の「動きを減らす」設定（`prefers-reduced-motion: reduce`）が有効なときは、棒を流さず、同じ高さの棒を今の音量の分のみ左から塗る。設定の変更は、録音中・一時停止中でもすぐに反映する。飾りとして読み上げから除外する（`aria-hidden`）'
+    io: output
+    visible_when: 録音中・一時停止中で、マイクの音量を取得できるとき。取得できないときは場所ごと出さず、エラーも出さない
+    notes:
+      部品: '`canvas`。Mantine に対応する部品が無いため自前で描く。高さは `rem(48)`、棒の色は録音中が `--mantine-color-red-text`、一時停止中が `--mantine-color-yellow-light-color`、「動きを減らす」設定で塗らない棒が `--mantine-color-default-border`'
 screen: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
-mock: docs/mock/pages/web-transcription/389/a-mantine/
+mock: docs/mock/pages/web-transcription/438/a-full-row/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
 screen_type: other
 leave_guard: none
@@ -653,6 +662,7 @@ tags:
   - name: tool:mantine
   - name: topic:部品
   - name: topic:カーソル
+  - name: topic:波形
 test_file: tests/integration/test_serve_web_page.py
 notes:
   カーソル: |-

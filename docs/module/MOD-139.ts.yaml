@@ -9,7 +9,7 @@ functions:
     container: frontend/src/features/web-transcription/transcription/hooks/use-recorder.ts
     usecase: ブラウザから音声を送信する
     scope: public
-    summary: MediaRecorder と経過のタイマーを ref で持ち、録音の状態と録った秒数をストアの `recording` へ入れる。止まった音声は `onFinished` へ指定する
+    summary: MediaRecorder と経過のタイマーを ref で持ち、録音の状態と録った秒数をストアの `recording` へ入れる。止まった音声は `onFinished` へ指定する。録音中の `MediaStream` は `useState` で持ち、波形のために返却する
     args:
       - name: params
         type: '{ onFinished: (recorded: { blob: Blob; mimeType: string; durationSec: number }) => void; onDiscarded: () => void }'
@@ -17,17 +17,17 @@ functions:
         passing: positional
         description: 止まった音声の受け取りと、破棄した後の処理（録音開始ボタンへフォーカスを戻す）
     returns:
-      type: '{ start: () => Promise<void>; togglePause: () => void; stop: () => void; discard: () => void }'
-      description: 録音の操作
+      type: '{ start: () => Promise<void>; togglePause: () => void; stop: () => void; discard: () => void; stream: MediaStream | null }'
+      description: 録音の操作と、録音中・一時停止中の音声（録音していなければ null）
     process: |-
       1. `start`: `sendError`・`presetNotFound` を null にし、`getUserMedia({ audio: true })` でマイクを開く
          - 開けなければ `setSendError({ title: "マイク使用不可", body: "ブラウザのマイクの許可を確認" })` で終える
-      2. `MIME_CANDIDATES` のうち対応する最初の形式と `AUDIO_BITS_PER_SECOND` で MediaRecorder を作り、`ondataavailable` で空でない塊を集める
+      2. `MIME_CANDIDATES` のうち対応する最初の形式と `AUDIO_BITS_PER_SECOND` で MediaRecorder を作り、`ondataavailable` で空でない塊を集める。録音を始めたら `stream` に音声を入れる
       3. 1 秒ごとのタイマーで録った秒数（一時停止の間を含まず `RECORDING_LIMIT_SEC` で頭打ち）を `recording.elapsedSec` へ入れる
          - 上限に達したら `setLimitNotice(true)` して `stop` する
       4. `togglePause`: 録音中なら `pause()` してそこまでの時間を加え、一時停止中なら `resume()` する
       5. `stop`・`discard`: `inactive` でなければ `stop()` する（`discard` は ref の破棄のフラグを true にする）
-      6. `onstop`: トラックを止め、タイマーを止め、`recording` を null にする。破棄なら `onDiscarded`、それ以外は塊を 1 つの Blob にして `onFinished` を呼ぶ
+      6. `onstop`: トラックを止め、タイマーを止め、`recording` と `stream` を null にする。破棄なら `onDiscarded`、それ以外は塊を 1 つの Blob にして `onFinished` を呼ぶ
       7. アンマウント時は `useEffect` の後始末でトラックとタイマーを止める（外部のシステムとの同期）
     unit_tests:
       - name: test_use_recorder
@@ -54,6 +54,12 @@ functions:
         condition: '`getUserMedia` が `NotAllowedError` で reject する'
         mock: '`navigator.mediaDevices.getUserMedia`（`vi.spyOn`）'
         expected: '`sendError` の見出しが `マイク使用不可`、`recording` は null'
+      - name: test_use_recorder_stream
+        case: 正常
+        summary: 録音中のみ音声を返却する
+        condition: '`start` の後に `togglePause` し、`stop` する'
+        mock: なし（実ブラウザー）
+        expected: '`stream` が、始める前は null、録音中と一時停止中は同じ `MediaStream`、止まった後は null'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

@@ -1,0 +1,100 @@
+$ gh workflow run test.yml -f layer=frontend-unit（TP-1 の TL-7 の run_runner）
+run_id=51960539777 https://github.com/shuhei1101/voice-paste/actions/runs/51960539777
+
+ RUN  v5.1.2 D:/a/voice-paste/voice-paste/frontend
+
+ ✓  jsdom  src/shared/adapters/api-client.test.ts (10 tests) 14ms
+ ✓  jsdom  src/features/web-transcription/transcription/store.test.ts (9 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx (6 tests) 432ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-section.test.tsx (6 tests) 493ms
+ ✓  jsdom  src/features/web-transcription/transcription/send-rules.test.ts (14 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/send-options.test.tsx (5 tests) 479ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/recorder-panel.test.tsx (7 tests) 341ms
+ ✓  jsdom  src/features/web-transcription/transcription/waveform.test.ts (5 tests) 5ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/result-item.test.tsx (6 tests) 194ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx (3 tests) 186ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx (3 tests) 29ms
+ ✓  jsdom  src/features/web-transcription/transcription/transcription-screen.test.tsx (2 tests) 283ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/results-section.test.tsx (3 tests) 283ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx (2 tests) 130ms
+ ✓  jsdom  src/features/web-transcription/transcription/queries.test.tsx (3 tests) 234ms
+ ✓  jsdom  src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx (2 tests) 149ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx (2 tests) 151ms
+ ✓  jsdom  src/app/app.test.tsx (2 tests) 106ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx (2 tests) 243ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/delete-result-dialog.test.tsx (2 tests) 259ms
+ ✓  jsdom  src/shared/adapters/browser-storage.test.ts (3 tests) 5ms
+ ✓  jsdom  src/shared/lib/format.test.ts (6 tests) 4ms
+ ✓  jsdom  src/shared/lib/logger.test.ts (2 tests) 7ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/file-sending-row.test.tsx (2 tests) 82ms
+ ✓  jsdom  src/features/web-transcription/transcription/components/status-text.test.tsx (2 tests) 63ms
+ ✓  jsdom  src/app/app-error-fallback.test.tsx (1 test) 77ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx (12 tests) 5264ms
+   ✓ test_recording_waveform 418ms
+   ✓ test_recording_waveform_when_paused 538ms
+   ✓ test_recording_waveform_when_hidden 1518ms
+   ✓ test_recording_waveform_when_paused_and_resized 357ms
+   ✓ test_recording_waveform_when_paused_and_color_scheme_changed 359ms
+   ✓ test_recording_waveform_when_stalled 1303ms
+   ✓ test_recording_waveform_unmount 305ms
+ ✓  browser (chromium)  src/shared/adapters/audio-level.browser.test.ts (7 tests) 410ms
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_paused
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_when_discarded
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+stderr | src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts > test_use_recorder_stream
+An update to TestComponent inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts (5 tests) 4155ms
+   ✓ test_use_recorder 1263ms
+   ✓ test_use_recorder_when_paused 2760ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts (3 tests) 110ms
+ ✓  browser (chromium)  src/shared/adapters/kept-audio-db.browser.test.ts (3 tests) 9ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/components/send-section.browser.test.tsx (1 test) 725ms
+   ✓ test_send_section_discard_focus 725ms
+ ✓  browser (chromium)  src/features/web-transcription/transcription/hooks/use-close-watcher.browser.test.ts (2 tests) 97ms
+
+ Test Files  33 passed (33)
+      Tests  143 passed (143)
+   Start at  14:23:36
+   Duration  26.04s (tests 32%, environment 28%, import 27%, setup 6%, transform 5%, worker 1%)
+
+result=completed success
+exit=0

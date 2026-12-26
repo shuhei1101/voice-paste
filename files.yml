@@ -328,6 +328,40 @@ files:
     related:
       - to: MOD-148
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx"
+    name: "録音中の波形の単体テスト"
+    description: "録音中の波形の振る舞いを確かめる単体テストを受け持ち、録音中の波形の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - topic:波形
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.module.css"
+    name: "録音中の波形の CSS Modules"
+    description: "録音中の波形の大きさと、録音中・一時停止中の棒の色を受け持ち、波形の見た目を変えるときに参照する。"
+    tags:
+      - topic:スタイル
+      - topic:波形
+      - topic:web
+      - tool:mantine
+    related:
+      - to: MOD-169
+        type: implements
+  - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx"
+    name: "録音中の波形"
+    description: "録音中の波形の部品（音量の定期的な取得・キャンバスへの描画・一時停止・動きを減らす設定・取得できない場合の非表示）を受け持ち、波形の動作を変えるときに参照する。"
+    tags:
+      - topic:波形
+      - topic:録音
+      - topic:部品
+      - tool:mantine
+      - topic:web
+    related:
+      - to: MOD-169
+        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx"
     name: "置換の確認の単体テスト"
     description: "置換の確認の振る舞いを確かめる単体テストを受け持ち、置換の確認の振る舞いや期待値を変えるときに参照する。"
@@ -747,6 +781,27 @@ files:
     related:
       - to: MOD-146
         type: implements
+  - path: "frontend/src/features/web-transcription/transcription/waveform.test.ts"
+    name: "波形の描画の単体テスト"
+    description: "波形の描画の振る舞いを確かめる単体テストを受け持ち、波形の描画の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - topic:波形
+      - tool:vitest
+    related:
+      - to: frontend/src/features/web-transcription/transcription/waveform.ts
+        type: tests
+  - path: "frontend/src/features/web-transcription/transcription/waveform.ts"
+    name: "波形の描画"
+    description: "音量をキャンバスに棒で描く関数（流れる波形と、動きを減らす設定の音量の表示）を受け持ち、波形の棒の大きさや描き方を変えるときに参照する。"
+    tags:
+      - topic:波形
+      - topic:録音
+      - topic:web
+    related:
+      - to: MOD-168
+        type: implements
   - path: "frontend/src/main.tsx"
     name: "外の端末の画面の起点"
     description: "外の端末の画面の起点で、Mantine のスタイルを読み込んでアプリを描画し、画面の起動の順序を変えるときに参照する。"
@@ -780,6 +835,30 @@ files:
       - topic:web
     related:
       - to: MOD-130
+        type: implements
+  - path: "frontend/src/shared/adapters/audio-level.browser.test.ts"
+    name: "音量の取得の単体テスト"
+    description: "音量の取得の振る舞いを確かめる単体テストを受け持ち、音量の取得の振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - topic:波形
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/adapters/audio-level.ts
+        type: tests
+  - path: "frontend/src/shared/adapters/audio-level.ts"
+    name: "音量の取得"
+    description: "マイクの音声から今の音量を求める処理（Web Audio の開始・音量の取得・再開・終了）を受け持ち、音量の求め方や取得できない場合の扱いを変えるときに参照する。"
+    tags:
+      - topic:音量
+      - topic:波形
+      - topic:録音
+      - topic:マイク
+      - topic:アダプター
+      - topic:web
+    related:
+      - to: MOD-167
         type: implements
   - path: "frontend/src/shared/adapters/browser-storage.test.ts"
     name: "端末の localStorage の読み書きの単体テスト"

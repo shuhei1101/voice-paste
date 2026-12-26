@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 録音中の波形の配置
+    decision: 状態と経過時間の行の下に、幅いっぱいで配置する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/438#discussion_r5060777398
+  - topic: 端末の「動きを減らす」設定が有効な場合の波形の表示
+    decision: 波形を流さず、今の音量の分だけ左から棒を塗る（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/voice-paste/pull/438#discussion_r5060777768

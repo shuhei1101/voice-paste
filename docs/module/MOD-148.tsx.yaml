@@ -22,6 +22,10 @@ components:
         type: () => void
         required: true
         description: 破棄の確認で「破棄」を押した
+      - name: stream
+        type: MediaStream | null
+        required: true
+        description: 録音中の音声。波形に使用する
     state:
       - name: discardOpened
         type: boolean
@@ -32,6 +36,7 @@ components:
 
       - `recording_state`: `Badge variant="light"`。録音中は `color="red"` と丸の点、一時停止中は `color="yellow"` と四角のマーカー（`leftSection`）
       - `recording_elapsed`: `formatClock(elapsedSec)`。`role="timer"`、`aria-label` は `経過時間 {分} 分 {秒} 秒`。大きさは CSS Modules の `rem(26)`・`font-weight: 500`・`font-variant-numeric: tabular-nums`
+      - `recording_waveform`: `stream` があれば `RecordingWaveform` を、`recording_elapsed` の行と `recording_progress` の間に描く
       - `recording_progress`: `Progress size="md" radius="xl"`、値は `elapsedSec / RECORDING_LIMIT_SEC * 100`
       - `recording_remaining`: `残り {formatDuration(残り)}`。残りが `LOW_REMAINING_SEC` 未満は `c="red" fw={700}` と `（上限で自動送信）`
       - `stop_button`・`pause_button`・`discard_button`: `Group` で並べる。`pause_button` の文言とアイコンは一時停止中なら `再開` と `Play`、それ以外は `一時停止` と `Pause`
@@ -67,6 +72,18 @@ components:
         condition: '`discard_button` で確認を開き、`recording` を null にしてから録音中に戻す'
         mock: なし
         expected: 確認が閉じている
+      - name: test_recorder_panel_waveform
+        case: 正常
+        summary: 波形へ音声と一時停止を指定する
+        condition: '`stream` があり `status: "paused"`'
+        mock: '`recording-waveform`（`vi.mock`）'
+        expected: '`RecordingWaveform` が `stream` と `paused: true` で描画される'
+      - name: test_recorder_panel_when_no_stream
+        case: 正常
+        summary: 音声が無い
+        condition: '`stream` が null'
+        mock: '`recording-waveform`'
+        expected: '`RecordingWaveform` を描画しない'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -79,6 +96,9 @@ refs:
   - to: MOD-154
     type: requires
     when: 破棄の確認を確認するとき。
+  - to: MOD-169
+    type: requires
+    when: 録音中の波形を確認するとき。
 tags:
   - name: topic:録音
   - name: topic:部品

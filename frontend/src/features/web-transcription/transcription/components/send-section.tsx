@@ -106,7 +106,12 @@ export const SendSection = () => {
           </>
         )}
         {recording && (
-          <RecorderPanel onStop={recorder.stop} onTogglePause={recorder.togglePause} onDiscard={recorder.discard} />
+          <RecorderPanel
+            stream={recorder.stream}
+            onStop={recorder.stop}
+            onTogglePause={recorder.togglePause}
+            onDiscard={recorder.discard}
+          />
         )}
         <FileSendingRow />
         {limitNotice && (

@@ -1,0 +1,160 @@
+id: MOD-169
+title: 外の端末の画面 / 文字起こしの画面 / recording-waveform.tsx
+lead: 録音中の波形の部品（音量の定期的な取得・キャンバスへの描画・一時停止・動きを減らす設定・取得できない場合の非表示）を受け持ち、波形の動作を変えるときに参照する。
+test_files:
+  - frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx
+components:
+  - name: RecordingWaveform
+    title: 録音中の波形
+    kind: コンポーネント
+    container: frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx
+    usecase: ブラウザから音声を送信する
+    summary: 録音の音声から `WAVE_SAMPLE_MS` ごとに音量を取得し、`canvas` に直接描く。音量を取得できない間は何も描画しない
+    props:
+      - name: stream
+        type: MediaStream
+        required: true
+        description: 録音のために開いたマイクの音声
+      - name: paused
+        type: boolean
+        required: true
+        description: 一時停止中か
+    state:
+      - name: available
+        type: boolean
+        initial: 'true'
+        description: 音量を取得できているか。偽の間は `canvas` を描画しない
+    description: |-
+      画面設計の `recording_waveform` を描く。`canvas` は `aria-hidden` と `data-element="recording_waveform"` を持ち、大きさと色は CSS Modules（`recording-waveform.module.css`）で指定する。
+      棒の色は `canvas` の計算後の `color`、塗らない棒の色は CSS 変数 `--waveform-rest-color` を描くたびに参照し、明暗の切り替えに追従する。
+
+      音量の並び（最大 `WAVE_LEVELS_MAX` 件）・最後に取得した時刻・音量メーターは ref で持つ。取得のたびに React の再描画は起こさない。
+
+      外部のシステムとの同期は、次の 3 つの `useEffect` で行う。
+
+      1. `stream` が変わった場合: `openAudioLevelMeter(stream)` で取得を始め、`visibilitychange` で画面へ戻ったら、最後に取得した時刻を今にして `resume` する。`document` の `click` でも `resume` する（開始時の `resume` を拒否するブラウザで、次の操作から取得を始める。タッチの `pointerdown` は利用者の操作として扱われないため使用しない。取得中は何も起きない）。null が返ったら `available` を偽にする。後始末で `close` する
+      2. 一時停止していない間: `WAVE_SAMPLE_MS` ごとに `read` する。始めるときに、最後に取得した時刻を今にする
+         - 数値: 並びの末尾に追加し、`available` を真にして描く
+         - null: 並びを変えない。`document.visibilityState` が `visible` で、最後の取得から `WAVE_STALL_MS` を過ぎたら `available` を偽にし、logger の warn に 1 回出す。再び数値が取れたら真に戻る
+         - 一時停止すると取得を止めるため、最後の形状が残る
+      3. `paused`・動きを減らす設定・明暗・`available` が変わった場合と、`ResizeObserver` で大きさが変わった場合: 次の描画フレームで描き直す
+
+      描画は、動きを減らす設定（`@mantine/hooks` の `useReducedMotion`。初回の描画から値を反映するため `getInitialValueInEffect: false`）が有効なら `drawMeter` に最後の音量、無効なら `drawBars` に音量の並びを指定する。録音中の設定の変更も反映する。
+      録音が止まるとこの部品はアンマウントされ、後始末で取得が終わる。
+    unit_tests:
+      - name: test_recording_waveform
+        case: 正常
+        summary: 声に反応する
+        condition: '`read` が 0.8 を返却する状態で描画し、200 ms 待つ'
+        mock: '`audio-level`（`vi.mock`）'
+        expected: '`canvas` の右端の列で塗られた画素の高さが、`read` が 0 の場合より大きい'
+      - name: test_recording_waveform_when_paused
+        case: 正常
+        summary: 一時停止で最後の形状を残し、再開で続ける
+        condition: 描画した後に `paused` を真にして 200 ms 待ち、偽に戻す
+        mock: '`audio-level`'
+        expected: 一時停止中は `read` が呼ばれず、棒の位置と高さが変わらない。色は一時停止中の色になる。再開すると `read` が再び呼ばれる
+      - name: test_recording_waveform_when_reduced_motion
+        case: 正常
+        summary: 動きを減らす設定
+        condition: '`prefers-reduced-motion: reduce` で `read` が 0.5'
+        mock: '`audio-level`・`window.matchMedia`'
+        expected: 左端の棒が録音中の色、右端の棒が塗らない棒の色
+      - name: test_recording_waveform_when_reduced_motion_changed
+        case: 正常
+        summary: 録音中に設定が変わる
+        condition: '描画した後に `matchMedia` の `change` を `matches: true` で通知する'
+        mock: '`audio-level`・`window.matchMedia`'
+        expected: 流れる波形から、同じ高さの棒の並びに変わる
+      - name: test_recording_waveform_when_returned_to_page
+        case: 正常
+        summary: 画面へ戻る
+        condition: '`document.visibilityState` が `visible` で `visibilitychange` を発火する'
+        mock: '`audio-level`'
+        expected: '`resume` が 1 回呼ばれる'
+      - name: test_recording_waveform_when_unavailable
+        case: 異常
+        summary: 取得を始められない
+        condition: '`openAudioLevelMeter` が null を返却する'
+        mock: '`audio-level`'
+        expected: '`canvas` が無い'
+      - name: test_recording_waveform_when_stalled
+        case: 異常
+        summary: 取得が途切れて戻る
+        condition: '`read` が null を返却し続けて 1.2 秒待ち、その後に数値を返却する'
+        mock: '`audio-level`・`logger`'
+        expected: 途切れた後は `canvas` が無く、logger の warn が 1 回。数値に戻ると `canvas` が出る
+      - name: test_recording_waveform_unmount
+        case: 正常
+        summary: 後始末
+        condition: アンマウントする
+        mock: '`audio-level`'
+        expected: '`close` が 1 回呼ばれ、その後 `read` が呼ばれない'
+      - name: test_recording_waveform_when_hidden
+        case: 正常
+        summary: 隠れている間は途切れと判定しない
+        condition: '`document.visibilityState` が `hidden` で `read` が null を返却し続けて 1.2 秒待つ。`visible` に戻して `visibilitychange` を発火し、200 ms の間は null を返却する'
+        mock: '`audio-level`・`logger`・`document.visibilityState`'
+        expected: '`canvas` が残り、logger の warn が呼ばれない'
+      - name: test_recording_waveform_when_clicked
+        case: 正常
+        summary: 次の操作で取得を始める
+        condition: '`document` で `click` を発火する'
+        mock: '`audio-level`'
+        expected: '`resume` が 1 回呼ばれる'
+      - name: test_recording_waveform_when_paused_and_resized
+        case: 正常
+        summary: 一時停止中に幅が変わる
+        condition: 一時停止中に親の幅を変える
+        mock: '`audio-level`'
+        expected: '`canvas` の画素の幅が新しい幅に合い、右端に棒が描かれている'
+      - name: test_recording_waveform_when_paused_and_color_scheme_changed
+        case: 正常
+        summary: 一時停止中に明暗が変わる
+        condition: 一時停止中に明暗をダークへ切り替える
+        mock: '`audio-level`'
+        expected: 棒の色が、ダークの一時停止中の色に変わる
+constants:
+  - name: WAVE_SAMPLE_MS
+    title: 音量を取得する間隔
+    container: frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx
+    usecase: ブラウザから音声を送信する
+    summary: 常駐アプリの録音の画面（MOD-34 の `WAVE_INTERVAL_MS`）と同じ間隔。1 回に確認する波の長さ（約 43 ms）を下回らない
+    value: '50'
+  - name: WAVE_LEVELS_MAX
+    title: 保持する音量の件数
+    container: frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx
+    usecase: ブラウザから音声を送信する
+    summary: 棒の幅と間隔の合計 5 px で、幅 2,000 px まで埋まる件数
+    value: '400'
+  - name: WAVE_STALL_MS
+    title: 取得が途切れたと判定する時間
+    container: frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx
+    usecase: ブラウザから音声を送信する
+    summary: 取得の開始の実測（100 回の最大 3.8 ms）の 10 倍と取得の間隔を上回る 1 秒。Chromium 以外のブラウザの開始の遅れを見込む
+    value: '1000'
+notes:
+  状態の置き場所: 音量の並びは描画にのみ使用し、React の状態として持たないため、判定フローチャート『React 状態の置き場所』の対象にしない。ストアに持つと、取得のたびに購読する部品の再描画が起きる。`available` は 1 つの部品のみが使用するため `useState` にする
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | RecordingWaveform | 波形・waveform・canvas | `recording_window.py` の RecordingWindow（Python）。`frontend/` と Mantine の部品には無し | 別に新規作成する。言語が異なり、共有できない |
+    | WAVE_SAMPLE_MS | INTERVAL・SAMPLE・TICK | MOD-34 の `WAVE_INTERVAL_MS`（Python）、`use-recorder.ts` の `TICK_MS`（経過時間の間隔） | 別に新規作成する。前者は言語が異なり、後者は意味が異なる |
+    | WAVE_LEVELS_MAX・WAVE_STALL_MS | LEVELS・MAX・STALL・TIMEOUT | 無し | 別に新規作成する |
+    | 動きを減らす設定の取得 | reduced・matchMedia | `@mantine/hooks` の `useReducedMotion` | 既存を使用する |
+refs:
+  - to: SCR-6
+    type: requires
+    when: 波形の表示と動作を確認するとき。
+  - to: MOD-167
+    type: requires
+    when: 音量の取得を確認するとき。
+  - to: MOD-168
+    type: requires
+    when: 棒の描き方を確認するとき。
+tags:
+  - name: topic:波形
+  - name: topic:録音
+  - name: topic:部品
+  - name: tool:mantine
+  - name: topic:web

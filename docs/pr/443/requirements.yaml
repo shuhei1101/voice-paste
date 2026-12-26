@@ -131,7 +131,9 @@ docs:
   - page: docs/images/web-record-stop.png
     new: false
     change: ボタンの配置を修正した録音中の画面で再撮影する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:30:18.225542+00:00'
 scope_out:
   - item: '#389・#438 のモックの録音中の表示を、SCR-6 のボタンの配置と経過時間の色に合わせる修正'
     reason: モックは作業ごとの案の記録で、配置と色は SCR-6 の記載を正とする（#439 の本文）

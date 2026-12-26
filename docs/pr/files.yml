@@ -3100,3 +3100,15 @@ files:
   tags:
   - topic:pr
   - pr:454
+- path: 454/常駐アプリ.mark.md
+  name: 'PR #454 常駐アプリの計画書'
+  description: 'PR #454「MOD-152 の結果が見つからない状態の名前を、実装と同じ not_found に修正する」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:454
+- path: 454/要件.mark.md
+  name: 'PR #454 要件と変更箇所の由来'
+  description: 'PR #454「MOD-152 の結果が見つからない状態の名前を、実装と同じ not_found に修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:454

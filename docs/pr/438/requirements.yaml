@@ -13,7 +13,9 @@ docs:
   - page: docs/guide/外の端末/guide-remote-record.yaml
     new: false
     change: 録音中に波形で声の入力を確認できることと、話しても波形が反応しない場合の対処を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T14:05:43.895668+00:00'
   - page: docs/images/web-record-stop.png
     new: false
     change: 波形を表示した録音中の画面で再撮影する

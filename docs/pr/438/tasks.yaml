@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T13:57:06.904290+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: requirements.yaml の更新ドキュメントの行
+    status: done
+    note: 使い方の手順書のみ。画像の再撮影と files.yml の行は、実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-26T14:05:45.350141+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

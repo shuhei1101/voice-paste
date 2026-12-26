@@ -71,10 +71,15 @@ const draw = (canvas, head) => {
 };
 
 let head = STILL_AT;
+const isShown = (state) => [...document.querySelectorAll(`canvas[data-wave-state="${state}"]`)].some((canvas) => canvas.clientWidth > 0);
+/** 画面で一時停止中か（部品の見本は、録音中と一時停止中を同時に並べるため除く） */
+const isPaused = () => isShown("paused") && !isShown("talk");
+
 const drawAll = () => {
+  const held = isPaused() ? head : STILL_AT;
   document.querySelectorAll("canvas[data-wave-state]").forEach((canvas) => {
     // 一時停止中は、止めた時点の形状のまま動かさない
-    draw(canvas, canvas.dataset.waveState === "paused" ? STILL_AT : head);
+    draw(canvas, canvas.dataset.waveState === "paused" ? held : head);
   });
 };
 
@@ -101,7 +106,7 @@ new ResizeObserver(drawAll).observe(document.body);
 new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["hidden", "data-mantine-color-scheme"] });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
 setInterval(() => {
-  if (settings.wave !== "play" || document.hidden) return;
+  if (settings.wave !== "play" || document.hidden || isPaused()) return;
   head += 1;
   drawAll();
 }, SAMPLE_MS);

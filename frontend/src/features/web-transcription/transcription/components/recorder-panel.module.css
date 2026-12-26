@@ -3,3 +3,30 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
+/* 操作の配置を、画面ではなく録音中の表示の幅で切り替える */
+.recorder {
+  container-type: inline-size;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: var(--mantine-spacing-sm);
+}
+
+/* 狭い幅: 録音停止・送信を 1 行目に幅いっぱいで配置し、一時停止と破棄を 2 行目に同じ幅で並べる */
+@container (width < 30rem) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 幅 320px の画面でも文言が収まるよう、左右の余白を小さくする */
+  .actions > * {
+    padding-inline: var(--mantine-spacing-xs);
+  }
+
+  .actions > :first-child {
+    grid-column: 1 / -1;
+  }
+}

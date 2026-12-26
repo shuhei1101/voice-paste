@@ -9,7 +9,7 @@ import json
 import logging
 import re
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import expect
@@ -855,6 +855,11 @@ def _wait_for_waveform(page: Page, start: int, condition: str) -> None:
     )
 
 
+def _waveform_shape(page: Page) -> str:
+    """波形の棒の並び（高さと色）を、右端から左への順の JSON で返す。"""
+    return cast("str", page.evaluate(f"JSON.stringify(({READ_WAVEFORM_BARS})(-2))"))
+
+
 @pytest.mark.parametrize(
     "operate",
     [
@@ -949,11 +954,11 @@ def test_normal_recording_waveform_description_when_paused(web_page: OpenWebPage
     page.locator(_element("pause_button")).click()
     expect(page.locator(_element("recording_state"))).to_have_text("一時停止中")
     page.wait_for_timeout(200)
-    paused = str(page.evaluate(f"JSON.stringify(({READ_WAVEFORM_BARS})(-2))"))
+    paused = _waveform_shape(page)
     page.wait_for_timeout(500)
 
     # 検証
-    assert str(page.evaluate(f"JSON.stringify(({READ_WAVEFORM_BARS})(-2))")) == paused
+    assert _waveform_shape(page) == paused
     page.locator(_element("pause_button")).click()
     page.wait_for_function(
         f"(paused) => JSON.stringify(({READ_WAVEFORM_BARS})(-2)) !== paused",

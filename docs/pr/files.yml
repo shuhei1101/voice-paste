@@ -3094,3 +3094,9 @@ files:
   tags:
   - topic:pr
   - pr:452
+- path: 454/README.md
+  name: 'PR #454 目次と概要'
+  description: 'PR #454「MOD-152 の結果が見つからない状態の名前を、実装と同じ not_found に修正する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:454

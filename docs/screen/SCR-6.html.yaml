@@ -309,7 +309,7 @@ elements:
     id: result_text
     kind: label
     position: 結果 > 結果の 1 件
-    description: 用語集で補正した文字。text が空文字の場合は「文字なし」を表示する。改行を保ち、長い単語も折り返す。表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。done を受けたら保存日時つきで端末（localStorage）に残す
+    description: 用語集で補正した文字。text が空文字の場合は「文字なし」を表示する。改行を保ち、長い単語も折り返す。表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。読み上げ名は、文字を入れる領域（`role=region`）に付け、5 行以下の件にも付ける。{n} は結果の一覧を上から数えた順番（終わっていない件と失敗した件を含む）で、件の追加・削除に合わせて変わる。done を受けたら保存日時つきで端末（localStorage）に残す
     overflow:
       type: wrap
       unbounded: true
@@ -317,7 +317,8 @@ elements:
     visible_when: state が done のとき
     source: 文字起こしの結果を返却する.text
     notes:
-      部品: '`Spoiler` の中に `Text`。`maxHeight` は、表示した `Text` の計算後の行の高さの 5 倍にし、行の高さの値を部品に持たない。改行を保つ指定は CSS Modules、長い単語の折り返しはテーマの `Text` の既定で指定する'
+      部品: '`Spoiler` の中に `Text`。読み上げ名は、`Spoiler` の根ではなく `role=region` の要素に指定する。`maxHeight` は、表示した `Text` の計算後の行の高さの 5 倍にし、行の高さの値を部品に持たない。改行を保つ指定は CSS Modules、長い単語の折り返しはテーマの `Text` の既定で指定する'
+    accessible_name: '{n} 件目の起こした文字'
   - name: 失敗の詳細
     id: result_detail
     kind: label

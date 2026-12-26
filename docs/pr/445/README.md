@@ -1,0 +1,1 @@
+# 外の端末の文字起こしの画面の色・太さの指定を、Mantine の style props から CSS Modules へ移す

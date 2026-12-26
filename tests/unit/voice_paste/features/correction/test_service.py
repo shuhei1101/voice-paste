@@ -256,6 +256,21 @@ def test_apply_glossary_lines_when_speaker_label() -> None:
     assert result == [TranscriptLine(text="話者A: 発言者の発言", start_sec=0.0)]
 
 
+def test_apply_glossary_lines_when_no_lines() -> None:
+    """0 行は 0 行のまま返却する（正常系）。"""
+    from voice_paste.features.correction.service import apply_glossary_lines
+    from voice_paste.shared.types import GlossaryEntry
+
+    # 準備
+    entries = [GlossaryEntry(wrong="くろーどこーど", right="Claude Code")]
+
+    # 実行
+    result = apply_glossary_lines([], entries)
+
+    # 検証
+    assert result == []
+
+
 # === read_glossary_rows ===
 
 

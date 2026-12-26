@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T14:54:42.599659+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-1 に結果が空のフローを追加する。文言の削除で全ての行が消える録音のフローの追加先（IF-3 か IF-9）も決める。応答の書式は変えない
+    status: done
+    note: IF-1 に結果が空のフローと文言の削除で結果が空のフロー、IF-3 に文言の削除で結果が空のフローを追加する。応答の書式は変えない
+    updated_by: planner
+    updated_at: '2026-12-26T15:08:45.344797+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーの定義を変えない

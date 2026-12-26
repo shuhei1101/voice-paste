@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T15:11:44.213535+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-148（配置と経過時間の色）と MOD-11（0 行の扱い）
+    updated_by: planner
+    updated_at: '2026-12-26T15:15:40.628985+00:00'
   - process: ドキュメント修正
     status: todo
     note: モックの画面索引・画面ごとの目次・案リスト。画像の再撮影は、実装の工程で行う

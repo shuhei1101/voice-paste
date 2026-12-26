@@ -108,6 +108,7 @@ notes:
     | --- | --- | --- | --- |
     | ResultItem | result・resultElement・applyCollapse・copyResult | `server/web/assets/app.ts` の resultElement・applyCollapse・toggleResult・copyResult、`index.html` の `#result-template` | app.ts・index.html から移す。折りたたみは Mantine の `Spoiler`、コピーは `useClipboard` に置き換え、高さを測る処理と画面の幅の変化の監視を削除する |
     | ResultText | 折りたたみ・collapse・lineHeight・行の高さ・lineClamp | Mantine の `Spoiler`（`maxHeight` は px のみ）、`delete-result-dialog.tsx` の `Text lineClamp={3}`（全文へ切り替えない省略） | 別に新規作成する。`Spoiler` を使用し、行の高さから `maxHeight` を求める既存の処理が無いため追加する。使用するのはこの結果 1 件のみのため、同じファイルに配置する |
+    | ResultTextProps | TextProps・label・読み上げ名 | `status-text.tsx` の `StatusTextProps`（状態の表示の props） | 別に新規作成する。`ResultText` の props（`text` と、領域の読み上げ名の `label`）の型で、`StatusTextProps` とは役割が違う。同じファイルに配置する |
     | COLLAPSED_LINES | 5 行・LINES・折りたたみ | `COLLAPSED_HEIGHT_PX`（px で持つ高さ） | `COLLAPSED_HEIGHT_PX` を置き換える。高さでなく行数を持つ |
     | Collapse・NOT_COLLAPSED | Collapse・maxHeight・MAX_SAFE_INTEGER・scale | 該当なし | 別に新規作成する。同じ ref で同時に求める高さと倍率を 1 つの状態で持つ型と、取得するまでの値。使用するのは `ResultText` のみのため、同じファイルに配置する |
     | REM_BASE_PX | rem・16・mantine-scale・fontSize | Mantine の `rem`（変換の基準の 16 を export していない） | 別に新規作成する。使用するのは `ResultText` のみのため、同じファイルに配置する |

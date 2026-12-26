@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>送信中のファイル | voice-paste のモック</title>
+  <link rel="stylesheet" href="../../refs/389/assets/style.css">
+  <link rel="stylesheet" href="../../refs/450/assets/style.css">
+</head>
+<body>
+  <main class="web-main">
+    <nav class="crumb" aria-label="パンくず"><a href="../">components</a> / <span>web-file-sending</span></nav>
+    <header class="intro"><h1>送信中のファイル</h1></header>
+    <div class="desk">
+      <h2>案 A 折り返し</h2>
+      <section class="specimen" aria-label="案 A 通常" data-preset-overflow="wrap">
+        <h3 id="wrap-n">通常</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="interview-part2.m4a">interview-part2.m4a</span><span>・38.4 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset">プリセット「会議」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+      <section class="specimen" aria-label="案 A 切れ目の無い長い値" data-preset-overflow="wrap">
+        <h3 id="wrap-l">切れ目の無い長い値</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_.m4a">2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_.m4a</span><span>・99.9 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset">プリセット「customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+      <section class="specimen" aria-label="案 A 日本語の長い値" data-preset-overflow="wrap">
+        <h3 id="wrap-j">日本語の長い値</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="2026年10月22日の定例ミーティングの議事メモ用の録音の最終版で確認済みの共有用のファイル.m4a">2026年10月22日の定例ミーティングの議事メモ用の録音の最終版で確認済みの共有用のファイル.m4a</span><span>・99.9 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset">プリセット「お客様対応の定例ミーティングで使用する製品名と人名をまとめた用語集のプリセット」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+      <h2>案 B 省略</h2>
+      <section class="specimen" aria-label="案 B 通常" data-preset-overflow="truncate">
+        <h3 id="truncate-n">通常</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="interview-part2.m4a">interview-part2.m4a</span><span>・38.4 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset" title="プリセット「会議」">プリセット「会議」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+      <section class="specimen" aria-label="案 B 切れ目の無い長い値" data-preset-overflow="truncate">
+        <h3 id="truncate-l">切れ目の無い長い値</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_.m4a">2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_2026-10-22_weekly-meeting_recording_final_reviewed_shared_.m4a</span><span>・99.9 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset" title="プリセット「customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_」">プリセット「customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_customer-support_2026Q4-weekly-meeting_glossary_」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+      <section class="specimen" aria-label="案 B 日本語の長い値" data-preset-overflow="truncate">
+        <h3 id="truncate-j">日本語の長い値</h3>
+        <div class="web-panel">
+          <div class="file-sending">
+            <p class="file-sending__name"><span title="2026年10月22日の定例ミーティングの議事メモ用の録音の最終版で確認済みの共有用のファイル.m4a">2026年10月22日の定例ミーティングの議事メモ用の録音の最終版で確認済みの共有用のファイル.m4a</span><span>・99.9 MB</span></p>
+            <span class="file-sending__state"><span class="spinner" aria-hidden="true"></span>送信中 40%</span>
+            <p class="file-sending__preset" title="プリセット「お客様対応の定例ミーティングで使用する製品名と人名をまとめた用語集のプリセット」">プリセット「お客様対応の定例ミーティングで使用する製品名と人名をまとめた用語集のプリセット」</p>
+            <progress max="100" value="40" aria-label="送信の進捗"></progress>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

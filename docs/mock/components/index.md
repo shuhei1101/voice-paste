@@ -16,7 +16,8 @@
 | [check-indicator](./check-indicator/index.html) | 設定画面のチェックボックス・ラジオボタンのマーカーと選択欄の開くマーカー（案 A・案 B ごとに オン・オフ・使えない・フォーカス・長い名前、ラジオの選択肢の間、今の Qt の描画） |
 | [edge-phrase-editor](./edge-phrase-editor/index.html) | 設定画面のハルシネーションの文言の一覧（案 A・案 B ごとに 通常・長い文言・エラー、案 A の追加した直後・行が無い） |
 | [web-kept-audio](./web-kept-audio/index.html) | 外の端末の文字起こしの画面の端末内の音声の行（送信中・送信済み・送信失敗・文字起こし前・長い録音） |
-| [web-result-item](./web-result-item/index.html) | 外の端末の文字起こしの画面の結果の 1 件（文字起こし待ち・文字起こし中・文字起こし完了・コピー済み・文字起こし失敗・結果消失・長い名前と文・折りたたみ・全文表示） |
+| [web-file-sending](./web-file-sending/index.html) | 外の端末の文字起こしの画面の送信中のファイル（案 A・案 B ごとに 通常・切れ目の無い長い値・日本語の長い値） |
+| [web-result-item](./web-result-item/index.html) | 外の端末の文字起こしの画面の結果の 1 件（文字起こし待ち・文字起こし中・文字起こし完了・コピー済み・コピーの失敗・文字起こし失敗・結果消失・長い名前と文・折りたたみ・全文表示） |
 | [web-glossary-preset-select](./web-glossary-preset-select/index.html) | 外の端末の文字起こしの画面の用語集のプリセットの選択欄（案 A・案 B ごとに 既定のまま・別のプリセットを選択・録音中・送信中・一覧の取得失敗・一覧に無いプリセット・長い名前） |
 | [web-mantine-parts](./web-mantine-parts/index.html) | 外の端末の画面で使用する Mantine の部品（Button・ActionIcon の通常・無効・コピーした直後、Select の通常・長い名前・無効、Checkbox のオン・オフ・無効、Alert の通知・エラー、録音の状態の Badge と Progress、送信中の Loader。ライト・ダークの切り替え） |
 | [web-favicon](./web-favicon/index.html) | 外の端末の画面のファビコン（案 A トレイのアイコンと同じマイク・案 B 波形とカーソルを、ライト・ダークのタブの並びと 16px・32px・64px で比較） |

@@ -95,6 +95,26 @@
         <p class="scene-note">削除ボタンはフォーカスの状態で見せている。押すと取り消せない操作の確認を出す。</p>
       </section>
 
+      <!-- コピーの失敗 -->
+      <section class="specimen" aria-labelledby="h-copy-failed">
+        <h2 id="h-copy-failed">コピーの失敗</h2>
+        <div class="web-panel">
+          <ul class="results">
+            <li class="result">
+              <div class="result__head">
+                <span class="result__meta"><span class="result__time num">10/23 14:05</span><span class="result__src" title="画面録音・2:14">画面録音・<span class="num">2:14</span></span></span>
+                <span class="result__actions">
+                  <button type="button" class="btn" data-copied="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span aria-live="polite">コピー</span></button>
+                  <button type="button" class="btn btn--icon btn--danger" aria-label="この結果を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+                </span>
+              </div>
+              <p class="result__detail" role="alert" style="color: var(--error)">コピーできませんでした。ブラウザがクリップボードへの書き込みを許可していません。</p>
+              <p class="result__text">来週の打ち合わせは火曜日の午後に移します。</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <!-- 文字にできなかった -->
       <section class="specimen" aria-labelledby="h-failed">
         <h2 id="h-failed">文字起こし失敗（failed）</h2>

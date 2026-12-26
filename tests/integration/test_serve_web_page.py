@@ -1213,7 +1213,7 @@ def test_normal_dimmed_color_when_recording(web_page: OpenWebPage) -> None:
 
 
 def test_normal_file_sending_color(web_page: OpenWebPage, tmp_path: Path) -> None:
-    """送信中のファイルの名前とプリセットは補足の色、送信の状態は青の太字にする（正常系）。"""
+    """送信中のファイルの名前・大きさとプリセットは補足の色、送信の状態は青の太字にする（正常系）。"""
     # 準備（音声の送信に応答せず、送信中のままにする）
     page = web_page().page
     page.route("**/web/transcriptions", lambda _route: None)
@@ -1223,7 +1223,9 @@ def test_normal_file_sending_color(web_page: OpenWebPage, tmp_path: Path) -> Non
     page.locator("input[type=file]").set_input_files(audio)
 
     # 検証
-    expect(page.locator(_element("file_sending_name"))).to_have_css("color", "rgb(89, 99, 110)")
+    name = page.locator(_element("file_sending_name"))
+    expect(name.get_by_text("sample.wav", exact=True)).to_have_css("color", "rgb(89, 99, 110)")
+    expect(name.get_by_text("・32 KB", exact=True)).to_have_css("color", "rgb(89, 99, 110)")
     expect(page.locator(_element("file_sending_preset"))).to_have_css("color", "rgb(89, 99, 110)")
     state = page.locator(f"{_element('file_sending_state')} > p")
     expect(state).to_have_css("color", "rgb(9, 105, 218)")

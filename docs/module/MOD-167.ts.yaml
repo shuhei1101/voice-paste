@@ -49,7 +49,7 @@ functions:
         case: 正常
         summary: 音がある場合と無音の場合
         condition: '`OscillatorNode` から `MediaStreamAudioDestinationNode` で作った音声を開き、鳴っている間と、`GainNode` を 0 にした後に `read` する'
-        mock: なし（実ブラウザー）
+        mock: なし（実ブラウザー。利用者の操作が無いページでは `AudioContext` が `suspended` のままになるため、ファイルの初めに 1 回クリックする）
         expected: 鳴っている間は 0.5 より大きく、0 にした後は 0.02 未満
       - name: test_open_audio_level_meter_when_suspended
         case: 正常

@@ -75,11 +75,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T17:27:24.551074+00:00'
   - process: 画面設計
-    status: todo
+    status: done
     note: SCR-6 の長い値の扱いと部品の記載、SCR-4 の削除する結果の引用の部品の記載
+    updated_by: planner
+    updated_at: '2026-12-26T17:52:49.107308+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-145・147・149・150・152・153
+    note: MOD-128・145・147・149・150・152・153
   - process: ドキュメント修正
     status: todo
     note: LIB-46・files.yml

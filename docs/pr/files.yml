@@ -3004,3 +3004,9 @@ files:
   tags:
   - topic:pr
   - pr:435
+- path: 438/README.md
+  name: 'PR #438 目次と概要'
+  description: 'PR #438「ブラウザの録音画面に、録音中の音声波形を表示する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:438

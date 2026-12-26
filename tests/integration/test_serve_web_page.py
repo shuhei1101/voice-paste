@@ -1298,20 +1298,7 @@ def test_normal_result_source_description_when_long_name(web_page: OpenWebPage) 
 
 def _stored_result(text: str) -> dict[str, str]:
     """起こした文字が text の結果 1 件を、端末に覚えた値にする。"""
-    return {
-        RESULTS_KEY: json.dumps(
-            [
-                {
-                    "job_id": "done",
-                    "state": "done",
-                    "source": "a.mp3",
-                    "duration_sec": None,
-                    "sent_at": "2099-01-01T00:00:00+00:00",
-                    "text": text,
-                }
-            ]
-        )
-    }
+    return _stored_results(("done", "done", text))
 
 
 def _collapsed_height(page: Page) -> float:

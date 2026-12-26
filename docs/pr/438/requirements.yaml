@@ -4,6 +4,11 @@ use_cases:
     impact: changed
     detail: 画面で録音している間、話した声に反応する波形を確認できるようにする。一時停止・上限での停止・波形を表示できない場合の録音の継続を含む
     depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 画面での録音から文字の受け取りまでの流れが、波形の追加の後も変わらないことを確認する
+    depends_on: []
 docs:
   - page: docs/guide/外の端末/guide-remote-record.yaml
     new: false

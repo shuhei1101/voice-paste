@@ -80,11 +80,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T16:17:53.878723+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-144・146・148〜152 の記載と、ESLint の検査式
+    status: done
+    note: MOD-128・144・146・148〜152 の記載と、ESLint の検査式（計画書）
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:25.905095+00:00'
   - process: ドキュメント修正
     status: todo
-    note: TP-1・LAY-1。files.yml の行は、実装の工程で修正する
+    note: TP-1・LAY-1・LIB-46 は設計の工程で修正済み。files.yml の行は、実装の工程で修正する
   - process: 単体テスト作成
     status: todo
   - process: 実装

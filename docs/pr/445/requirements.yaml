@@ -18,15 +18,25 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の層の ESLint の検査内容に、余白以外の style props とテーマのキー以外の余白の禁止を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:32.725958+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
     change: '`eslint.config.mjs` の説明を、追加後の style props の検査に合わせる'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:32.725958+00:00'
   - page: files.yml
     new: false
     change: '`eslint.config.mjs` の説明を追加後の検査に合わせ、新規の CSS Modules の行を追加する'
     status: todo
+  - page: docs/library/LIB-46.yaml
+    new: false
+    change: '`createTheme` の用途に、部品の独自の `variant` の追加を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:34:33.319211+00:00'
 scope_out:
   - item: 常駐アプリの Qt の画面（トレイ・録音の画面・設定画面など）のスタイルの指定
     reason: 規約『Mantine のスタイル』は React と Mantine の画面を対象にしており、Qt の画面には適用しない

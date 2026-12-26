@@ -126,7 +126,7 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     notes:
-      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は、CSS Modules のグリッドで並べ、録音中の表示の幅で配置を切り替える（コンテナクエリ）。30rem 未満は 2 列で、このボタンが 2 列分を使用する。30rem 以上は、中身の幅で左から 1 行に並べる。どのボタンも文言の幅より縮めず、文言を省略・折り返ししない'
+      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は、CSS Modules のグリッドで並べ、録音中の表示の幅で配置を切り替える（コンテナクエリ）。30rem 未満は同じ幅の 2 列で、このボタンが 2 列分を使用する。幅 320px の画面でも文言が収まるよう、どのボタンも左右の余白を `--mantine-spacing-xs` にする。30rem 以上は、中身の幅で左から 1 行に並べる。文言は省略・折り返ししない'
   - name: 上限到達のメッセージ
     id: limit_notice
     kind: label

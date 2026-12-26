@@ -8,8 +8,11 @@ import { LOW_REMAINING_SEC, RECORDING_LIMIT_SEC } from "../constants";
 import { type Recording, useTranscriptionStore } from "../store";
 import { DiscardRecordingDialog } from "./discard-recording-dialog";
 import classes from "./recorder-panel.module.css";
+import { RecordingWaveform } from "./recording-waveform";
 
 type RecorderPanelProps = {
+  /** 録音中の音声（波形に使用する） */
+  stream: MediaStream | null;
   onStop: () => void;
   onTogglePause: () => void;
   /** 破棄の確認で「破棄」を押した */
@@ -31,7 +34,7 @@ export const RecorderPanel = (props: RecorderPanelProps) => {
   return recording === null ? null : <RecorderControls recording={recording} {...props} />;
 };
 
-const RecorderControls = ({ recording, onStop, onTogglePause, onDiscard }: RecorderPanelProps & { recording: Recording }) => {
+const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard }: RecorderPanelProps & { recording: Recording }) => {
   const [discardOpened, setDiscardOpened] = useState(false);
   const { status, elapsedSec } = recording;
   const paused = status === "paused";
@@ -64,6 +67,7 @@ const RecorderControls = ({ recording, onStop, onTogglePause, onDiscard }: Recor
           {formatClock(elapsedSec)}
         </span>
       </Group>
+      {stream !== null && <RecordingWaveform stream={stream} paused={paused} />}
       <Progress
         size="md"
         radius="xl"

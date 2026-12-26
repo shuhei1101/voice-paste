@@ -1,0 +1,12 @@
+.waveform {
+  --waveform-rest-color: var(--mantine-color-default-border);
+
+  display: block;
+  width: 100%;
+  height: rem(48);
+  color: var(--mantine-color-red-text);
+}
+
+.waveform[data-paused] {
+  color: var(--mantine-color-yellow-light-color);
+}

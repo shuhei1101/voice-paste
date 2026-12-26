@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AUDIO_BITS_PER_SECOND, MIME_CANDIDATES, RECORDING_LIMIT_SEC } from "../constants";
 import { useTranscriptionStore } from "../store";
@@ -43,6 +43,8 @@ const release = (session: Session): void => {
 
 /** マイクの録音の開始・一時停止・再開・停止・破棄と、上限での停止 */
 export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
+  /** 録音中・一時停止中の音声（波形の表示に使用する） */
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const sessionRef = useRef<Session | null>(null);
   const callbacksRef = useRef({ onFinished, onDiscarded });
 
@@ -81,6 +83,7 @@ export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
     const durationSec = recordedSec(session);
     release(session);
     sessionRef.current = null;
+    setStream(null);
     useTranscriptionStore.getState().setRecording(null);
     if (session.discarded) {
       callbacksRef.current.onDiscarded();
@@ -94,22 +97,22 @@ export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
     const store = useTranscriptionStore.getState();
     store.setSendError(null);
     store.setPresetNotFound(null);
-    let stream: MediaStream;
+    let opened: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      opened = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       store.setSendError({ title: "マイク使用不可", body: "ブラウザのマイクの許可を確認" });
       return;
     }
     const mimeType = supportedMimeType();
-    const recorder = new MediaRecorder(stream, {
+    const recorder = new MediaRecorder(opened, {
       // 対応する形式が無いときは mimeType を指定せず、ブラウザの既定の形式で録る
       ...(mimeType === undefined ? {} : { mimeType }),
       audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
     });
     const session: Session = {
       recorder,
-      stream,
+      stream: opened,
       chunks: [],
       timer: setInterval(tick, TICK_MS),
       recordedMs: 0,
@@ -124,6 +127,7 @@ export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
     };
     sessionRef.current = session;
     recorder.start();
+    setStream(opened);
     store.setRecording({ status: "recording", elapsedSec: 0 });
   };
 
@@ -151,5 +155,5 @@ export const useRecorder = ({ onFinished, onDiscarded }: UseRecorderParams) => {
     stop();
   };
 
-  return { start, togglePause, stop, discard };
+  return { start, togglePause, stop, discard, stream };
 };

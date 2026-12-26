@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T12:59:36.304594+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-3 の録音のシナリオに波形の表示を追加する
+    updated_by: planner
+    updated_at: '2026-12-26T13:02:52.523245+00:00'
   - process: モック作成
     status: todo
     note: 録音中の表示に波形を追加した案を作る。依頼に配置・大きさ・色の指定が無い（判定フローチャート『モック要否』）

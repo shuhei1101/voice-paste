@@ -57,7 +57,7 @@ voice-paste の画面全体に通すデザインの方向性
 | 窓の縁 | - | 枠なしの窓とメニューを持たない |
 | 差し色 | `--mantine-primary-color-filled` / `--mantine-primary-color-filled-hover` / `--mantine-primary-color-contrast` | テーマの `primaryColor` は `color.*.primary` を 6 番にした 10 階調の `voice` |
 | リンク・選択 | `--mantine-color-anchor` / `--mantine-color-blue-filled` | Mantine はリンクの文字とフォーカスの枠線を既定で主の色にするため、テーマの `cssVariablesResolver` で `--mantine-color-anchor` を `blue` に、`focusClassName` でフォーカスの枠線を `--mantine-color-blue-filled` にする。チェックボックスの既定の色も `blue` にする |
-| 状態色 | `--mantine-color-red-text`（録音中・エラー）/ `--mantine-color-yellow-text`（一時停止中）/ `--mantine-color-blue-text`（送信中・文字起こし中）/ `--mantine-color-green-text`（成功） | - |
+| 状態色 | `--mantine-color-red-text`（録音中・エラー）/ `--mantine-color-yellow-light-color`（一時停止中）/ `--mantine-color-blue-text`（送信中・文字起こし中）/ `--mantine-color-green-text`（成功） | - |
 | 通知の地 | `--mantine-color-red-light` / `--mantine-color-yellow-light` | - |
 | 追加した行の地 | - | 追加して保存する行を持たない |
 

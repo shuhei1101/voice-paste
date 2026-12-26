@@ -20,7 +20,7 @@ docs:
     status: todo
   - page: docs/design-policy.md
     new: false
-    change: 「動き」の表に録音中の波形の行を追加する（今の記載は、表に無い場所を動かさないと定めている）
+    change: 「動き」の表に録音中の波形の行を追加する（今の記載は、表に無い場所を動かさないと定めている）。外部の端末の画面の一時停止中の状態色を --mantine-color-yellow-light-color に修正する（今の --mantine-color-yellow-text は、ライトの白地とのコントラストが部品の基準の 3:1 に届かない）
     status: todo
   - page: files.yml
     new: false
@@ -33,3 +33,6 @@ scope_out:
   - item: 波形の倍率の設定（常駐アプリの ui.wave_gain に相当する項目）
     reason: 要望に含まれない。画面には設定の項目が無く、固定の描画で声への反応を確認できる
     plan: none
+  - item: 録音中の表示の、SCR-6 と異なるボタンの配置（幅 30rem 未満）と一時停止中の経過時間の色
+    reason: 画面設計 SCR-6 の stop_button・pause_button・recording_elapsed の記載と recorder-panel.tsx が異なる。今回の要望（波形の追加）に含まれない
+    plan: '#439'

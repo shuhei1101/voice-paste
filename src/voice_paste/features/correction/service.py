@@ -250,10 +250,14 @@ def apply_glossary_lines(
     lines: list[TranscriptLine], entries: list[GlossaryEntry]
 ) -> list[TranscriptLine]:
     """行ごとの文字の誤変換を正しい表記へ置き換え、行の始まりの時刻をそのまま残す（置き換えの決まりは apply_glossary と同じ）。"""
-    # 1. 行ごとに、頭の話者のラベルを除いた文字を置き換えの対象にする
+    # 1. 0 行（話し声の無い音声・文言の削除で全ての行が消えた）なら、置き換えずに 0 行のまま返却する
+    if not lines:
+        return []
+
+    # 2. 行ごとに、頭の話者のラベルを除いた文字を置き換えの対象にする
     labels, bodies = _split_line_labels(lines)
 
-    # 2. 用語集の行の順に置き換え、3. 行の頭へ話者のラベルを戻して始まりの時刻をそのまま残す
+    # 3. 用語集の行の順に置き換え、4. 行の頭へ話者のラベルを戻して始まりの時刻をそのまま残す
     replaced = _replace_glossary_lines(bodies, entries)
     return [
         TranscriptLine(text=label + body, start_sec=line.start_sec)

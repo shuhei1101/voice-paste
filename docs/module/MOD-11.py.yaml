@@ -691,10 +691,11 @@ functions:
       type: list[TranscriptLine]
       description: 補正した行（行の数と始まりの時刻は lines のまま）
     process: |-
-      1. 行ごとに、頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除いた文字を置き換えの対象にする
-      2. replace_glossary で、用語集の行の順に、全ての行の誤変換を正しい表記へ置き換える
+      1. lines が 0 行の場合、空の配列を返却する（話し声の無い音声と、文頭・文末の文言の削除で全ての行が消えた場合）
+      2. 行ごとに、頭の話者のラベル（SPEAKER_LABEL_PATTERN に一致する文字）を除いた文字を置き換えの対象にする
+      3. replace_glossary で、用語集の行の順に、全ての行の誤変換を正しい表記へ置き換える
          - `[INFO]` 用語集で置き換えた（置き換えた誤変換 → 正しい表記の並び。削除した行は「{誤変換}→（削除）」）
-      3. 行ごとに頭へ 1 で除いた話者のラベルを戻し、始まりの時刻をそのままにした TranscriptLine の並びを返却する
+      4. 行ごとに頭へ 2 で除いた話者のラベルを戻し、始まりの時刻をそのままにした TranscriptLine の並びを返却する
     unit_tests:
       - name: test_apply_glossary_lines
         case: 正常
@@ -708,6 +709,12 @@ functions:
         condition: '「話者」→「発言者」の行と、行 ("話者A: 話者の発言", 0.0)'
         mock: なし
         expected: '("話者A: 発言者の発言", 0.0) が返る'
+      - name: test_apply_glossary_lines_when_no_lines
+        case: 正常
+        summary: 0 行は 0 行のまま返却する
+        condition: 「くろーどこーど」→「Claude Code」の行と、空の配列
+        mock: なし
+        expected: '[] が返る'
   - name: strip_edge_phrase_lines
     title: 文頭・文末の文言の行からの削除
     kind: 関数

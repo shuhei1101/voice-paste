@@ -40,6 +40,7 @@ from voice_paste.features.correction import (
     apply_glossary_lines,
     pick_glossary_preset,
     resolve_glossary_presets,
+    strip_edge_phrase_lines,
 )
 from voice_paste.features.history import (
     append_text,
@@ -568,6 +569,8 @@ class Stack:
     """改行の無音を求める話し声の判定の偽物（録音の区切りの判定 vad とは別）。"""
     line_vad: VadScript
     """ブラウザの文字起こしで行の始まりを合わせる話し声の判定の偽物。"""
+    glossary: list[GlossaryEntry]
+    """録音セッションの補正に使用する用語集の行。テストが行を追加する。"""
 
     def post(
         self,
@@ -822,6 +825,7 @@ def build_stack(
     diarization = DiarizationSlot()
     split_vad = VadScript()
     line_vad = VadScript()
+    session_glossary: list[GlossaryEntry] = []
 
     # 話者分離・改行の指定で音声を区切る関数は本物で、音声の読み込みも本物、話者分離と話し声の判定だけを偽物にする
     split = partial(
@@ -869,6 +873,12 @@ def build_stack(
             preset_kinds=(),
         )
 
+    def session_correct(text: str, glossary_preset: str | None) -> str:
+        """文字を行に分け、文頭・文末の文言を削除してから用語集の行で補正し、改行でつなぎ直す。"""
+        lines = [TranscriptLine(text=line, start_sec=None) for line in text.split("\n")]
+        stripped = strip_edge_phrase_lines(lines, settings.edge_phrases)
+        return "\n".join(line.text for line in apply_glossary_lines(stripped, session_glossary))
+
     deps = SessionDeps(
         start_recording=recorder.start,
         pause_recording=recorder.pause,
@@ -879,7 +889,7 @@ def build_stack(
         transcribe=transcribe_text(
             partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split)
         ),
-        correct=lambda text, glossary_preset: text,
+        correct=session_correct,
         append_text=partial(append_text, paths=paths),
         deliver=deliver_session,
         notify=notify,
@@ -917,9 +927,10 @@ def build_stack(
     def web_correct_lines(
         lines: list[TranscriptLine], glossary_preset: str | None
     ) -> list[TranscriptLine]:
-        """ジョブのプリセット（None は設定で選んでいるプリセット）の用語集の行で行ごとに補正する。"""
+        """文頭・文末の文言を削除してから、ジョブのプリセット（None は設定で選んでいるプリセット）の用語集の行で行ごとに補正する。"""
+        stripped = strip_edge_phrase_lines(lines, web.settings.edge_phrases)
         name = pick_glossary_preset(web.settings, settings_dir, requested=glossary_preset).name
-        return apply_glossary_lines(lines, web.preset_glossaries.get(name, web.glossary))
+        return apply_glossary_lines(stripped, web.preset_glossaries.get(name, web.glossary))
 
     def web_glossary_preset_exists(name: str) -> bool:
         """今の設定の用語集のプリセットの一覧に、その名前があるか。"""
@@ -999,6 +1010,7 @@ def build_stack(
         diarization=diarization,
         split_vad=split_vad,
         line_vad=line_vad,
+        glossary=session_glossary,
     )
 
 

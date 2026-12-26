@@ -22,6 +22,7 @@ from tests.integration.helpers import (
 )
 from voice_paste.features.outputs.callback.service import CALLBACK_RETRY_COUNT
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.types import GlossaryEntry
 
 if TYPE_CHECKING:
     import pytest
@@ -73,6 +74,31 @@ def test_normal_when_empty(stack: Stack) -> None:
     # 検証
     assert stack.wait_for_idle()
     assert stack.receiver.received == [
+        {
+            "session_id": session_id,
+            "result": "transcribed",
+            "text": "",
+            "error": None,
+            "segment_number": None,
+            "segment_count": None,
+            "started_at": None,
+            "ended_at": None,
+        }
+    ]
+
+
+def test_normal_when_edge_phrases_removed_all(edge_phrase_stack: Stack) -> None:
+    """文頭・文末の文言の削除で全ての文字が消えた録音の、空の文字をコールバック先へ送信する（正常系）。"""
+    # 準備
+    edge_phrase_stack.glossary.append(GlossaryEntry(wrong="晴れ", right="快晴"))
+    edge_phrase_stack.engine.segments = ["ありがとうございました。"]
+
+    # 実行
+    session_id = _complete_session(edge_phrase_stack)
+
+    # 検証
+    assert edge_phrase_stack.wait_for_idle()
+    assert edge_phrase_stack.receiver.received == [
         {
             "session_id": session_id,
             "result": "transcribed",

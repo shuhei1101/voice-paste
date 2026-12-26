@@ -350,6 +350,74 @@ flows:
       - 文字起こしのエンジンが 1 件目では呼ばれていない
       - 2 件目の state が done まで進む
     test: test_error_when_diarization_model_load_failed
+  - name: 正常系（結果が空）
+    summary: 話し声の無い音声を、失敗にせず空の結果で終える
+    setup:
+      - name: Mock
+        description: 文字起こしのエンジンを、区間を 1 つも返却しない関数に差し替える。履歴・一時のフォルダはテストの一時フォルダ
+      - name: 履歴の保存
+        description: 履歴を残す設定にする
+      - name: 用語集
+        description: 誤変換を置き換える行を 1 つ入れる
+      - name: 積んだジョブ
+        description: 話者分離も改行も指定しない webm のジョブを 1 件積んでいる
+    flow: |-
+      <!-- map: {"title": "正常系（結果が空）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant WK as 文字起こしワーカー
+        participant H as 履歴
+
+        Q-->>IF: ジョブを 1 件取り出す
+        IF->>H: 音声を録れた形式の拡張子のまま移す
+        IF->>WK: 音声のパスと設定を引き渡す
+        WK-->>IF: 区間が 0 件の結果
+        IF->>IF: 0 行のまま補正を終える
+        IF->>H: 空の文字を同じ名前の .txt に書き込む
+        IF->>IF: state を done・text を空文字・lines を空の配列にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - ジョブの state が done、progress が 1.0、text が空文字、lines が空の配列、error が null
+      - 履歴に `.webm` の音声と、同じ名前の空の `.txt` がある
+    test: test_normal_when_empty
+  - name: 正常系（文言の削除で結果が空）
+    summary: 文頭・文末の文言の削除で全ての行が消えた音声を、空の結果で終える
+    setup:
+      - name: Mock
+        description: 文字起こしのエンジンを、文末から削除する文言のみの 1 区間を返却する関数に差し替える。履歴・一時のフォルダはテストの一時フォルダ
+      - name: 文頭・文末の文言
+        description: 「ありがとうございました」を文末から削除する行を 1 つ入れる
+        notes: エンジンが返却する区間の文字は「ありがとうございました。」
+      - name: 用語集
+        description: 誤変換を置き換える行を 1 つ入れる
+      - name: 積んだジョブ
+        description: 話者分離も改行も指定しない webm のジョブを 1 件積んでいる
+    flow: |-
+      <!-- map: {"title": "正常系（文言の削除で結果が空）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant WK as 文字起こしワーカー
+
+        Q-->>IF: ジョブを 1 件取り出す
+        IF->>WK: 音声のパスと設定を引き渡す
+        WK-->>IF: 文言のみの 1 区間
+        IF->>IF: 文末の文言を削除し、空になった行を除く
+        IF->>IF: 0 行のまま用語集の補正を終える
+        IF->>IF: state を done・text を空文字・lines を空の配列にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - ジョブの state が done で、text が空文字、lines が空の配列、error が null
+    test: test_normal_when_edge_phrases_removed_all
 lead: 受け付けたブラウザの音声を 1 件ずつ文字起こしワーカーで起こし、用語集で補正して履歴に残し、ジョブの状態と結果を更新する。
 identifier: run_web_transcription_worker
 idempotent: false

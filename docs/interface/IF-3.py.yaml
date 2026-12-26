@@ -329,6 +329,41 @@ flows:
       - 'segment_number=2 の `話者A: ` の行は、segment_number=1 で `話者B: ` だった声 Y の文である'
       - 録音セッションが終わらず、連続録音が続いている
     test: test_normal_when_continuous_segment_diarized
+  - name: 正常系（文言の削除で結果が空）
+    summary: 文頭・文末の文言の削除で全ての文字が消えた録音の、空の文字をコールバック先へ送信する
+    setup:
+      - name: Mock
+        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。文字起こしのエンジンを、文末から削除する文言のみの 1 区間を返却する関数に差し替える
+      - name: 文頭・文末の文言
+        description: 「ありがとうございました」を文末から削除する行を 1 つ入れる
+        notes: エンジンが返却する区間の文字は「ありがとうございました。」
+      - name: 用語集
+        description: 誤変換を置き換える行を 1 つ入れる
+      - name: 録音セッション
+        description: API から始めた録音（連続録音ではない）を完了した
+    flow: |-
+      <!-- map: {"title": "正常系（文言の削除で結果が空）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant S as 録音セッション
+        participant TR as 文字起こし
+        participant IF as 呼び出し元へ返却する
+        participant CB as コールバック先
+
+        S->>TR: 確定した録音
+        TR-->>S: 文言のみの 1 区間
+        S->>S: 文末の文言を削除し、0 行のまま用語集の補正を終える
+        S->>IF: 空の文字
+        IF->>CB: POST session_id・result=transcribed・text=""
+        CB-->>IF: 200
+      ```
+
+      <!-- /map -->
+    expected:
+      - コールバック先に result=transcribed と空の text が 1 回届き、error が null である
+      - result=failed が届いていない
+    test: test_normal_when_edge_phrases_removed_all
 lead: API から始めた録音の結果（起こした文字・空の文字・文字起こしの失敗・上限での打ち切り）を、開始で指定されたコールバック先へ送信する。連続録音では、区間ごとの結果を通し番号つきで区切った順に送信し、最後に終わった理由と区間の数を送信する。
 identifier: deliver_to_caller
 idempotent: false

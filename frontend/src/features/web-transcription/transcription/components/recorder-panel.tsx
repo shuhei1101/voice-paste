@@ -42,7 +42,7 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
   const low = remainingSec < LOW_REMAINING_SEC;
 
   return (
-    <Stack gap="sm" data-element="recorder">
+    <Stack gap="sm" className={classes["recorder"]} data-element="recorder">
       <Group justify="space-between">
         <Badge
           variant="light"
@@ -58,14 +58,16 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
         >
           {paused ? "一時停止中" : "録音中"}
         </Badge>
-        <span
+        <Text
+          component="span"
+          {...(paused && { c: "dimmed" })}
           className={classes["elapsed"]}
           role="timer"
           aria-label={elapsedLabel(elapsedSec)}
           data-element="recording_elapsed"
         >
           {formatClock(elapsedSec)}
-        </span>
+        </Text>
       </Group>
       {stream !== null && <RecordingWaveform stream={stream} paused={paused} />}
       <Progress
@@ -81,7 +83,7 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
           {`残り ${formatDuration(remainingSec)}${low ? "（上限で自動送信）" : ""}`}
         </Text>
       </Group>
-      <Group gap="sm">
+      <div className={classes["actions"]}>
         <Button size="md" leftSection={<Square size={ICON_SIZE} fill="currentColor" aria-hidden />} onClick={onStop} data-element="stop_button">
           録音停止・送信
         </Button>
@@ -106,7 +108,7 @@ const RecorderControls = ({ recording, stream, onStop, onTogglePause, onDiscard 
         >
           破棄
         </Button>
-      </Group>
+      </div>
       <DiscardRecordingDialog
         opened={discardOpened}
         elapsedSec={elapsedSec}

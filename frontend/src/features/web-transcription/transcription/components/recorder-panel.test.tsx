@@ -106,3 +106,24 @@ test("test_recorder_panel_when_no_stream", () => {
   // 検証
   expect(RecordingWaveform).not.toHaveBeenCalled();
 });
+
+// 一時停止中のみ経過時間を補足の色にする（正常系）
+test("test_recorder_panel_elapsed_color", () => {
+  // 準備
+  useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 10 } });
+  renderPanel();
+  const colorOf = (): string => screen.getByRole("timer").style.color;
+  const recordingColor = colorOf();
+  // 実行
+  act(() => {
+    useTranscriptionStore.setState({ recording: { status: "paused", elapsedSec: 10 } });
+  });
+  const pausedColor = colorOf();
+  act(() => {
+    useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 11 } });
+  });
+  // 検証
+  expect(recordingColor).toBe("");
+  expect(pausedColor).toBe("var(--mantine-color-dimmed)");
+  expect(colorOf()).toBe("");
+});

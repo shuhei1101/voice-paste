@@ -92,7 +92,7 @@ elements:
     visible_when: 録音中・一時停止中
     display_format: '`mm:ss`（例 `02:14`）'
     notes:
-      部品: '`Text`。大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする'
+      部品: '`Text`。大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする。色は、一時停止中のみ `--mantine-color-dimmed` にする'
   - name: 上限までの録音時間
     id: recording_progress
     kind: progress
@@ -126,7 +126,7 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     notes:
-      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は `Group` で並べる'
+      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は、CSS Modules のグリッドで並べ、録音中の表示の幅で配置を切り替える（コンテナクエリ）。30rem 未満は同じ幅の 2 列で、このボタンが 2 列分を使用する。幅 320px の画面でも文言が収まるよう、どのボタンも左右の余白を `--mantine-spacing-xs` にする。30rem 以上は、中身の幅で左から 1 行に並べる。文言は省略・折り返ししない'
   - name: 上限到達のメッセージ
     id: limit_notice
     kind: label
@@ -303,7 +303,7 @@ elements:
     id: result_text
     kind: label
     position: 結果 > 結果の 1 件
-    description: 用語集で補正した文字。改行を保ち、長い単語も折り返す。表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。done を受けたら保存日時つきで端末（localStorage）に残す
+    description: 用語集で補正した文字。text が空文字の場合は「文字なし」を表示する。改行を保ち、長い単語も折り返す。表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。done を受けたら保存日時つきで端末（localStorage）に残す
     overflow:
       type: wrap
       unbounded: true
@@ -502,7 +502,7 @@ elements:
     visible_when: 録音中・一時停止中
     action: 録音中なら一時停止中の表示に替え、一時停止中なら録音中の表示に戻す
     notes:
-      部品: '`Button size="md" variant="default"`。アイコンは lucide-react の `Pause` と `Play`'
+      部品: '`Button size="md" variant="default"`。アイコンは lucide-react の `Pause` と `Play`。配置の切り替えは、録音停止・送信ボタンの記載に従う'
   - name: 破棄ボタン
     id: discard_button
     kind: button
@@ -515,7 +515,7 @@ elements:
     visible_when: 録音中・一時停止中
     action_ref: SCR-4#
     notes:
-      部品: '`Button size="md" variant="light" color="red"`。アイコンは lucide-react の `Trash2`'
+      部品: '`Button size="md" variant="light" color="red"`。アイコンは lucide-react の `Trash2`。配置の切り替えは、録音停止・送信ボタンの記載に従う'
   - name: 続きを読む・折りたたむボタン
     id: result_toggle
     kind: button

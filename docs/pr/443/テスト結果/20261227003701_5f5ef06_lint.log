@@ -1,0 +1,70 @@
+$ （TP-1 の TL-5 の全件実行）
+Resolved 122 packages in 0.87ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 148 files, 376 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+
+> typecheck
+> tsc -p tsconfig.json
+
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3246 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-BecTG7No.css    268.94 kB │ gzip:  39.55 kB
+src/voice_paste/server/web/assets/index-rl6gwpbq.js     552.58 kB │ gzip: 171.97 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.12s
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
+515 files already formatted
+All checks passed!
+updated undefined with 1819 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+終了コード: 0

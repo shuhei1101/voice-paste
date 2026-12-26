@@ -105,6 +105,9 @@ refs:
   - to: MOD-169
     type: requires
     when: 録音中の波形を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:録音
   - name: topic:部品

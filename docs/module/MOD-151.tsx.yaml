@@ -55,6 +55,9 @@ refs:
   - to: MOD-153
     type: requires
     when: 削除の確認を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:結果
   - name: topic:一覧

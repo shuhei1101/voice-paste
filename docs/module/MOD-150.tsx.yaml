@@ -59,6 +59,9 @@ refs:
   - to: MOD-144
     type: requires
     when: 状態の表示を確認するとき。
+  - to: MOD-128
+    type: references
+    when: '`variant="dimmed"` の定義を確認する場合。'
 tags:
   - name: topic:端末
   - name: topic:音声

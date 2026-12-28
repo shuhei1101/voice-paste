@@ -338,6 +338,9 @@ class WhisperWorkerClient:
             try:
                 process.wait(timeout=self._stop_timeout.sec)
             except subprocess.TimeoutExpired:
+                logger.warning(
+                    "文字起こしワーカーが終わらないので止めた（kill・%s）", self._stop_timeout
+                )
                 process.kill()
         self._close_stdin(process)
 

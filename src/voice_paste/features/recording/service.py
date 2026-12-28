@@ -18,7 +18,7 @@ from voice_paste.shared.errors import (
     VolumeControlError,
 )
 from voice_paste.shared.serial_worker import SerialWorker
-from voice_paste.shared.types import OnContinuousFailedFn, OnSegmentFn, Recording
+from voice_paste.shared.types import OnContinuousFailedFn, OnSegmentFn, Recording, Segment
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -55,6 +55,32 @@ DISPLAY_THREAD_NAME: str = "recording-display"
 
 _DISCARD_MARK: np.ndarray = np.zeros(0, dtype=np.int16)
 """待ち行列に積む、残りを区間にせずにスレッドを終えるマーカー（None は残りを区切って終えるマーカー。中身ではなく同じ物かで比べる）。"""
+
+
+class _CallbackGate:
+    """1 回の連続録音の受け手（on_segment・on_failed）を、区切りのスレッドから呼んでよいかを持つ。
+
+    区切りのスレッドを手放した後に閉じ、後から動き出したスレッドが次の録音に影響しないようにする。
+    """
+
+    def __init__(self) -> None:
+        """開いた状態で作る。"""
+        self._closed = False
+        # 確認と呼び出しの間に閉じられないよう、呼び出しが戻るまで持つ
+        self._lock = threading.Lock()
+
+    def run(self, action: Callable[[], None]) -> bool:
+        """閉じていなければ action を呼んで True を返す。閉じていれば呼ばずに False を返す。"""
+        with self._lock:
+            if self._closed:
+                return False
+            action()
+            return True
+
+    def close(self) -> None:
+        """以降の呼び出しを止める。呼び出しの最中なら、戻るのを待つ。"""
+        with self._lock:
+            self._closed = True
 
 
 class Recorder:
@@ -100,6 +126,8 @@ class Recorder:
         # 連続録音で、入力のスレッドから区切りのスレッドへ渡す音の待ち行列（None は残りを区切って終えるマーカー）と、そのスレッド。連続録音でなければ None
         self._blocks: queue.Queue[np.ndarray | None] | None = None
         self._segment_thread: threading.Thread | None = None
+        # この連続録音の受け手を呼んでよいか。連続録音でなければ None
+        self._segment_gate: _CallbackGate | None = None
         # 入力のスレッドと呼び出し元のスレッドの間で、貯めた音と状態を守る
         self._lock = threading.Lock()
 
@@ -149,21 +177,23 @@ class Recorder:
         settings = self._prepare_recording()
 
         # 3. 新しい話し声の判定で Segmenter を作り、区切りのスレッドを始める
+        gate = _CallbackGate()
         segmenter = Segmenter(
             detect_speech=self._create_speech_detector(),
-            on_segment=on_segment,
+            on_segment=partial(self._pass_segment, gate, on_segment),
             min_silence_sec=min_silence_sec,
         )
         blocks: queue.Queue[np.ndarray | None] = queue.Queue()
         thread = threading.Thread(
             target=self._run_segmenter,
-            args=(segmenter, blocks, on_failed),
+            args=(segmenter, blocks, gate, on_failed),
             name=SEGMENT_THREAD_NAME,
             daemon=True,
         )
         with self._lock:
             self._blocks = blocks
             self._segment_thread = thread
+            self._segment_gate = gate
         thread.start()
 
         # 4. マイクの入力を開く。開けなければ区切りのスレッドを flush せずに止め、下げた音量を戻す
@@ -325,10 +355,19 @@ class Recorder:
             self._display_tasks.submit(self._inhibit_display_once)
         return settings
 
+    @staticmethod
+    def _pass_segment(gate: _CallbackGate, on_segment: OnSegmentFn, segment: Segment) -> None:
+        """区切った区間を on_segment へ渡す。手放された後なら捨てる（次の録音に混ぜない）。"""
+        if not gate.run(partial(on_segment, segment)):
+            logger.warning(
+                "手放した連続録音の区間を捨てた（%.1f 秒）", segment.recording.duration_sec
+            )
+
     def _run_segmenter(
         self,
         segmenter: Segmenter,
         blocks: queue.Queue[np.ndarray | None],
+        gate: _CallbackGate,
         on_failed: OnContinuousFailedFn,
     ) -> None:
         """区切りのスレッドの本体。待ち行列の音を Segmenter へ流し、終わりのマーカーで残りを区切って終える。"""
@@ -344,28 +383,41 @@ class Recorder:
                     return
                 segmenter.feed(block)
         except Exception as error:  # 区切りの失敗はどの例外でも録音を止めて知らせる
-            logger.exception("連続録音の区切りに失敗したため録音を止めた")
-            self._abort_continuous(blocks)
-            on_failed(str(error))
+            # 手放された後か
+            if gate.run(partial(self._abort_continuous, blocks, on_failed, str(error))):
+                # いいえ: 録音を止めて知らせた
+                logger.exception("連続録音の区切りに失敗したため録音を止めた")
+            else:
+                # はい: 次の録音が始まっていることがあるため、録音には触れない
+                logger.warning("手放した連続録音の区切りが失敗した（%s）", error)
 
-    def _abort_continuous(self, blocks: queue.Queue[np.ndarray | None]) -> None:
-        """区切りに失敗した連続録音を終える。入力を閉じて音量を戻し、待ち行列を空にする。それまでに渡した区間はそのまま。"""
+    def _abort_continuous(
+        self,
+        blocks: queue.Queue[np.ndarray | None],
+        on_failed: OnContinuousFailedFn,
+        reason: str,
+    ) -> None:
+        """区切りに失敗した連続録音を終えて知らせる。入力を閉じて音量を戻し、待ち行列を空にする。それまでに渡した区間はそのまま。"""
         # 待ち行列とスレッドを手放し、入力が音を積めないようにする
         with self._lock:
             self._blocks = None
             self._segment_thread = None
+            self._segment_gate = None
         self._close()
         while not blocks.empty():
             blocks.get_nowait()
+        on_failed(reason)
 
     def _stop_segment_thread(self, *, flush: bool) -> None:
         """区切りのスレッドの終わりを上限まで待ち、待ち行列とスレッドを手放す。flush なら残りを区切ってから、そうでなければ残りを区間にせずに終える。"""
         with self._lock:
             blocks = self._blocks
             thread = self._segment_thread
+            gate = self._segment_gate
             self._blocks = None
             self._segment_thread = None
-        if blocks is None or thread is None:
+            self._segment_gate = None
+        if blocks is None or thread is None or gate is None:
             return
 
         # 残りを区間にしないなら待ち行列の音を捨ててから、終わりのマーカーを積む
@@ -374,8 +426,9 @@ class Recorder:
                 blocks.get_nowait()
         blocks.put(None if flush else _DISCARD_MARK)
         thread.join(self._segment_stop_timeout.sec)
-        # 終わらなければ手放して続ける（残りの区間は渡らないことがある）
+        # 終わらなければ手放して続ける（残りの区間は渡さない。後から動き出しても、次の録音に影響させない）
         if thread.is_alive():
+            gate.close()
             logger.warning(
                 "連続録音の区切りが %s 待っても終わらないため手放した（待ち行列に残る音: %s）",
                 self._segment_stop_timeout,

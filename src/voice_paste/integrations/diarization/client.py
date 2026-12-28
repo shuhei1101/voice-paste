@@ -312,6 +312,9 @@ class DiarizationWorkerClient:
             try:
                 process.wait(timeout=self._stop_timeout.sec)
             except subprocess.TimeoutExpired:
+                logger.warning(
+                    "話者分離ワーカーが終了しないので止めた（kill・%s）", self._stop_timeout
+                )
                 process.kill()
         self._close_stdin(process)
 

@@ -190,6 +190,12 @@ class LinuxSingleInstanceLock:
             connection.settimeout(self._request_read_timeout.sec)
             try:
                 return connection.recv(MAX_REQUEST_BYTES)
+            except TimeoutError:
+                logger.warning(
+                    "終了の依頼の内容が %s 待っても届かないため、接続を閉じた",
+                    self._request_read_timeout,
+                )
+                return None
             except OSError:
                 return None
 

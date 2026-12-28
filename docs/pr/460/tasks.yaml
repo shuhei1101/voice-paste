@@ -94,9 +94,11 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T18:02:16.163484+00:00'
   - process: 実装
-    status: todo
-  - process: 結合テスト作成
-    status: skipped
-    reason: API の入出力が変わらず、結合テストは GPU と haas_asr を使用しない代わりのエンジンで動くため、この不具合を検証できない。既存の結合テストの実行範囲は実装の後に判定する
+    status: done
     updated_by: planner
-    updated_at: '2026-12-28T16:03:04.985501+00:00'
+    updated_at: '2026-12-28T18:35:16.818973+00:00'
+  - process: 結合テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2026-12-28T18:35:16.818973+00:00'
+    note: 既存の結合テストの実行

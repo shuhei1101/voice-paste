@@ -54,6 +54,7 @@
 | --- | --- | --- |
 | モジュール構成設計 | `b93e140b..1e58fb2f` | 外部ライブラリ（LIB-30）の既知の問題の追加を含む |
 | モジュール構成設計 | `1e58fb2f..19db79a5` | レビューの提案の反映 |
+| モジュール構成設計 | `19db79a5..c0d16d9b` | 実装の工程での `_pause_gc` の戻り値の型の修正 |
 
 ## PoC 結果
 
@@ -113,6 +114,48 @@ finally:
 gc.collect()  # 不要になったグラフとプールを、記録中でない時点で解放する
 ```
 
+## 実装
+
+| 項目 | 内容 |
+| --- | --- |
+| 実装したコードでの異常終了の確認 | 2026-12-29 に、GPU（RTX 5070）で確認した。不要になった復号のオブジェクトを残し、グラフの記録中に自動のガベージコレクションを発生させる条件で、修正前の `main.py`（`develop`）は 3 経路の各 1 回とも `c10::Error` で異常終了し、修正後の `main.py` は 3 経路の各 20 回とも異常終了しなかった |
+| 長い音声の確認 | 修正後の `main.py` で、1 要求ごとに `transcribe_chunks` → `time_chunks` を呼ぶ 748 要求を、Vocabulary なし・ありとも最後まで完了した。記録中の回収は 0 回で、GPU メモリの確保量は一定（最大 2,338 MiB・2,382 MiB） |
+| 結果の一致 | 50 要求の文字と時刻は、Vocabulary なし・ありとも、PoC の回避なしの結果と一致した |
+| 確認の方法 | PoC の検証コードを、実装した `load_engine` の関数をそのまま呼ぶように変更して実行した。HTTP の要求は経由していない |
+
 ## テスト結果
 
-未実施。
+### 単体
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/unit/haas_server/test_main.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/unit/haas_server/test_main.py) | 全実行 | 変更 | ✓ | 1292 件 pass・69 件 skip（`tests/unit` の全件。このファイルは 22 件で、7 件を新規に追加）<br>`テスト結果/20261229033814_013f0e3_単体テスト.log`<br>実装の前の Red は `テスト結果/20261229030149_09d0856_単体テスト.log` |
+
+lint は違反なし（`テスト結果/20261229032949_013f0e3_lint.log`）。
+フロントエンドの単体テスト（TL-7）は、`frontend/` を変更していないため実行していない。
+
+### 結合テストの実行範囲
+
+`main.py` は、`helpers.py` の `engine()` が呼ぶ `load_engine` を通じて、3 つの結合テストのファイル全てが使用する。
+設計書・PR ドキュメント・単体テストを参照する結合テストは無い。
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `docs/library/LIB-30.yaml` | R7 | - | - |
+| `docs/module/MOD-101.py.yaml` | R7 | - | - |
+| `docs/pr/460/Haas の文字起こしのサーバー.mark.md` | R7 | - | - |
+| `docs/pr/460/README.md` | R7 | - | - |
+| `docs/pr/460/requirements.yaml` | R7 | - | - |
+| `docs/pr/460/tasks.yaml` | R7 | - | - |
+| `docs/pr/460/テスト結果/20261229030149_09d0856_単体テスト.log` | R7 | - | - |
+| `docs/pr/460/テスト結果/20261229032949_013f0e3_lint.log` | R7 | - | - |
+| `docs/pr/460/テスト結果/20261229033814_013f0e3_単体テスト.log` | R7 | - | - |
+| `docs/pr/460/要件.mark.md` | R7 | - | - |
+| `docs/pr/files.yml` | R7 | - | - |
+| `haas_server/src/haas_server/main.py` | R7 | `tests/integration/haas_server/test_health.py`・`tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `tests/integration/haas_server/helpers.py` | R7 | `tests/integration/haas_server/test_health.py`・`tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |
+| `tests/unit/haas_server/test_main.py` | R7 | - | - |
+
+<!-- /table -->

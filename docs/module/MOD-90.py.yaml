@@ -110,6 +110,11 @@ classes:
         type: TimeoutLimit
         access: 内部 (_)
         description: 区切りのスレッドの終わりを待つ上限（recording.timeouts.segment_stop_sec。main.py が引き渡す）
+      - name: _segment_gate
+        type: _CallbackGate | None
+        access: 内部 (_)
+        default: None
+        description: 連続録音で、区切りのスレッドが on_segment・on_failed を呼んでよいか。連続録音ごとに作る。連続録音でなければ None
     methods:
       - name: start
         title: 録音の開始
@@ -305,7 +310,7 @@ classes:
         process: |-
           1. 録音していなければ何もしない
           2. 入力を閉じて、音量を戻す操作と抑止を解除する操作を積み（_close）、貯めた音を空にする
-          3. 連続録音なら、待ち行列を空にして区切りのスレッドを flush せずに _segment_stop_timeout の秒数まで待って止め（残りの音は区間にしない）、待ち行列とスレッドを手放す
+          3. 連続録音なら、待ち行列を空にして区切りのスレッドを flush せずに _segment_stop_timeout の秒数まで待って止め（残りの音は区間にしない）、待ち行列とスレッドを手放す（上限までに終わらない場合の扱いは stop_continuous と同じ）
              - `[INFO]` 録音を捨てた
         unit_tests:
           - name: test_discard
@@ -453,6 +458,7 @@ classes:
           1. start と同じく、録音中なら RuntimeError を送出し、設定を読み込んで、音量を下げる操作と画面の消灯を抑止する操作を積む
           2. 新しい話し声の判定（_create_speech_detector）と on_segment・min_silence_sec で Segmenter を作り（時刻は Segmenter の既定の now を使用する）、音の待ち行列を空で作る
           3. 区切りのスレッドを始める（待ち行列から音を取り出して Segmenter.feed へ引き渡し、終わりのマーカーで Segmenter.flush を呼んで終える。捨てるマーカーでは flush せずに終える）
+             - 区間と失敗は、この録音の _CallbackGate を通して引き渡す（手放した後は引き渡さない）
              - feed・flush の例外の場合、そこで連続録音を終える。入力を閉じて音量と抑止を戻し（_close。入力は待ち行列へ積めなくなり、音は貯まらない）、待ち行列を空にして、on_failed に理由を引き渡してスレッドを終える（それまでに引き渡した区間はそのまま）
                - `[ERROR]` 連続録音の区切りに失敗したため録音を止めた（logger.exception）
           4. マイクの入力を開く（_on_frames は音を待ち行列へ追加する）
@@ -497,8 +503,10 @@ classes:
           1. 連続録音していなければ RuntimeError を送出する（区切りに失敗して自ら止めた後を含む）
           2. 入力を閉じて音量と抑止を戻す（_close）
           3. 待ち行列へ終わりのマーカーを追加し、区切りのスレッドの終わりを _segment_stop_timeout の秒数まで待つ（スレッドが残りの音を feed し、flush で最後の区間を引き渡す）
-             - 終わらない場合、スレッドを手放して続ける（残りの区間は返送されないことがある）
+             - 終わらない場合、_CallbackGate を閉じ、スレッドを手放して続ける（残りの区間は返送されない）。手放したスレッドが後から動き出しても、区間と失敗を引き渡さず、次の録音の入力と待ち行列に触れない
                - `[WARNING]` 連続録音の区切りが終わらないため手放した（待ち行列に残る音の数・上限値・設定のキー）
+               - `[WARNING]` 手放した連続録音の区間を捨てた（区間の秒数）
+               - `[WARNING]` 手放した連続録音の区切りが失敗した（理由）
           4. 待ち行列とスレッドを手放す
              - `[INFO]` 連続録音を止めた
         exceptions:
@@ -530,6 +538,18 @@ classes:
             condition: 話し声の判定が合図まで戻らない。_segment_stop_timeout=0.1 秒。1 秒分の音を供給した直後に stop_continuous を呼ぶ
             mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings
             expected: 1 秒以内に戻り、WARNING のログに 0.1 秒と設定のキーが入り、続く start が通る
+          - name: test_stop_continuous_when_hung_segmenter_resumes
+            case: 正常
+            summary: 手放した区切りが後から動き出しても、前の録音の区間を引き渡さない
+            condition: 1 回目の録音の話し声の判定が合図まで戻らず、その後は 0.9 を返却する。_segment_stop_timeout=0.1 秒。stop_continuous で手放し、次の連続録音を始めてから合図を送信する。次の録音の判定は「最初の 1 秒は 0.9、その後は 0.0」で、2 秒分の音を供給する
+            mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings・on_segment
+            expected: 1 回目の on_segment が呼ばれず、次の録音の on_segment に reason=silence の区間が 1 つ渡る
+          - name: test_stop_continuous_when_hung_segmenter_fails
+            case: 正常
+            summary: 手放した区切りが後から失敗しても、次の録音を止めない
+            condition: 1 回目の録音の話し声の判定が合図まで戻らず、その後に RuntimeError を送出する。ほかは test_stop_continuous_when_hung_segmenter_resumes と同じ
+            mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings・on_segment・on_failed
+            expected: 1 回目の on_failed が呼ばれず、次の録音の入力の stop・close が呼ばれず、次の録音の on_segment に reason=silence の区間が 1 つ渡る
       - name: queued_block_count
         title: 区切りの待ち行列の音の数
         kind: メソッド
@@ -580,6 +600,55 @@ classes:
         type: requires
         when: "『numpy』の使い方と制約を確認するとき。"
     status: implemented
+  - name: _CallbackGate
+    title: 連続録音の受け手のゲート
+    container: features/recording/service.py
+    usecase: 録音する
+    role: サービス
+    kind: クラス
+    summary: 1 回の連続録音の受け手（on_segment・on_failed）を、区切りのスレッドから呼んでよいかを持つ
+    description: |-
+      区切りのスレッドを手放した後に閉じ、後から動き出したスレッドが次の録音に影響しないようにする。
+      確認と呼び出しを 1 つのロックで守り、閉じた後に受け手が呼ばれないことを保証する。受け手は待ち行列へ追加するのみで戻るため、閉じる側は長く待たない。
+    properties:
+      - name: _closed
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: 閉じたか
+      - name: _lock
+        type: threading.Lock
+        access: 内部 (_)
+        description: 閉じたかの確認と呼び出しの間に閉じられないようにする（呼び出しが戻るまで持つ）
+    methods:
+      - name: run
+        title: 受け手の呼び出し
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 閉じていなければ action を呼ぶ
+        args:
+          - name: action
+            type: Callable[[], None]
+            required: true
+            passing: positional
+            description: 引数を部分適用した受け手
+        returns:
+          type: bool
+          description: 呼んだら True、閉じていて呼ばなければ False
+        process: |-
+          1. ロックを取り、閉じていれば False を返却する
+          2. action を呼び、True を返却する
+      - name: close
+        title: 呼び出しの停止
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 以降の呼び出しを止める。呼び出しの最中なら、戻るのを待つ
+        returns:
+          type: None
+          description: なし
+        process: 1. ロックを取り、_closed を真にする
 constants:
   - name: SEGMENT_THREAD_NAME
     title: 区切りのスレッドの名前

@@ -98,6 +98,12 @@ classes:
             condition: 受け手を引き渡し、peer_uid が os.getuid() + 1 を返却する状態で QUIT_REQUEST を送信し、続けて peer_uid を os.getuid() に戻して QUIT_REQUEST を送信する
             mock: 受け手・peer_uid（monkeypatch）
             expected: 1 つ目の後には呼ばれず、2 つ目の後に 1 回呼ばれる
+          - name: test_on_quit_requested_linux_when_request_not_sent
+            case: 正常
+            summary: 内容が届かない接続は、上限をログに書き込んで閉じ、待ち続ける
+            condition: request_read_timeout=1 秒。何も送信しない接続を開いたまま、別の接続で QUIT_REQUEST を送信する
+            mock: 受け手
+            expected: 受け手が呼ばれ、WARNING のログに設定のキーが入る
       - name: release
         title: 排他の解放
         kind: メソッド
@@ -241,6 +247,8 @@ functions:
          - OSError の場合（同じ名前のソケットが残っている）、ロックを放して StartupError を送出する
       4. 終了の依頼のソケットと停止のソケットを待つデーモンスレッドを始めて LinuxSingleInstanceLock を返却する
          - 接続を受けて QUIT_REQUEST を読み込んだ場合、受け手を 1 回呼んでスレッドを終える（2 回目以降の依頼は、既に終わりに向かっているため受けない）
+         - 接続を受けてから request_read_timeout の秒数までに内容が届かない場合、接続を閉じて待ち続ける
+           - `[WARNING]` 終了の依頼の内容が届かないため、接続を閉じた（上限値・設定のキー）
          - 停止の合図を受けた場合、受け手を呼ばずにスレッドを終える
          - `[INFO]` 単一インスタンスを確保した（名前）
     exceptions:

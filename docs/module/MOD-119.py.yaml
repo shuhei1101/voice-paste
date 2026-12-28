@@ -108,6 +108,8 @@ classes:
              - 再送も異常終了した場合、_process を None にして EngineError を送出する（次の依頼で起動する）
              - 送信してから _result_timeout の秒数までに結果が届かない場合、子プロセスを止めて _process を None にし、EngineError を送出する（理由に上限値と設定のキーを含める。同じ音声は再送せず、次の依頼で起動する）
                - `[ERROR]` 話者分離ワーカーが応答しないため止めた（pid・上限値・設定のキー）
+               - terminate して _stop_timeout まで待っても終了しなければ kill する（起動の失敗・再起動で止める場合も同じ）
+               - `[WARNING]` 話者分離ワーカーが終了しないので止めた（kill・上限値・設定のキー）
              - ワーカーが error を返却した場合、再起動せずに EngineError を送出する
           6. 成否にかかわらず _last_finished を _now() にして _lock を放す
         exceptions:
@@ -193,6 +195,13 @@ classes:
             condition: _result_timeout=0.1 秒。1 つ目の子プロセスは ready の後に何も返却しない。続けてもう一度 diarize を呼び、2 つ目の子プロセスは結果を返却する
             mock: subprocess.Popen
             expected: 1 回目は EngineError が送出され、理由に 0.1 秒と設定のキーが入り、子プロセスが止められる。2 回目は結果が返り、Popen が計 2 回呼ばれる
+            exception: 結果が上限までに届かない
+          - name: test_diarize_when_hung_worker_ignores_terminate
+            case: 異常
+            summary: 応答しない子プロセスが terminate でも終了しなければ、上限をログに書き込んで kill する
+            condition: _result_timeout=0.1 秒・_stop_timeout=0.2 秒。子プロセスは ready の後に何も返却せず、terminate しても終了しない
+            mock: subprocess.Popen
+            expected: EngineError が送出され、terminate の後に kill が呼ばれ、WARNING のログに 0.2 秒と設定のキーが入る
             exception: 結果が上限までに届かない
       - name: stop_if_idle
         title: 使用されないワーカーの停止

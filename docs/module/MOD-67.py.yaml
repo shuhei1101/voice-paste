@@ -168,6 +168,8 @@ classes:
              - やり直しも異常終了した場合、子プロセスを同じ上限でもう一度起動して次の録音に備え、EngineError を送出する
              - 出力（progress・result）が _output_idle_timeout の秒数を超えて途絶えた場合、応答しないと判定する。子プロセスを止め、_ready_timeout で起動し直して次の録音に備え、EngineError を送出する（理由に上限値と設定のキーを含める。同じ録音は再送しない）。出力を受けるたびに計り直す
                - `[ERROR]` 文字起こしワーカーが応答しないため止めた（pid・上限値・設定のキー）
+               - terminate して _stop_timeout まで待っても終わらなければ kill する（起動の失敗・立て直しで止める場合も同じ）
+               - `[WARNING]` 文字起こしワーカーが終わらないので止めた（kill・上限値・設定のキー）
              - ワーカーがエラーを返却した場合、起動し直さずに EngineError を送出する
         exceptions:
           - name: EngineError
@@ -235,6 +237,13 @@ classes:
             condition: _output_idle_timeout=0.5 秒。子プロセスは 0.2 秒ごとに progress を 5 回返却してから result を返却する
             mock: subprocess.Popen
             expected: 結果が返り、子プロセスが止められない
+          - name: test_transcribe_when_hung_worker_ignores_terminate
+            case: 異常
+            summary: 応答しない子プロセスが terminate でも終わらなければ、上限をログに書き込んで kill する
+            condition: _output_idle_timeout=0.1 秒・_stop_timeout=0.2 秒。1 つ目の子プロセスは transcribe に何も返却せず、terminate しても終わらない
+            mock: subprocess.Popen
+            expected: EngineError が送出され、terminate の後に kill が呼ばれ、WARNING のログに 0.2 秒と設定のキーが入る
+            exception: 出力が無出力の時間を超えて途絶えた
       - name: stop
         title: 停止
         kind: メソッド

@@ -13,10 +13,9 @@ from voice_paste.shared.errors import HotkeyError
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-logger = logging.getLogger(__name__)
+    from voice_paste.shared.timeouts import TimeoutLimit
 
-HOTKEY_STOP_TIMEOUT_SEC: float = 0.5
-"""HotkeyListener が止めた受付のスレッドの終わりを待つ上限（秒）。Linux の pynput は次のキー入力まで終わらないため、上限で手放す。値は非機能要件のホットキーの受付の終わりを待つ時間。"""
+logger = logging.getLogger(__name__)
 
 
 def _guard(handler: Callable[[], None], suspended: threading.Event) -> Callable[[], None]:
@@ -48,8 +47,10 @@ def validate_hotkeys(hotkeys: Iterable[str]) -> None:
 class HotkeyListener:
     """設定のホットキーを pynput で受け付け、押されたら配線された関数を呼ぶ。録音セッションは import しない。"""
 
-    def __init__(self) -> None:
-        """受付はまだ始めない。"""
+    def __init__(self, stop_timeout: TimeoutLimit) -> None:
+        """止めた受付のスレッドの終わりを待つ上限を受ける。受付はまだ始めない。"""
+        # Linux の pynput は次のキー入力まで終わらないため、上限で手放す
+        self._stop_timeout = stop_timeout
         self._listener: keyboard.GlobalHotKeys | None = None
         self._lock = threading.Lock()
         self._suspended = threading.Event()
@@ -93,12 +94,11 @@ class HotkeyListener:
         """動いている受付があれば止め、スレッドの終わりを上限まで待って手放す（ロックを取った中で呼ぶ）。"""
         if self._listener is not None:
             self._listener.stop()
-            self._listener.join(HOTKEY_STOP_TIMEOUT_SEC)
+            self._listener.join(self._stop_timeout.sec)
             # 上限までにスレッドが終わらなかったか
             if self._listener.is_alive():
                 # 終わらなかった: 手放して進む（pynput のスレッドは daemon のため、プロセスの終了を妨げない）
                 logger.warning(
-                    "ホットキーの受付が %s 秒たっても終わらないため手放した",
-                    HOTKEY_STOP_TIMEOUT_SEC,
+                    "ホットキーの受付が %s 待っても終わらないため手放した", self._stop_timeout
                 )
             self._listener = None

@@ -19,6 +19,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -34,6 +36,8 @@ USER_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/cu
 
 START_KEY = "<cmd>+<alt>+d"
 PASTE_KEY = "<cmd>+<alt>+v"
+COMMAND_TIMEOUT_SEC = 0.1
+"""gsettings のコマンド 1 回の終わりを待つ上限。"""
 
 
 class FakeGsettings:
@@ -43,6 +47,7 @@ class FakeGsettings:
     一覧を書いた順と、値を書いた順を覚える。
     fail_on に (パスの末尾の番号と `/`, キー) を渡すと、その値を書くときに CalledProcessError を出す。
     not_found が True の間は、gsettings が見つからない（FileNotFoundError）状態を表す。
+    hangs が True の間は、gsettings が上限までに終わらない（TimeoutExpired）状態を表す。timeouts には渡された上限が並ぶ。
     """
 
     def __init__(self, paths: list[str]) -> None:
@@ -52,9 +57,14 @@ class FakeGsettings:
         self.value_writes: list[tuple[str, str, str]] = []
         self.fail_on: tuple[str, str] | None = None
         self.not_found = False
+        self.hangs = False
+        self.timeouts: list[object] = []
 
-    def __call__(self, args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+    def __call__(self, args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         """gsettings の get・set を受ける。"""
+        self.timeouts.append(kwargs.get("timeout"))
+        if self.hangs:
+            raise subprocess.TimeoutExpired(args, COMMAND_TIMEOUT_SEC)
         if self.not_found:
             msg = "gsettings"
             raise FileNotFoundError(msg)
@@ -129,12 +139,13 @@ def test_start(unique_name: str, gsettings: Callable[[list[str]], FakeGsettings]
 
     # 準備
     fake = gsettings([USER_PATH])
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
 
     # 実行
     listener.start({START_KEY: CountingHandler(), PASTE_KEY: CountingHandler()})
 
     # 検証
+    assert set(fake.timeouts) == {COMMAND_TIMEOUT_SEC}
     assert fake.value_of(0, "binding") == "<Super><Alt>d"
     assert fake.value_of(1, "binding") == "<Super><Alt>v"
     assert shlex.split(fake.value_of(0, "command")) == [
@@ -156,7 +167,7 @@ def test_start_when_leftover(
 
     # 準備: 前の起動の登録が 3 つ残っている
     fake = gsettings([USER_PATH, f"{PATH_PREFIX}0/", f"{PATH_PREFIX}1/", f"{PATH_PREFIX}2/"])
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
 
     # 実行
     listener.start({START_KEY: CountingHandler()})
@@ -178,7 +189,7 @@ def test_start_when_dispatched(
     gsettings([USER_PATH])
     lock = MagicMock()
     handler = CountingHandler(raise_first=True)
-    listener = GnomeShortcutListener(unique_name, lock)
+    listener = GnomeShortcutListener(unique_name, lock, make_limit(COMMAND_TIMEOUT_SEC))
     listener.start({START_KEY: handler})
     dispatch = lock.on_hotkey.call_args.args[0]
 
@@ -202,7 +213,7 @@ def test_start_when_unsupported_key(
 
     # 準備
     fake = gsettings([USER_PATH])
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
 
     # 実行・検証
     with pytest.raises(HotkeyError):
@@ -221,7 +232,7 @@ def test_start_when_gsettings_failed(
     # 準備: 2 つ目のショートカットの binding を書くときに失敗する
     fake = gsettings([USER_PATH])
     fake.fail_on = ("1/", "binding")
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
 
     # 実行・検証
     with pytest.raises(HotkeyError):
@@ -240,7 +251,7 @@ def test_stop(unique_name: str, gsettings: Callable[[list[str]], FakeGsettings])
     fake = gsettings([USER_PATH])
     lock = MagicMock()
     handler = CountingHandler()
-    listener = GnomeShortcutListener(unique_name, lock)
+    listener = GnomeShortcutListener(unique_name, lock, make_limit(COMMAND_TIMEOUT_SEC))
     listener.start({START_KEY: handler})
     dispatch = lock.on_hotkey.call_args.args[0]
     fake.path_writes.clear()
@@ -266,7 +277,7 @@ def test_stop_when_gsettings_failed(
     # 準備: 始めた後、gsettings が見つからない状態にする
     caplog.set_level(logging.WARNING)
     fake = gsettings([USER_PATH])
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
     fake.not_found = True
 
@@ -343,7 +354,7 @@ def test_set_suspended(unique_name: str, gsettings: Callable[[list[str]], FakeGs
 
     # 準備
     fake = gsettings([USER_PATH])
-    listener = GnomeShortcutListener(unique_name, MagicMock())
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
 
     # 実行
@@ -355,3 +366,44 @@ def test_set_suspended(unique_name: str, gsettings: Callable[[list[str]], FakeGs
     assert paths_while_suspended == [USER_PATH]
     assert fake.paths == [USER_PATH, f"{PATH_PREFIX}0/"]
     assert fake.value_of(0, "binding") == "<Super><Alt>d"
+
+
+def test_start_when_gsettings_timeout(
+    unique_name: str, gsettings: Callable[[list[str]], FakeGsettings]
+) -> None:
+    """gsettings が終わらなければ断る（異常系）。"""
+    from voice_paste.runtime.hotkey_gnome import GnomeShortcutListener
+    from voice_paste.shared.errors import HotkeyError
+
+    # 準備
+    fake = gsettings([USER_PATH])
+    fake.hangs = True
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
+
+    # 実行・検証
+    with pytest.raises(HotkeyError, match=r"0\.1 秒") as exc_info:
+        listener.start({START_KEY: CountingHandler()})
+    assert TEST_TIMEOUT_KEY in str(exc_info.value)
+
+
+def test_stop_when_gsettings_timeout(
+    unique_name: str,
+    gsettings: Callable[[list[str]], FakeGsettings],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """gsettings が終わらなくても戻る（正常系）。"""
+    from voice_paste.runtime.hotkey_gnome import GnomeShortcutListener
+
+    # 準備: 登録した後に、gsettings が終わらなくなる
+    caplog.set_level(logging.WARNING)
+    fake = gsettings([USER_PATH])
+    listener = GnomeShortcutListener(unique_name, MagicMock(), make_limit(COMMAND_TIMEOUT_SEC))
+    listener.start({START_KEY: CountingHandler()})
+    fake.hangs = True
+
+    # 実行（例外が出ない）
+    listener.stop()
+
+    # 検証
+    assert "0.1 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text

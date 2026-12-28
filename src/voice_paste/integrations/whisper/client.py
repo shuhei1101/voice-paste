@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import IO, TYPE_CHECKING, cast
+from typing import IO, TYPE_CHECKING, NoReturn, cast
 
 from pydantic import JsonValue, ValidationError
 
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+    from voice_paste.shared.timeouts import TimeoutLimit
     from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
@@ -66,19 +67,23 @@ class WhisperWorkerClient:
         self,
         *,
         settings: LocalWhisperSettings,
-        ready_timeout_sec: float,
+        first_ready_timeout: TimeoutLimit,
+        ready_timeout: TimeoutLimit,
+        output_idle_timeout: TimeoutLimit,
+        stop_timeout: TimeoutLimit,
         log_dir: Path,
-        stop_timeout_sec: float,
         environ: Mapping[str, str],
         creationflags: int = 0,
     ) -> None:
-        """設定・立て直しで ready を待つ上限・ワーカーのログの置き場所・終わりを待つ時間・子プロセスの環境の元にする環境変数・子プロセスの起動のフラグを受ける。"""
+        """設定・起動時の 1 回目と立て直しで ready を待つ上限・文字起こし中に出力が途絶えてから応答しないと判定するまでの時間・終わりを待つ上限・ワーカーのログの置き場所・子プロセスの環境の元にする環境変数・子プロセスの起動のフラグを受ける。"""
         self._process: subprocess.Popen[str] | None = None
         self._messages: queue.Queue[WorkerMessage | None] = queue.Queue()
         self._settings = settings
-        self._ready_timeout_sec = ready_timeout_sec
+        self._first_ready_timeout = first_ready_timeout
+        self._ready_timeout = ready_timeout
+        self._output_idle_timeout = output_idle_timeout
         self._log_dir = log_dir
-        self._stop_timeout_sec = stop_timeout_sec
+        self._stop_timeout = stop_timeout
         self._environ = environ
         self._creationflags = creationflags
         # stop で止めている最中か。立っている間は子プロセスが終わっても立て直さず、start は子プロセスを起動しない（一度立てたら下ろさない）
@@ -93,8 +98,8 @@ class WhisperWorkerClient:
         """動いているワーカーの子プロセス。始めていなければ None。"""
         return self._process
 
-    def start(self, *, ready_timeout_sec: float | None = None) -> None:
-        """子プロセスを起動し、ready を待つ。None（起動時の 1 回目）は待つ上限をかけない。"""
+    def start(self, *, ready_timeout: TimeoutLimit | None = None) -> None:
+        """子プロセスを起動し、ready を待つ。None（起動時の 1 回目）は、モデルの取得を含む長い上限をかける。"""
         with self._lock:
             # stop の後には起動しない
             self._raise_if_stopping()
@@ -133,7 +138,7 @@ class WhisperWorkerClient:
                     num_workers=self._settings.num_workers,
                     log_dir=str(self._log_dir),
                 )
-                self._wait_ready(ready_timeout_sec)
+                self._wait_ready(ready_timeout or self._first_ready_timeout)
             except _WorkerExitedError:
                 # config を送信する前に子プロセスが終わっていた
                 self._halt()
@@ -163,15 +168,14 @@ class WhisperWorkerClient:
         environment["PYTHONUTF8"] = "1"
         return environment
 
-    def _wait_ready(self, ready_timeout_sec: float | None) -> None:
+    def _wait_ready(self, ready_timeout: TimeoutLimit) -> None:
         """ready・error・子プロセスの終了のどれかを待つ。ready 以外なら EngineError を送出する。"""
-        deadline = None if ready_timeout_sec is None else time.monotonic() + ready_timeout_sec
+        deadline = time.monotonic() + ready_timeout.sec
         while True:
             try:
-                timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
-                message = self._messages.get(timeout=timeout)
+                message = self._messages.get(timeout=max(0.0, deadline - time.monotonic()))
             except queue.Empty:
-                msg = f"文字起こしワーカーの ready を {ready_timeout_sec} 秒待ったが届かない"
+                msg = f"文字起こしワーカーの ready を {ready_timeout} 待ったが届かない"
                 raise EngineError(msg) from None
             if message is None:
                 msg = "文字起こしワーカーが ready の前に終わった"
@@ -188,7 +192,7 @@ class WhisperWorkerClient:
     def transcribe(
         self, audio_path: Path, *, on_progress: ProgressFn | None = None, hint: str | None = None
     ) -> list[TranscriptLine]:
-        """録音と手がかりを子プロセスへ送信し、区間ごとの文字と始まりの時刻を受け取る。落ちたら 1 回だけ立て直してやり直す。"""
+        """録音と手がかりを子プロセスへ送信し、区間ごとの文字と始まりの時刻を受け取る。落ちたら 1 回だけ立て直してやり直す。応答しなければ止めて起動し直し、やり直さない。"""
         with self._lock:
             try:
                 return self._exchange(audio_path, on_progress, hint)
@@ -235,7 +239,11 @@ class WhisperWorkerClient:
             **optional,
         )
         while True:
-            message = self._messages.get()
+            # 出力を受けるたびに計り直す（長い録音も、出力が続く間は待つ）
+            try:
+                message = self._messages.get(timeout=self._output_idle_timeout.sec)
+            except queue.Empty:
+                self._recover_from_hang()
             if message is None:
                 raise _WorkerExitedError
             if message.type == "progress":
@@ -262,6 +270,18 @@ class WhisperWorkerClient:
             else:
                 logger.warning("知らない種類が届いた（%s）", message.type)
 
+    def _recover_from_hang(self) -> NoReturn:
+        """応答しない子プロセスを止め、次の録音に備えて起動し直してから EngineError を送出する。"""
+        self._raise_if_stopping()
+        logger.error(
+            "文字起こしワーカーが応答しないため止めた（pid %s・無出力の上限 %s）",
+            None if self._process is None else self._process.pid,
+            self._output_idle_timeout,
+        )
+        self._restart()
+        msg = f"文字起こしワーカーの出力が {self._output_idle_timeout} を超えて途絶えた"
+        raise EngineError(msg)
+
     def _raise_if_stopping(self) -> None:
         """stop で止めている最中なら、立て直さずに EngineError を送出する。"""
         if self._stopping:
@@ -271,7 +291,7 @@ class WhisperWorkerClient:
     def _restart(self) -> None:
         """子プロセスを止め、立て直しの上限をかけて起動し直す。"""
         self._halt()
-        self.start(ready_timeout_sec=self._ready_timeout_sec)
+        self.start(ready_timeout=self._ready_timeout)
 
     def _exit_code(self) -> int | None:
         """子プロセスの終了コード（まだ終わっていなければ None）。"""
@@ -290,16 +310,20 @@ class WhisperWorkerClient:
             return
         self._close_stdin(process)
         try:
-            process.wait(timeout=self._stop_timeout_sec)
+            process.wait(timeout=self._stop_timeout.sec)
             return
         except subprocess.TimeoutExpired:
-            logger.warning("文字起こしワーカーが終わらないので止めた（terminate）")
+            logger.warning(
+                "文字起こしワーカーが終わらないので止めた（terminate・%s）", self._stop_timeout
+            )
         process.terminate()
         try:
-            process.wait(timeout=self._stop_timeout_sec)
+            process.wait(timeout=self._stop_timeout.sec)
             return
         except subprocess.TimeoutExpired:
-            logger.warning("文字起こしワーカーが終わらないので止めた（kill）")
+            logger.warning(
+                "文字起こしワーカーが終わらないので止めた（kill・%s）", self._stop_timeout
+            )
         process.kill()
 
     def _halt(self) -> None:
@@ -312,8 +336,11 @@ class WhisperWorkerClient:
         if process.poll() is None:
             process.terminate()
             try:
-                process.wait(timeout=self._stop_timeout_sec)
+                process.wait(timeout=self._stop_timeout.sec)
             except subprocess.TimeoutExpired:
+                logger.warning(
+                    "文字起こしワーカーが終わらないので止めた（kill・%s）", self._stop_timeout
+                )
                 process.kill()
         self._close_stdin(process)
 

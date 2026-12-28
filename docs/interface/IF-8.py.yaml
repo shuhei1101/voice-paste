@@ -209,7 +209,7 @@ constraints:
     constraint: 起動ごとに作るトークンの一致。Host・Origin の確認方法は 録音を開始する と同じ
   - item: タイムアウト
     constraint: 制限なし
-    notes: マイクを停止するだけで待ちが無い
+    notes: マイクを停止した時点で応答する。音量を戻す処理と、画面の消灯の抑止の解除の終わりは待たない
 test_file: tests/integration/test_stop_session.py
 aliases:
   - POST /sessions/{session_id}/stop

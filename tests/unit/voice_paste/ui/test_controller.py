@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from voice_paste.ui.controller import UiController, UiDeps
 
 NEW_VOLUME_PERCENT = 30
-QUIT_TIMEOUT_MS = 2000
+QUIT_TIMEOUT_MS = 10_000
 """終了で抜けられないときにイベントループを止めるまでの時間。"""
 QUIT_TIMEOUT_EXIT_CODE = -1
 """QUIT_TIMEOUT_MS で止めたときのイベントループの終了コード。"""

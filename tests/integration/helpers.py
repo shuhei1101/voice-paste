@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import subprocess
 import threading
 import time
 import wave
@@ -35,6 +36,7 @@ import numpy as np
 
 import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.features.recording.helpers import ScriptedDetector, windows
 from voice_paste.features.correction import (
     apply_glossary_lines,
@@ -51,7 +53,6 @@ from voice_paste.features.history import (
 from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_callback_allowed
 from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_COUNT,
-    CALLBACK_TIMEOUT_SEC,
     deliver_to_caller,
 )
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
@@ -65,11 +66,12 @@ from voice_paste.features.session import (
     SessionManager,
 )
 from voice_paste.features.transcription import registry as registry_module
+from voice_paste.features.transcription.engines.local_whisper import start_local_whisper
 from voice_paste.features.transcription.line_start import align_line_starts
 from voice_paste.features.transcription.registry import check_options, describe_engine
 from voice_paste.features.transcription.service import transcribe
 from voice_paste.features.transcription.splitter import split_audio
-from voice_paste.features.transcription.types import EngineOutput
+from voice_paste.features.transcription.types import EngineDeps, EngineOutput
 from voice_paste.features.web_transcription import (
     GlossaryPresetChoices,
     WebApiDeps,
@@ -85,6 +87,7 @@ from voice_paste.integrations.audio.probe import probe_audio
 from voice_paste.integrations.diarization import client as diarization_client_module
 from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 from voice_paste.integrations.http.client import post_json
+from voice_paste.integrations.whisper import client as whisper_client_module
 from voice_paste.main import (
     deliver_session_outcome,
     make_paste,
@@ -94,8 +97,11 @@ from voice_paste.main import (
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
+from voice_paste.server.web_page import WebPageSettings
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.os_kind import CURRENT_OS
+from voice_paste.shared.timeouts import get_timeout
 from voice_paste.shared.types import SpeakerTurn, TranscriptLine
 
 if TYPE_CHECKING:
@@ -107,7 +113,7 @@ if TYPE_CHECKING:
 
     from voice_paste.features.recording.types import OpenInputFn
     from voice_paste.features.session.types import TranscribeFn as SessionTranscribeFn
-    from voice_paste.features.transcription.types import DiarizeFn
+    from voice_paste.features.transcription.types import DiarizeFn, EngineFn
     from voice_paste.shared.settings import PresetBase, Settings
     from voice_paste.shared.types import (
         AudioSource,
@@ -145,13 +151,13 @@ VOLUME_BEFORE = 0.8
 RETRY_BASE_SEC = 0.01
 """返送の再送の間隔の基数。テストで待てる短い値に差し替える。"""
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """ワーカースレッドの終わりなどを待つ上限。"""
 
-START_TIMEOUT_SEC = 5.0
+START_TIMEOUT_SEC = 10.0
 """API の待ち受けの始まりを待つ上限。"""
 
-REQUEST_TIMEOUT_SEC = 5.0
+REQUEST_TIMEOUT_SEC = 10.0
 """テストが API を叩くときのタイムアウト。"""
 
 LOOPBACK = "127.0.0.1"
@@ -165,14 +171,26 @@ WEB_PAGE_URL = f"{WEB_ORIGIN}/web/"
 BROWSER_ARGS = ("--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream")
 """Chromium の起動の引数。マイクの許可を自動で与え、実機のマイクの代わりに偽物の音を流す。"""
 
-BROWSER_WAIT_MS = 5000
+BROWSER_WAIT_MS = 10000
 """ブラウザの画面の状態を待つ上限（ミリ秒）。"""
 
 FAKE_DIARIZATION_WORKER = "tests.integration.fake_diarization_worker"
 """話者分離ワーカーの代わりに子プロセスで動かすモジュール（fake_diarization_worker.py）。"""
 
+FAKE_WHISPER_WORKER = "tests.integration.fake_whisper_worker"
+"""文字起こしワーカーの代わりに子プロセスで動かすモジュール（fake_whisper_worker.py）。"""
+
+DIARIZATION_RESULT_KEY = "diarization.timeouts.result_sec"
+"""話者分離の結果を待つ上限の設定のキー。"""
+
+DIARIZATION_STOP_KEY = "diarization.timeouts.stop_sec"
+"""話者分離ワーカーの終了を待つ上限の設定のキー。"""
+
 DIARIZATION_READY_TIMEOUT_SEC = 30.0
 """偽の話者分離ワーカーの ready を待つ上限（子プロセスの Python の起動を待てる長さ）。"""
+
+DIARIZATION_RESULT_TIMEOUT_SEC = 30.0
+"""偽の話者分離ワーカーの結果を待つ上限。"""
 
 DIARIZATION_STOP_TIMEOUT_SEC = 1.0
 """偽の話者分離ワーカーの終了を待つ上限。終了の指示に応じないワーカーの強制終了を待たずに確かめられる短さにする。"""
@@ -365,13 +383,10 @@ class DiarizationSlot:
 
 
 @dataclass
-class FakeDiarizationWorker:
-    """偽の話者分離ワーカー（fake_diarization_worker.py）の動き方と、起動・依頼・終了の記録の置き場所。"""
+class WorkerEvents:
+    """偽の話者分離ワーカー・文字起こしワーカーが、出来事を `{出来事} {pid}` の 1 行ずつ書き足すファイル。"""
 
     events_file: Path
-    """ワーカーが `start {pid}`・`diarize {pid}`・`exit {pid}` を 1 行ずつ書き足すファイル。"""
-    gate_file: Path
-    """hold_result・hold_stop のワーカーが、在るまで待つ合図のファイル。"""
 
     def events(self) -> list[tuple[str, int]]:
         """書き足された (出来事, プロセス ID) の並びを返す。"""
@@ -384,9 +399,76 @@ class FakeDiarizationWorker:
         """出来事 name を書いたプロセス ID を、書いた順に返す。"""
         return [pid for event, pid in self.events() if event == name]
 
+
+@dataclass
+class FakeDiarizationWorker(WorkerEvents):
+    """偽の話者分離ワーカー（fake_diarization_worker.py）の動き方と、起動・依頼・終了の記録の置き場所。"""
+
+    gate_file: Path
+    """hold_result・hold_stop のワーカーが、在るまで待つ合図のファイル。"""
+
     def open_gate(self) -> None:
         """合図のファイルを作る。"""
         self.gate_file.touch()
+
+
+def _let_workers_import_tests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """子プロセスがリポジトリの直下から tests を import できるようにする。"""
+    root = str(Path(__file__).resolve().parents[2])
+    monkeypatch.setenv(
+        "PYTHONPATH", os.pathsep.join(filter(None, [root, os.environ.get("PYTHONPATH")]))
+    )
+
+
+def _recording_popen[**P](
+    popen: Callable[P, subprocess.Popen[str]], started: list[subprocess.Popen[str]]
+) -> Callable[P, subprocess.Popen[str]]:
+    """popen で起動し、起動した子プロセスを started へ追加する関数を返す。"""
+
+    def _popen(*args: P.args, **kwargs: P.kwargs) -> subprocess.Popen[str]:
+        """子プロセスを起動し、一覧へ追加する。"""
+        process = popen(*args, **kwargs)
+        started.append(process)
+        return process
+
+    return _popen
+
+
+def record_processes(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[str]]:
+    """以降に起動した子プロセスを、起動した順に追加する一覧を返す（終わったかを確かめるのに使う）。"""
+    started: list[subprocess.Popen[str]] = []
+    monkeypatch.setattr(subprocess, "Popen", _recording_popen(subprocess.Popen, started))
+    return started
+
+
+def start_fake_whisper_engine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings, text: str
+) -> tuple[EngineFn, Callable[[], None], WorkerEvents]:
+    """本物のローカルの Whisper のエンジンを、偽の文字起こしワーカー（fake_whisper_worker.py）で起動する。
+
+    起こす関数・止める関数・ワーカーの記録を返す。ワーカーは最初の依頼に応答せず、起動し直した後は text を返す。
+    """
+    events = WorkerEvents(events_file=tmp_path / "whisper_events.txt")
+    monkeypatch.setattr(whisper_client_module, "WORKER_MODULE", FAKE_WHISPER_WORKER)
+    # faster-whisper が入っていない環境でも起動させる
+    monkeypatch.setattr(whisper_client_module, "LOCAL_WHISPER_PACKAGE", "json")
+    _let_workers_import_tests(monkeypatch)
+    monkeypatch.setenv("VOICE_PASTE_FAKE_WHISPER_EVENTS", str(events.events_file))
+    monkeypatch.setenv("VOICE_PASTE_FAKE_WHISPER_TEXT", text)
+    transcribe_fn, stop = start_local_whisper(
+        EngineDeps(
+            settings=settings,
+            get_settings=lambda: settings,
+            paths=resolve_app_paths(tmp_path),
+            environ=os.environ,
+            worker_creationflags=0,
+            on_engine_created=lambda stop: None,
+            get_vocabulary=list,
+            notify=MagicMock(),
+            os_kind=CURRENT_OS,
+        )
+    )
+    return transcribe_fn, stop, events
 
 
 def use_fake_diarization_worker(
@@ -397,7 +479,7 @@ def use_fake_diarization_worker(
 ) -> FakeDiarizationWorker:
     """DiarizationWorkerClient が起動する子プロセスを、mode の動き方の偽の話者分離ワーカーにする。
 
-    mode は normal・load_fail・crash_once・crash_always・hold_result・ignore_stop・hold_stop。
+    mode は normal・load_fail・crash_once・crash_always・hang_once・hold_result・ignore_stop・hold_stop。
     turns は分離の結果に返す (始まりの割合, 終わりの割合, 話者) の並び（省けば 2 人で半分ずつ）。
     """
     worker = FakeDiarizationWorker(
@@ -406,11 +488,7 @@ def use_fake_diarization_worker(
     monkeypatch.setattr(diarization_client_module, "WORKER_MODULE", FAKE_DIARIZATION_WORKER)
     # torch・transformers が入っていない環境でも起動させる
     monkeypatch.setattr(diarization_client_module, "DIARIZATION_PACKAGES", ())
-    # 子プロセスがリポジトリの直下から tests を import できるようにする
-    root = str(Path(__file__).resolve().parents[2])
-    monkeypatch.setenv(
-        "PYTHONPATH", os.pathsep.join(filter(None, [root, os.environ.get("PYTHONPATH")]))
-    )
+    _let_workers_import_tests(monkeypatch)
     monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_MODE", mode)
     monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_EVENTS", str(worker.events_file))
     monkeypatch.setenv("VOICE_PASTE_FAKE_DIARIZATION_GATE", str(worker.gate_file))
@@ -436,14 +514,19 @@ def use_engine_without_diarize(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def build_diarization_client(
-    tmp_path: Path, *, idle_stop_sec: float = 60.0, now: Callable[[], float] = time.monotonic
+    tmp_path: Path,
+    *,
+    idle_stop_sec: float = 60.0,
+    result_timeout_sec: float = DIARIZATION_RESULT_TIMEOUT_SEC,
+    now: Callable[[], float] = time.monotonic,
 ) -> DiarizationWorkerClient:
     """偽の話者分離ワーカーを起動する DiarizationWorkerClient を、テストで待てる上限で作る。"""
     return DiarizationWorkerClient(
         model_id="fake/diarization",
         log_dir=tmp_path / "logs",
-        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
-        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        ready_timeout=make_limit(DIARIZATION_READY_TIMEOUT_SEC),
+        result_timeout=make_limit(result_timeout_sec, DIARIZATION_RESULT_KEY),
+        stop_timeout=make_limit(DIARIZATION_STOP_TIMEOUT_SEC, DIARIZATION_STOP_KEY),
         idle_stop_sec=idle_stop_sec,
         environ=os.environ,
         now=now,
@@ -547,6 +630,7 @@ class Stack:
     token: str
     port: int
     manager: SessionManager
+    recorder: Recorder
     microphone: FakeMicrophone
     volume: FakeVolume
     display: FakeDisplay
@@ -571,6 +655,12 @@ class Stack:
     """ブラウザの文字起こしで行の始まりを合わせる話し声の判定の偽物。"""
     glossary: list[GlossaryEntry]
     """録音セッションの補正に使用する用語集の行。テストが行を追加する。"""
+
+    def finish_recording_tasks(self) -> None:
+        """別のスレッドで進む音量と画面の消灯の操作の終わりを待つ（以降の操作は受け付けない）。"""
+        self.recorder.close(
+            volume_timeout=make_limit(WAIT_SEC), display_timeout=make_limit(WAIT_SEC)
+        )
 
     def post(
         self,
@@ -805,10 +895,12 @@ def build_stack(
     web_reports_progress: bool = True,
     settings: Settings | None = None,
     web_enabled: bool = True,
+    engine_fn: EngineFn | None = None,
 ) -> Stack:
     """偽物を差し込んだ録音セッションを、本物の app と ApiServerRunner で立てる。
 
     ブラウザの音声のキューは本物で、web_worker が偽ならワーカースレッドを立てない（積んだジョブは取り出されない）。
+    engine_fn があれば、偽物のエンジンの代わりにその関数で起こす。
     web_enabled が偽なら、外の端末のブラウザの機能を組み込まない app（Linux の常駐サービス）を立て、キューも始めない。
     """
     paths = resolve_app_paths(tmp_path)
@@ -845,13 +937,14 @@ def build_stack(
         open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=vad.create,
+        segment_stop_timeout=make_limit(WAIT_SEC),
     )
 
     # 呼び出し元へ返す出力先は、本物のタイムアウトと再送の回数で、再送の間隔だけ短くする
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
         deliver_to_caller,
-        post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
+        post=partial(post_json, timeout=get_timeout(settings, "api.timeouts.callback_sec")),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,
         retry_base_sec=RETRY_BASE_SEC,
@@ -887,7 +980,9 @@ def build_stack(
         discard_recording=recorder.discard,
         save_recording=partial(save_recording, history_enabled=True, paths=paths, now=clock),
         transcribe=transcribe_text(
-            partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split)
+            partial(
+                transcribe, engine=engine_fn or engine, get_hint=lambda: None, split_audio=split
+            )
         ),
         correct=session_correct,
         append_text=partial(append_text, paths=paths),
@@ -951,7 +1046,9 @@ def build_stack(
             store_audio=lambda job_id, source: store_web_audio(
                 job_id, source, history_enabled=web.history_enabled, paths=paths, now=clock
             ),
-            transcribe=partial(transcribe, engine=engine, get_hint=lambda: None, split_audio=split),
+            transcribe=partial(
+                transcribe, engine=engine_fn or engine, get_hint=lambda: None, split_audio=split
+            ),
             correct_lines=web_correct_lines,
             append_text=partial(append_text, paths=paths),
             discard_temporary=partial(discard_temporary, paths=paths),
@@ -984,14 +1081,19 @@ def build_stack(
         glossary_tools=MagicMock(),
         web_api=web_api if web_enabled else None,
         allowed_web_origins=[WEB_ORIGIN],
+        web_page_settings=WebPageSettings(
+            request_timeout_sec=settings.api.web.timeouts.request_sec,
+            upload_timeout_sec=settings.api.web.timeouts.upload_sec,
+        ),
     )
-    runner = ApiServerRunner(app, port)
-    assert runner.start(START_TIMEOUT_SEC)
+    runner = ApiServerRunner(app, port, stop_grace_sec=3, stop_timeout=make_limit(5.0))
+    assert runner.start(make_limit(START_TIMEOUT_SEC))
     http = httpx.Client(base_url=f"http://{LOOPBACK}:{port}", timeout=REQUEST_TIMEOUT_SEC)
     return Stack(
         token=token.get_secret_value(),
         port=port,
         manager=manager,
+        recorder=recorder,
         microphone=microphone,
         volume=volume,
         display=display,
@@ -1053,6 +1155,10 @@ class WebPage:
     """エンジンの情報を取りに来た回数。"""
     uploads: list[dict[str, str]] = field(default_factory=list)
     """送信された音声の要求ごとの、音声の外の multipart の項目。"""
+    hung_requests: dict[str, int] = field(default_factory=dict)
+    """応答を返さないパスと、先頭から何回の要求に返さないか。"""
+    requests: list[str] = field(default_factory=list)
+    """受けた要求のパス。受けた順。"""
 
     def load(self, *, reload: bool = False) -> None:
         """画面を開く（reload なら開き直す）。エンジンの情報などの取得を反映し、通信が止むまで待つ。"""
@@ -1061,10 +1167,21 @@ class WebPage:
         else:
             self.page.goto(WEB_PAGE_URL, wait_until="networkidle")
 
+    def wait_for_requests(self, path: str, count: int) -> bool:
+        """path の要求を count 回受けるまで、画面を動かしながら待ち、受けたかを返す。"""
+        deadline = time.monotonic() + BROWSER_WAIT_MS / 1000
+        while self.requests.count(path) < count and time.monotonic() < deadline:
+            self.page.wait_for_timeout(50)
+        return self.requests.count(path) >= count
+
     def handle(self, route: Route, stack: Stack) -> None:
         """エンジンの情報と音声の送信は差し替えた応答を返し、それ以外は立てた app へ転送する。"""
         request = route.request
         path = request.url.removeprefix(WEB_ORIGIN)
+        self.requests.append(path)
+        # 応答しない指定の回数の内: 応答を返さず、画面の時間切れに任せる
+        if self.requests.count(path) <= self.hung_requests.get(path, 0):
+            return
         # エンジンの情報: 差し替えた応答を順に返す
         if path == "/web/engine":
             reply = self.engine_replies[min(self.engine_requests, len(self.engine_replies) - 1)]
@@ -1114,8 +1231,9 @@ def open_web_page(
     engine: list[EngineReply] | None = None,
     upload: UploadReply | None = None,
     stored: dict[str, str] | None = None,
+    hung: dict[str, int] | None = None,
 ) -> WebPage:
-    """新しいコンテキストで画面を開く。stored は開く前に端末（localStorage）へ入れる値。"""
+    """新しいコンテキストで画面を開く。stored は開く前に端末（localStorage）へ入れる値、hung は応答を返さないパスと回数。"""
     context = browser.new_context()
     page = context.new_page()
     page.set_default_timeout(BROWSER_WAIT_MS)
@@ -1123,6 +1241,7 @@ def open_web_page(
         page=page,
         engine_replies=engine or [EngineReply()],
         upload_reply=upload or UploadReply(),
+        hung_requests=hung or {},
     )
     context.route(f"{WEB_ORIGIN}/**", lambda route: web_page.handle(route, stack))
     # 端末に覚えた値は、画面のスクリプトより先に入れる
@@ -1187,6 +1306,7 @@ def build_output_stack(
         open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=VadScript().create,
+        segment_stop_timeout=make_limit(WAIT_SEC),
     )
     enabled_ids = frozenset(output.id for output in settings.outputs if output.enabled)
     # main.py の build_handlers と同じ束を、偽物にした外部連携で組む

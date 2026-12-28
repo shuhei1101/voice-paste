@@ -5,8 +5,12 @@ build_fastapi が組み込んだ画面の配信を、TestClient（base_url は 1
 
 from __future__ import annotations
 
+import json
 import mimetypes
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, cast
+
+import pytest
 
 from tests.unit.voice_paste.server.helpers import make_web_client
 from voice_paste.server.web_page import WEB_ASSETS_DIR_NAME, WEB_DIR
@@ -14,7 +18,18 @@ from voice_paste.server.web_page import WEB_ASSETS_DIR_NAME, WEB_DIR
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
+
+WEB_SETTINGS_PATTERN = re.compile(
+    r'<head>.*<script type="application/json" id="web-settings">(.*?)</script>.*</head>', re.DOTALL
+)
+"""head の中の、設定値を持つ script 要素。"""
+
+
+def _embedded_settings(html: str) -> object:
+    """画面の HTML に埋め込まれた設定値を、JSON として読む。"""
+    found = WEB_SETTINGS_PATTERN.search(html)
+    assert found is not None
+    return cast("object", json.loads(found.group(1)))
 
 
 def built_asset_url(pattern: str) -> str:
@@ -36,8 +51,35 @@ def test_serve_web_page(tmp_path: Path) -> None:
     assert page.status_code == 200
     assert page.headers["content-type"].startswith("text/html")
     assert page.headers["cache-control"] == "no-cache"
+    assert _embedded_settings(page.text) == {"request_timeout_sec": 60, "upload_timeout_sec": 600}
     assert moved.status_code == 307
     assert moved.headers["location"].endswith("/web/")
+
+
+def test_render_web_page() -> None:
+    """設定値を埋め込む（正常系）。"""
+    from voice_paste.server.web_page import WebPageSettings, render_web_page
+
+    # 準備
+    settings = WebPageSettings(request_timeout_sec=60, upload_timeout_sec=600)
+
+    # 実行
+    html = render_web_page("<html><head></head><body></body></html>", settings)
+
+    # 検証
+    assert _embedded_settings(html) == {"request_timeout_sec": 60, "upload_timeout_sec": 600}
+
+
+def test_render_web_page_when_no_head() -> None:
+    """head が無い HTML を断る（異常系）。"""
+    from voice_paste.server.web_page import WebPageSettings, render_web_page
+
+    # 準備
+    settings = WebPageSettings(request_timeout_sec=60, upload_timeout_sec=600)
+
+    # 実行・検証
+    with pytest.raises(ValueError, match="</head>"):
+        render_web_page("<html></html>", settings)
 
 
 def test_mount_web_assets(tmp_path: Path) -> None:

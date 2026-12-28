@@ -34,6 +34,7 @@ def test_normal(stack: Stack, caplog: pytest.LogCaptureFixture) -> None:
     # 検証
     assert truncated is True
     assert stack.microphone.streams[0].closed
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert len(stack.recordings()) == 1
     assert stack.wait_for_received(1)
@@ -84,6 +85,7 @@ def test_normal_when_continuous(stack: Stack, caplog: pytest.LogCaptureFixture) 
     # 検証
     assert truncated is True
     assert stack.microphone.streams[0].closed
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.wait_for_idle()
     assert [path.stem.rsplit("_", 1)[1] for path in stack.recordings()] == ["1", "2"]

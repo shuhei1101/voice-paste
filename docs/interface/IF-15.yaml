@@ -7,6 +7,7 @@ tags:
   - name: topic:ci
   - name: tool:github-actions
   - name: action:実行
+  - name: topic:タイムアウト
 entry:
   kind: trigger
   value: '`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`。起動を絞る条件は無い）'
@@ -40,11 +41,11 @@ constraints:
     constraint: '`frontend-unit` は `actions/setup-node` の `node-version: 24`'
     notes: 手元（Node.js 24）と同じメジャーバージョン
   - item: テスト 1 件の上限の時間
-    constraint: テスト 1 件が上限を超えたらそのテストを止めて失敗にする。`unit` は 190 秒、`integration` は 110 秒（pytest-timeout の `--timeout`）、`frontend-unit` は 30 秒（Vitest の `--testTimeout=30000`）
-    notes: '`unit`・`integration` は手元で測った出力の間隔の最長（`-v` の 1 件ごとの行の間隔。`unit` 19 秒・`integration` 11 秒）の 10 倍。`frontend-unit` は最も長く待つ録音のテスト（約 3 秒）の 10 倍で、実装の工程の全件実行の実測で再び決める'
+    constraint: テスト 1 件が上限を超えたらそのテストを止めて失敗にする。`unit`・`integration` は 60 秒（pytest-timeout の `--timeout`）、`frontend-unit` は 30 秒（Vitest の `--testTimeout=30000`）
+    notes: '`unit`・`integration` は手元で測った出力の間隔の最長（`-v` の 1 件ごとの行の間隔。`unit` 19 秒・`integration` 11 秒）に、ランナーとの速度の差（同じ `unit` の全件が、手元 488 秒・ランナー 608 秒）と負荷の余裕を加えた値。`frontend-unit` は最も長く待つ録音のテスト（約 3 秒）に、ブラウザの起動の遅れの余裕を加えた値'
   - item: タイムアウト
-    constraint: ジョブの `timeout-minutes` を、`unit` は 82 分、`integration` は 26 分、`frontend-unit` は 15 分にする
-    notes: テスト 1 件の上限の時間の外側の止め役（収集の段のハングも止める）。`unit`・`integration` は手元の全件実行の実測（`unit` 488 秒・`integration` 154 秒）の 10 倍を分に切り上げた値。`frontend-unit` は依存と Chromium の導入を含めた仮の値で、実装の工程の全件実行の実測の 10 倍で再び決める。どれも GitHub Actions の 1 ジョブの上限（360 分）より短い
+    constraint: ジョブの `timeout-minutes` を、`unit` は 20 分、`integration` は 20 分、`frontend-unit` は 10 分にする
+    notes: テスト 1 件の上限の時間の外側の止め役（収集の段のハングも止める）。`unit` はランナーの全件実行の実測の最大 608 秒、`integration` は手元の全件実行の実測 154 秒とランナーの一部の実行の実測 185 秒、`frontend-unit` はランナーの全件実行の実測 41 秒に、依存とブラウザの導入の時間と余裕を加えた値。止まった実行を待つ人は、この時間まで結果を得られない。`integration` のランナーの全件の実測は無いため、全件実行の際に見直す。どれも GitHub Actions の 1 ジョブの上限（360 分）より短い
   - item: 除くテスト
     constraint: 制限なし
     notes: 単体テスト（バック）・結合テスト（バック）・単体テスト（フロント）に、手元でしか用意できないものを使用するテストは無い
@@ -302,11 +303,14 @@ notes:
     判定フローチャート『タイムアウトの決め方』では、`unit`・`integration` は自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
     `-v` の出力はテスト 1 件ごとの行のため、無出力の時間をテスト 1 件の上限の時間として pytest-timeout で止める（制約の「テスト 1 件の上限の時間」）。
     `frontend-unit` は Vitest の既定の出力が 1 件ごとの行を持たないため、無出力の時間ではなく、テスト 1 件の時間の上限を Vitest の `--testTimeout` で止める（制約の「テスト 1 件の上限の時間」）。
-    ジョブの `timeout-minutes` は、その外側の止め役として、実測の 10 倍で決める。
+    ジョブの `timeout-minutes` は、その外側の止め役として、実測に導入の時間と余裕を加えて決める。
 
     | 実測 | ログ |
     | --- | --- |
     | `unit` の全件 488 秒・出力の間隔の最長 19 秒（937 passed・57 skipped） | `docs/pr/318/テスト結果/20261115143850_7b48ebf_単体テスト.log` |
     | `integration` の全件 154 秒・出力の間隔の最長 11 秒（807 passed・1 skipped） | `docs/pr/318/テスト結果/20261115144721_7b48ebf_結合テスト.log` |
+    | `unit` のランナーの全件 608 秒（1235 passed・61 skipped） | `docs/pr/443/テスト結果/20261227004756_5f5ef06_単体テスト.log` |
+    | `integration` のランナーの一部 185 秒（127 passed） | `docs/pr/452/テスト結果/20261227045020_e247a65_結合テスト.log` |
+    | `frontend-unit` の全件 41 秒（ランナーで実行。151 passed） | `docs/pr/452/テスト結果/20261227043345_9016436_単体テスト.log` |
   フローの確認方法: |-
     `workflow_dispatch` は既定のブランチ develop にある workflow だけを起動できるため、対応テストファイルのテストは、この workflow が develop へ入った後に回す。

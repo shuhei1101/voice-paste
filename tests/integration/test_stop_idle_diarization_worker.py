@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.integration.helpers import (
+    DIARIZATION_STOP_KEY,
     WAIT_SEC,
     build_diarization_client,
     use_fake_diarization_worker,
@@ -226,6 +227,7 @@ def test_error_when_worker_ignores_stop(
     # 検証: 例外を出さずに止め、強制終了したことをログに書く。次の依頼は起動し直したワーカーが処理する
     assert stopped is True
     assert "話者分離ワーカーが終了しないので止めた" in caplog.text
+    assert f"1 秒（設定 {DIARIZATION_STOP_KEY}）" in caplog.text
     assert client.diarize(audio) == TURNS
     assert len(set(worker.pids("start"))) == 2
 

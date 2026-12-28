@@ -335,7 +335,7 @@ OPTION_NOTES: dict[str, str] = {
     ),
     "preset_options.browser.open_delay_sec": "貼り付けてから Enter を送信するまでの秒数は「出力先」の値を使う。",
     "preset_options.endpoint.timeout_sec": (
-        "既定は 1.5 秒で、10 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。"
+        "既定は 5 秒で、600 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。"
     ),
 }
 """欄の下に出す補助文（欄のキーごと）。"""

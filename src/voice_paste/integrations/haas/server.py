@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import httpx
 
-from voice_paste.integrations.haas.transcriber import HAAS_CONNECT_TIMEOUT_SEC, HTTP_OK
+from voice_paste.integrations.haas.transcriber import HTTP_OK, describe_transport_error
 from voice_paste.shared.constants import REPO_ROOT
 from voice_paste.shared.errors import EngineError
 
@@ -20,11 +20,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from voice_paste.integrations.haas.settings import HaasSettings
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 logger = logging.getLogger(__name__)
-
-HAAS_START_TIMEOUT_SEC: float = 60.0
-"""サーバーを起動してから応答するまで待つ秒数。"""
 
 HAAS_HEALTH_INTERVAL_SEC: float = 0.5
 """起動を待つ間に GET /health を送信する間隔（秒）。"""
@@ -52,12 +50,16 @@ class HaasServer:
         self,
         *,
         settings: HaasSettings,
+        start_timeout: TimeoutLimit,
+        connect_timeout: TimeoutLimit,
         popen: Callable[..., subprocess.Popen[bytes]] = subprocess.Popen,
         clock: Callable[[], float] = time.monotonic,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        """ディストリビューション・ポート・モデル・計算の精度・装置を受ける。popen・clock・transport はテストで差し替える。"""
+        """ディストリビューション・ポート・モデル・計算の精度・装置と、起動してから応答するまで・接続と応答のそれぞれを待つ上限を受ける。popen・clock・transport はテストで差し替える。"""
         self._settings = settings
+        self._start_timeout = start_timeout
+        self._connect_timeout = connect_timeout
         self._popen = popen
         self._clock = clock
         self._transport = transport
@@ -74,7 +76,7 @@ class HaasServer:
         """
         with self._lock:
             # 1. 動いているサーバーがあれば、設定と比べてそのまま使う
-            health = self._read_health()
+            health = self._read_health(self._connect_timeout.sec)
             if health is not None:
                 logger.info("動いている Haas のサーバーを使う（ポート %s）", self._settings.port)
                 return self._compare_with_settings(health)
@@ -100,12 +102,14 @@ class HaasServer:
 
             # 4. 応答を待つ。起動スクリプトの失敗と stop で打ち切る
             started = self._clock()
-            while self._clock() - started < HAAS_START_TIMEOUT_SEC:
+            while (elapsed_sec := self._clock() - started) < self._start_timeout.sec:
                 if self._stopped.wait(HAAS_HEALTH_INTERVAL_SEC):
                     process.terminate()
                     msg = "Haas のサーバーの起動を待つ間に止められた"
                     raise EngineError(msg)
-                if self._read_health() is not None:
+                # 応答しない確認が起動の上限を超えて待たせないよう、残り時間との短い方を上限にする
+                remaining_sec = self._start_timeout.sec - elapsed_sec
+                if self._read_health(min(self._connect_timeout.sec, remaining_sec)) is not None:
                     logger.info(
                         "Haas のサーバーを起動した（%.1f 秒・ポート %s）",
                         self._clock() - started,
@@ -119,7 +123,7 @@ class HaasServer:
 
             # 5. 読み込み中のサーバーが残って GPU を使い続けないよう、wsl.exe を終わらせる
             process.terminate()
-            msg = f"Haas のサーバーが {HAAS_START_TIMEOUT_SEC:.0f} 秒以内に応答しない"
+            msg = f"Haas のサーバーが {self._start_timeout} 以内に応答しない"
             raise EngineError(msg)
 
     def stop(self) -> None:
@@ -130,13 +134,13 @@ class HaasServer:
         if process is None or process.poll() is not None:
             return
         try:
-            with self._client() as client:
+            with self._client(self._connect_timeout.sec) as client:
                 client.post(self._url("/shutdown"))
         except httpx.HTTPError as error:
             process.terminate()
             logger.warning(
                 "Haas のサーバーへ /shutdown が届かないため wsl.exe を終わらせた（%s）",
-                type(error).__name__,
+                describe_transport_error(error, self._connect_timeout, self._connect_timeout),
             )
 
     def _start_process(self) -> subprocess.Popen[bytes]:
@@ -170,10 +174,10 @@ class HaasServer:
             raise EngineError(msg) from error
         return self._process
 
-    def _read_health(self) -> dict[str, object] | None:
-        """GET /health を送信し、200 なら応答の JSON を返す。接続できない・200 以外・JSON でなければ None。"""
+    def _read_health(self, timeout_sec: float) -> dict[str, object] | None:
+        """接続と応答のそれぞれを timeout_sec 秒まで待って GET /health を送信し、200 なら応答の JSON を返す。接続できない・200 以外・JSON でなければ None。"""
         try:
-            with self._client() as client:
+            with self._client(timeout_sec) as client:
                 response = client.get(self._url("/health"))
         except httpx.HTTPError:
             return None
@@ -204,9 +208,9 @@ class HaasServer:
             )
         return differs
 
-    def _client(self) -> httpx.Client:
-        """サーバーへの接続を作る。"""
-        return httpx.Client(timeout=HAAS_CONNECT_TIMEOUT_SEC, transport=self._transport)
+    def _client(self, timeout_sec: float) -> httpx.Client:
+        """接続と応答のそれぞれを timeout_sec 秒まで待つ、サーバーへの接続を作る。"""
+        return httpx.Client(timeout=timeout_sec, transport=self._transport)
 
     def _url(self, path: str) -> str:
         """サーバーのパスの URL を返す。"""

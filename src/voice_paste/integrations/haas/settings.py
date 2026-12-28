@@ -5,11 +5,16 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, LiteralString, override
 
-from pydantic import Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 from voice_paste.integrations.haas.focus_audio import FocusAudioError, read_focus_audio
-from voice_paste.shared.settings import RELOAD_IMMEDIATE, RELOAD_RESTART, EngineSettingsBase
+from voice_paste.shared.settings import (
+    RELOAD_IMMEDIATE,
+    RELOAD_RESTART,
+    EngineSettingsBase,
+    timeout_field,
+)
 
 if TYPE_CHECKING:
     from pydantic.config import JsonDict
@@ -105,6 +110,18 @@ def _strip_focus_audio(value: str) -> str:
     if len(stripped) >= len('""') and stripped.startswith('"') and stripped.endswith('"'):
         return stripped[1:-1].strip()
     return stripped
+
+
+class HaasTimeouts(BaseModel):
+    """Haas のサーバーの起動・接続・応答を待つ上限（秒）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_sec: Annotated[float, timeout_field("サーバーを起動してから応答するまで待つ上限")] = 120.0
+    connect_sec: Annotated[
+        float, timeout_field("接続と、応答の確認・停止の要求の応答のそれぞれを待つ上限")
+    ] = 10.0
+    response_sec: Annotated[float, timeout_field("文字起こしの結果を待つ上限")] = 200.0
 
 
 class HaasSettings(EngineSettingsBase):
@@ -229,6 +246,9 @@ class HaasSettings(EngineSettingsBase):
             le=256,
         ),
     ] = 64
+    timeouts: HaasTimeouts = Field(
+        default_factory=HaasTimeouts, description="タイムアウト（設定画面には欄を出さない）"
+    )
 
     port_field: ClassVar[str | None] = "port"
     """Settings の確認が `api.port` との重なりを断る、待ち受けのポートの項目。"""
@@ -256,6 +276,11 @@ class HaasSettings(EngineSettingsBase):
     def _separator_must_be_short(cls, value: str) -> str:
         """HAAS_SEPARATOR_MAX_LENGTH 文字を超える区切りをつなぐ文字を断る。"""
         return _check_separator(value)
+
+    @override
+    def stop_wait_sec(self) -> float:
+        """停止にかかる待ち（`/shutdown` の接続と応答のそれぞれ）の秒数を返却する。"""
+        return self.timeouts.connect_sec * 2
 
     @override
     def list_file_errors(self, previous: EngineSettingsBase) -> list[tuple[str, str]]:

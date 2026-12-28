@@ -19,7 +19,7 @@ catalogs:
         purpose: 入力を始め、届いた音をコールバックへ引き渡す
       - name: InputStream.stop
         kind: メソッド
-        purpose: 入力を止める
+        purpose: 入力を止める。待つ上限を指定する引数は無い（引数は ignore_errors のみ）
       - name: InputStream.close
         kind: メソッド
         purpose: 入力を閉じる

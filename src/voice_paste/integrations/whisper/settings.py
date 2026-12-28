@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal, override
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from voice_paste.shared.settings import RELOAD_RESTART, EngineSettingsBase
+from voice_paste.shared.settings import RELOAD_RESTART, EngineSettingsBase, timeout_field
 
 if TYPE_CHECKING:
     from pydantic.fields import FieldInfo
@@ -20,6 +20,25 @@ def _restart_field(
         description=description, json_schema_extra={"reload": RELOAD_RESTART}, ge=ge, le=le
     )
     return info
+
+
+class LocalWhisperTimeouts(BaseModel):
+    """文字起こしワーカーの準備・出力・終わりを待つ上限（秒）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    first_ready_sec: Annotated[
+        float, timeout_field("常駐アプリの起動時に、準備を終えるまで待つ上限。モデルの取得を含む")
+    ] = 600.0
+    ready_sec: Annotated[float, timeout_field("再起動したワーカーが準備を終えるまで待つ上限")] = (
+        60.0
+    )
+    output_idle_sec: Annotated[
+        float, timeout_field("文字起こし中に、出力が途絶えてから、応答しないと判定するまでの時間")
+    ] = 120.0
+    stop_sec: Annotated[
+        float, timeout_field("標準入力を閉じた後と terminate の後の、それぞれの終わりを待つ上限")
+    ] = 5.0
 
 
 class LocalWhisperSettings(EngineSettingsBase):
@@ -51,3 +70,11 @@ class LocalWhisperSettings(EngineSettingsBase):
     condition_on_previous_text: Annotated[
         bool, _restart_field("前の区間の文字を次の区間の文脈に使用するか")
     ] = False
+    timeouts: LocalWhisperTimeouts = Field(
+        default_factory=LocalWhisperTimeouts, description="タイムアウト（設定画面には欄を出さない）"
+    )
+
+    @override
+    def stop_wait_sec(self) -> float:
+        """停止にかかる待ち（標準入力を閉じた後と、terminate の後）の秒数を返却する。"""
+        return self.timeouts.stop_sec * 2

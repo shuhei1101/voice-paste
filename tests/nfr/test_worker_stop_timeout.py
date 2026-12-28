@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import os
 import statistics
 import time
 from typing import TYPE_CHECKING
@@ -15,9 +14,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.support.whisper_fixtures import (
-    WORKER_READY_TIMEOUT_SEC,
     WORKER_STOP_TIMEOUT_SEC,
-    load_local_whisper_settings,
+    make_worker_client,
     requires_real_whisper,
 )
 
@@ -50,16 +48,8 @@ def _measure_stop(client: WhisperWorkerClient) -> float:
 
 def test_worker_stop_timeout(tmp_path: Path) -> None:
     """モデルを読み込んだワーカーが、標準入力を閉じてから決定値以内に終わる（実機）。"""
-    from voice_paste.integrations.whisper.client import WhisperWorkerClient
-
     # 準備
-    client = WhisperWorkerClient(
-        settings=load_local_whisper_settings(),
-        ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
-        log_dir=tmp_path,
-        stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
-        environ=os.environ,
-    )
+    client = make_worker_client(tmp_path)
     elapsed_list: list[float] = []
 
     # 実行: 毎回 start（ready まで）し、標準入力を閉じてから終わるまでを測る（terminate は使わない）

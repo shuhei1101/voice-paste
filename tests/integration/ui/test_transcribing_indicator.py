@@ -33,6 +33,7 @@ from tests.integration.ui.helpers import (
     make_ui_deps,
     text_ranges,
     top_level_windows,
+    wait_for_redraw,
 )
 from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
@@ -472,10 +473,11 @@ def test_head_row_action_does_not_stop_time(
     QTest.mousePress(row, Qt.MouseButton.LeftButton, pos=row.rect().center())
     QTest.mouseRelease(row, Qt.MouseButton.LeftButton, pos=row.rect().center())
     clock.now = 2.0
-    QTest.qWait(250)
+    time_label = find(indicator, QLabel, "time_label")
+    updated = wait_for_redraw(lambda: time_label.text() == "経過 2.0 秒 残りを計っています")
 
     # 検証
-    assert find(indicator, QLabel, "time_label").text() == "経過 2.0 秒 残りを計っています"
+    assert updated
     assert indicator.isVisible()
 
 

@@ -15,7 +15,7 @@ from voice_paste.server.body_limit import BodyLimitMiddleware
 from voice_paste.server.error_handlers import register_exception_handlers
 from voice_paste.server.mcp_server import build_mcp_server
 from voice_paste.server.middleware import RequestGuardMiddleware
-from voice_paste.server.web_page import mount_web_assets, web_page_router
+from voice_paste.server.web_page import WebPageSettings, mount_web_assets, web_page_router
 from voice_paste.shared.errors import PromptError
 
 if TYPE_CHECKING:
@@ -37,6 +37,7 @@ def build_fastapi(
     glossary_tools: GlossaryToolDeps,
     web_api: WebApiDeps | None,
     allowed_web_origins: Sequence[str],
+    web_page_settings: WebPageSettings,
 ) -> FastAPI:
     """文書のページを持たない app に、route・画面の配信・MCP サーバー・例外ハンドラ・本文の上限・要求の守りを組み込んで返す。"""
     # 1. MCP サーバーを作り、自動で作られる文書のページ（docs・redoc・openapi.json）を持たない app を作る
@@ -62,8 +63,9 @@ def build_fastapi(
 
     # 3. ブラウザの機能を組み込むか（web_api が None の OS では組み込まず、/web/ の下は route が無いため 404 になる）
     if web_api is not None:
-        # 組み込む: ブラウザの API の依存を置き、ブラウザの文字起こしの route と画面の配信を集めて、画面の素材を組み込む
+        # 組み込む: ブラウザの API の依存と画面へ引き渡す設定値を置き、ブラウザの文字起こしの route と画面の配信を集めて、画面の素材を組み込む
         app.state.web_api = web_api
+        app.state.web_page_settings = web_page_settings
         app.include_router(web_router)
         app.include_router(web_page_router)
         mount_web_assets(app)

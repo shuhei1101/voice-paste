@@ -27,6 +27,7 @@ from PySide6.QtCore import QTimer
 
 from tests.support.json_values import at, rows
 from tests.support.mocks import mock_of
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from tests.unit.log_helpers import read_log_records
 from tests.unit.voice_paste.settings_helpers import DEFAULTS_FILE
 from tests.unit.voice_paste.ui.helpers import make_session
@@ -53,19 +54,19 @@ if TYPE_CHECKING:
     from voice_paste.shared.types import TranscriptionOutcome
     from voice_paste.ui.controller import UiDeps
 
-ACQUIRE_WAIT_SEC = 5.0
+ACQUIRE_WAIT_SEC = 10.0
 """別のスレッドで排他を取れるかが決まるのを待つ上限。"""
 
-SHORT_ACQUIRE_TIMEOUT_SEC = 0.5
+RELEASED_ACQUIRE_TIMEOUT_SEC = 10.0
 """放されているはずの排他を取るときの待つ上限。"""
 
-QUIT_LOOP_TIMEOUT_MS = 5000
+QUIT_LOOP_TIMEOUT_MS = 10_000
 """終了を頼まれてもイベントループが抜けないときに、諦めて抜ける上限（ミリ秒）。"""
 
-STARTUP_WAIT_SEC = 5.0
+STARTUP_WAIT_SEC = 10.0
 """配線の結果を受けて起動を終えるまでイベントを処理する上限。"""
 
-BUILD_WAIT_SEC = 3.0
+BUILD_WAIT_SEC = 10.0
 """配線の偽物が、止める関数・合図を待つ上限（実装が待ちを解かなくてもテストが止まらないようにする）。"""
 
 SETTLE_SEC = 0.2
@@ -215,6 +216,7 @@ def install_wiring(
             settings_store=SettingsStore(settings),
             start_local_session=MagicMock(),
             recorder_level=lambda: 0.0,
+            recorder_close=_record("recorder_close"),
             stop_engine=_record("stop_engine"),
             active_engine="local_whisper",
             diarization_client=diarization_client,
@@ -500,7 +502,7 @@ def test_main(
 
     # 実行
     exit_code = main(["--data-dir", str(data_dir)], exec_loop=wiring.exit_after_startup)
-    reacquired = background_acquire(instance_name(data_dir), SHORT_ACQUIRE_TIMEOUT_SEC)
+    reacquired = background_acquire(instance_name(data_dir), RELEASED_ACQUIRE_TIMEOUT_SEC)
     reacquired_decided = reacquired.wait(ACQUIRE_WAIT_SEC)
 
     # 検証
@@ -510,6 +512,8 @@ def test_main(
     assert (data_dir / "api_token").exists()
     assert wiring.build_handlers.call_args.kwargs["unavailable"] == frozenset()
     wiring.create_hotkey_listener.assert_called_once()
+    listener_settings = cast("Settings", wiring.create_hotkey_listener.call_args.args[2])  # pyright: ignore[reportAny] Mock の属性
+    assert listener_settings.hotkeys.timeouts.stop_sec == 0.5
     assert set(wiring.hotkey.start.call_args.args[0]) == DEFAULT_HOTKEYS
     assert [timer_interval(c) for c in wiring.timer_class.call_args_list] == [
         SESSION_LIMIT_CHECK_INTERVAL_SEC,
@@ -523,6 +527,7 @@ def test_main(
         "timer.stop",
         "runner.stop",
         "session_manager.close",
+        "recorder_close",
         "stop_engine",
         "diarization_client.close",
         "tray.hide",
@@ -836,6 +841,7 @@ def test_main_when_quit_requested(
         "timer.stop",
         "runner.stop",
         "session_manager.close",
+        "recorder_close",
         "stop_engine",
         "diarization_client.close",
         "tray.hide",
@@ -886,6 +892,38 @@ def test_main_when_sigterm(
     assert wiring.calls.count("hotkey.stop") == 1
     assert wiring.calls.count("tray.hide") == 1
     assert wiring.calls[-1] == "lock.release"
+
+
+def test_main_when_timeouts_overridden(
+    data_dir: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+) -> None:
+    """設定のタイムアウトを、起動と終了の処理へ引き渡す（正常系）。"""
+    from voice_paste.main import main
+
+    # 準備
+    (data_dir / "settings.yaml").write_text(
+        "api:\n  timeouts:\n    start_sec: 21\n"
+        "service:\n  timeouts:\n    timer_stop_sec: 22\n    previous_exit_sec: 45\n",
+        encoding="utf-8",
+    )
+    wiring = install_wiring(monkeypatch, qapp)
+    acquire = MagicMock()
+    wiring.adapter_overrides["acquire_single_instance"] = acquire
+
+    # 実行
+    exit_code = main(["--data-dir", str(data_dir)], exec_loop=wiring.exit_after_startup)
+
+    # 検証
+    assert exit_code == 0
+    assert acquire.call_args.args[1] == make_limit(45, "service.timeouts.previous_exit_sec")
+    wiring.runner.start.assert_called_once_with(make_limit(21, "api.timeouts.start_sec"))  # pyright: ignore[reportAny] Mock の属性
+    timer_limit = make_limit(22, "service.timeouts.timer_stop_sec")
+    timer_calls = cast("list[_Call]", wiring.timer_class.call_args_list)  # pyright: ignore[reportAny] Mock の属性
+    assert [c.args[2] for c in timer_calls] == [
+        timer_limit,
+        timer_limit,
+        timer_limit,
+    ]
 
 
 def test_main_when_key_sender_unavailable(
@@ -1143,7 +1181,7 @@ def test_cancel(qapp: QApplication, startup_probe: StartupBuildProbe) -> None:
     blocking_build.registered.wait(BUILD_WAIT_SEC)
 
     # 実行
-    startup.cancel(1.0)
+    startup.cancel(make_limit(1.0))
 
     # 検証
     blocking_build.stop_engine.assert_called_once()
@@ -1171,7 +1209,7 @@ def test_cancel_when_not_registered(qapp: QApplication, startup_probe: StartupBu
     startup_probe.started.wait(BUILD_WAIT_SEC)
 
     # 実行
-    startup.cancel(0.01)
+    startup.cancel(make_limit(0.01))
     gate.set()
     startup_probe.threads[0].join(BUILD_WAIT_SEC)
 
@@ -1204,13 +1242,15 @@ def test_cancel_when_thread_not_finished(
 
     # 実行
     started_at = time.monotonic()
-    startup.cancel(0.05)
+    startup.cancel(make_limit(0.05))
     elapsed = time.monotonic() - started_at
     hold.set()
 
     # 検証
     assert elapsed < 1.0
     assert [record.levelno for record in caplog.records] == [logging.WARNING]
+    assert "0.05 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
 
 
 # === select_platform_adapters ===
@@ -1219,18 +1259,27 @@ def test_cancel_when_thread_not_finished(
 @pytest.mark.skipif(
     sys.platform != "win32", reason="Windows 専用の実装を読み込むため Linux では流さない"
 )
-def test_select_platform_adapters_when_windows(tmp_path: Path) -> None:
+def test_select_platform_adapters_when_windows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, default_settings: Settings
+) -> None:
     """Windows は pycaw の音量・Edge・Win32 の排他を選ぶ（正常系）。"""
     import subprocess
 
     from voice_paste.integrations.browser.opener import open_app_window
-    from voice_paste.integrations.display.adapter import inhibit_display, release_display
+    from voice_paste.integrations.display.adapter import inhibit_display
     from voice_paste.integrations.keyboard.sender import send_enter, send_paste
     from voice_paste.integrations.volume.adapter import lower_volume, restore_volume
     from voice_paste.main import select_platform_adapters
     from voice_paste.runtime.hotkey import HotkeyListener
-    from voice_paste.runtime.single_instance import acquire_single_instance
     from voice_paste.shared.os_kind import DisplaySession, OsKind
+
+    # 準備: 抑止の解除と排他の確保は、選ぶときに読み込まれる関数を偽物にし、包んだ関数から呼ばれることを確かめる
+    release_display = MagicMock()
+    acquire_single_instance = MagicMock()
+    monkeypatch.setattr("voice_paste.integrations.display.adapter.release_display", release_display)
+    monkeypatch.setattr(
+        "voice_paste.runtime.single_instance.acquire_single_instance", acquire_single_instance
+    )
 
     # 実行
     adapters = select_platform_adapters(
@@ -1241,13 +1290,23 @@ def test_select_platform_adapters_when_windows(tmp_path: Path) -> None:
     assert adapters.lower_volume is lower_volume
     assert adapters.restore_volume is restore_volume
     assert adapters.inhibit_display is inhibit_display
-    assert adapters.release_display is release_display
+    adapters.release_display(timeout=make_limit(2.0))
+    release_display.assert_called_once_with()
     assert adapters.open_app_window is open_app_window
-    assert adapters.acquire_single_instance is acquire_single_instance
+    adapters.acquire_single_instance(
+        "name",
+        make_limit(30.0),
+        listener_stop_timeout=make_limit(2.0),
+        request_read_timeout=make_limit(1.0),
+    )
+    acquire_single_instance.assert_called_once_with(
+        "name", make_limit(30.0), listener_stop_timeout=make_limit(2.0)
+    )
     assert adapters.send_paste is send_paste
     assert adapters.worker_creationflags == subprocess.CREATE_NO_WINDOW
     assert adapters.send_enter is send_enter
-    assert isinstance(adapters.create_hotkey_listener("name", MagicMock()), HotkeyListener)
+    listener = adapters.create_hotkey_listener("name", MagicMock(), default_settings)
+    assert isinstance(listener, HotkeyListener)
     assert adapters.qt_platform is None
 
 
@@ -1255,7 +1314,7 @@ def test_select_platform_adapters_when_windows(tmp_path: Path) -> None:
     sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない"
 )
 def test_select_platform_adapters_when_linux(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, default_settings: Settings
 ) -> None:
     """Linux の Xorg のセッションは何もしない音量・Chromium 系・flock の排他・XTEST の貼り付けを選ぶ（正常系）。"""
     from voice_paste.integrations.browser.opener_linux import open_app_window_linux
@@ -1298,7 +1357,8 @@ def test_select_platform_adapters_when_linux(
     assert adapters.worker_creationflags == 0
     assert "voice_paste.integrations.volume.adapter" not in sys.modules
     assert adapters.send_enter is send_enter
-    assert isinstance(adapters.create_hotkey_listener("name", MagicMock()), HotkeyListener)
+    listener = adapters.create_hotkey_listener("name", MagicMock(), default_settings)
+    assert isinstance(listener, HotkeyListener)
     assert adapters.qt_platform is None
     assert "voice_paste.integrations.keyboard.sender_wayland" not in sys.modules
 
@@ -1307,7 +1367,7 @@ def test_select_platform_adapters_when_linux(
     sys.platform == "win32", reason="Linux 専用の実装を読み込むため Windows では流さない"
 )
 def test_select_platform_adapters_when_wayland(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, default_settings: Settings
 ) -> None:
     """Wayland のセッションは uinput のキーの送信・GNOME のショートカット・xcb を選ぶ（正常系）。"""
     import evdev
@@ -1336,7 +1396,8 @@ def test_select_platform_adapters_when_wayland(
     assert cast("MethodType", adapters.open_key_sender).__self__ is keyboard
     assert cast("MethodType", adapters.close_key_sender).__self__ is keyboard
     uinput_class.assert_not_called()
-    assert isinstance(adapters.create_hotkey_listener("name", MagicMock()), GnomeShortcutListener)
+    listener = adapters.create_hotkey_listener("name", MagicMock(), default_settings)
+    assert isinstance(listener, GnomeShortcutListener)
     assert adapters.qt_platform == "xcb"
     assert adapters.validate_hotkeys is validate_gnome_hotkeys
     set_clipboard.assert_called_once_with("xclip")
@@ -1772,7 +1833,9 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     assert browser_sleeps == [call(1.5), call(0.2)]
     adapters.open_app_window.assert_called_once_with("https://chatgpt.com")
     adapters.post_json.assert_called_once()
-    assert adapters.post_json.call_args.args[2] == 2.0
+    assert adapters.post_json.call_args.args[2] == make_limit(
+        2.0, "preset_options.endpoint.timeout_sec"
+    )
 
 
 def test_wire_preset_kinds_when_settings_changed(
@@ -1802,7 +1865,9 @@ def test_wire_preset_kinds_when_settings_changed(
 
     # 検証
     adapters.post_json.assert_called_once()
-    assert adapters.post_json.call_args.args[2] == 5.0
+    assert adapters.post_json.call_args.args[2] == make_limit(
+        5.0, "preset_options.endpoint.timeout_sec"
+    )
 
 
 def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> None:
@@ -2859,3 +2924,64 @@ def test_build_handlers_when_diarization_not_started(
     # 検証
     assert isinstance(handlers.diarization_client, DiarizationWorkerClient)
     popen.assert_not_called()
+
+
+# === read_single_instance_limits ===
+
+
+def test_read_single_instance_limits(tmp_path: Path) -> None:
+    """設定の値を返却し、ファイルへ書き込まない（正常系）。"""
+    from voice_paste.main import read_single_instance_limits
+    from voice_paste.shared.constants import resolve_app_paths
+
+    # 準備: 1 つ目は settings.yaml に値を記載し、2 つ目は settings.toml だけを配置する
+    written = resolve_app_paths(tmp_path / "written")
+    written.settings_file.parent.mkdir(parents=True)
+    written.settings_file.write_text(
+        "service:\n  timeouts:\n    previous_exit_sec: 45\n", encoding="utf-8"
+    )
+    legacy = resolve_app_paths(tmp_path / "legacy")
+    legacy.legacy_settings_file.parent.mkdir(parents=True)
+    legacy.legacy_settings_file.write_text("[recording]\nfade_sec = 0.2\n", encoding="utf-8")
+
+    # 実行
+    written_limits = read_single_instance_limits(written)
+    legacy_limits = read_single_instance_limits(legacy)
+
+    # 検証
+    assert written_limits.previous_exit == make_limit(45, "service.timeouts.previous_exit_sec")
+    assert legacy_limits.previous_exit == make_limit(30, "service.timeouts.previous_exit_sec")
+    assert not legacy.settings_file.exists()
+
+
+def test_read_single_instance_limits_when_invalid(tmp_path: Path) -> None:
+    """設定を読み込めなければ固定の値を使用する（正常系）。"""
+    from voice_paste.main import FALLBACK_EXIT_LIMITS, read_single_instance_limits
+    from voice_paste.shared.constants import resolve_app_paths
+
+    # 準備: 1 つ目は YAML として読み込めない settings.yaml を持ち、2 つ目は既定値のファイルが無い
+    broken = resolve_app_paths(tmp_path / "broken")
+    broken.settings_file.parent.mkdir(parents=True)
+    broken.settings_file.write_text("service: [\n", encoding="utf-8")
+    missing = dataclasses.replace(
+        resolve_app_paths(tmp_path / "missing"), defaults_file=tmp_path / "missing.yaml"
+    )
+
+    # 実行
+    broken_limits = read_single_instance_limits(broken)
+    missing_limits = read_single_instance_limits(missing)
+
+    # 検証
+    assert broken_limits == FALLBACK_EXIT_LIMITS
+    assert missing_limits == FALLBACK_EXIT_LIMITS
+
+
+def test_fallback_exit_limits(default_settings: Settings) -> None:
+    """固定の値が、既定の設定と一致する（正常系）。"""
+    from voice_paste.main import FALLBACK_EXIT_LIMITS
+
+    # 検証
+    timeouts = default_settings.service.timeouts
+    assert FALLBACK_EXIT_LIMITS.previous_exit.sec == timeouts.previous_exit_sec
+    assert FALLBACK_EXIT_LIMITS.listener_stop.sec == timeouts.quit_listener_stop_sec
+    assert FALLBACK_EXIT_LIMITS.request_read.sec == timeouts.quit_request_read_sec

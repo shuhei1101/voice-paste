@@ -943,6 +943,27 @@ files:
     related:
       - to: MOD-131
         type: implements
+  - path: "frontend/src/shared/adapters/web-settings.test.ts"
+    name: "画面へ引き渡された設定値の読み込みの単体テスト"
+    description: "画面の HTML に埋め込まれた設定値の読み込みの振る舞いを確かめる単体テストを受け持ち、設定値の読み込みの振る舞いや期待値を変えるときに参照する。"
+    tags:
+      - topic:テスト
+      - topic:web
+      - tool:vitest
+    related:
+      - to: frontend/src/shared/adapters/web-settings.ts
+        type: tests
+  - path: "frontend/src/shared/adapters/web-settings.ts"
+    name: "画面へ引き渡された設定値の読み込み"
+    description: "常駐アプリが画面の HTML に埋め込んだ設定値を読み込む処理を受け持ち、画面へ引き渡す設定値を追加するときに参照する。"
+    tags:
+      - topic:設定
+      - topic:タイムアウト
+      - topic:web
+      - topic:アダプター
+    related:
+      - to: MOD-171
+        type: implements
   - path: "frontend/src/shared/lib/format.test.ts"
     name: "日時・長さ・大きさの表記の単体テスト"
     description: "日時・長さ・大きさの表記の振る舞いを確かめる単体テストを受け持ち、日時・長さ・大きさの表記の振る舞いや期待値を変えるときに参照する。"

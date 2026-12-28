@@ -21,6 +21,9 @@ SCRIPT = (
 """テストするスクリプト。"""
 
 PORT = 47823
+WINDOWS_TIMEOUT_ENV = "VOICE_PASTE_WINDOWS_COMMAND_TIMEOUT_SEC"
+"""Windows のコマンドを待つ上限の環境変数。"""
+
 RUN_TIMEOUT_SEC = 10
 """スクリプトの終わりを待つ上限。Claude Code が打ち切る秒数と同じ。"""
 
@@ -41,6 +44,12 @@ def _run(
         timeout=RUN_TIMEOUT_SEC,
         check=False,
     )
+
+
+def _write_command(path: Path, body: str) -> None:
+    """body を実行するシェルのコマンドを、実行できるファイルとして作る。"""
+    path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    path.chmod(0o755)
 
 
 def test_auth_headers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -71,11 +80,9 @@ def test_auth_headers_when_windows_unreachable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """WSL から Windows のフォルダを取得できなければ、その理由を出す（異常系）。"""
-    # 準備: WSL と判定させる grep と、cmd.exe を打ち切った終了コードを返す timeout を先に見つけさせる
-    for name, exit_code in (("grep", 0), ("timeout", 124)):
-        command = tmp_path / name
-        command.write_text(f"#!/bin/sh\nexit {exit_code}\n", encoding="utf-8")
-        command.chmod(0o755)
+    # 準備: WSL と判定させる grep と、cmd.exe の失敗を表す終了コードを返す timeout を先に見つけさせる
+    _write_command(tmp_path / "grep", "exit 0")
+    _write_command(tmp_path / "timeout", "exit 1")
     monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
 
     # 実行: データの置き場所を指定しない
@@ -85,6 +92,52 @@ def test_auth_headers_when_windows_unreachable(
     assert result.returncode == 1
     assert "Windows のコマンド（cmd.exe）" in result.stderr
     assert "voice-paste を起動" not in result.stderr
+    assert result.stdout == ""
+
+
+def test_auth_headers_when_windows_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows のコマンドが上限までに終わらなければ、上限値と環境変数を示す（異常系）。"""
+    # 準備: WSL と判定させる grep と、引数を記録して打ち切りの終了コードを返す timeout を先に見つけさせる
+    recorded = tmp_path / "timeout_args"
+    _write_command(tmp_path / "grep", "exit 0")
+    _write_command(tmp_path / "timeout", f'echo "$@" > "{recorded}"\nexit 124')
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    monkeypatch.setenv(WINDOWS_TIMEOUT_ENV, "8")
+
+    # 実行: データの置き場所を指定しない
+    result = _run(None, monkeypatch)
+
+    # 検証
+    assert result.returncode == 1
+    assert recorded.read_text(encoding="utf-8").split()[0] == "8"
+    assert "8 秒" in result.stderr
+    assert WINDOWS_TIMEOUT_ENV in result.stderr
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("0", id="zero"),
+        pytest.param("9", id="too_long"),
+        pytest.param("abc", id="not_number"),
+    ],
+)
+def test_auth_headers_when_timeout_out_of_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    """範囲外の上限を断る（異常系）。"""
+    # 準備: WSL と判定させる grep を先に見つけさせる
+    _write_command(tmp_path / "grep", "exit 0")
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    monkeypatch.setenv(WINDOWS_TIMEOUT_ENV, value)
+
+    # 実行: データの置き場所を指定しない
+    result = _run(None, monkeypatch)
+
+    # 検証
+    assert result.returncode == 1
+    assert "1〜8" in result.stderr
     assert result.stdout == ""
 
 

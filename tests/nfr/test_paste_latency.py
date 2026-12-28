@@ -154,7 +154,7 @@ def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         lower_volume=_keep_volume,
         restore_volume=_ignore,
         inhibit_display=lambda: None,
-        release_display=lambda: None,
+        release_display=_ignore,
         send_paste=_send_paste,
     )
     handlers = main_module.build_handlers(

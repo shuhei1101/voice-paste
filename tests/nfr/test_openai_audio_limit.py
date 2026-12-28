@@ -14,6 +14,7 @@ import pytest
 from pydantic import SecretStr
 
 from tests.support.settings import load_test_default_settings
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.settings_helpers import field_as
 from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.errors import EngineError
@@ -62,6 +63,8 @@ def test_openai_audio_limit_when_over(tmp_path: Path) -> None:
             load_test_default_settings().transcription, "openai", OpenAISettings
         ).model_copy(update={"model": MODEL, "base_url": BASE_URL}),
         api_key=SecretStr("sk-test"),
+        connect_timeout=make_limit(10.0),
+        response_timeout=make_limit(600.0),
         transport=httpx.MockTransport(handler),
     )
     at_limit = _webm_of(tmp_path / "at_limit.webm", DECIDED_LIMIT_BYTES)

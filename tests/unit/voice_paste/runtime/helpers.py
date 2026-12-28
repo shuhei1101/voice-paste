@@ -12,6 +12,8 @@ import time
 from ctypes import wintypes
 from typing import TYPE_CHECKING
 
+from tests.support.timeouts import make_limit
+
 if TYPE_CHECKING:
     from voice_paste.runtime.single_instance import SingleInstanceLock
 
@@ -106,7 +108,11 @@ class BackgroundAcquire:
     def _run(self) -> None:
         """排他を取り、取れたら finish が呼ばれるまで持ってからそのスレッドで放す。"""
         try:
-            self.lock = self._acquire(self._name, self._timeout_sec)
+            self.lock = self._acquire(
+                self._name,
+                make_limit(self._timeout_sec),
+                listener_stop_timeout=make_limit(JOIN_TIMEOUT_SEC),
+            )
         except Exception as error:  # noqa: BLE001 取れなかった理由を控え、検証はテスト本体が行うため
             self.error = error
         self._done.set()

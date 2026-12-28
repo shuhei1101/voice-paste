@@ -121,6 +121,7 @@ def test_hidden_engine_setting_keys_when_linux() -> None:
             "transcription.haas.mode",
             "transcription.haas.focus_audio",
             "transcription.haas.batch_size",
+            "transcription.haas.timeouts",
         }
     )
 

@@ -21,12 +21,12 @@ from tests.support.inprocess import (
     ignore_restore_volume,
 )
 from tests.support.settings import load_test_default_settings
+from tests.support.timeouts import make_limit
 from voice_paste.features.history import append_text, discard_temporary, save_recording
 from voice_paste.features.outputs import OUTPUTS, deliver
 from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_BASE_SEC,
     CALLBACK_RETRY_COUNT,
-    CALLBACK_TIMEOUT_SEC,
     deliver_to_caller,
 )
 from voice_paste.features.outputs.registry import CALLBACK_OUTPUT_ID
@@ -121,13 +121,14 @@ def build_light_manager(
         open_input=cast("OpenInputFn", wav_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=partial(StreamingVad, vad_session),
+        segment_stop_timeout=make_limit(5.0),
     )
 
     # 2. 出力先はコールバック先へ届けるものだけにし、Session を入口・出力先・コールバック先に分けて渡す
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
         deliver_to_caller,
-        post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
+        post=partial(post_json, timeout=make_limit(5.0, "api.timeouts.callback_sec")),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,
         retry_base_sec=CALLBACK_RETRY_BASE_SEC,

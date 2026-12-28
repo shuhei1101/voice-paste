@@ -10,7 +10,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import VOLUME_BEFORE, Stack, use_engine_without_diarize
+from tests.integration.helpers import (
+    VOLUME_BEFORE,
+    Stack,
+    use_engine_without_diarize,
+    wait_until,
+)
 from tests.support.settings import load_test_default_settings, make_settings
 from voice_paste.features.correction import pick_glossary_preset
 from voice_paste.main import SETTINGS_MODEL
@@ -43,6 +48,7 @@ def test_normal(stack: Stack) -> None:
     assert response.json()["session_id"] == stack.session().id
     assert stack.state() == "recording"
     assert len(stack.microphone.streams) == 1
+    stack.finish_recording_tasks()
     assert stack.display.calls == ["inhibit"]
 
 
@@ -181,6 +187,7 @@ def test_error_when_busy(stack: Stack) -> None:
     assert stack.session().entry == "hotkey"
     assert len(stack.microphone.streams) == 1
     # 断った開始では抑止も解除も呼ばれず、処理中の録音の抑止が続いている
+    stack.finish_recording_tasks()
     assert stack.display.calls == ["inhibit"]
 
 
@@ -195,6 +202,7 @@ def test_error_when_microphone_unavailable(stack: Stack, caplog: pytest.LogCaptu
 
     # 検証
     assert response.status_code == 503
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
     assert stack.state() is None
@@ -213,6 +221,8 @@ def test_normal_when_diarize_and_line_breaks(stack: Stack) -> None:
     stack.microphone.feed(FED_SEC)
     assert stack.post(f"/sessions/{omitted.json()['session_id']}/complete").status_code == 202
     assert stack.wait_for_received(1)
+    # 返送が届いてから録音セッションが終わるまでの間は、次の開始が断られる
+    assert wait_until(lambda: stack.state() is None)
     body: dict[str, object] = {
         "callback_url": stack.receiver.url,
         "diarize": True,
@@ -257,6 +267,7 @@ def test_error_when_option_not_supported(stack: Stack, monkeypatch: pytest.Monke
     assert "line_breaks" not in continuous.json()["detail"]
     assert stack.state() is None
     assert stack.microphone.streams == []
+    stack.finish_recording_tasks()
     assert stack.display.calls == []
 
     # 実行: line_breaks だけを指定して開始し直す

@@ -38,8 +38,8 @@ data_models:
     properties:
       - name: timeout_sec
         type: float
-        default: '1.5'
-        description: 送信するときのタイムアウトの秒数（`ge=0.5, le=10`。既定・範囲は非機能要件）
+        default: '5'
+        description: 送信するときのタイムアウトの秒数（`ge=0.5, le=600`。既定・範囲は非機能要件）
     refs:
       - to: CFG-1
         item: settings[preset_options.endpoint.timeout_sec]

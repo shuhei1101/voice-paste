@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from tests.support.mocks import mock_of
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.features.outputs.helpers import make_output_deps
 from voice_paste.shared.errors import DeliveryError
 
@@ -297,7 +298,14 @@ def test_inject_callback(make_settings: MakeSettings) -> None:
     # 準備
     deps = make_output_deps(
         get_settings=MagicMock(
-            return_value=make_settings({"api": {"allowed_callback_hosts": ["host.local"]}})
+            return_value=make_settings(
+                {
+                    "api": {
+                        "allowed_callback_hosts": ["host.local"],
+                        "timeouts": {"callback_sec": 30.0},
+                    }
+                }
+            )
         )
     )
 
@@ -322,5 +330,7 @@ def test_inject_callback(make_settings: MakeSettings) -> None:
     assert injected["sleep"] is deps.sleep
     assert injected["jitter"] is deps.jitter
     mock_of(deps.post).assert_called_once_with(
-        "http://host.local/x", {"text": "テスト"}, timeout_sec=1.5
+        "http://host.local/x",
+        {"text": "テスト"},
+        timeout=make_limit(30.0, "api.timeouts.callback_sec"),
     )

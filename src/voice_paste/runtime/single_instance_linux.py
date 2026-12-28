@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from voice_paste.shared.timeouts import TimeoutLimit
+
 logger = logging.getLogger(__name__)
 
 LOCK_RETRY_INTERVAL_SEC: float = 0.1
@@ -40,9 +42,6 @@ MAX_REQUEST_BYTES: int = 256
 
 LOCK_FILE_MODE: int = 0o600
 """ロックファイルを作るときの権限。"""
-
-CONNECTION_READ_TIMEOUT_SEC: float = 1.0
-"""終了の依頼のソケットで、接続を受けてから送信されるのを待つ上限。送信しない接続で待つスレッドを止めない。"""
 
 PEER_CREDENTIALS_FORMAT: str = "3i"
 """SO_PEERCRED で読む struct ucred（pid・uid・gid の 3 つの int）の形式。"""
@@ -77,8 +76,18 @@ class LinuxSingleInstanceLock:
     抽象名前空間のソケットにはファイルの権限が効かないため、接続の相手の uid が自分と違う接続は読まずに閉じて待ち続ける。
     """
 
-    def __init__(self, lock_fd: int, server: socket.socket) -> None:
-        """取ったロックのファイル記述子と終了の依頼のソケットを受け、待つスレッドを始める。"""
+    def __init__(
+        self,
+        lock_fd: int,
+        server: socket.socket,
+        *,
+        listener_stop_timeout: TimeoutLimit,
+        request_read_timeout: TimeoutLimit,
+    ) -> None:
+        """取ったロックのファイル記述子・終了の依頼のソケット・待つスレッドの終わりと依頼の内容を待つ上限を受け、待つスレッドを始める。"""
+        self._listener_stop_timeout = listener_stop_timeout
+        # 内容を送信しない接続で、待つスレッドを止めないための上限
+        self._request_read_timeout = request_read_timeout
         self._lock_fd = lock_fd
         self._server = server
         self._stop_reader, self._stop_writer = socket.socketpair()
@@ -116,7 +125,12 @@ class LinuxSingleInstanceLock:
         # 停止の合図で待つスレッドを抜けさせる（受け手の中から呼ばれたときは、そのスレッド自身を待たない）
         self._stop_writer.send(STOP_SIGNAL)
         if threading.current_thread() is not self._thread:
-            self._thread.join()
+            self._thread.join(self._listener_stop_timeout.sec)
+            # 終わらない場合も排他を放し、次の常駐サービスが起動できるようにする
+            if self._thread.is_alive():
+                logger.warning(
+                    "終了の依頼を待つスレッドが %s 待っても終わらない", self._listener_stop_timeout
+                )
         # ソケットを閉じ（抽象名前空間の名前が空く）、ロックを放す。ロックファイルは消さない（消すと、待っているプロセスと別のファイルで取り合う）
         self._server.close()
         self._stop_reader.close()
@@ -167,16 +181,21 @@ class LinuxSingleInstanceLock:
         if callback is not None:
             callback(hotkey)
 
-    @staticmethod
-    def _read_request(connection: socket.socket) -> bytes | None:
+    def _read_request(self, connection: socket.socket) -> bytes | None:
         """同じ uid の接続から送信されたバイト列を MAX_REQUEST_BYTES まで読む。ほかの uid・読めない接続は None。接続は閉じる。"""
         with connection:
             # ほかのユーザーの接続は読まない
             if peer_uid(connection) != os.getuid():
                 return None
-            connection.settimeout(CONNECTION_READ_TIMEOUT_SEC)
+            connection.settimeout(self._request_read_timeout.sec)
             try:
                 return connection.recv(MAX_REQUEST_BYTES)
+            except TimeoutError:
+                logger.warning(
+                    "終了の依頼の内容が %s 待っても届かないため、接続を閉じた",
+                    self._request_read_timeout,
+                )
+                return None
             except OSError:
                 return None
 
@@ -224,7 +243,12 @@ def _wait_for_release(lock_fd: int, name: str, timeout_sec: float) -> bool:
 
 
 def acquire_single_instance_linux(
-    name: str, timeout_sec: float, *, lock_file: Path
+    name: str,
+    timeout: TimeoutLimit,
+    *,
+    listener_stop_timeout: TimeoutLimit,
+    request_read_timeout: TimeoutLimit,
+    lock_file: Path,
 ) -> LinuxSingleInstanceLock:
     """ロックファイルを flock で取る。取られていれば終了の依頼のソケットで前のプロセスに終わるよう頼み、放されるのを待ってから取る。"""
     # 1. ロックファイルを開き（無ければ親のフォルダごと作る）、待たずに取る
@@ -232,8 +256,8 @@ def acquire_single_instance_linux(
     lock_fd = os.open(lock_file, os.O_RDWR | os.O_CREAT, LOCK_FILE_MODE)
     try:
         # 2. 取れない（前のプロセスが持っている）: 終わるよう頼み、放されるのを上限まで待つ
-        if not _try_lock(lock_fd) and not _wait_for_release(lock_fd, name, timeout_sec):
-            msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+        if not _try_lock(lock_fd) and not _wait_for_release(lock_fd, name, timeout.sec):
+            msg = f"前の常駐サービスが {timeout} 待っても終わらない"
             raise StartupError(msg)
         # 取れた場合はそのまま進む（前のプロセスが片付けずに落ちていても、OS がロックを放している）
 
@@ -254,4 +278,9 @@ def acquire_single_instance_linux(
 
     # 4. 終了の依頼を待つスレッドを始める
     logger.info("単一インスタンスを確保した（%s）", name)
-    return LinuxSingleInstanceLock(lock_fd, server)
+    return LinuxSingleInstanceLock(
+        lock_fd,
+        server,
+        listener_stop_timeout=listener_stop_timeout,
+        request_read_timeout=request_read_timeout,
+    )

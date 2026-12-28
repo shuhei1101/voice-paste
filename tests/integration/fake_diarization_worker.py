@@ -7,6 +7,7 @@
 - load_fail: config に error を返して終わる（モデルを読み込めない）
 - crash_once: 最初のプロセスの最初の diarize で異常終了し、起動し直した後は normal
 - crash_always: diarize のたびに異常終了する
+- hang_once: 最初のプロセスの最初の diarize で応答しなくなり、起動し直した後は normal
 - hold_result: diarize を受けてから、合図のファイルが在るまで結果を返さない
 - ignore_stop: 標準入力が閉じても終わらない
 - hold_stop: 標準入力が閉じてから、合図のファイルが在るまで終わらない
@@ -77,13 +78,19 @@ def main() -> int:
         return 1
     _send("ready")
 
-    crash_marker = Path(os.environ["VOICE_PASTE_FAKE_DIARIZATION_EVENTS"]).with_suffix(".crashed")
+    events_file = Path(os.environ["VOICE_PASTE_FAKE_DIARIZATION_EVENTS"])
+    crash_marker = events_file.with_suffix(".crashed")
+    hung_marker = events_file.with_suffix(".hung")
     for line in iter(sys.stdin.readline, ""):
         message = DiarizationMessage.from_line(line)
         _record("diarize")
         if mode == "crash_always" or (mode == "crash_once" and not crash_marker.exists()):
             crash_marker.touch()
             os._exit(CRASH_EXIT_CODE)
+        if mode == "hang_once" and not hung_marker.exists():
+            hung_marker.touch()
+            while True:
+                time.sleep(POLL_SEC)
         if mode == "hold_result":
             _wait_gate()
         _send("result", turns=_turns(Path(str(message.payload["audio_path"]))))

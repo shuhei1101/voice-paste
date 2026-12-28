@@ -13,13 +13,6 @@ constants:
     summary: 音量を変えるときに分ける回数。刷新前と同じ値
     value: '30'
     status: implemented
-  - name: FADE_JOIN_TIMEOUT_SEC
-    title: 打ち切ったフェードの終わりを待つ秒数
-    container: integrations/volume/adapter.py
-    usecase: 録音する
-    summary: 進行中のフェードを打ち切るときに、そのスレッドの終わりを待つ上限。刷新前と同じ値
-    value: '1.0'
-    status: implemented
   - name: SINGLE_WRITE_MAX_DELTA
     title: 1 回で書く音量の差
     container: integrations/volume/adapter.py
@@ -49,12 +42,17 @@ functions:
         required: true
         passing: positional
         description: 下げるのにかける秒数
+      - name: stop_timeout
+        type: TimeoutLimit
+        required: true
+        passing: keyword
+        description: 打ち切ったフェードのスレッドの終わりを待つ上限（recording.timeouts.fade_stop_sec）。main.py が部分適用する
     returns:
       type: float
       description: 下げる前の音量（0.0〜1.0）
     process: |-
       1. 音量のロックを取り、以降をその中で行う
-      2. 進行中のフェードを打ち切る（cancel_fade）
+      2. 進行中のフェードを打ち切る（cancel_fade(stop_timeout)）
       3. 打ち切ったフェードがあればその目標の音量を、無ければ既定の再生デバイスのマスター音量（0.0〜1.0）を COM を初期化して読み込んだ値を、下げる前の音量にする（_open_endpoint_volume）
          - 戻している途中に始まった録音でも、戻しの目標（元の音量）を下げる前の音量にする。下げている途中にもう一度下げることは、Recorder が録音中の開始を断るため起きない
          - pycaw・COM が例外を出した場合、VolumeControlError を送出する（理由に元の例外を残す）
@@ -136,12 +134,17 @@ functions:
         required: true
         passing: positional
         description: 戻すのにかける秒数
+      - name: stop_timeout
+        type: TimeoutLimit
+        required: true
+        passing: keyword
+        description: 打ち切ったフェードのスレッドの終わりを待つ上限（recording.timeouts.fade_stop_sec）。main.py が部分適用する
     returns:
       type: None
       description: なし
     process: |-
       1. 音量のロックを取り、以降をその中で行う
-      2. 進行中のフェードを打ち切る（cancel_fade。下げている途中のフェードを含む）
+      2. 進行中のフェードを打ち切る（cancel_fade(stop_timeout)。下げている途中のフェードを含む）
       3. volume を 0.0〜1.0 に収め、その音量へ変える（fade_to）
     exceptions:
       - name: VolumeControlError
@@ -235,7 +238,9 @@ functions:
       description: 打ち切ったフェードの目標の音量。進行中のフェードが無ければ None
     process: |-
       1. フェードのスレッドが動いていなければ、目標を None にして None を返却する
-      2. 打ち切りを通知し、スレッドの終わりを FADE_JOIN_TIMEOUT_SEC まで待つ
+      2. 打ち切りを通知し、スレッドの終わりを stop_timeout の秒数まで待つ
+         - 終わらない場合、手放して続ける（次に書き込むフェードと、音量が前後することがある）
+           - `[WARNING]` 音量のフェードが終わらないため手放した（上限値・設定のキー）
       3. 目標を返却し、None に戻す
     unit_tests:
       - name: test_cancel_fade_when_idle
@@ -244,10 +249,23 @@ functions:
         condition: フェードを始めていない、または始めたフェードが終わった後に呼ぶ
         mock: _open_endpoint_volume
         expected: None が返る
+      - name: test_cancel_fade_when_timeout
+        case: 正常
+        summary: 終わらないフェードを上限で手放す
+        condition: 音量の書き込みが合図まで戻らないフェードの間に、stop_timeout=0.1 秒で呼ぶ
+        mock: _open_endpoint_volume
+        expected: 1 秒以内に目標の音量が返り、WARNING のログに 0.1 秒と設定のキーが入る
     status: implemented
+    args:
+      - name: stop_timeout
+        type: TimeoutLimit
+        required: true
+        passing: positional
+        description: 打ち切ったフェードのスレッドの終わりを待つ上限（recording.timeouts.fade_stop_sec）。呼び出し元の引数をそのまま引き渡す
 lead: pycaw でのシステムの音量の下げ・戻しとフェードを受け持ち、録音中の音量の扱いを変えるときに参照する。
 tags:
   - name: topic:音量
     main: true
   - name: topic:windows
   - name: tool:pycaw
+  - name: topic:タイムアウト

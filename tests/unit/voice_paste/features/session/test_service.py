@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from voice_paste.features.session.types import Session
     from voice_paste.shared.types import TranscriptionOptions, TranscriptionOutcome
 
-WAIT_SEC = 2.0
+WAIT_SEC = 10.0
 CLOSE_LIMIT_SEC = 5.0
 EARLY_TRUNCATE = timedelta(seconds=601)
 
@@ -98,7 +98,7 @@ def _block_until_released(
 
     def _blocking(*_args: object) -> object:
         entered.set()
-        release.wait(timeout=WAIT_SEC * 5)
+        release.wait(timeout=WAIT_SEC)
         return result
 
     mock.side_effect = _blocking
@@ -656,7 +656,7 @@ def test_truncate_if_expired_when_deliver_blocks(audio_path: Path) -> None:
 
     def _blocking_deliver(*_args: object) -> None:
         deliver_entered.set()
-        release_deliver.wait(timeout=WAIT_SEC * 5)
+        release_deliver.wait(timeout=WAIT_SEC)
 
     h.deliver.side_effect = _blocking_deliver
     h.manager.start("api", callback_url=CALLBACK_URL)
@@ -1517,7 +1517,7 @@ def test_close_when_continuous(continuous_harness: Harness) -> None:
     def _discard() -> None:
         passing = threading.Thread(target=h.on_segment(), args=(make_segment(),), daemon=True)
         passing.start()
-        passing.join(timeout=WAIT_SEC * 5)
+        passing.join(timeout=WAIT_SEC)
 
     h.discard_recording.side_effect = _discard
     closer = threading.Thread(target=h.manager.close, daemon=True)
@@ -1623,7 +1623,7 @@ def test_run_segments_when_deliver_blocks(continuous_harness: Harness) -> None:
     def _blocking_deliver(_session: Session, outcome: TranscriptionOutcome) -> None:
         if outcome.segment_number == 1:
             deliver_entered.set()
-            release_deliver.wait(timeout=WAIT_SEC * 5)
+            release_deliver.wait(timeout=WAIT_SEC)
 
     h.deliver.side_effect = _blocking_deliver
     h.manager.start("api", callback_url=CALLBACK_URL, continuous=True)

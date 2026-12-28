@@ -196,6 +196,10 @@ items:
     summary: 常駐アプリ / 共通 / os_kind.py
   - page: MOD-50.py.yaml
     summary: 常駐アプリ / 共通 / settings.py
+  - page: MOD-170.py.yaml
+    summary: 常駐アプリ / 共通 / timeouts.py
+  - page: MOD-172.py.yaml
+    summary: 常駐アプリ / 共通 / serial_worker.py
   - page: MOD-48.py.yaml
     summary: 常駐アプリ / 共通 / types.py
   - page: MOD-105.py.yaml
@@ -280,6 +284,8 @@ items:
     summary: 外の端末の画面 / 共通 / kept-audio-db.ts
   - page: MOD-132.ts.yaml
     summary: 外の端末の画面 / 共通 / browser-storage.ts
+  - page: MOD-171.ts.yaml
+    summary: 外の端末の画面 / 共通 / web-settings.ts
   - page: MOD-133.ts.yaml
     summary: 外の端末の画面 / 共通 / format.ts
   - page: MOD-134.ts.yaml

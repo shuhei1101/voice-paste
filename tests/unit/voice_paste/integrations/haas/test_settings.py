@@ -168,3 +168,17 @@ def test_list_file_errors_when_unchanged(tmp_path: Path, monkeypatch: pytest.Mon
     # 検証
     assert errors == []
     read_focus_audio.assert_not_called()
+
+
+def test_haas_stop_wait_sec() -> None:
+    """停止にかかる待ちを返却する（正常系）。"""
+    from voice_paste.integrations.haas.settings import HaasSettings
+
+    # 準備
+    settings = HaasSettings.model_validate({"timeouts": {"connect_sec": 60}})
+
+    # 実行
+    stop_wait_sec = settings.stop_wait_sec()
+
+    # 検証
+    assert stop_wait_sec == 120

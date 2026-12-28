@@ -24,11 +24,11 @@ functions:
         required: true
         passing: positional
         description: 送信する JSON
-      - name: timeout_sec
-        type: float
+      - name: timeout
+        type: TimeoutLimit
         required: true
         passing: positional
-        description: 1 回の POST のタイムアウト（呼び出し元へ返却するは非機能要件の返送のタイムアウトを部分適用し、エンドポイントへ送信は設定の値を引き渡す）
+        description: 1 回の POST のタイムアウト（返送は api.timeouts.callback_sec、エンドポイントへ送信は preset_options.endpoint.timeout_sec）
       - name: headers
         type: Mapping[str, str]
         required: false
@@ -39,8 +39,8 @@ functions:
       type: PostResult
       description: 送信先が返却したステータスと Retry-After
     process: |-
-      1. httpx.Client(timeout=timeout_sec, follow_redirects=False) で headers を付けて POST する（リダイレクトで許していないホストへ行かず、認証のヘッダーを他の先へ流さない）
-         - httpx.TransportError（タイムアウト・接続できない）の場合、DeliveryError を送出する
+      1. httpx.Client(timeout は引数の秒数, follow_redirects=False) で headers を付けて POST する（リダイレクトで許していないホストへ行かず、認証のヘッダーを他の先へ流さない）
+         - httpx.TransportError（タイムアウト・接続できない）の場合、DeliveryError を送出する。httpx.TimeoutException の場合は、理由に上限値と設定のキーを含める（「送信先が 60 秒（設定 {キー}）以内に応答しませんでした」）
       2. Retry-After を秒に修正する（秒数はそのまま、HTTP の日付は今の時刻からの差。負の値は 0 にそろえる。無い・読み込めない場合は None）
       3. ステータスと Retry-After を PostResult で返却する（2xx 以外でも送出しない）
     exceptions:
@@ -88,7 +88,7 @@ functions:
         summary: タイムアウトは DeliveryError
         condition: エンドポイントが httpx.ReadTimeout を送出する
         mock: httpx.MockTransport
-        expected: DeliveryError が送出される
+        expected: DeliveryError が送出される。理由に上限値と設定のキーが入る
         exception: タイムアウトか接続できない
     refs:
       - to: LIB-9
@@ -101,3 +101,4 @@ tags:
     main: true
   - name: tool:httpx
   - name: action:送信
+  - name: topic:タイムアウト

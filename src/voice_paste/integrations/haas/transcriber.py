@@ -19,15 +19,10 @@ if TYPE_CHECKING:
 
     from voice_paste.integrations.haas.settings import HaasSettings
     from voice_paste.shared.settings import HintVocabularyWord
+    from voice_paste.shared.timeouts import TimeoutLimit
     from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
-
-HAAS_CONNECT_TIMEOUT_SEC: float = 3.0
-"""接続を待つ秒数。"""
-
-HAAS_RESPONSE_TIMEOUT_SEC: float = 200.0
-"""応答を待つ秒数。"""
 
 UNREACHABLE_ERRORS: tuple[type[httpx.TransportError], ...] = (
     httpx.NetworkError,
@@ -50,9 +45,11 @@ class HaasTranscriber:
         get_vocabulary: Callable[[], list[HintVocabularyWord]],
         get_settings: Callable[[], HaasSettings],
         ensure_server: Callable[[], object],
+        connect_timeout: TimeoutLimit,
+        response_timeout: TimeoutLimit,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        """サーバーのポートと、送信するたびに表記と読みの組・調整の値を読む関数を受ける。transport はテストで差し替える。
+        """サーバーのポートと、送信するたびに表記と読みの組・調整の値を読む関数と、接続・応答を待つ上限を受ける。transport はテストで差し替える。
 
         ensure_server は、サーバーの応答を確認し、無ければ起動して待つ関数。起動できなければ EngineError を送出する。
         """
@@ -60,6 +57,8 @@ class HaasTranscriber:
         self._get_vocabulary = get_vocabulary
         self._get_settings = get_settings
         self._ensure_server = ensure_server
+        self._connect_timeout = connect_timeout
+        self._response_timeout = response_timeout
         self._transport = transport
 
     def transcribe(
@@ -116,8 +115,9 @@ class HaasTranscriber:
                 resent = "・再送"
                 response = self._post(files, form)
         except httpx.HTTPError as error:
-            logger.exception("Haas の文字起こしに失敗した（%s%s）", type(error).__name__, resent)
-            msg = f"Haas のサーバーへ送信できない（{type(error).__name__}）"
+            reason = describe_transport_error(error, self._connect_timeout, self._response_timeout)
+            logger.exception("Haas の文字起こしに失敗した（%s%s）", reason, resent)
+            msg = f"Haas のサーバーへ送信できない（{reason}）"
             raise EngineError(msg) from error
 
         # 4. 成功なら起こした文字と文を返却する。それ以外はステータスと detail を理由にする
@@ -134,11 +134,22 @@ class HaasTranscriber:
 
     def _post(self, files: dict[str, tuple[str, bytes]], form: dict[str, str]) -> httpx.Response:
         """録音と項目を POST /transcriptions へ 1 回送信し、応答を返却する（ステータスは確認しない）。"""
-        timeout = httpx.Timeout(HAAS_RESPONSE_TIMEOUT_SEC, connect=HAAS_CONNECT_TIMEOUT_SEC)
+        timeout = httpx.Timeout(self._response_timeout.sec, connect=self._connect_timeout.sec)
         with httpx.Client(timeout=timeout, transport=self._transport) as client:
             return client.post(
                 f"http://127.0.0.1:{self._port}/transcriptions", files=files, data=form
             )
+
+
+def describe_transport_error(
+    error: httpx.HTTPError, connect_timeout: TimeoutLimit, response_timeout: TimeoutLimit
+) -> str:
+    """送信の失敗を例外の種類で表す。時間切れなら、待った側の上限値と設定のキーを添える。"""
+    name = type(error).__name__
+    if not isinstance(error, httpx.TimeoutException):
+        return name
+    is_connect = isinstance(error, httpx.ConnectTimeout)
+    return f"{name}・{connect_timeout if is_connect else response_timeout}"
 
 
 def _read_transcript(body: object) -> Transcript:

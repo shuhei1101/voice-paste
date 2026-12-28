@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated, cast
 
-from fastapi import APIRouter, FastAPI
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 if TYPE_CHECKING:
@@ -27,17 +29,53 @@ WEB_ASSETS_DIR_NAME: str = "assets"
 JS_MEDIA_TYPE: str = "text/javascript; charset=utf-8"
 """`/web/assets/` の下の `.js` の Content-Type。端末の `mimetypes`（Windows ではレジストリの値）に依らず RFC 9239 の型にする。"""
 
+WEB_SETTINGS_ELEMENT_ID: str = "web-settings"
+"""画面へ引き渡す設定値の JSON を持つ script 要素の id。画面の `web-settings.ts` と同じ値にする。"""
+
+HEAD_END_TAG: str = "</head>"
+"""設定値の要素を、直前に加えるタグ。"""
+
 web_page_router = APIRouter()
 
 
-@web_page_router.get("/web/")
-def serve_web_page() -> FileResponse:
-    """同梱した画面の HTML を、キャッシュさせずに返す。"""
-    return FileResponse(
-        WEB_DIR / WEB_PAGE_FILE,
-        media_type="text/html; charset=utf-8",
-        headers={"Cache-Control": "no-cache"},
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WebPageSettings:
+    """外の端末の画面へ引き渡す設定値。項目の名前が、画面の読む JSON のキーになる。"""
+
+    request_timeout_sec: float
+    """情報の取得の応答を待つ上限の秒数。"""
+
+    upload_timeout_sec: float
+    """音声の送信を始めてから、受け付けの応答を受け取るまで待つ上限の秒数。"""
+
+
+def render_web_page(html: str, settings: WebPageSettings) -> str:
+    """画面の HTML の `</head>` の前に、設定値の JSON を持つ script 要素を加える。"""
+    # ビルドした画面の誤り
+    if HEAD_END_TAG not in html:
+        msg = f"画面の HTML に {HEAD_END_TAG} が無い"
+        raise ValueError(msg)
+    # 値は数値だけのため、HTML のエスケープは要らない
+    element = (
+        f'<script type="application/json" id="{WEB_SETTINGS_ELEMENT_ID}">'
+        f"{json.dumps(asdict(settings))}</script>"
     )
+    return html.replace(HEAD_END_TAG, f"{element}{HEAD_END_TAG}", 1)
+
+
+def get_web_page_settings(request: Request) -> WebPageSettings:
+    """app に置いた、画面へ引き渡す設定値を返却する。"""
+    app = cast("FastAPI", request.app)
+    return cast("WebPageSettings", app.state.web_page_settings)
+
+
+@web_page_router.get("/web/")
+def serve_web_page(
+    settings: Annotated[WebPageSettings, Depends(get_web_page_settings)],
+) -> HTMLResponse:
+    """同梱した画面の HTML に設定値を埋め込み、キャッシュさせずに返す。"""
+    html = (WEB_DIR / WEB_PAGE_FILE).read_text(encoding="utf-8")
+    return HTMLResponse(render_web_page(html, settings), headers={"Cache-Control": "no-cache"})
 
 
 @web_page_router.get("/web")

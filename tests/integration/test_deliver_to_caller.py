@@ -20,12 +20,17 @@ from tests.integration.helpers import (
     Stack,
     windows,
 )
+from tests.support.settings import make_settings
 from voice_paste.features.outputs.callback.service import CALLBACK_RETRY_COUNT
 from voice_paste.shared.errors import EngineError
 from voice_paste.shared.types import GlossaryEntry
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import pytest
+
+    from voice_paste.shared.settings import Settings
 
 RECEIVER_DELAY_SEC = 1.0
 """受信先が返送を受け取ってから 2xx を返すまでの取り決めの上限（非機能要件の返送のタイムアウトと再送）。"""
@@ -283,6 +288,7 @@ def test_normal_when_continuous_segmenter_failed(stack: Stack) -> None:
     assert ending["text"] == ""
     assert "VAD が落ちた" in str(ending["error"])
     assert stack.microphone.streams[0].closed
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.post(f"/sessions/{session_id}/complete").status_code == 404
 
@@ -323,6 +329,28 @@ def test_error_when_callback_unreachable(stack: Stack, caplog: pytest.LogCapture
     assert len(stack.receiver.received) == 1 + CALLBACK_RETRY_COUNT
     errors = [record.getMessage() for record in caplog.records if record.levelno == logging.ERROR]
     assert any(session_id in message for message in errors)
+
+
+def test_error_when_callback_timeout(
+    stack_with_settings: Callable[[Settings], Stack], caplog: pytest.LogCaptureFixture
+) -> None:
+    """返送のタイムアウトを過ぎた送信を再送し、決めた回数まで応答が無ければログに書いて終える（異常系）。"""
+    # 準備: 受信先は、返送のタイムアウトより長く応答しない
+    caplog.set_level(logging.WARNING)
+    stack = stack_with_settings(make_settings(api={"timeouts": {"callback_sec": 0.2}}))
+    stack.receiver.delay_sec = RECEIVER_DELAY_SEC
+
+    # 実行
+    session_id = _complete_session(stack)
+
+    # 検証
+    assert stack.wait_for_idle()
+    assert len(stack.receiver.received) == 1 + CALLBACK_RETRY_COUNT
+    errors = [record.getMessage() for record in caplog.records if record.levelno == logging.ERROR]
+    assert any(
+        session_id in message and "0.2 秒（設定 api.timeouts.callback_sec）" in message
+        for message in errors
+    )
 
 
 def test_normal_when_receiver_waits_one_second(stack: Stack) -> None:

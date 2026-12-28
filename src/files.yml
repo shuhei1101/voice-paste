@@ -794,6 +794,23 @@ files:
         type: implements
       - to: CFG-1
         type: implements
+  - path: voice_paste/shared/timeouts.py
+    description: "タイムアウトの値と設定のキーの組・入れ子の待ちの大小の確認・設定画面に出さないタイムアウトのキーの導出を受け持ち、タイムアウトの扱いを変えるときに参照する。"
+    tags:
+      - topic:タイムアウト
+      - topic:設定
+      - topic:待ち時間
+    related:
+      - to: MOD-170
+        type: implements
+  - path: voice_paste/shared/serial_worker.py
+    description: "渡された処理を 1 本のデーモンスレッドで呼び出した順に実行する処理を受け持ち、呼び出し元を待たせずに順序を保つ処理を追加するときに参照する。"
+    tags:
+      - topic:スレッド
+      - topic:ワーカー
+    related:
+      - to: MOD-172
+        type: implements
   - path: voice_paste/shared/types.py
     description: "録音・結果・区間・用語集の行など feature の間を渡る型を受け持ち、feature をまたぐデータや関数の型を変えるときに参照する。"
     tags:

@@ -12,6 +12,7 @@ tags:
   - name: topic:標準入出力
   - name: action:停止
   - name: topic:環境変数
+  - name: topic:タイムアウト
 classes:
   - name: DiarizationWorkerClient
     title: 話者分離ワーカーの窓口
@@ -34,14 +35,14 @@ classes:
         type: Path
         access: 内部 (_)
         description: ワーカーが落ちたときのスタックを書き込むログの配置先（AppPaths.log_dir）
-      - name: _ready_timeout_sec
-        type: float
+      - name: _ready_timeout
+        type: TimeoutLimit
         access: 内部 (_)
-        description: ready を待つ上限（非機能要件。main.py が引き渡す）。最初の起動（モデルの取得を含む）にも再起動にもかける
-      - name: _stop_timeout_sec
-        type: float
+        description: ready を待つ上限（diarization.timeouts.ready_sec。main.py が引き渡す）。最初の起動（モデルの取得を含む）にも再起動にもかける
+      - name: _stop_timeout
+        type: TimeoutLimit
         access: 内部 (_)
-        description: 標準入力を閉じてから終了を待つ上限（非機能要件。main.py が引き渡す）
+        description: 標準入力を閉じてから終了を待つ上限（diarization.timeouts.stop_sec。main.py が引き渡す）
       - name: _idle_stop_sec
         type: float
         access: 内部 (_)
@@ -72,6 +73,10 @@ classes:
         type: Mapping[str, str]
         access: 内部 (_)
         description: 子プロセスの環境の元にする環境変数（main.py の build_handlers が environ を引き渡す）
+      - name: _result_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 音声を送信してから結果を待つ上限（diarization.timeouts.result_sec。main.py が引き渡す）
     methods:
       - name: diarize
         title: 話者分離
@@ -93,14 +98,18 @@ classes:
           1. _lock を取る（停止の最中なら、止め終えるまで待つ）
           2. _closed が真なら EngineError を送出する
           3. torch・transformers が環境にあるかを importlib.util.find_spec で確認し、無ければ EngineError を送出する
-          4. 子プロセスが無ければ、_environ をコピーして標準入出力を UTF-8 にした環境で起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを _ready_timeout_sec まで待つ
-             - error が届いた・子プロセスが終了した・上限を過ぎた場合、子プロセスを止めて EngineError を送出する
+          4. 子プロセスが無ければ、_environ をコピーして標準入出力を UTF-8 にした環境で起動し、config（モデルの ID・ログの配置先）を送信して ready・error・子プロセスの終了のどれかを _ready_timeout まで待つ
+             - error が届いた・子プロセスが終了した・上限を過ぎた場合、子プロセスを止めて EngineError を送出する（上限を過ぎた場合の理由に、上限値と設定のキーを含める）
              - `[INFO]` 話者分離ワーカーが立ち上がった（pid・かかった秒）
           5. diarize を送信し、result の turns を SpeakerTurn の並びにする
              - 子プロセスが応答の途中で終了し、_closed が真の場合、再起動せずに EngineError を送出する（常駐の終了で止めた）
              - それ以外で子プロセスが応答の途中で終了した場合、再起動して同じ音声をもう一度送信する（再送は 1 回だけ）
                - `[WARNING]` 話者分離ワーカーが落ちたので再起動する（終了コード）
              - 再送も異常終了した場合、_process を None にして EngineError を送出する（次の依頼で起動する）
+             - 送信してから _result_timeout の秒数までに結果が届かない場合、子プロセスを止めて _process を None にし、EngineError を送出する（理由に上限値と設定のキーを含める。同じ音声は再送せず、次の依頼で起動する）
+               - `[ERROR]` 話者分離ワーカーが応答しないため止めた（pid・上限値・設定のキー）
+               - terminate して _stop_timeout まで待っても終了しなければ kill する（起動の失敗・再起動で止める場合も同じ）
+               - `[WARNING]` 話者分離ワーカーが終了しないので止めた（kill・上限値・設定のキー）
              - ワーカーが error を返却した場合、再起動せずに EngineError を送出する
           6. 成否にかかわらず _last_finished を _now() にして _lock を放す
         exceptions:
@@ -117,6 +126,8 @@ classes:
             condition: 再送したワーカーも異常終了した
           - name: EngineError
             condition: ワーカーが error を返却した
+          - name: EngineError
+            condition: 結果が上限までに届かない
         unit_tests:
           - name: test_diarize
             case: 正常
@@ -174,10 +185,24 @@ classes:
           - name: test_diarize_when_ready_timeout
             case: 異常
             summary: ready が上限までに届かなければ子プロセスを止めて EngineError
-            condition: _ready_timeout_sec=0.1。子プロセスが何も返却しない
+            condition: _ready_timeout=0.1。子プロセスが何も返却しない
             mock: subprocess.Popen
-            expected: EngineError が送出され、子プロセスが止められる
+            expected: EngineError が送出され、子プロセスが止められる。理由に 0.1 秒と設定のキーが入る
             exception: モデルを読み込めず ready が届かない
+          - name: test_diarize_when_result_timeout
+            case: 異常
+            summary: 結果が上限までに届かなければ、止めて再送しない
+            condition: _result_timeout=0.1 秒。1 つ目の子プロセスは ready の後に何も返却しない。続けてもう一度 diarize を呼び、2 つ目の子プロセスは結果を返却する
+            mock: subprocess.Popen
+            expected: 1 回目は EngineError が送出され、理由に 0.1 秒と設定のキーが入り、子プロセスが止められる。2 回目は結果が返り、Popen が計 2 回呼ばれる
+            exception: 結果が上限までに届かない
+          - name: test_diarize_when_hung_worker_ignores_terminate
+            case: 異常
+            summary: 応答しない子プロセスが terminate でも終了しなければ、上限をログに書き込んで kill する
+            condition: _result_timeout=0.1 秒・_stop_timeout=0.2 秒。子プロセスは ready の後に何も返却せず、terminate しても終了しない
+            mock: subprocess.Popen
+            expected: EngineError が送出され、terminate の後に kill が呼ばれ、WARNING のログに 0.2 秒と設定のキーが入る
+            exception: 結果が上限までに届かない
       - name: stop_if_idle
         title: 使用されないワーカーの停止
         kind: メソッド
@@ -192,7 +217,7 @@ classes:
              - 取れなければ（処理中）False を返却する
           2. 子プロセスが無い・_last_finished が None・_now() − _last_finished が _idle_stop_sec 未満の場合、_lock を放して False を返却する
           3. _lock を持ったまま子プロセスを止める（停止の最中に来た依頼は、止め終えてから起動した子プロセスで処理される）
-             - 標準入力を閉じ、終了を _stop_timeout_sec 待つ。終了しなければ terminate して同じ時間待ち、それでも終了しなければ kill する
+             - 標準入力を閉じ、終了を _stop_timeout 待つ。終了しなければ terminate して同じ時間待ち、それでも終了しなければ kill する
                - `[WARNING]` 話者分離ワーカーが終了しないので止めた（terminate / kill）
              - _process を None にする
              - `[INFO]` 使用されない話者分離ワーカーを止めた（pid・最後の処理からの秒）
@@ -225,7 +250,7 @@ classes:
           - name: test_stop_if_idle_when_worker_hangs
             case: 正常
             summary: 標準入力を閉じても終了しなければ terminate・kill する
-            condition: _stop_timeout_sec=0.1、子プロセスの wait が 1 回目・2 回目ともタイムアウトする
+            condition: _stop_timeout=0.1、子プロセスの wait が 1 回目・2 回目ともタイムアウトする
             mock: subprocess.Popen
             expected: terminate の後に kill が呼ばれ、True が返る
       - name: close

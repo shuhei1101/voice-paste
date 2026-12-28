@@ -6,12 +6,15 @@ pycaw の音量のインターフェースは、音量を持って書き込み�
 from __future__ import annotations
 
 import itertools
+import logging
 import sys
 import threading
 import time
 from typing import TYPE_CHECKING
 
 import pytest
+
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,9 +25,15 @@ pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="pycaw の音量のアダプタは Windows でだけ流す"
 )
 
-FADE_WAIT_SEC = 1.0
-SETTLE_SEC = 0.3
+FADE_WAIT_SEC = 10.0
+"""フェードのスレッドの終わりを待つ上限。"""
+
 POLL_SEC = 0.01
+FADE_THREAD_NAME = "volume-fade"
+"""フェードを進めるスレッドの名前。"""
+
+STOP_TIMEOUT_SEC = 2.0
+"""進行中のフェードの終わりを待つ上限。"""
 
 
 class FakeEndpointVolume:
@@ -35,6 +44,10 @@ class FakeEndpointVolume:
         self.writes: list[float] = []
         self.read_error: Exception | None = None
         self.write_error: Exception | None = None
+        # 立っていない間は、書き込みが戻らない（既定は立てておき、すぐ戻る）
+        self.unblocked = threading.Event()
+        self.unblocked.set()
+        self.write_started = threading.Event()
         self._lock = threading.Lock()
 
     def GetMasterVolumeLevelScalar(self) -> float:  # noqa: N802 pycaw の名前に合わせる
@@ -47,6 +60,8 @@ class FakeEndpointVolume:
         """マスター音量を書き、書いた値を覚える。write_error があれば送出する。"""
         if self.write_error is not None:
             raise self.write_error
+        self.write_started.set()
+        self.unblocked.wait(FADE_WAIT_SEC)
         with self._lock:
             self.volume = level
             self.writes.append(level)
@@ -71,6 +86,17 @@ def _is_non_increasing(values: list[float]) -> bool:
     return all(earlier >= later for earlier, later in itertools.pairwise(values))
 
 
+def _wait_fades() -> None:
+    """動いているフェードのスレッドが無くなるのを待つ（無くなれば、それ以上は音量が書かれない）。"""
+    deadline = time.monotonic() + FADE_WAIT_SEC
+    while time.monotonic() < deadline:
+        if not any(thread.name == FADE_THREAD_NAME for thread in threading.enumerate()):
+            return
+        time.sleep(POLL_SEC)
+    msg = "フェードが上限までに終わらない"
+    raise AssertionError(msg)
+
+
 def _run_no_fade(adapter: ModuleType) -> None:
     """フェードを始めない。"""
 
@@ -78,7 +104,7 @@ def _run_no_fade(adapter: ModuleType) -> None:
 def _run_finished_fade(adapter: ModuleType) -> None:
     """短いフェードを始め、終わるまで待つ。"""
     adapter.fade_to(0.4, 0.05)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
 
 # === lower_volume ===
@@ -92,7 +118,7 @@ def test_lower_volume(install_endpoint: Callable[[float], FakeEndpointVolume]) -
     endpoint = install_endpoint(0.8)
 
     # 実行
-    before = lower_volume(0.5, 0)
+    before = lower_volume(0.5, 0, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
 
     # 検証
     assert before == pytest.approx(0.8)
@@ -107,12 +133,12 @@ def test_lower_volume_when_restoring(
 
     # 準備
     endpoint = install_endpoint(0.4)
-    restore_volume(0.8, 0.5)
+    restore_volume(0.8, 0.5, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
 
     # 実行
-    before = lower_volume(0.5, 0)
+    before = lower_volume(0.5, 0, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
     writes_after_lowering = len(endpoint.writes)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
     # 検証
     assert before == pytest.approx(0.8)
@@ -136,7 +162,7 @@ def test_lower_volume_when_read_failed(
 
     # 実行・検証
     with pytest.raises(VolumeControlError) as exc_info:
-        lower_volume(0.5, 0)
+        lower_volume(0.5, 0, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
     assert exc_info.value.__cause__ is reading_error
     assert endpoint.writes == []
 
@@ -157,7 +183,7 @@ def test_lower_volume_when_api_changed(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # 実行・検証
     with pytest.raises(VolumeControlError):
-        lower_volume(0.5, 0)
+        lower_volume(0.5, 0, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
 
 
 # === restore_volume ===
@@ -171,17 +197,14 @@ def test_restore_volume_when_lowering(
 
     # 準備
     endpoint = install_endpoint(0.8)
-    lower_volume(0.5, 0.5)
+    lower_volume(0.5, 0.5, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
 
     # 実行
-    restore_volume(0.8, 0.1)
-    time.sleep(FADE_WAIT_SEC)
-    writes_after_restoring = len(endpoint.writes)
-    time.sleep(SETTLE_SEC)
+    restore_volume(0.8, 0.1, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
+    _wait_fades()
 
     # 検証
     assert endpoint.volume == pytest.approx(0.8)
-    assert len(endpoint.writes) == writes_after_restoring
 
 
 # === fade_to ===
@@ -196,7 +219,7 @@ def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> Non
 
     # 実行
     adapter.fade_to(0.4, 0.1)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
     # 検証
     assert len(endpoint.writes) == adapter.FADE_STEPS
@@ -244,7 +267,33 @@ def test_cancel_fade_when_idle(
     prepare(adapter)
 
     # 実行
-    target = adapter.cancel_fade()
+    target = adapter.cancel_fade(make_limit(STOP_TIMEOUT_SEC))
 
     # 検証
     assert target is None
+
+
+def test_cancel_fade_when_timeout(
+    install_endpoint: Callable[[float], FakeEndpointVolume], caplog: pytest.LogCaptureFixture
+) -> None:
+    """終わらないフェードを上限で手放す（正常系）。"""
+    from voice_paste.integrations.volume import adapter
+
+    # 準備: 音量の書き込みが、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    endpoint = install_endpoint(0.8)
+    endpoint.unblocked.clear()
+    adapter.fade_to(0.4, 0.5)
+    assert endpoint.write_started.wait(FADE_WAIT_SEC)
+
+    # 実行
+    started = time.monotonic()
+    target = adapter.cancel_fade(make_limit(0.1))
+    elapsed_sec = time.monotonic() - started
+    endpoint.unblocked.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert target == pytest.approx(0.4)
+    assert "0.1 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text

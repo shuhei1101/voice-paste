@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     import ssl
     from collections.abc import Mapping
 
+    from voice_paste.shared.timeouts import TimeoutLimit
+
 
 @functools.cache
 def _ssl_context() -> ssl.SSLContext:
@@ -47,16 +49,20 @@ def _parse_retry_after(value: str | None) -> float | None:
 def post_json(
     url: str,
     payload: dict[str, object],
-    timeout_sec: float,
+    timeout: TimeoutLimit,
     headers: Mapping[str, str] | None = None,
 ) -> PostResult:
     """JSON を POST して、ステータスと Retry-After を返す。タイムアウトと接続できないことは DeliveryError にする。"""
     # 1. リダイレクトを追わずに headers を付けて POST する（許していないホストへ行かず、認証のヘッダーを他の先へ流さない）
     try:
         with httpx.Client(
-            timeout=timeout_sec, follow_redirects=False, verify=_ssl_context()
+            timeout=timeout.sec, follow_redirects=False, verify=_ssl_context()
         ) as client:
             response = client.post(url, json=payload, headers=headers)
+    except httpx.TimeoutException as error:
+        # 時間切れ: 変えられる設定のキーを添える
+        msg = f"送信先が {timeout} 以内に応答しませんでした"
+        raise DeliveryError(msg) from error
     except httpx.TransportError as error:
         # 例外の文には URL もヘッダーも書かず、例外の種類だけを残す（認証の値を出さない）
         msg = f"送信先へ送信できませんでした（{type(error).__name__}）"

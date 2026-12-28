@@ -85,8 +85,8 @@ def break_lock(tree: Path) -> None:
 POLL_INTERVAL_SEC: int = 30
 """実行の状態を確かめる間隔（秒）。GitHub API の上限（1 時間 5,000 回）をほかのリポジトリと共有するため、30 秒以上にする。"""
 
-COMPLETION_LIMIT_SEC: int = 90 * 60
-"""実行が終わるまで待つ上限（秒）。ジョブの `timeout-minutes` の最大（`unit` の 82 分）より長くする。"""
+COMPLETION_LIMIT_SEC: int = 25 * 60
+"""実行が終わるまで待つ上限（秒）。ジョブの `timeout-minutes` の最大（`unit`・`integration` の 20 分）に、ランナーの割り当てを待つ 5 分を加える。"""
 
 
 def wait_until_completed(run_id: str) -> None:

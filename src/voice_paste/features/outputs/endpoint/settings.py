@@ -43,7 +43,7 @@ class EndpointPresetOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     timeout_sec: float = Field(
-        default=1.5,
+        default=5.0,
         description="送信のタイムアウトの秒数",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
         ge=ENDPOINT_TIMEOUT_MIN_SEC,

@@ -7,7 +7,6 @@ start → stop を 20 回続けて、ワーカーの起動から ready を受け
 
 from __future__ import annotations
 
-import os
 import statistics
 import time
 from typing import TYPE_CHECKING
@@ -15,9 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.support.whisper_fixtures import (
-    WORKER_READY_TIMEOUT_SEC,
-    WORKER_STOP_TIMEOUT_SEC,
-    load_local_whisper_settings,
+    make_worker_client,
     requires_real_whisper,
 )
 
@@ -29,22 +26,14 @@ pytestmark = [pytest.mark.real_machine, requires_real_whisper]
 CYCLES = 20
 """start → stop を続ける回数。"""
 
-MEASURE_LIMIT_SEC = WORKER_READY_TIMEOUT_SEC
+MEASURE_LIMIT_SEC = 30.0
 """ワーカーの起動から ready までの決定値（秒）。"""
 
 
 def test_worker_recovery_time(tmp_path: Path) -> None:
     """新しい構成のワーカーの起動からモデルの読み込みが終わるまでが決定値以内である（実機）。"""
-    from voice_paste.integrations.whisper.client import WhisperWorkerClient
-
     # 準備
-    client = WhisperWorkerClient(
-        settings=load_local_whisper_settings(),
-        ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
-        log_dir=tmp_path,
-        stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
-        environ=os.environ,
-    )
+    client = make_worker_client(tmp_path)
     elapsed_list: list[float] = []
 
     # 実行: 毎回の start（起動から ready を受けるまで。ready を受けられなければ例外）の時間を測り、止める

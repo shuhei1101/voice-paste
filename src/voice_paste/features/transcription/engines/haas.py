@@ -8,6 +8,7 @@ from voice_paste.features.transcription.types import EngineOutput
 from voice_paste.integrations.haas.server import HaasServer
 from voice_paste.integrations.haas.settings import HaasSettings
 from voice_paste.integrations.haas.transcriber import HaasTranscriber
+from voice_paste.shared.timeouts import get_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -25,6 +26,9 @@ HAAS_SETTING_LABELS: dict[str, str] = {"model": "モデル", "dtype": "計算の
 HAAS_SETTING_SEPARATOR: str = "・"
 """通知に出す違う項目の名前をつなぐ文字。"""
 
+TIMEOUTS_KEY: str = "transcription.haas.timeouts"
+"""Haas のタイムアウトのまとまりの設定のキー。"""
+
 
 def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
     """Haas のサーバーを確認して文字起こしを作る。サーバーへ接続できなければ EngineError。"""
@@ -33,7 +37,12 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
 
     # 1. サーバーを作り、確認を始める前に止める関数を引き渡す
     settings = get_engine_settings(deps.settings, "haas", HaasSettings)
-    server = HaasServer(settings=settings)
+    connect_timeout = get_timeout(deps.settings, f"{TIMEOUTS_KEY}.connect_sec")
+    server = HaasServer(
+        settings=settings,
+        start_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.start_sec"),
+        connect_timeout=connect_timeout,
+    )
     deps.on_engine_created(server.stop)
 
     # 2. サーバーを確認する（接続できなければ EngineError のまま送出し、build_engine が切り戻す）
@@ -54,6 +63,8 @@ def start_haas(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
         get_vocabulary=deps.get_vocabulary,
         get_settings=get_haas_settings,
         ensure_server=server.ensure_started,
+        connect_timeout=connect_timeout,
+        response_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.response_sec"),
     )
 
     def transcribe(

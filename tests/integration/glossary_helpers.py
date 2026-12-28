@@ -19,6 +19,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import TextContent
 
 from tests.support.inprocess import free_port
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.features.correction.helpers import make_env
 from voice_paste.features.correction import (
     apply_glossary,
@@ -32,6 +33,7 @@ from voice_paste.features.session import SessionApiDeps
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
+from voice_paste.server.web_page import WebPageSettings
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 
 if TYPE_CHECKING:
@@ -44,7 +46,7 @@ if TYPE_CHECKING:
     from tests.unit.voice_paste.features.correction.helpers import GlossaryEnv, Row
 
 LOOPBACK = "127.0.0.1"
-START_TIMEOUT_SEC = 5.0
+START_TIMEOUT_SEC = 10.0
 """待ち受けの開始を待つ上限。"""
 
 CALL_TIMEOUT_SEC = 30.0
@@ -170,9 +172,10 @@ def build_glossary_stack(
         glossary_tools=env.deps,
         web_api=None,
         allowed_web_origins=[],
+        web_page_settings=WebPageSettings(request_timeout_sec=30.0, upload_timeout_sec=90.0),
     )
-    runner = ApiServerRunner(app, port)
-    assert runner.start(START_TIMEOUT_SEC)
+    runner = ApiServerRunner(app, port, stop_grace_sec=3, stop_timeout=make_limit(5.0))
+    assert runner.start(make_limit(START_TIMEOUT_SEC))
     return GlossaryStack(
         env=env, paths=paths, token=token.get_secret_value(), port=port, runner=runner
     )

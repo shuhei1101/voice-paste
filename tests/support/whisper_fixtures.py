@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -10,9 +11,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.support.timeouts import make_limit
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from voice_paste.integrations.whisper.client import WhisperWorkerClient
     from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "nfr" / "fixtures"
@@ -23,10 +27,16 @@ WHISPER_ENV_FILE = FIXTURES_DIR / "whisper.env"
 PASTE_LATENCY_RECORDING = RECORDINGS_DIR / "latency" / "20261002212623.wav"
 """話し終えてから貼り付くまでの時間を測る録音（先頭 10 秒を使う）。刷新前を測り直したのと同じ録音。特性テストが拾わないよう `recordings/latency/` に置く。"""
 
-WORKER_READY_TIMEOUT_SEC = 27.0
-"""非機能要件の文字起こしワーカーの立て直しの時間の決定値。"""
+WORKER_FIRST_READY_TIMEOUT_SEC = 600.0
+"""非機能要件の起動時の文字起こしワーカーの準備の待ち時間の決定値。"""
 
-WORKER_STOP_TIMEOUT_SEC = 2.0
+WORKER_READY_TIMEOUT_SEC = 60.0
+"""設定の既定の、文字起こしワーカーの再起動時の準備のタイムアウト。"""
+
+WORKER_OUTPUT_IDLE_TIMEOUT_SEC = 120.0
+"""非機能要件の文字起こしワーカーの無出力の時間の決定値。"""
+
+WORKER_STOP_TIMEOUT_SEC = 5.0
 """非機能要件の文字起こしワーカーの終わりを待つ時間の決定値。"""
 
 QUOTES = ("'", '"')
@@ -115,3 +125,18 @@ def local_whisper_yaml() -> str:
         literal = json.dumps(value)
         lines.append(f"    {key}: {literal}")
     return "\n".join(lines) + "\n"
+
+
+def make_worker_client(log_dir: Path) -> WhisperWorkerClient:
+    """固めた設定と決定値の待ち時間で、本物の文字起こしワーカーを起動する窓口を作る。"""
+    from voice_paste.integrations.whisper.client import WhisperWorkerClient
+
+    return WhisperWorkerClient(
+        settings=load_local_whisper_settings(),
+        first_ready_timeout=make_limit(WORKER_FIRST_READY_TIMEOUT_SEC),
+        ready_timeout=make_limit(WORKER_READY_TIMEOUT_SEC),
+        output_idle_timeout=make_limit(WORKER_OUTPUT_IDLE_TIMEOUT_SEC),
+        stop_timeout=make_limit(WORKER_STOP_TIMEOUT_SEC),
+        log_dir=log_dir,
+        environ=os.environ,
+    )

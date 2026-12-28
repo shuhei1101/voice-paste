@@ -29,7 +29,7 @@ pytestmark = [pytest.mark.real_machine, requires_real_diarization]
 CYCLES = 10
 """diarize → close を続ける回数。"""
 
-READY_LIMIT_SEC = 140.0
+READY_LIMIT_SEC = 60.0
 """起動から ready までの決定値（秒）。"""
 
 

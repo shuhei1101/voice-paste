@@ -1,0 +1,100 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書の棚卸しの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の待機の値・設定・エラー文言の変更で、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローは変わらない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向は変わらない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:00:43.153722+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 追加する設定を設定画面に表示しない案を推奨とし、画面の変更は既存の補助文の秒数のみのため。表示する案に決定した場合は todo に戻す
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: データ設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:33:09.086445+00:00'
+    note: 設定の設計書（CFG-1）にタイムアウトのキーを追加する
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:45:13.636044+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーのツール・引数は変わらない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM-1 の待つ上限 600 秒・再試行 2 回は変わらない。変更する接続のタイムアウトは NFR-1、設定のキーは CFG-1 に記載済みで、LLM-1 は NFR-1 を参照している
+    updated_by: planner
+    updated_at: '2026-12-28T05:48:10.486353+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: モデル・プロンプト・入力は変わらない
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品の追加・変更が無い
+    updated_by: planner
+    updated_at: '2026-12-28T04:56:47.642520+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:48:56.651414+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 録音の停止・完了の API の応答は、フェードの終了と消灯の抑止の解除の待ちを含めない。IF-6 の埋め込みが無い場合は、画面でタイムアウトを適用しない
+    updated_by: planner
+    updated_at: '2026-12-28T06:00:19.161815+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: NFR-1・TP-1 と使い方の手順書。詳細は更新ドキュメントの表を参照する
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:30.735129+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T07:50:19.673373+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T08:24:10.539765+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T09:56:19.349423+00:00'

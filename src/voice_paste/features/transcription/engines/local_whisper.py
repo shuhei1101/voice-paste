@@ -10,6 +10,7 @@ from voice_paste.integrations.whisper.client import (
     ensure_local_whisper_installed,
 )
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
+from voice_paste.shared.timeouts import get_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -18,11 +19,8 @@ if TYPE_CHECKING:
     from voice_paste.features.transcription.types import EngineDeps, EngineFn
     from voice_paste.shared.types import ProgressFn
 
-WORKER_READY_TIMEOUT_SEC: float = 27.0
-"""文字起こしワーカーの立て直しで ready を待つ上限。非機能要件の文字起こしワーカーの立て直しの時間の決定値。"""
-
-WORKER_STOP_TIMEOUT_SEC: float = 2.0
-"""文字起こしワーカーの終わりを待つ時間。非機能要件の文字起こしワーカーの終わりを待つ時間の決定値。"""
+TIMEOUTS_KEY: str = "transcription.local_whisper.timeouts"
+"""文字起こしワーカーのタイムアウトのまとまりの設定のキー。"""
 
 
 def start_local_whisper(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
@@ -36,9 +34,11 @@ def start_local_whisper(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]
     # 2. 文字起こしワーカーを作る
     worker = WhisperWorkerClient(
         settings=get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings),
-        ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
+        first_ready_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.first_ready_sec"),
+        ready_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.ready_sec"),
+        output_idle_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.output_idle_sec"),
+        stop_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.stop_sec"),
         log_dir=deps.paths.log_dir,
-        stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
         environ=deps.environ,
         creationflags=deps.worker_creationflags,
     )

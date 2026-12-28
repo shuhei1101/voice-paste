@@ -25,6 +25,9 @@ const REST_COLOR = [209, 217, 224];
 
 type Options = { paused?: boolean; scheme?: "light" | "dark" };
 
+/** 描画と途切れの判定を待つ上限 */
+const WAIT_OPTIONS = { timeout: 10_000 };
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -116,10 +119,11 @@ test("test_recording_waveform", async () => {
   const silent = paintedHeight(host, LAST_BAR_X);
   // 実行
   meter.read.mockReturnValue(0.8);
-  await sleep(200);
   // 検証
+  await vi.waitFor(() => {
+    expect(paintedHeight(host, LAST_BAR_X)).toBeGreaterThan(30);
+  }, WAIT_OPTIONS);
   expect(silent).toBe(2);
-  expect(paintedHeight(host, LAST_BAR_X)).toBeGreaterThan(30);
   expect(paintedColor(host, LAST_BAR_X)).toEqual(RECORDING_COLOR);
   expect(findCanvas(host)).toHaveAttribute("aria-hidden", "true");
 });
@@ -153,9 +157,10 @@ test("test_recording_waveform_when_reduced_motion", async () => {
   meter.read.mockReturnValue(0.5);
   // 実行
   const { host } = renderWaveform();
-  await sleep(200);
   // 検証
-  expect(paintedColor(host, METER_FIRST_X)).toEqual(RECORDING_COLOR);
+  await vi.waitFor(() => {
+    expect(paintedColor(host, METER_FIRST_X)).toEqual(RECORDING_COLOR);
+  }, WAIT_OPTIONS);
   expect(paintedColor(host, METER_LAST_X)).toEqual(REST_COLOR);
 });
 
@@ -264,10 +269,10 @@ test("test_recording_waveform_when_stalled", async () => {
   meter.read.mockReturnValue(null);
   const { host } = renderWaveform();
   expect(findCanvas(host)).not.toBeNull();
-  // 実行
-  await sleep(1200);
-  // 検証
-  expect(findCanvas(host)).toBeNull();
+  // 実行・検証
+  await vi.waitFor(() => {
+    expect(findCanvas(host)).toBeNull();
+  }, WAIT_OPTIONS);
   expect(log.warn).toHaveBeenCalledTimes(1);
   meter.read.mockReturnValue(0.8);
   await vi.waitFor(() => {

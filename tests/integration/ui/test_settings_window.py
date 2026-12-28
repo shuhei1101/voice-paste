@@ -461,16 +461,19 @@ def test_group_menu_keeps_values(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_for_every_setting_key(open_window: Callable[..., Opened]) -> None:
-    """settings.yaml の全てのキーに欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）。"""
+    """settings.yaml の全てのキーに、設定画面に出さないタイムアウトを除いて欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）。"""
 
     # 実行
     window = open_window().window
 
     # 検証
-    for key in _leaf_keys(load_test_default_settings()):
-        assert window.findChild(QWidget, f"field_{key}") or window.findChild(
-            QWidget, f"hotkey_{key}"
-        ), f"{key} の欄が無い"
+    keys = list(_leaf_keys(load_test_default_settings()))
+    shown = {
+        key
+        for key in keys
+        if window.findChild(QWidget, f"field_{key}") or window.findChild(QWidget, f"hotkey_{key}")
+    }
+    assert set(keys) - shown == {key for key in keys if ".timeouts." in key}
 
 
 @pytest.mark.parametrize(
@@ -1508,11 +1511,11 @@ def test_preset_options_fields(open_window: Callable[..., Opened]) -> None:
 
     # 検証
     assert _field(window, "preset_options.browser.open_delay_sec", QLineEdit).text() == "3.0"
-    assert _field(window, "preset_options.endpoint.timeout_sec", QLineEdit).text() == "1.5"
+    assert _field(window, "preset_options.endpoint.timeout_sec", QLineEdit).text() == "5.0"
     notes = [label.text() for label in window.findChildren(QLabel)]
     assert "貼り付けてから Enter を送信するまでの秒数は「出力先」の値を使う。" in notes
     assert (
-        "既定は 1.5 秒で、10 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。"
+        "既定は 5 秒で、600 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。"
         in notes
     )
 
@@ -2946,16 +2949,16 @@ def test_input_check_when_preset_hotkey_overlap(open_window: Callable[..., Opene
 
 
 def test_input_check_when_timeout_out_of_range(open_window: Callable[..., Opened]) -> None:
-    """エンドポイントへ送信のタイムアウトが 0.5〜10 の外: 「0.5〜10 の値を入れてください。」を出す。"""
+    """エンドポイントへ送信のタイムアウトが 0.5〜600 の外: 「0.5〜600 の値を入れてください。」を出す。"""
     # 準備
     opened = open_window()
-    _set_text(opened.window, "preset_options.endpoint.timeout_sec", "11")
+    _set_text(opened.window, "preset_options.endpoint.timeout_sec", "601")
 
     # 実行
     _click(opened.window, "save_button")
 
     # 検証
-    message = "0.5〜10 の値を入れてください。"
+    message = "0.5〜600 の値を入れてください。"
     assert (
         find(opened.window, QLabel, "error_preset_options.endpoint.timeout_sec").text() == message
     )

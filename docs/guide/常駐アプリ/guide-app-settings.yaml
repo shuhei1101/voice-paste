@@ -13,6 +13,7 @@ tags:
   - name: topic:エンジン
   - name: tool:yaml
   - name: action:保存
+  - name: topic:タイムアウト
 status: current
 visibility: public
 rev: 1
@@ -107,6 +108,21 @@ tips:
 
       記載方法の見本は、リポジトリの `config/settings.sample.yaml` にあります。
       `--data-dir` を指定して起動した場合は、`settings.yaml` を指定したフォルダから読み込み、`settings.local.yaml` を読み込みません。
+  - title: タイムアウトを変更する
+    body: |-
+      時間切れのログには、上限の秒数と設定のキーが出力されます。
+      処理が遅いだけの場合は、`settings.yaml` に同じキーを記載して、秒数を長くしてください。
+      次の例は、Haas のサーバーの起動を待つ上限を 180 秒に変更します。
+
+      ```yaml
+      transcription:
+        haas:
+          timeouts:
+            start_sec: 180
+      ```
+
+      エンドポイントへの送信のタイムアウトのみ、設定画面でも変更できます。
+      キーの一覧は [設定](id:CFG-1) にあります。
   - title: 全ての設定を既定に戻す
     body: |-
       設定画面の左下の「既定に戻す」を押し、確認のダイアログで「既定に戻す」を選んでください。

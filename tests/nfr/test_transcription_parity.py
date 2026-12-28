@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 from typing import TYPE_CHECKING
@@ -18,10 +17,8 @@ import pytest
 from tests.support.whisper_fixtures import (
     FIXTURES_DIR,
     RECORDINGS_DIR,
-    WORKER_READY_TIMEOUT_SEC,
-    WORKER_STOP_TIMEOUT_SEC,
     YOGO_FILE,
-    load_local_whisper_settings,
+    make_worker_client,
 )
 
 if TYPE_CHECKING:
@@ -52,15 +49,7 @@ def _no_split(audio_path: Path, options: TranscriptionOptions, out_dir: Path) ->
 @pytest.fixture(scope="module")
 def worker_client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[WhisperWorkerClient]:
     """固めた設定で文字起こしワーカーの窓口を立てる。ワーカーは終了時に止める。"""
-    from voice_paste.integrations.whisper.client import WhisperWorkerClient
-
-    client = WhisperWorkerClient(
-        settings=load_local_whisper_settings(),
-        ready_timeout_sec=WORKER_READY_TIMEOUT_SEC,
-        log_dir=tmp_path_factory.mktemp("log"),
-        stop_timeout_sec=WORKER_STOP_TIMEOUT_SEC,
-        environ=os.environ,
-    )
+    client = make_worker_client(tmp_path_factory.mktemp("log"))
     client.start()
     yield client
     client.stop()

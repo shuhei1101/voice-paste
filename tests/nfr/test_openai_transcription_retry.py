@@ -14,6 +14,7 @@ import pytest
 from pydantic import SecretStr
 
 from tests.support.settings import load_test_default_settings
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.settings_helpers import field_as
 from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.shared.errors import EngineError
@@ -52,6 +53,8 @@ def test_openai_transcription_retry(tmp_path: Path) -> None:
             load_test_default_settings().transcription, "openai", OpenAISettings
         ).model_copy(update={"base_url": BASE_URL}),
         api_key=SecretStr("sk-test"),
+        connect_timeout=make_limit(10.0),
+        response_timeout=make_limit(600.0),
         sleep=sleep,
         uniform=uniform,
         transport=httpx.MockTransport(handler),

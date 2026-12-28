@@ -45,6 +45,22 @@ __all__ = ["FakeClock", "make_session", "make_ui_deps"]
 WidgetT = TypeVar("WidgetT", bound=QWidget)
 
 
+REDRAW_WAIT_MS = 10000
+"""描き直しで画面の内容が変わるのを待つ上限（ミリ秒）。"""
+
+REDRAW_POLL_MS = 20
+"""画面の内容が変わったかを確かめる間隔（ミリ秒）。"""
+
+
+def wait_for_redraw(condition: Callable[[], bool]) -> bool:
+    """condition が True になるか REDRAW_WAIT_MS が過ぎるまで、イベントを処理しながら待ち、True になったかを返す。"""
+    for _ in range(REDRAW_WAIT_MS // REDRAW_POLL_MS):
+        if condition():
+            return True
+        QTest.qWait(REDRAW_POLL_MS)
+    return condition()
+
+
 def fixed_hotkey_settings() -> Settings:
     """ホットキーを OS の既定に頼らず固定した設定を返す（録音の開始は貼り付けて送信と同じキー）。"""
     return make_settings(

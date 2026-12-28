@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import Stack, make_audio, wait_until
+from tests.integration.helpers import WAIT_SEC, Stack, make_audio, wait_until
 from voice_paste.shared.errors import EngineError
 from voice_paste.shared.types import GlossaryEntry
 
@@ -60,7 +60,7 @@ def test_normal_when_in_progress(stack: Stack, tmp_path: Path) -> None:
     def hook(audio_path: Path, on_progress: Callable[[float, float], None]) -> None:
         on_progress(4.2, 10.0)
         reported["count"] += 1
-        stack.engine.release.wait(timeout=5.0)
+        stack.engine.release.wait(timeout=WAIT_SEC)
 
     stack.engine.hook = hook
     audio = make_audio("webm", tmp_path)
@@ -101,7 +101,7 @@ def test_normal_when_engine_reports_no_progress(
 
     def hook(audio_path: Path, on_progress: Callable[[float, float], None]) -> None:
         started["count"] += 1
-        stack.engine.release.wait(timeout=5.0)
+        stack.engine.release.wait(timeout=WAIT_SEC)
 
     stack.engine.hook = hook
     job_id = stack.submit_audio(make_audio("webm", tmp_path))

@@ -256,7 +256,7 @@ constraints:
     constraint: 起動ごとに作るトークンの一致。Host・Origin の確認方法は 録音を開始する と同じ
   - item: タイムアウト
     constraint: 制限なし
-    notes: 文字起こしを待たずに 202 を返却する
+    notes: 文字起こしと、音量を戻す処理・画面の消灯の抑止の解除の終わりを待たずに 202 を返却する。連続録音は、最後の区間を区切り終えるのを、設定の `recording.timeouts.segment_stop_sec` まで待ってから返却する
 test_file: tests/integration/test_complete_session.py
 aliases:
   - POST /sessions/{session_id}/complete

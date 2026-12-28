@@ -12,11 +12,16 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from tests.integration.helpers import (
+    DIARIZATION_RESULT_KEY,
+    DIARIZATION_RESULT_TIMEOUT_SEC,
     SAMPLE_RATE,
+    WAIT_SEC,
     FakeDiarizer,
     Stack,
     build_diarization_client,
     make_audio,
+    record_processes,
+    start_fake_whisper_engine,
     use_fake_diarization_worker,
     wait_until,
     windows,
@@ -62,6 +67,22 @@ def _speech_phases(*spans: tuple[float, float]) -> tuple[tuple[float, int], ...]
     return tuple(phases)
 
 
+UNRESPONSIVE_SEC = 0.5
+"""応答しないワーカーを止めるまでの上限。テストで待てる短い値にする。"""
+
+OUTPUT_IDLE_KEY = "transcription.local_whisper.timeouts.output_idle_sec"
+"""文字起こしワーカーの無出力の時間の設定のキー。"""
+
+
+@pytest.fixture
+def whisper_stops() -> Iterator[list[Callable[[], None]]]:
+    """テストが起動したエンジンを止める関数を覚え、テストの後に呼ぶ。"""
+    stops: list[Callable[[], None]] = []
+    yield stops
+    for stop in stops:
+        stop()
+
+
 @pytest.fixture
 def diarization_clients() -> Iterator[list[DiarizationWorkerClient]]:
     """テストが作った話者分離ワーカーの窓口を覚え、テストの後に子プロセスを止める。"""
@@ -72,10 +93,14 @@ def diarization_clients() -> Iterator[list[DiarizationWorkerClient]]:
 
 
 def _use_worker_client(
-    stack: Stack, tmp_path: Path, clients: list[DiarizationWorkerClient]
+    stack: Stack,
+    tmp_path: Path,
+    clients: list[DiarizationWorkerClient],
+    *,
+    result_timeout_sec: float = DIARIZATION_RESULT_TIMEOUT_SEC,
 ) -> None:
     """一式の文字起こしの話者分離を、偽の話者分離ワーカーを起動する本物の窓口にする。"""
-    client = build_diarization_client(tmp_path)
+    client = build_diarization_client(tmp_path, result_timeout_sec=result_timeout_sec)
     clients.append(client)
     stack.diarization.diarize = client.diarize
 
@@ -155,7 +180,7 @@ def test_normal_when_queued_in_order(stack: Stack, tmp_path: Path) -> None:
 
     def hook(audio_path: Path, on_progress: Callable[[float, float], None]) -> None:
         started.append(_job_id_of(audio_path))
-        stack.engine.release.wait(timeout=5.0)
+        stack.engine.release.wait(timeout=WAIT_SEC)
 
     stack.engine.hook = hook
     audio = make_audio("webm", tmp_path)
@@ -200,6 +225,48 @@ def test_error_when_transcription_failed(
     assert first_id in [_job_id_of(path) for path in history_audio]
     assert any(first_id in line and "失敗" in line for line in caplog.text.splitlines())
     stack.notify.assert_not_called()
+
+
+def test_error_when_transcription_worker_unresponsive(
+    web_stack: Callable[..., Stack],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    whisper_stops: list[Callable[[], None]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """出力が途絶えた文字起こしワーカーを停止し、ジョブを failed にして、起動し直したワーカーで次のジョブへ進む（異常系）。"""
+    # 準備: 無出力の時間を短くした本物のエンジンで、1 件目に応答しないワーカーを起動する
+    caplog.set_level(logging.INFO)
+    processes = record_processes(monkeypatch)
+    settings = make_settings(
+        transcription={"local_whisper": {"timeouts": {"output_idle_sec": UNRESPONSIVE_SEC}}}
+    )
+    engine_fn, stop, worker = start_fake_whisper_engine(
+        tmp_path, monkeypatch, settings, "二件目の文"
+    )
+    whisper_stops.append(stop)
+    stack = web_stack(settings=settings, engine_fn=engine_fn)
+    audio = make_audio("webm", tmp_path)
+
+    # 実行
+    first_id = stack.submit_audio(audio)
+    second_id = stack.submit_audio(audio)
+    assert stack.wait_for_job(first_id, "failed")
+    assert stack.wait_for_job(second_id, "done")
+
+    # 検証: 1 件目は失敗し、理由に上限値と設定のキーが残る。起動し直したワーカーが受けたのは 2 件目だけ
+    first = cast("dict[str, object]", stack.get_job(first_id).json())
+    assert "文字起こしに失敗した" in str(first["error"])
+    assert first["text"] is None
+    assert first["lines"] is None
+    assert any(
+        first_id in line and f"0.5 秒（設定 {OUTPUT_IDLE_KEY}）" in line
+        for line in caplog.text.splitlines()
+    )
+    assert processes[0].poll() is not None
+    first_pid, second_pid = worker.pids("start")
+    assert worker.pids("transcribe") == [first_pid, second_pid]
+    assert stack.get_job(second_id).json()["text"] == "二件目の文"
 
 
 def test_normal_when_glossary_preset(web_stack: Callable[..., Stack], tmp_path: Path) -> None:
@@ -424,3 +491,37 @@ def test_error_when_diarization_model_load_failed(
     assert len(stack.engine.audio_paths) == 1
     assert stack.get_job(second_id).json()["text"] == "二件目の文"
     assert any(first_id in line and "失敗" in line for line in caplog.text.splitlines())
+
+
+def test_error_when_diarization_worker_unresponsive(
+    stack: Stack,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    diarization_clients: list[DiarizationWorkerClient],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """結果のタイムアウトを過ぎた話者分離ワーカーを停止し、ジョブを failed にして、次に話者分離を指定したジョブで起動し直す（異常系）。"""
+    # 準備: 最初の分離に応答しないワーカーで、話者分離を指定したジョブを 2 件積む
+    caplog.set_level(logging.INFO)
+    processes = record_processes(monkeypatch)
+    worker = use_fake_diarization_worker(tmp_path, monkeypatch, "hang_once")
+    _use_worker_client(stack, tmp_path, diarization_clients, result_timeout_sec=UNRESPONSIVE_SEC)
+    stack.engine.responses = [["一人目の文"], ["二人目の文"]]
+    audio = make_audio("webm", tmp_path, seconds=4.0)
+
+    # 実行
+    first_id = stack.submit_audio(audio, options={"diarize": True})
+    second_id = stack.submit_audio(audio, options={"diarize": True})
+    assert stack.wait_for_job(first_id, "failed")
+    assert stack.wait_for_job(second_id, "done")
+
+    # 検証: 1 件目は失敗し、理由に上限値と設定のキーが残る。起動し直したワーカーが受けたのは 2 件目だけ
+    assert stack.get_job(first_id).json()["text"] is None
+    assert any(
+        first_id in line and f"0.5 秒（設定 {DIARIZATION_RESULT_KEY}）" in line
+        for line in caplog.text.splitlines()
+    )
+    assert processes[0].poll() is not None
+    first_pid, second_pid = worker.pids("start")
+    assert worker.pids("diarize") == [first_pid, second_pid]
+    assert stack.get_job(second_id).json()["text"] == "話者A: 一人目の文\n話者B: 二人目の文"

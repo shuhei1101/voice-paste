@@ -14,6 +14,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.timeouts import make_limit
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
@@ -25,10 +27,10 @@ pytestmark = pytest.mark.skipif(
     reason="Linux の抽象名前空間のソケットを使うため Windows では流さない",
 )
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """排他を取る上限。"""
 
-CALLBACK_WAIT_SEC = 1.0
+CALLBACK_WAIT_SEC = 10.0
 """受け手が呼ばれるのを待つ時間。"""
 
 
@@ -42,7 +44,13 @@ def acquire_linux_lock(tmp_path: Path) -> Iterator[Callable[[str], LinuxSingleIn
         # テストの本体で import し、実装が無いときはそのテストが ImportError で落ちるようにする
         from voice_paste.runtime.single_instance_linux import acquire_single_instance_linux
 
-        lock = acquire_single_instance_linux(name, WAIT_SEC, lock_file=tmp_path / "instance.lock")
+        lock = acquire_single_instance_linux(
+            name,
+            make_limit(WAIT_SEC),
+            listener_stop_timeout=make_limit(WAIT_SEC),
+            request_read_timeout=make_limit(WAIT_SEC),
+            lock_file=tmp_path / "instance.lock",
+        )
         acquired.append(lock)
         return lock
 

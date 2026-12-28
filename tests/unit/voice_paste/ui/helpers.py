@@ -64,7 +64,9 @@ def make_ui_deps(
 ) -> UiDeps:
     """全ての関数を Mock にした UiDeps を作る。settings は get_settings が返す設定（既定は既定の設定）、overrides は項目ごとの差し替え。"""
     from tests.unit.voice_paste.settings_helpers import load_test_default_settings
+    from voice_paste.main import SETTINGS_MODEL
     from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
+    from voice_paste.shared.timeouts import timeout_setting_keys
     from voice_paste.ui.controller import UiDeps as UiDepsModel
 
     fields: dict[str, object] = {
@@ -108,6 +110,9 @@ def make_ui_deps(
         "end_settings_editing": MagicMock(return_value=None),
     }
     fields.update(overrides)
+    # タイムアウトのまとまりは、アプリと同じく常に欄を出さない
+    hidden_keys = cast("frozenset[str]", fields["hidden_setting_keys"])
+    fields["hidden_setting_keys"] = hidden_keys | timeout_setting_keys(SETTINGS_MODEL)
     # 項目の値は Mock のため、項目名を引数名にして渡す
     return cast("Callable[..., UiDeps]", UiDepsModel)(**fields)
 

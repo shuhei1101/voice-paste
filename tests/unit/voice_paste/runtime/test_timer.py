@@ -6,10 +6,13 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from typing import TYPE_CHECKING
 
 import pytest
+
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -17,7 +20,7 @@ if TYPE_CHECKING:
     from voice_paste.runtime.timer import RepeatingTimer
 
 INTERVAL_SEC = 0.01
-WAIT_SEC = 1.0
+WAIT_SEC = 10.0
 POLL_SEC = 0.005
 
 
@@ -61,7 +64,7 @@ def test_start(timers: list[RepeatingTimer]) -> None:
 
     # 準備
     action = CountingAction()
-    timer = RepeatingTimer(action, INTERVAL_SEC)
+    timer = RepeatingTimer(action, INTERVAL_SEC, make_limit(WAIT_SEC))
     timers.append(timer)
 
     # 実行
@@ -80,7 +83,7 @@ def test_start_when_action_raised(
     # 準備
     caplog.set_level(logging.ERROR)
     action = CountingAction(raise_on_first=True)
-    timer = RepeatingTimer(action, INTERVAL_SEC)
+    timer = RepeatingTimer(action, INTERVAL_SEC, make_limit(WAIT_SEC))
     timers.append(timer)
 
     # 実行
@@ -97,7 +100,7 @@ def test_stop(timers: list[RepeatingTimer]) -> None:
 
     # 準備
     action = CountingAction()
-    timer = RepeatingTimer(action, INTERVAL_SEC)
+    timer = RepeatingTimer(action, INTERVAL_SEC, make_limit(WAIT_SEC))
     timers.append(timer)
     timer.start()
     assert _wait_until(lambda: action.count >= 1)
@@ -110,3 +113,33 @@ def test_stop(timers: list[RepeatingTimer]) -> None:
     # 検証
     assert action.count == count_after_stop
     assert not timer.is_alive()
+
+
+def test_stop_when_action_running(caplog: pytest.LogCaptureFixture) -> None:
+    """呼んだ関数が終わらなくても、上限で戻る（正常系）。"""
+    from voice_paste.runtime.timer import RepeatingTimer
+
+    # 準備: 呼んだ関数は、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    entered = threading.Event()
+    release = threading.Event()
+
+    def _action() -> None:
+        """呼ばれたことを知らせ、合図まで戻らない。"""
+        entered.set()
+        release.wait(WAIT_SEC)
+
+    timer = RepeatingTimer(_action, INTERVAL_SEC, make_limit(0.1))
+    timer.start()
+    assert entered.wait(WAIT_SEC)
+
+    # 実行
+    started = time.monotonic()
+    timer.stop()
+    elapsed_sec = time.monotonic() - started
+    release.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert "0.1 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text

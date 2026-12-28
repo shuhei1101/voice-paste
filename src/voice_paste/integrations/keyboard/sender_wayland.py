@@ -26,6 +26,7 @@ from voice_paste.shared.errors import DeliveryError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from voice_paste.shared.timeouts import TimeoutLimit
     from voice_paste.shared.types import EnterModifier
 
 logger = logging.getLogger(__name__)
@@ -60,10 +61,12 @@ class UInputKeyboard:
     def __init__(self) -> None:
         """仮想キーボードはまだ開かない。"""
         self._device: UInput | None = None
+        # フォーカスしているウィンドウの確認を待つ上限。開いていなければ None
+        self._focused_window_timeout: TimeoutLimit | None = None
         self._lock = threading.Lock()
 
-    def open(self) -> None:
-        """仮想キーボードを作り、コンポジターが入力の機器として受け付けるまで待つ。開いていれば何もしない。"""
+    def open(self, focused_window_timeout: TimeoutLimit) -> None:
+        """フォーカスしているウィンドウの確認を待つ上限を受けて仮想キーボードを作り、コンポジターが入力の機器として受け付けるまで待つ。開いていれば何もしない。"""
         with self._lock:
             # 開いているか
             if self._device is not None:
@@ -75,6 +78,7 @@ class UInputKeyboard:
                 # `/dev/uinput` を開く権限が無い・uinput が無い
                 msg = f"キーの送信の機器を開けません（{error}）"
                 raise DeliveryError(msg) from error
+            self._focused_window_timeout = focused_window_timeout
             time.sleep(DEVICE_READY_SEC)
             logger.info("仮想キーボードを開いた")
 
@@ -83,6 +87,9 @@ class UInputKeyboard:
         # 1. 開いていなければ断る
         with self._lock:
             device = self._opened_device()
+            focused_window_timeout = self._focused_window_timeout
+            if focused_window_timeout is None:
+                raise DeliveryError(NOT_OPENED_MESSAGE)
 
             # 2. 貼り付けのキーを修飾キーと主キーに分け、キーコードに替える
             modifiers, main_key = split_paste_key(paste_key)
@@ -99,7 +106,7 @@ class UInputKeyboard:
             time.sleep(FOCUS_SETTLE_SEC)
 
             # 4. フォーカスしているウィンドウが端末アプリか（読めずに空のときは設定のキーのまま）
-            wm_class = read_focused_wm_class()
+            wm_class = read_focused_wm_class(focused_window_timeout)
             sent_key = paste_key
             if any(name.lower() in TERMINAL_WM_CLASSES for name in wm_class):
                 # 端末アプリ: Ctrl+V は貼り付けにならないため Ctrl+Shift+V に替える
@@ -135,6 +142,7 @@ class UInputKeyboard:
                 return
             self._device.close()
             self._device = None
+            self._focused_window_timeout = None
 
     def _opened_device(self) -> UInput:
         """開いている仮想キーボードを返す。開いていなければ DeliveryError（ロックを取った中で呼ぶ）。"""

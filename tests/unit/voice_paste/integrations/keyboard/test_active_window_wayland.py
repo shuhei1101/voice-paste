@@ -11,6 +11,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
+
 FOCUSED_WINDOW_COMMAND = (
     "gdbus",
     "call",
@@ -24,7 +26,7 @@ FOCUSED_WINDOW_COMMAND = (
 )
 """拡張 Focused Window D-Bus の Get を呼ぶ gdbus の引数。"""
 
-FOCUSED_WINDOW_TIMEOUT_SEC = 1.0
+FOCUSED_WINDOW_TIMEOUT_SEC = 10.0
 """gdbus の応答を待つ秒数。"""
 
 TERMINAL_OUTPUT = (
@@ -59,7 +61,7 @@ def test_read_focused_wm_class(run: MagicMock) -> None:
     from voice_paste.integrations.keyboard.active_window_wayland import read_focused_wm_class
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ("gnome-terminal-server", "Gnome-terminal")
@@ -81,7 +83,7 @@ def test_read_focused_wm_class_when_empty_values(run: MagicMock) -> None:
     )
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ("python3",)
@@ -98,7 +100,7 @@ def test_read_focused_wm_class_when_extension_missing(
     caplog.set_level(logging.WARNING)
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ()
@@ -113,24 +115,29 @@ def test_read_focused_wm_class_when_gdbus_missing(run: MagicMock) -> None:
     run.side_effect = FileNotFoundError("gdbus")
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ()
 
 
-def test_read_focused_wm_class_when_timeout(run: MagicMock) -> None:
+def test_read_focused_wm_class_when_timeout(
+    run: MagicMock, caplog: pytest.LogCaptureFixture
+) -> None:
     """応答が遅ければ空を返す（異常系）。"""
     from voice_paste.integrations.keyboard.active_window_wayland import read_focused_wm_class
 
     # 準備
-    run.side_effect = subprocess.TimeoutExpired(list(FOCUSED_WINDOW_COMMAND), 1.0)
+    run.side_effect = subprocess.TimeoutExpired(list(FOCUSED_WINDOW_COMMAND), 10.0)
+    caplog.set_level(logging.WARNING)
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ()
+    assert "10 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
 
 
 def test_read_focused_wm_class_when_malformed(run: MagicMock) -> None:
@@ -143,7 +150,7 @@ def test_read_focused_wm_class_when_malformed(run: MagicMock) -> None:
     )
 
     # 実行
-    result = read_focused_wm_class()
+    result = read_focused_wm_class(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert result == ()

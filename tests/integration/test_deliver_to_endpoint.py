@@ -28,6 +28,10 @@ PAYLOAD_TEXT = "てすと"
 """偽物のエンジンが返す起こした文字。"""
 
 
+RECEIVER_DELAY_SEC = 1.5
+"""応答しない送信先が、ステータスを返すまで待つ秒数。設定のタイムアウトより長くする。"""
+
+
 def _preset(receiver: CallbackReceiver, authorization: str = "") -> EndpointPreset:
     """URL がテスト用の受信先のエンドポイントへ送信のプリセットを作る。"""
     return EndpointPreset(title="受信先", url=receiver.url, authorization=authorization)
@@ -91,4 +95,28 @@ def test_error_when_endpoint_unreachable(
     # 検証
     assert stack.wait_for_idle()
     assert len(receiver.received) == 1
+    assert "delivery_failed" in stack.events()
+
+
+def test_error_when_endpoint_timeout(
+    output_stack: Callable[[Settings | None], OutputStack],
+    receiver: CallbackReceiver,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """設定のタイムアウトまでに応答が無ければ再送せず DeliveryError にする（異常系）。"""
+    # 準備: 送信先は、設定のタイムアウトより長く応答しない
+    caplog.set_level(logging.WARNING)
+    receiver.delay_sec = RECEIVER_DELAY_SEC
+    preset = _preset(receiver)
+    stack = output_stack(
+        make_settings(presets=[preset], preset_options={"endpoint": {"timeout_sec": 0.5}})
+    )
+
+    # 実行
+    stack.confirm(preset=preset)
+
+    # 検証
+    assert stack.wait_for_idle()
+    assert len(receiver.received) == 1
+    assert "0.5 秒（設定 preset_options.endpoint.timeout_sec）" in caplog.text
     assert "delivery_failed" in stack.events()

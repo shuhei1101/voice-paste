@@ -117,7 +117,7 @@ flows:
       <!-- /map -->
     expected:
       - 話者分離ワーカーのプロセスが終了している
-      - ログに強制終了したことが書き込まれている
+      - ログに強制終了したことと、終了を待つ上限の値・設定のキーが書き込まれている
       - 例外がタイマーの外へ出ていない
     test: test_error_when_worker_ignores_stop
   - name: 正常系（止めている間に分離の依頼が来る）
@@ -157,7 +157,7 @@ constraints:
   - item: 使用されない時間
     constraint: 最後の分離の処理を終えた時刻から数え、設定の `diarization.idle_stop_minutes`（分）がたったら止める。分離の処理中は数えない
   - item: 終了を待つ上限
-    constraint: 終了を指示してから強制終了するまでの待ち時間は非機能要件で決める
+    constraint: 終了を指示してから強制終了するまでの待ち時間は非機能要件で決め、設定の `diarization.timeouts.stop_sec` で上書きできる
   - item: ほかのプロセス
     constraint: 文字起こしワーカー・録音・API の待ち受けは止めない
 test_file: tests/integration/test_stop_idle_diarization_worker.py
@@ -167,3 +167,4 @@ tags:
   - name: topic:ワーカー
   - name: topic:gpu
   - name: action:停止
+  - name: topic:タイムアウト

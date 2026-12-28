@@ -41,6 +41,9 @@ data_models:
       - name: diarization_client
         type: DiarizationWorkerClient
         description: 話者分離ワーカーの窓口。使用されない時間の確認のタイマーと終了で main が呼ぶ（ワーカーは最初に話者分離を指定した依頼で起動する）
+      - name: recorder_close
+        type: Callable[[], None]
+        description: 録音の片付けの終わりを待つ（2 つの上限を部分適用した Recorder.close）
     status: implemented
   - name: CliArgs
     title: 起動の引数
@@ -65,20 +68,20 @@ data_models:
       `@dataclass(frozen=True, slots=True, kw_only=True)`。
     properties:
       - name: acquire_single_instance
-        type: Callable[[str, float], SingleInstanceLock | LinuxSingleInstanceLock]
-        description: 単一インスタンスの確保（名前・待つ上限）
+        type: Callable[..., SingleInstanceLock | LinuxSingleInstanceLock]
+        description: 単一インスタンスの確保（名前・前のプロセスの終わりを待つ上限・listener_stop_timeout・request_read_timeout。Windows は request_read_timeout を使用しないため、分岐の中で捨てる関数で包む）
       - name: lower_volume
-        type: LowerVolumeFn | None
-        description: 録音中に音量を下げる（Windows）。Linux は None（build_handlers が OS_UNAVAILABLE_FEATURES の Feature.LOWER_VOLUME を確認して、何もしない関数を引き渡す）
+        type: Callable[..., float] | None
+        description: 録音中に音量を下げる（Windows）。Linux は None（build_handlers が OS_UNAVAILABLE_FEATURES の Feature.LOWER_VOLUME を確認して、何もしない関数を引き渡す）。build_handlers が stop_timeout を部分適用して LowerVolumeFn・RestoreVolumeFn にする
       - name: restore_volume
-        type: RestoreVolumeFn | None
-        description: 下げた音量を戻す（Windows）。Linux は None
+        type: Callable[..., None] | None
+        description: 下げた音量を戻す（Windows）。Linux は None。lower_volume と同じく stop_timeout を部分適用する
       - name: inhibit_display
         type: InhibitDisplayFn
         description: 録音の間、画面の消灯を抑止する（Windows は display/adapter.py の inhibit_display、Linux は display/adapter_linux.py の inhibit_display_linux）
       - name: release_display
-        type: ReleaseDisplayFn
-        description: 画面の消灯の抑止を解除する（Windows は release_display、Linux は release_display_linux）
+        type: Callable[..., None]
+        description: 画面の消灯の抑止を解除する（Windows は release_display、Linux は release_display_linux）。build_handlers が timeout を部分適用する（Windows は待ちが無いため、引数を捨てる関数で包む）
       - name: open_app_window
         type: Callable[[str], None]
         description: ブラウザ添付のプリセットの画面を開く
@@ -95,14 +98,14 @@ data_models:
         type: SendEnterFn
         description: Enter の送信（Windows と Linux の Xorg のセッションは send_enter、Wayland のセッションは UInputKeyboard.send_enter）
       - name: create_hotkey_listener
-        type: Callable[[str, SingleInstanceLock | LinuxSingleInstanceLock], HotkeyListener | GnomeShortcutListener]
-        description: ホットキーの受付を作る（排他の名前・取った排他を受ける。Windows と Linux の Xorg のセッションは引数を使用せず HotkeyListener()、Wayland のセッションは GnomeShortcutListener）
+        type: Callable[[str, SingleInstanceLock | LinuxSingleInstanceLock, Settings], HotkeyListener | GnomeShortcutListener]
+        description: ホットキーの受付を作る（排他の名前・取った排他・設定を受ける。Windows と Linux の Xorg のセッションは HotkeyListener（hotkeys.timeouts.stop_sec）、Wayland のセッションは GnomeShortcutListener（hotkeys.timeouts.gsettings_sec））
       - name: qt_platform
         type: str | None
         description: Qt のプラットフォーム（main が QT_QPA_PLATFORM に入れる）。Wayland のセッションは `xcb`（XWayland）、ほかは None（Qt に任せる）
       - name: open_key_sender
-        type: Callable[[], None]
-        description: キーの送信の機器を開く（Wayland のセッションは UInputKeyboard.open。開けなければ DeliveryError を送出する）。ほかは何もしない関数
+        type: Callable[[TimeoutLimit], None]
+        description: キーの送信の機器を開く（Wayland のセッションは UInputKeyboard.open。引数は keyboard.timeouts.focused_window_sec。開けなければ DeliveryError を送出する）。ほかは何もしない関数
       - name: close_key_sender
         type: Callable[[], None]
         description: キーの送信の機器を閉じる（Wayland のセッションは UInputKeyboard.close）。ほかは何もしない関数
@@ -110,6 +113,23 @@ data_models:
         type: Callable[[Iterable[str]], None]
         description: 設定の保存の前に、ホットキーを動いているセッションの受付で受け付けられるかを確認する（Windows と Linux の Xorg のセッションは validate_hotkeys、Wayland のセッションは validate_gnome_hotkeys）
     status: planned
+  - name: SingleInstanceLimits
+    title: 排他の待ちの上限
+    container: main.py
+    usecase: 常駐アプリを起動する
+    role: DTO
+    summary: 単一インスタンスの確保に引き渡す 3 つの上限
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: previous_exit
+        type: TimeoutLimit
+        description: 前の常駐サービスの終わり（service.timeouts.previous_exit_sec）
+      - name: listener_stop
+        type: TimeoutLimit
+        description: 終了の依頼の受付のスレッドの終わり（service.timeouts.quit_listener_stop_sec）
+      - name: request_read
+        type: TimeoutLimit
+        description: 終了の依頼の内容の受信（service.timeouts.quit_request_read_sec）
 classes:
   - name: StartupBuild
     title: 起動の配線のスレッド
@@ -209,56 +229,41 @@ classes:
         scope: public
         summary: 記録したエンジンを止め、配線のスレッドの終わりを待つ。以降は done を送出しない
         args:
-          - name: timeout_sec
-            type: float
+          - name: timeout
+            type: TimeoutLimit
             required: true
             passing: positional
-            description: スレッドの終わりを待つ秒数（main は STARTUP_CANCEL_TIMEOUT_SEC）
+            description: スレッドの終わりを待つ上限（service.timeouts.startup_cancel_sec）
         returns:
           type: None
           description: なし
         process: |-
           1. ロックを取り、cancel が呼ばれたことにして、記録したエンジンを止める関数を取得する
           2. ロックを放してから、記録した関数があれば呼ぶ（ワーカーが終わり、配線は StartupError で終わる）
-          3. スレッドの終わりを timeout_sec だけ待つ
+          3. スレッドの終わりを timeout の秒数まで待つ
              - 待ちきれない場合、そのまま戻る
-               - `[WARNING]` 起動の配線が終わらないまま終える
+               - `[WARNING]` 起動の配線が終わらないまま終える（上限値・設定のキー）
         unit_tests:
           - name: test_cancel
             case: 正常
             summary: 記録した関数でエンジンを止め、done を送出しない
-            condition: build が止める関数を記録した後、その関数が呼ばれるまで待ってから StartupError を送出する。start の後に cancel(1.0)
+            condition: build が止める関数を記録した後、その関数が呼ばれるまで待ってから StartupError を送出する。start の後に cancel（timeout は 1.0 秒）
             mock: build・止める関数・done を受ける関数
             expected: 止める関数が 1 回呼ばれ、cancel が戻った時点でスレッドが終わっていて、done が送出されない
           - name: test_cancel_when_not_registered
             case: 正常
             summary: 記録する前に取り消されたら、記録したときに止める
-            condition: build が Event を待ってから止める関数を記録し、Handlers を返却する。start の後に cancel(0.01) を呼んでから Event を作成する
+            condition: build が Event を待ってから止める関数を記録し、Handlers を返却する。start の後に cancel（timeout は 0.01 秒） を呼んでから Event を作成する
             mock: build・止める関数・Handlers.stop_engine・done を受ける関数
             expected: 止める関数が記録したときに呼ばれ、返った Handlers の stop_engine が呼ばれ、done が送出されない
           - name: test_cancel_when_thread_not_finished
             case: 異常
             summary: スレッドが終わらなければ待つのをやめて戻る
-            condition: build が止める関数を記録した後、Event を待ち続ける（止める関数では戻らない）。start の後に cancel(0.05)
+            condition: build が止める関数を記録した後、Event を待ち続ける（止める関数では戻らない）。start の後に cancel（timeout は 0.05 秒）
             mock: build・止める関数
             expected: cancel が 0.05 秒ほどで戻り、WARNING のログが出る
     status: planned
 constants:
-  - name: STARTUP_CANCEL_TIMEOUT_SEC
-    title: 起動の配線の取り消しの待ち
-    container: main.py
-    usecase: 常駐アプリを起動する
-    summary: 配線の間に抜けたときに、配線のスレッドの終わりを待つ秒数
-    value: '5.0'
-    reason: WhisperWorkerClient.stop は終わりを最大で WORKER_STOP_TIMEOUT_SEC（2.0 秒）の 2 回待ってから kill する。止めた後に配線が StartupError で終わるまでの余裕を 1 秒置く
-    status: planned
-  - name: API_START_TIMEOUT_SEC
-    title: API の待ち受けの始まりを待つ秒数
-    container: main.py
-    usecase: 常駐アプリを起動する
-    summary: ApiServerRunner.start が started を待つ上限。uvicorn の起動の実測が無いため仮に配置し、結合テストで起動にかかる時間を測って p99.9 + 50% に修正する
-    value: '5.0'
-    status: implemented
   - name: SESSION_LIMIT_CHECK_INTERVAL_SEC
     title: 上限での打ち切りを確かめる間隔
     container: main.py
@@ -280,12 +285,6 @@ constants:
     summary: Qt のイベントループの中で Python のシグナルのハンドラが動くようにする空の QTimer の間隔。PoC で 200 ms なら Ctrl+Break から 0.3 秒で終わった
     value: '200'
     status: implemented
-  - name: SINGLE_INSTANCE_TIMEOUT_SEC
-    title: 前の常駐サービスの終わりを待つ時間
-    container: main.py
-    usecase: 常駐アプリを起動する
-    summary: acquire_single_instance に引き渡す、前のプロセスが排他を放すのを待つ上限。非機能要件の前の常駐サービスの終わりを待つ時間の決定値
-    value: '61.0'
   - name: PURGE_INTERVAL_SEC
     title: 常駐中に古いログと履歴を削除する間隔
     container: main.py
@@ -313,18 +312,13 @@ constants:
     usecase: 使用されない話者分離ワーカーを止める
     summary: RepeatingTimer が DiarizationWorkerClient.stop_if_idle を呼ぶ間隔。止める遅れはこの間隔までで、分単位の設定（既定 30 分）に対して無視できる 60 秒にする
     value: '60.0'
-  - name: DIARIZATION_READY_TIMEOUT_SEC
-    title: 話者分離ワーカーの準備を待つ上限
+  - name: FALLBACK_EXIT_LIMITS
+    title: 設定を読み込めないときの終了の待ち
     container: main.py
-    usecase: 録音を文字に起こす
-    summary: DiarizationWorkerClient へ引き渡す、話者分離ワーカーの起動（最初の起動のモデルの取得を含む）から ready を待つ上限。非機能要件の話者分離ワーカーの準備を待つ時間の決定値
-    value: '140.0'
-  - name: DIARIZATION_STOP_TIMEOUT_SEC
-    title: 話者分離ワーカーの終了を待つ上限
-    container: main.py
-    usecase: 使用されない話者分離ワーカーを止める
-    summary: DiarizationWorkerClient へ引き渡す、終了の指示の後にプロセスの終了を待つ上限（超えたら terminate・kill する）。非機能要件の話者分離ワーカーの終わりを待つ時間の決定値
-    value: '2.0'
+    usecase: 常駐アプリを起動する
+    summary: 設定を読み込めない場合だけ使用する、排他の待ちの上限。排他を取った後に、設定を読み込めないことをトレイで通知するため、排他の取得は続ける
+    value: SingleInstanceLimits(前の常駐サービスの終わり 30 秒・受付のスレッドの終わり 2 秒・依頼の内容の受信 1 秒)
+    reason: 既定の設定と同じ値にする（単体テストで一致を確認する）
 functions:
   - name: build_handlers
     title: 配線
@@ -389,11 +383,11 @@ functions:
          - SessionDeps.notify には、`state_changed` の `recording` で SettingsStore.pin、`idle`・`cancel_pending` で SettingsStore.unpin を呼んでから notify を呼ぶ関数を引き渡す（録音を始めた時点の設定でその回を確定まで動かす。取り消しの猶予の間は待機中と同じく固定を解き、猶予の間に始め直すと `recording` でその時点の最新の設定に固定し直す。設計書『設定を変える』の補足『録音中の設定画面』）
       2. EngineDeps（設定・SettingsStore.get・paths・environ・adapters.worker_creationflags・on_engine_created・SettingsStore.get の hint_presets を collect_hint_vocabulary で集める関数・notify・CURRENT_OS）を組み、build_engine で文字起こしの engine・stop_engine と動いているエンジンの EngineSpec を作り、engine を文字起こしに引き渡す（StartupError はそのまま送出する）。get_hint には、SettingsStore.get の hint_presets を join_hint_words でつなぎ、空なら None を返却する関数を引き渡す。active_engine はその EngineSpec の name
       3. 連続録音の話し声の判定に使用する VAD のセッションを 1 回だけ読む（load_vad_session。StartupError はそのまま送出する）
-         - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・DIARIZATION_READY_TIMEOUT_SEC・DIARIZATION_STOP_TIMEOUT_SEC・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags・environ を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
+         - 話者分離ワーカーの窓口を作る（DiarizationWorkerClient。DIARIZATION_MODEL_ID・paths のログのフォルダ・get_timeout で取得した diarization.timeouts の ready_sec・result_sec・stop_sec・起動時の設定の diarization.idle_stop_minutes を秒にした値・adapters.worker_creationflags・environ を引き渡す。diarization.* は再起動で有効になる）。ワーカーは起動しない（最初に話者分離を指定した依頼で起動する）
          - 文字起こしの transcribe に、load_mono_16k・この VAD のセッションを部分適用した StreamingVad を作る関数・DiarizationWorkerClient.diarize・SettingsStore.get の line_breaks.min_silence_sec を返却する関数を部分適用した split_audio を引き渡す
                - 文字起こしの align_line_starts に、load_mono_16k とこの VAD のセッションを部分適用した StreamingVad を作る関数を部分適用する
                - 録音セッションへ引き渡す transcribe は、受けた音声の出所を文字起こしの transcribe へ引き渡し、返却された Transcript の text を返却する関数にする（ブラウザの文字起こしは音声の出所を引き渡さず、既定の file で起こす）
-      4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume）と、画面の消灯の抑止の関数（adapters の inhibit_display・release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）を引き渡す
+      4. Recorder に音量の関数（unavailable に Feature.LOWER_VOLUME があれば integrations/volume/noop.py の lower_volume_noop・restore_volume_noop、無ければ adapters の lower_volume・restore_volume に recording.timeouts.fade_stop_sec を部分適用したもの）と、画面の消灯の抑止の関数（adapters の inhibit_display と、recording.timeouts.display_release_sec を部分適用した release_display）と、SettingsStore から録音の設定を返却する関数と、VAD のセッションを部分適用した StreamingVad（話し声の判定を作る）と、recording.timeouts.segment_stop_sec を引き渡す
       5. 出力先の deliver に、配線した OUTPUTS（wire_outputs）・配線した PRESET_KINDS（wire_preset_kinds）と、届けるたびに SettingsStore からオンの出力先の ID を取得する関数を部分適用し、Session を入口・出力先の ID・選んだプリセット・コールバック先に分けて引き渡すアダプタを作る
          - 出力先とプリセットの種類には OutputDeps（copy_to_clipboard・設定の keyboard.paste_key で adapters.send_paste を呼ぶ関数・adapters.send_enter・time.sleep・random.uniform(0, x)・post_json・SettingsStore.get・notify_copied・adapters.open_app_window・SettingsStore.get の設定で read_enter_delay_sec を呼ぶ関数）を引き渡し、各出力先・各種類の inject が選ぶ
       6. 文字起こしのたびに、SettingsStore の設定の edge_phrases で文頭・文末の文言を削除してから（strip_edge_phrase_lines）用語集を読み込み直して置き換える correct_lines（起こした行と用語集のプリセットの名前か None を受ける）と、文字を改行で行に分けて始まりを None にした行で correct_lines を呼び、補正した行の文字を改行でつないで返却する correct（録音セッションが使用する）を作る。そのたびに、SettingsStore の設定と settings.yaml のフォルダから pick_glossary_preset（requested に受けた名前）でプリセットを引き、list_preset_glossaries（用語集の一覧は resolve_glossaries）の順に load_glossary した行を 1 本の並びにつないで apply_glossary_lines を適用する（読み込めない CSV は load_glossary が空を返却するので飛ばされる。使用する用語集が無ければ置き換えない）
@@ -451,7 +445,7 @@ functions:
     process: |-
       1. 起動の引数を読み込む（parse_args。argv が None なら sys.argv[1:]）
       2. 配置先を決め、ログを INFO で設定する（resolve_app_paths・setup_logging）
-      3. デスクトップのセッションを判定して OS に合った実装を選び（select_platform_adapters(CURRENT_OS, lock_file=paths.lock_file, display_session=detect_display_session(os.environ))）、OS で使用できない機能を引き（unavailable_features(CURRENT_OS)）、配置先ごとの名前で単一インスタンスを確保する（instance_name・PlatformAdapters.acquire_single_instance(SINGLE_INSTANCE_TIMEOUT_SEC)）
+      3. デスクトップのセッションを判定して OS に合った実装を選び（select_platform_adapters(CURRENT_OS, lock_file=paths.lock_file, display_session=detect_display_session(os.environ))）、OS で使用できない機能を引き（unavailable_features(CURRENT_OS)）、排他の待ちの上限を設定から取得し（read_single_instance_limits）、配置先ごとの名前で単一インスタンスを確保する（instance_name・PlatformAdapters.acquire_single_instance）
          - StartupError の場合、1 を返却する（トレイを出す前のため、ログにだけ残す）
            - `[ERROR]` 起動に失敗した（理由）
       4. PlatformAdapters.qt_platform が None でなく、環境変数に QT_QPA_PLATFORM が無ければ、QT_QPA_PLATFORM にその値を入れる（Wayland のセッションの xcb）。QApplication（最後の窓を閉じても終わらない）・UiBridge・Tray（settings.yaml のフォルダ・ログのフォルダ・履歴の配置先を引き渡す）を作り、apply_theme(app, "system", image_dir=paths.ui_image_dir) で画面の明暗を適用してトレイに準備中を出す。WAKE_INTERVAL_MS ごとの空の QTimer を作成し、SIGINT・SIGBREAK・SIGTERM で QApplication.quit を呼ぶ（SIGTERM はログアウト・systemctl stop で届き、12 の片付けを実行する）。後から起動したプロセスに終わるよう頼まれたら、QApplication.quit をメインスレッドで呼ぶ（SingleInstanceLock.on_quit_requested に、QMetaObject.invokeMethod で QApplication.quit をキューに入れる関数を引き渡す）。トレイの「再起動」「終了」を _ExitRequest の request_restart・request_quit へつなぐ（7 の配線の間も抜けられるようにする。7 の結果を受けたら除外する）
@@ -463,19 +457,19 @@ functions:
       7. 配線を、StartupBuild でメインスレッドの外のスレッドに流す（build_handlers。notify・report_progress・notify_copied は UiBridge を部分適用した ui のもの、adapters は 3 で選んだ PlatformAdapters、environ は os.environ、unavailable は 3 で取得した使用できない機能、on_engine_created は StartupBuild がエンジンを止める関数を記録する関数）。配線の間の通知（engine_fallback・engine_settings_mismatch）は、受ける UiController がまだ無いため、UiBridge.notified を Tray.show_failure へ queued でつなぎ、配線の結果を受けたときに除外する。実行している間も 11 のイベントループを回し、トレイを準備中のまま出す（モデルの取得の間もトレイのアイコンが出て、メニューを操作できる）。結果は StartupBuild.done でメインスレッドへ戻り、4 でつないだ「再起動」「終了」を除外してから、8〜10 か下の StartupError の扱いをメインスレッドで行う
          - StartupError の場合、トレイを失敗にして起動の失敗を通知し（Tray.set_failed(settings_enabled=True)・Tray.show_failure(engine_unavailable, 理由)）、「設定…」だけを押せるまま 11 へ（設定画面は読み込んだ設定で開き、保存は settings.yaml へ書き込むだけにする。Handlers が無いため、UiDeps のうち録音・ホットキーの関数（start・pause・resume・complete・cancel・current_session・level・set_hotkey_capturing・reload_hotkeys）は何もしない関数にし、設定画面で保存してもホットキーの受付を始めない）
            - `[ERROR]` 起動に失敗した（理由）
-      8. ホットキーの受付を作り（PlatformAdapters.create_hotkey_listener(排他の名前, 3 で取った排他)）、UiController を作り（build_ui_deps）、UiBridge の通知の受け手につなぐ（notified → on_notified・progressed → on_progressed・copied → on_copied・glossary_preset_switch_requested → on_glossary_preset_switch_requested。9 で待ち受けを始められない通知を取りこぼさないよう、API より先に作る）
-      9. Handlers.web_api が None でなければブラウザの音声のキューを始め（WebJobQueue.start(`{tmp_dir}/web`)）、トークンを作り、API サーバーを起動する（create_token・build_fastapi（Handlers.web_api・Handlers.glossary_tools と設定の api.allowed_web_origins を引き渡す。web_api が None なら `/web/` の下のルートを持たない）・ApiServerRunner.start(API_START_TIMEOUT_SEC)）
+      8. ホットキーの受付を作り（PlatformAdapters.create_hotkey_listener(排他の名前, 3 で取った排他, 設定)）、UiController を作り（build_ui_deps）、UiBridge の通知の受け手につなぐ（notified → on_notified・progressed → on_progressed・copied → on_copied・glossary_preset_switch_requested → on_glossary_preset_switch_requested。9 で待ち受けを始められない通知を取りこぼさないよう、API より先に作る）
+      9. Handlers.web_api が None でなければブラウザの音声のキューを始め（WebJobQueue.start(`{tmp_dir}/web`)）、トークンを作り、API サーバーを起動する（create_token・build_fastapi（Handlers.web_api・Handlers.glossary_tools と設定の api.allowed_web_origins を引き渡す。web_api が None なら `/web/` の下のルートを持たない）・api.web.timeouts から作る WebPageSettings も引き渡す・ApiServerRunner（api.timeouts の停止の猶予と stop_sec を引き渡す）・ApiServerRunner.start（api.timeouts.start_sec））
          - True の場合だけ、トークンのファイルを書き込む（write_token_file）
          - False の場合、トークンのファイルを書き込まずに api_unavailable を通知して続ける（ホットキーとトレイからの録音は使用できる）。理由は「ポート {ポート} で待ち受けを始められません」の 1 文にする
-      10. ホットキーの受付を始め（8 で作った受付の start(build_hotkey_bindings(設定))。Wayland のセッションでは GNOME のカスタムショートカットへ登録する）、上限の打ち切りを RepeatingTimer で SESSION_LIMIT_CHECK_INTERVAL_SEC ごとに呼ぶ（SessionManager.truncate_if_expired）。使用されない話者分離ワーカーの停止を RepeatingTimer で IDLE_CHECK_INTERVAL_SEC ごとに呼ぶ（DiarizationWorkerClient.stop_if_idle）。古いログと履歴の削除を RepeatingTimer で PURGE_INTERVAL_SEC ごとに呼ぶ（purge_old_files。設定は呼ぶたびに SettingsStore.get から引き、設定画面で変えた保持期間・履歴を残すかを次の回から有効にする。処理中の録音セッションの ID は SessionManager.current から取得する）。トレイを待機中にする
+      10. 3 つの RepeatingTimer には service.timeouts.timer_stop_sec を引き渡す。ホットキーの受付を始め（8 で作った受付の start(build_hotkey_bindings(設定))。Wayland のセッションでは GNOME のカスタムショートカットへ登録する）、上限の打ち切りを RepeatingTimer で SESSION_LIMIT_CHECK_INTERVAL_SEC ごとに呼ぶ（SessionManager.truncate_if_expired）。使用されない話者分離ワーカーの停止を RepeatingTimer で IDLE_CHECK_INTERVAL_SEC ごとに呼ぶ（DiarizationWorkerClient.stop_if_idle）。古いログと履歴の削除を RepeatingTimer で PURGE_INTERVAL_SEC ごとに呼ぶ（purge_old_files。設定は呼ぶたびに SettingsStore.get から引き、設定画面で変えた保持期間・履歴を残すかを次の回から有効にする。処理中の録音セッションの ID は SessionManager.current から取得する）。トレイを待機中にする
          - HotkeyError の場合、ホットキーを受け付けずに続ける（トレイから録音でき、設定画面で修正できる）
            - `[ERROR]` ホットキーを受け付けられなかった（理由）
-         - キーの送信の機器を開く（PlatformAdapters.open_key_sender）
+         - キーの送信の機器を開く（PlatformAdapters.open_key_sender。keyboard.timeouts.focused_window_sec を引き渡す）
            - DeliveryError の場合、トレイで貼り付けを使用できないことを通知して続ける（Tray.show_failure(paste_unavailable, 理由)。「コピーのみ」は使用できる）
              - `[ERROR]` キーの送信の機器を開けなかった（理由）
          - `[INFO]` 常駐サービスを始めた（API のポート）
       11. イベントループを回す（exec_loop）
-      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・3 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、話者分離ワーカーを止め（DiarizationWorkerClient.close。起動していなければ何もしない）、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、StartupBuild.cancel(STARTUP_CANCEL_TIMEOUT_SEC) でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
+      12. 抜けたら、新しい開始が来ないように入口とタイマー（ホットキー・API サーバー・3 つのタイマー）を先に止め、録音を捨て（SessionManager.close）、録音の片付けの終わりを待ち（Handlers.recorder_close。下げた音量と画面の消灯の抑止を戻し終える）、ブラウザの音声のキューを始めていれば閉じ（WebJobQueue.close。待ちの一時のファイルを削除する）、エンジンを止め、話者分離ワーカーを止め（DiarizationWorkerClient.close。起動していなければ何もしない）、キーの送信の機器を閉じ（PlatformAdapters.close_key_sender）、トレイを削除する（8 までで作成したものだけ）。7 の配線を実行している間に抜けた場合は、StartupBuild.cancel（service.timeouts.startup_cancel_sec） でエンジンを止め、配線のスレッドの終わりを待つ。最後に単一インスタンスの排他を放す（SingleInstanceLock.release）
           - `[INFO]` 常駐サービスを終えた
       13. 再起動を頼まれていれば、同じ引数で起動し直す（PlatformAdapters.relaunch。排他を放した後に呼ぶため、次のプロセスは待たずに排他を取れる）
       14. 0 を返却する
@@ -499,7 +493,7 @@ functions:
         summary: 設定を読み込んで API・ホットキー・トレイを起動し、イベントループが抜けたら片付けて 0 を返却する
         condition: --data-dir に空の一時フォルダ。QT_QPA_PLATFORM=offscreen、exec_loop は StartupBuild.done を受けて 10 が終わるまでイベントを処理してから 0 を返却する
         mock: build_handlers・ApiServerRunner（start が True）・RepeatingTimer・HotkeyListener・Tray
-        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が引数なしで作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC・IDLE_CHECK_INTERVAL_SEC・PURGE_INTERVAL_SEC の 3 つ作られ、HotkeyListener.stop・3 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・stop_engine・DiarizationWorkerClient.close・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
+        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が hotkeys.timeouts.stop_sec の上限で作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC・IDLE_CHECK_INTERVAL_SEC・PURGE_INTERVAL_SEC の 3 つ作られ、HotkeyListener.stop・3 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・recorder_close・stop_engine・DiarizationWorkerClient.close・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
       - name: test_main_when_building_off_main_thread
         case: 正常
         summary: 配線をメインスレッドの外で実行し、その間もイベントループを回す
@@ -594,6 +588,12 @@ functions:
         condition: build_handlers の中で notify に engine_fallback と文を引き渡す
         mock: select_platform_adapters・build_handlers・ApiServerRunner・RepeatingTimer・HotkeyListener・Tray
         expected: 0。Tray.show_failure に engine_fallback と文が渡る
+      - name: test_main_when_timeouts_overridden
+        case: 正常
+        summary: 設定のタイムアウトを、起動と終了の処理へ引き渡す
+        condition: settings.yaml に api.timeouts.start_sec・service.timeouts.timer_stop_sec・service.timeouts.previous_exit_sec を既定と違う値で記載する。exec_loop はすぐ 0 を返却する
+        mock: acquire_single_instance・build_handlers・ApiServerRunner（start が True）・RepeatingTimer・HotkeyListener・Tray
+        expected: 0。acquire_single_instance・ApiServerRunner.start・RepeatingTimer に、記載した値と設定のキーの組が渡る
     notes:
       テスト: 7 の配線の結果はイベントループの中で届くため、exec_loop の差し替えは、StartupBuild.done を受けて 10（StartupError の場合は 7 の扱い）が終わるまでイベントを処理してから抜ける
   - name: start_local_session
@@ -1076,7 +1076,7 @@ functions:
       6. list_glossaries に SettingsStore.get の設定と settings.yaml のフォルダで resolve_glossaries を呼ぶ関数、list_glossary_presets に同じ設定とフォルダで resolve_glossary_presets を呼ぶ関数、read_glossary に read_glossary_rows、new_glossary_path に settings.yaml のフォルダの `glossaries` を部分適用した next_glossary_path を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
          - begin_settings_editing に GlossaryEditGate.open_settings、end_settings_editing に GlossaryEditGate.close_settings を引き渡す（エンジンを準備できなかった起動の UiDeps では、API サーバーが無いため何もしない関数）
       7. copy に copy_to_clipboard、reset_settings に引数の reset_settings、default_settings に paths.defaults_file と SETTINGS_MODEL で load_default_settings を呼ぶ関数を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
-      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS) をつないだ集合を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
+      8. hidden_setting_keys に hidden_setting_keys(unavailable_features(CURRENT_OS)) と hidden_engine_setting_keys(CURRENT_OS) と timeout_setting_keys(SETTINGS_MODEL) をつないだ集合を引き渡す（エンジンを準備できなかった起動の UiDeps も同じ）
       9. reports_progress に、Handlers.active_engine の EngineSpec（find_engine）の reports_progress を引き渡す（切り戻した起動では切り戻した先の値。エンジンを準備できなかった起動の UiDeps は、このときの SettingsStore.get の transcription.engine の EngineSpec の reports_progress）
     status: implemented
   - name: reset_applied_settings
@@ -1228,7 +1228,7 @@ functions:
         summary: Wayland のセッションは uinput のキーの送信・GNOME のショートカット・xcb を選ぶ
         condition: os_kind=OsKind.LINUX・display_session=DisplaySession.WAYLAND（Windows では skip）
         mock: pyperclip.set_clipboard・evdev.UInput
-        expected: send_paste・send_enter・open_key_sender・close_key_sender が同じ UInputKeyboard のメソッドで、UInput が作られていない（open の前）。create_hotkey_listener(名前, 排他) が GnomeShortcutListener を返却し、qt_platform が "xcb"、validate_hotkeys が validate_gnome_hotkeys、pyperclip.set_clipboard に "xclip" が 1 回渡る。voice_paste.integrations.keyboard.sender_linux が sys.modules に無い
+        expected: send_paste・send_enter・open_key_sender・close_key_sender が同じ UInputKeyboard のメソッドで、UInput が作られていない（open の前）。create_hotkey_listener(名前, 排他, 既定の設定) が GnomeShortcutListener を返却し、qt_platform が "xcb"、validate_hotkeys が validate_gnome_hotkeys、pyperclip.set_clipboard に "xclip" が 1 回渡る。voice_paste.integrations.keyboard.sender_linux が sys.modules に無い
     status: planned
   - name: start_audio_file_session
     title: 音声ファイルからの開始
@@ -1493,6 +1493,47 @@ functions:
       type: None
       description: なし
     status: implemented
+  - name: read_single_instance_limits
+    title: 排他の待ちの上限の読み込み
+    kind: 関数
+    container: main.py
+    usecase: 常駐アプリを起動する
+    role: composition root
+    scope: public
+    summary: 排他を取る前に設定を読み込み、前の常駐サービスの終わりなどを待つ上限を返却する。ファイルへ書き込まない
+    args:
+      - name: paths
+        type: AppPaths
+        required: true
+        passing: positional
+        description: 配置先
+    returns:
+      type: SingleInstanceLimits
+      description: 排他の待ちの上限
+    process: |-
+      1. 今の設定を読み込む（load_settings(paths, SETTINGS_MODEL, migrate=False)）
+         - SettingsError の場合、FALLBACK_EXIT_LIMITS を返却する（読み込めない理由は、排他を取った後の load_settings が通知する）
+           - `[WARNING]` 設定を読み込めないため、排他の待ちの上限に固定の値を使用する（理由）
+      2. service.timeouts の 3 つの値を get_timeout で取得して返却する
+    unit_tests:
+      - name: test_read_single_instance_limits
+        case: 正常
+        summary: 設定の値を返却し、ファイルへ書き込まない
+        condition: settings.yaml に service.timeouts.previous_exit_sec=45 を記載する。別の配置先には settings.toml だけを配置する
+        mock: なし（一時フォルダ）
+        expected: 前者の previous_exit の sec が 45。後者は既定の設定の値で、settings.yaml ができない
+      - name: test_read_single_instance_limits_when_invalid
+        case: 正常
+        summary: 設定を読み込めなければ固定の値を使用する
+        condition: settings.yaml が YAML として読み込めない配置先と、defaults_file が無い AppPaths
+        mock: なし（一時フォルダ）
+        expected: どちらも例外が出ず、FALLBACK_EXIT_LIMITS が返る
+      - name: test_fallback_exit_limits
+        case: 正常
+        summary: 固定の値が、既定の設定と一致する
+        condition: 既定の設定
+        mock: なし
+        expected: FALLBACK_EXIT_LIMITS の 3 つの sec が、既定の設定の値と一致する
 lead: 常駐サービスの起動と、設定から feature・外部連携・画面を配線する処理を受け持ち、起動の流れや配線を変えるときに参照する。
 tags:
   - name: topic:起動
@@ -1501,3 +1542,10 @@ tags:
   - name: topic:常駐
   - name: action:配線
   - name: topic:環境変数
+  - name: topic:タイムアウト
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | read_single_instance_limits・SingleInstanceLimits | limits・timeout・排他・待ち | load_settings（移行の書き込みを伴う）・SINGLE_INSTANCE_TIMEOUT_SEC（固定の値） | 別に新規作成する。設定の読み込みは load_settings（migrate=False）を使用し、固定の値は削除する |
+    | FALLBACK_EXIT_LIMITS | fallback・既定 | 同じ役割の既存は無い | 別に新規作成する。設定を読み込めないことをトレイで通知する既存の仕様（SC-5）を保つため、排他の取得を続ける値が要る |

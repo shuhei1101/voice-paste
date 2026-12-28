@@ -271,6 +271,8 @@ scenarios:
       - 再送信すると `202` で受け付けられる
       - ダウンロードボタンで、残した音声を端末へ保存できる
     test: test_error_when_send_failed
+    notes:
+      同じ扱いになる失敗: 非機能要件の送信のタイムアウトを過ぎたときも同じ扱いになる。
   - name: 異常シナリオ（読めない形式）
     setup:
       - name: Mock
@@ -696,6 +698,8 @@ scenarios:
       - ファイルを選んで送信できる
       - 送信の multipart に `diarize` と `line_breaks` が入らず、`202` で返っている
     test: test_error_when_engine_info_unavailable
+    notes:
+      同じ扱いになる失敗: 非機能要件の応答のタイムアウトを過ぎたときも同じ扱いになる。
   - name: 異常シナリオ（画面を開いた後にエンジンが対応しなくなる）
     setup:
       - name: Mock
@@ -858,3 +862,4 @@ tags:
   - name: topic:話者分離
   - name: topic:改行
   - name: topic:波形
+  - name: topic:タイムアウト

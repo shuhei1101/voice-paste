@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from voice_paste.features.outputs.types import CallbackPayload, OutputDeps
 from voice_paste.shared.errors import DeliveryError
+from voice_paste.shared.timeouts import get_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -30,8 +31,8 @@ RETRYABLE_STATUSES: frozenset[int] = frozenset(
 BACKOFF_FACTOR: int = 2
 """再送の間隔を回ごとに何倍にするか。"""
 
-CALLBACK_TIMEOUT_SEC: float = 1.5
-"""返送の 1 回の POST のタイムアウト。非機能要件の返送のタイムアウトと再送の決定値。"""
+CALLBACK_TIMEOUT_KEY: str = "api.timeouts.callback_sec"
+"""返送の 1 回の POST のタイムアウトの設定のキー。"""
 
 CALLBACK_RETRY_COUNT: int = 3
 """返送を最初の 1 回の後に再送する回数。非機能要件の返送のタイムアウトと再送の決定値。"""
@@ -130,11 +131,12 @@ def deliver_to_caller(
 
 def inject_callback(deps: OutputDeps) -> Mapping[str, object]:
     """deliver_to_caller に部分適用する post・allowed_hosts・retry_count・retry_base_sec・sleep・jitter を返す。"""
+    settings = deps.get_settings()
     return {
         # 返送のタイムアウトを部分適用した post_json
-        "post": partial(deps.post, timeout_sec=CALLBACK_TIMEOUT_SEC),
+        "post": partial(deps.post, timeout=get_timeout(settings, CALLBACK_TIMEOUT_KEY)),
         # 呼ぶ時点の設定の許可ホスト
-        "allowed_hosts": frozenset(deps.get_settings().api.allowed_callback_hosts),
+        "allowed_hosts": frozenset(settings.api.allowed_callback_hosts),
         "retry_count": CALLBACK_RETRY_COUNT,
         "retry_base_sec": CALLBACK_RETRY_BASE_SEC,
         "sleep": deps.sleep,

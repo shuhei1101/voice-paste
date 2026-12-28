@@ -17,6 +17,9 @@ classes:
       どの終わり方（停止・破棄・開始の失敗・連続録音の停止・区切りの失敗）でも、下げた音量を 1 回だけ戻し、画面の消灯の抑止を 1 回だけ解除する。
       設定は録音を始めるたびに読み込み直す（`recording.*` は再起動なしで有効になる）。
       連続録音では、入力のスレッドは届いた音を待ち行列へ追加するだけにし、話し声の判定と区切りは区切りのスレッドで行う（入力のコールバックを遅らせない）。音は貯めず、区間は Segmenter が引き渡す。
+      音量の操作と画面の消灯の抑止・解除は、それぞれ専用の SerialWorker（1 本のデーモンスレッド）へ呼び出した順に積み、録音の開始・停止・破棄は終わりを待たずに戻る（録音の開始と確定は画面のスレッドが呼ぶため。進行中のフェードと抑止の子プロセスの終わりを、画面のスレッドで待たない）。
+      下げる前の音量・fade_sec・抑止しているかは、それぞれのスレッドだけが読み書きする。待ちの上限は、引き渡された関数に main.py が部分適用する。
+      マイクの入力の stop・close は、呼び出し元のスレッドで実行する（sounddevice に、待つ上限を指定する引数は無い）。
     properties:
       - name: _lower_volume
         type: LowerVolumeFn
@@ -95,29 +98,46 @@ classes:
         access: 内部 (_)
         default: None
         description: 連続録音で、待ち行列の音を Segmenter へ流すスレッド（名前 SEGMENT_THREAD_NAME）
+      - name: _volume_tasks
+        type: SerialWorker
+        access: 内部 (_)
+        description: 音量の操作を呼び出した順に実行する 1 本のスレッド
+      - name: _display_tasks
+        type: SerialWorker
+        access: 内部 (_)
+        description: 画面の消灯の抑止・解除を呼び出した順に実行する 1 本のスレッド
+      - name: _segment_stop_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 区切りのスレッドの終わりを待つ上限（recording.timeouts.segment_stop_sec。main.py が引き渡す）
+      - name: _segment_gate
+        type: _CallbackGate | None
+        access: 内部 (_)
+        default: None
+        description: 連続録音で、区切りのスレッドが on_segment・on_failed を呼んでよいか。連続録音ごとに作る。連続録音でなければ None
     methods:
       - name: start
         title: 録音の開始
         kind: メソッド
         scope: public
         inherits: StartRecordingFn
-        summary: 音量を下げ、画面の消灯を抑止してマイクを開く。開けなければ音量と抑止を戻して送出する
+        summary: 音量を下げる操作と画面の消灯の抑止を積み、マイクを開く。開けなければ音量と抑止を戻して送出する
         returns:
           type: None
           description: なし
         process: |-
           1. 録音中（_stream がある）なら RuntimeError を送出する（呼び出し順の誤り。録音セッションが排他する）
           2. 設定を読み込み、貯めた音・一時停止・直近の音を空に戻す
-          3. 設定の lower_volume が真なら、volume_percent / 100 の割合と fade_sec で音量を下げ、返った音量を _volume_before に持つ（音量を下げる）
+          3. 設定の lower_volume が真なら、volume_percent / 100 の割合と fade_sec で音量を下げ、返った音量を _volume_before に持つ操作を、音量のスレッドへ積む（終わりを待たない）
              - VolumeControlError の場合、音量を下げずに続ける（_volume_before は None のまま）
                - `[WARNING]` 音量を下げられなかった（理由）
-          4. 設定の keep_display_on が真なら、画面の消灯を抑止し、_display_inhibited を真にする
+          4. 設定の keep_display_on が真なら、画面の消灯を抑止し、_display_inhibited を真にする操作を、画面の消灯のスレッドへ積む（終わりを待たない）
              - DisplayInhibitError の場合、抑止せずに続ける（_display_inhibited は偽のまま）
                - `[WARNING]` 画面の消灯を抑止できなかった（理由）
           5. マイクの入力を開く（入力のスレッドから音を受け取る関数を引き渡す）
              - 例外の場合、音量を戻して抑止を解除し（_close）、MicrophoneUnavailableError を送出する（理由に元の例外を残す）
                - `[ERROR]` マイクを開けなかった（理由）
-          6. `[INFO]` 録音を始めた（音量を下げたか・画面の消灯を抑止したか）
+          6. `[INFO]` 録音を始めた（音量を下げる設定か・画面の消灯を抑止する設定か）
         exceptions:
           - name: MicrophoneUnavailableError
             condition: マイクの入力を開けない
@@ -129,7 +149,7 @@ classes:
             summary: 音量を下げてマイクを開く
             condition: lower_volume=True・volume_percent=50・fade_sec=0.5
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
-            expected: lower_volume に (0.5, 0.5) が渡り、その後に open_input が呼ばれる
+            expected: open_input が呼ばれ、close で待つと、lower_volume に (0.5, 0.5) が渡っている
           - name: test_start_when_lower_volume_disabled
             case: 正常
             summary: 音量を下げない設定なら音量に触れない
@@ -181,6 +201,12 @@ classes:
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
             expected: RuntimeError が送出され、open_input・lower_volume が 1 回だけ呼ばれる
             exception: 録音中（呼び出し順の誤り）
+          - name: test_start_when_volume_blocked
+            case: 正常
+            summary: 音量の操作が終わらなくても、待たずに始める
+            condition: lower_volume と inhibit_display が合図まで戻らない
+            mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
+            expected: 合図の前に start が戻り、open_input が呼ばれている
       - name: pause
         title: 一時停止
         kind: メソッド
@@ -217,7 +243,7 @@ classes:
           description: 貯めた音（16 kHz・モノラル・int16。貯めた音が無ければ長さ 0 の音）
         process: |-
           1. 録音していなければ RuntimeError を送出する
-          2. 入力を閉じて音量を戻す（_close）
+          2. 入力を閉じ、音量を戻す操作と抑止を解除する操作を積む（_close。終わりを待たない）
           3. 貯めた音をつないで Recording にする。長さはサンプル数 / サンプルレート
              - `[INFO]` 録音を止めた（長さ）
         exceptions:
@@ -267,6 +293,12 @@ classes:
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
             expected: RuntimeError が送出される
             exception: 録音していない（呼び出し順の誤り）
+          - name: test_stop_when_release_blocked
+            case: 正常
+            summary: 音量の戻しと抑止の解除が終わらなくても、待たずに録音を返却する
+            condition: restore_volume と release_display が合図まで戻らない
+            mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
+            expected: 合図の前に Recording が返る。合図の後に close で待つと、restore_volume と release_display が 1 回ずつ呼ばれている
       - name: discard
         title: 録音の破棄
         kind: メソッド
@@ -277,8 +309,8 @@ classes:
           description: なし
         process: |-
           1. 録音していなければ何もしない
-          2. 入力を閉じて音量を戻し（_close）、貯めた音を空にする
-          3. 連続録音なら、待ち行列を空にして区切りのスレッドを flush せずに止め（残りの音は区間にしない）、待ち行列とスレッドを手放す
+          2. 入力を閉じて、音量を戻す操作と抑止を解除する操作を積み（_close）、貯めた音を空にする
+          3. 連続録音なら、待ち行列を空にして区切りのスレッドを flush せずに _segment_stop_timeout の秒数まで待って止め（残りの音は区間にしない）、待ち行列とスレッドを手放す（上限までに終わらない場合の扱いは stop_continuous と同じ）
              - `[INFO]` 録音を捨てた
         unit_tests:
           - name: test_discard
@@ -308,7 +340,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. 下げる前の音量があれば戻し、持っていた音量を捨てる（_restore_volume_once）
+          1. 下げる前の音量があれば戻し、持っていた音量を捨てる操作（_restore_volume_once）を、音量のスレッドへ積む
              - 下げていなければ何もしない
         unit_tests:
           - name: test_restore_volume_keeps_input
@@ -327,7 +359,7 @@ classes:
           description: なし
         process: |-
           1. 録音していなければ何もしない
-          2. 設定を読み直し、音量を下げる設定で、下げる前の音量を持っていなければ下げて、下げる前の音量を持つ
+          2. 設定を読み直し、音量を下げる設定で、下げる前の音量を持っていなければ下げて、下げる前の音量を持つ操作を、音量のスレッドへ積む
              - 音量を操作できなければ録音は止めない
                - `[WARNING]` 音量を下げられなかった（理由）
         unit_tests:
@@ -337,6 +369,12 @@ classes:
             condition: start → restore_volume → lower_volume
             mock: lower_volume・restore_volume・open_input・get_settings
             expected: lower_volume が 2 回呼ばれ、入力の open_input は 1 回だけ
+          - name: test_lower_volume_order
+            case: 正常
+            summary: 音量の操作は、呼び出した順に実行する
+            condition: start → restore_volume → lower_volume → stop → close
+            mock: lower_volume・restore_volume・open_input・get_settings
+            expected: 呼ばれた順が lower_volume・restore_volume・lower_volume・restore_volume で、戻す音量がどちらも 1 回目に下げる前の値
       - name: clear
         title: 貯めた音を捨てる
         kind: メソッド
@@ -387,10 +425,10 @@ classes:
           1. 入力を stop・close して _stream を None にする
              - 例外の場合、閉じたものとして続ける
                - `[WARNING]` マイクの入力を閉じられなかった（理由）
-          2. _volume_before があれば、その音量と _fade_sec で音量を戻し、_volume_before を None にする（戻すのは 1 回だけ）
+          2. 次の操作を音量のスレッドへ積む。_volume_before があれば、その音量と _fade_sec で音量を戻し、_volume_before を None にする（戻すのは 1 回だけ）
              - VolumeControlError の場合、続ける
                - `[WARNING]` 音量を戻せなかった（理由）
-          3. _display_inhibited が真なら、偽にしてから画面の消灯の抑止を解除する（解除は 1 回だけ）
+          3. 次の操作を画面の消灯のスレッドへ積む。_display_inhibited が真なら、偽にしてから画面の消灯の抑止を解除する（解除は 1 回だけ）
              - DisplayInhibitError の場合、続ける
                - `[WARNING]` 画面の消灯の抑止を解除できなかった（理由）
       - name: start_continuous
@@ -417,9 +455,10 @@ classes:
           type: None
           description: なし
         process: |-
-          1. start と同じく、録音中なら RuntimeError を送出し、設定を読み込んで音量を下げ、画面の消灯を抑止する
+          1. start と同じく、録音中なら RuntimeError を送出し、設定を読み込んで、音量を下げる操作と画面の消灯を抑止する操作を積む
           2. 新しい話し声の判定（_create_speech_detector）と on_segment・min_silence_sec で Segmenter を作り（時刻は Segmenter の既定の now を使用する）、音の待ち行列を空で作る
           3. 区切りのスレッドを始める（待ち行列から音を取り出して Segmenter.feed へ引き渡し、終わりのマーカーで Segmenter.flush を呼んで終える。捨てるマーカーでは flush せずに終える）
+             - 区間と失敗は、この録音の _CallbackGate を通して引き渡す（手放した後は引き渡さない）
              - feed・flush の例外の場合、そこで連続録音を終える。入力を閉じて音量と抑止を戻し（_close。入力は待ち行列へ積めなくなり、音は貯まらない）、待ち行列を空にして、on_failed に理由を引き渡してスレッドを終える（それまでに引き渡した区間はそのまま）
                - `[ERROR]` 連続録音の区切りに失敗したため録音を止めた（logger.exception）
           4. マイクの入力を開く（_on_frames は音を待ち行列へ追加する）
@@ -456,14 +495,18 @@ classes:
         kind: メソッド
         scope: public
         summary: 入力を閉じて音量を戻し、待ち行列に残った音を区切り終えてから、区間に切り出していない話し声を最後の区間として引き渡す
-        description: 戻るまでに、最後の区間を含む全ての区間を on_segment へ引き渡し終える（呼び出し元は、戻った後に終わりを区間の後ろへ並べられる）。
+        description: 戻るまでに、最後の区間を含む全ての区間を on_segment へ引き渡し終える（呼び出し元は、戻った後に終わりを区間の後ろへ並べられる）。区切りのスレッドが上限までに終わらない場合は除く。
         returns:
           type: None
           description: なし
         process: |-
           1. 連続録音していなければ RuntimeError を送出する（区切りに失敗して自ら止めた後を含む）
           2. 入力を閉じて音量と抑止を戻す（_close）
-          3. 待ち行列へ終わりのマーカーを追加し、区切りのスレッドの終わりを待つ（スレッドが残りの音を feed し、flush で最後の区間を引き渡す）
+          3. 待ち行列へ終わりのマーカーを追加し、区切りのスレッドの終わりを _segment_stop_timeout の秒数まで待つ（スレッドが残りの音を feed し、flush で最後の区間を引き渡す）
+             - 終わらない場合、_CallbackGate を閉じ、スレッドを手放して続ける（残りの区間は返送されない）。手放したスレッドが後から動き出しても、区間と失敗を引き渡さず、次の録音の入力と待ち行列に触れない
+               - `[WARNING]` 連続録音の区切りが終わらないため手放した（待ち行列に残る音の数・上限値・設定のキー）
+               - `[WARNING]` 手放した連続録音の区間を捨てた（区間の秒数）
+               - `[WARNING]` 手放した連続録音の区切りが失敗した（理由）
           4. 待ち行列とスレッドを手放す
              - `[INFO]` 連続録音を止めた
         exceptions:
@@ -489,6 +532,24 @@ classes:
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings・create_speech_detector・on_segment
             expected: RuntimeError が送出される
             exception: 連続録音していない（呼び出し順の誤り）
+          - name: test_stop_continuous_when_segmenter_hangs
+            case: 正常
+            summary: 区切りが終わらなくても、上限で戻る
+            condition: 話し声の判定が合図まで戻らない。_segment_stop_timeout=0.1 秒。1 秒分の音を供給した直後に stop_continuous を呼ぶ
+            mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings
+            expected: 1 秒以内に戻り、WARNING のログに 0.1 秒と設定のキーが入り、続く start が通る
+          - name: test_stop_continuous_when_hung_segmenter_resumes
+            case: 正常
+            summary: 手放した区切りが後から動き出しても、前の録音の区間を引き渡さない
+            condition: 1 回目の録音の話し声の判定が合図まで戻らず、その後は 0.9 を返却する。_segment_stop_timeout=0.1 秒。stop_continuous で手放し、次の連続録音を始めてから合図を送信する。次の録音の判定は「最初の 1 秒は 0.9、その後は 0.0」で、2 秒分の音を供給する
+            mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings・on_segment
+            expected: 1 回目の on_segment が呼ばれず、次の録音の on_segment に reason=silence の区間が 1 つ渡る
+          - name: test_stop_continuous_when_hung_segmenter_fails
+            case: 正常
+            summary: 手放した区切りが後から失敗しても、次の録音を止めない
+            condition: 1 回目の録音の話し声の判定が合図まで戻らず、その後に RuntimeError を送出する。ほかは test_stop_continuous_when_hung_segmenter_resumes と同じ
+            mock: open_input・create_speech_detector・lower_volume・restore_volume・get_settings・on_segment・on_failed
+            expected: 1 回目の on_failed が呼ばれず、次の録音の入力の stop・close が呼ばれず、次の録音の on_segment に reason=silence の区間が 1 つ渡る
       - name: queued_block_count
         title: 区切りの待ち行列の音の数
         kind: メソッド
@@ -497,11 +558,97 @@ classes:
         returns:
           type: int
           description: 残っている音の数
+      - name: close
+        title: 終了の片付け
+        kind: メソッド
+        scope: public
+        summary: 積んだ音量と画面の消灯の操作の終わりを待ち、以降の操作を受け付けない。常駐サービスの終了時に、録音を捨てた後に main.py が呼ぶ（下げた音量と抑止を残して終わらないようにする）
+        args:
+          - name: volume_timeout
+            type: TimeoutLimit
+            required: true
+            passing: keyword
+            description: 音量の操作 1 回の待ちの上限（recording.timeouts.fade_stop_sec）
+          - name: display_timeout
+            type: TimeoutLimit
+            required: true
+            passing: keyword
+            description: 抑止の解除で、終了と強制終了のそれぞれを待つ上限（recording.timeouts.display_release_sec）
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 音量の SerialWorker を、volume_timeout の 2 倍（下げる操作と戻す操作）を上限にして終了する
+          2. 画面の消灯の SerialWorker を、display_timeout の 2 倍（終了と強制終了）を上限にして終了する
+             - どちらかが上限までに終わらない場合、手放して戻る（デーモンスレッドのため、プロセスの終了を妨げない）
+               - `[WARNING]` 録音の片付けが終わらない（音量か画面の消灯か・上限値・設定のキー）
+        unit_tests:
+          - name: test_close
+            case: 正常
+            summary: 積んだ操作の終わりを待つ
+            condition: start → discard → close。restore_volume が 0.1 秒かかる
+            mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
+            expected: close が戻った時点で restore_volume と release_display が終わっている
+          - name: test_close_when_blocked
+            case: 正常
+            summary: 終わらない操作を上限で手放す
+            condition: restore_volume が合図まで戻らない。volume_timeout=0.1 秒・display_timeout=0.1 秒
+            mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
+            expected: 5 秒以内に戻り、WARNING のログに 0.1 秒と設定のキーが入る
     refs:
       - to: LIB-11
         type: requires
         when: "『numpy』の使い方と制約を確認するとき。"
     status: implemented
+  - name: _CallbackGate
+    title: 連続録音の受け手のゲート
+    container: features/recording/service.py
+    usecase: 録音する
+    role: サービス
+    kind: クラス
+    summary: 1 回の連続録音の受け手（on_segment・on_failed）を、区切りのスレッドから呼んでよいかを持つ
+    description: |-
+      区切りのスレッドを手放した後に閉じ、後から動き出したスレッドが次の録音に影響しないようにする。
+      確認と呼び出しを 1 つのロックで守り、閉じた後に受け手が呼ばれないことを保証する。受け手は待ち行列へ追加するのみで戻るため、閉じる側は長く待たない。
+    properties:
+      - name: _closed
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: 閉じたか
+      - name: _lock
+        type: threading.Lock
+        access: 内部 (_)
+        description: 閉じたかの確認と呼び出しの間に閉じられないようにする（呼び出しが戻るまで持つ）
+    methods:
+      - name: run
+        title: 受け手の呼び出し
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 閉じていなければ action を呼ぶ
+        args:
+          - name: action
+            type: Callable[[], None]
+            required: true
+            passing: positional
+            description: 引数を部分適用した受け手
+        returns:
+          type: bool
+          description: 呼んだら True、閉じていて呼ばなければ False
+        process: |-
+          1. ロックを取り、閉じていれば False を返却する
+          2. action を呼び、True を返却する
+      - name: close
+        title: 呼び出しの停止
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 以降の呼び出しを止める。呼び出しの最中なら、戻るのを待つ
+        returns:
+          type: None
+          description: なし
+        process: 1. ロックを取り、_closed を真にする
 constants:
   - name: SEGMENT_THREAD_NAME
     title: 区切りのスレッドの名前
@@ -510,6 +657,18 @@ constants:
     summary: 連続録音で、待ち行列の音を Segmenter へ流すスレッドの名前
     value: '"recording-segmenter"'
     status: planned
+  - name: VOLUME_THREAD_NAME
+    title: 音量のスレッドの名前
+    container: features/recording/service.py
+    usecase: 録音する
+    summary: 音量の操作を順に実行する SerialWorker のスレッドの名前
+    value: '"recording-volume"'
+  - name: DISPLAY_THREAD_NAME
+    title: 画面の消灯のスレッドの名前
+    container: features/recording/service.py
+    usecase: 録音する
+    summary: 画面の消灯の抑止・解除を順に実行する SerialWorker のスレッドの名前
+    value: '"recording-display"'
 aliases:
   - Recorder
 lead: マイクの入力・貯めた音・下げる前の音量・画面の消灯の抑止を持つ録音の処理を受け持ち、録音の開始・停止の動きを変えるときに参照する。
@@ -521,8 +680,13 @@ tags:
   - name: topic:画面
   - name: topic:消灯
   - name: topic:連続録音
+  - name: topic:タイムアウト
+  - name: topic:スレッド
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | queued_block_count（区切りの待ち行列の音の数） | blocks・queue・qsize・count | 同じクラスの _blocks（待ち行列） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
+    | VOLUME_THREAD_NAME・DISPLAY_THREAD_NAME | thread・name・スレッドの名前 | 同じファイルの SEGMENT_THREAD_NAME | 別に新規作成する。ログで、止まったスレッドを区別するための名前 |
+    | _volume_tasks・_display_tasks | queue・順に実行・ワーカースレッド | shared/serial_worker.py の SerialWorker | 既存を使用する（この作業で新規作成する共通の処理） |
+  テストでの待ち方: 音量と画面の消灯の操作は別のスレッドで実行するため、restore_volume・release_display などの呼び出しを確認する単体テストは、close で終わりを待ってから確認する。

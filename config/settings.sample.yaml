@@ -15,6 +15,10 @@
 #     device: cpu
 #     # 計算の精度（再起動）。float16・int8・float32。cuda は float16、cpu は int8 が目安
 #     compute_type: int8
+#     # 待つ上限（秒。再起動）
+#     timeouts:
+#       # 起動時に準備を終えるまで。モデルの取得が遅い回線では延ばす
+#       first_ready_sec: 1200
 
 # === ホットキー（pynput の GlobalHotKeys の書式） ===
 # hotkeys:
@@ -54,3 +58,7 @@
 # api:
 #   # 127.0.0.1 で待ち受けるポート（再起動）。1024〜65535
 #   port: 47824
+#   # 待つ上限（秒。再起動）。ほかのタイムアウトのキーは config/defaults.yaml の timeouts
+#   timeouts:
+#     # コールバック先への 1 回の返送の応答
+#     callback_sec: 10

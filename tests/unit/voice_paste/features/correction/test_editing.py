@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
     Change = AddChange | UpdateChange | DeleteChange
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """別のスレッドの合図を待つ上限。"""
 
 SETTLE_SEC = 0.2

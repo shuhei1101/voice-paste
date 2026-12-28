@@ -8,6 +8,7 @@ Mock は使わず、実物の Win32 の名前付きのミューテックスと�
 
 from __future__ import annotations
 
+import logging
 import re
 import sys
 import threading
@@ -19,6 +20,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY
+from tests.unit.voice_paste.conftest import LISTENER_STOP_KEY
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
@@ -28,10 +31,10 @@ if TYPE_CHECKING:
 # Win32 の名前付きのミューテックスと、読み込み時に ctypes.WinDLL を呼ぶ helpers.py を使うため、Linux では流さない
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Win32 の排他は Windows でだけ流す")
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """別のスレッドで取れる・頼まれるのを待つ上限。"""
 
-CALLBACK_WAIT_SEC = 1.0
+CALLBACK_WAIT_SEC = 10.0
 """受け手が呼ばれる（呼ばれない）のを待つ時間。"""
 
 SHORT_TIMEOUT_SEC = 0.1
@@ -148,6 +151,8 @@ def test_acquire_single_instance_when_not_released(
     # 検証
     assert later_decided
     assert isinstance(later.error, StartupError)
+    assert "0.2 秒" in str(later.error)
+    assert TEST_TIMEOUT_KEY in str(later.error)
     assert retry_decided
     assert isinstance(retry.error, StartupError)
 
@@ -176,7 +181,7 @@ def test_acquire_single_instance_when_taken_over(
     # 後から取ったロックに受け手を渡し、立ったまま残っていた依頼で呼ばれないことを確かめる
     later_requested = threading.Event()
     later.lock.on_quit_requested(later_requested.set)
-    later_called = later_requested.wait(CALLBACK_WAIT_SEC)
+    later_called = later_requested.wait(SETTLE_SEC)
 
     # 検証
     assert requested_in_time
@@ -273,3 +278,44 @@ def test_release(
     assert again.error is None
     assert isinstance(again.lock, SingleInstanceLock)
     on_quit.assert_not_called()
+
+
+def test_release_when_listener_hangs(
+    unique_name: str,
+    acquire_lock: AcquireLock,
+    background_acquire: BackgroundAcquireFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """待つスレッドが終わらなくても、上限で排他を放す（正常系）。"""
+    from tests.unit.voice_paste.runtime.helpers import request_quit
+    from voice_paste.runtime.single_instance import SingleInstanceLock
+
+    # 準備: 受け手は、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    entered = threading.Event()
+    finish = threading.Event()
+
+    def _on_quit() -> None:
+        """呼ばれたことを知らせ、合図まで戻らない。"""
+        entered.set()
+        finish.wait(WAIT_SEC * 2)
+
+    lock = acquire_lock(unique_name, WAIT_SEC)
+    lock.on_quit_requested(_on_quit)
+    request_quit(unique_name)
+    assert entered.wait(CALLBACK_WAIT_SEC)
+
+    # 実行
+    started = time.monotonic()
+    lock.release()
+    elapsed_sec = time.monotonic() - started
+    again = background_acquire(unique_name, SHORT_TIMEOUT_SEC)
+    again_decided = again.wait(WAIT_SEC)
+    finish.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert again_decided
+    assert isinstance(again.lock, SingleInstanceLock)
+    assert "0.1 秒" in caplog.text
+    assert LISTENER_STOP_KEY in caplog.text

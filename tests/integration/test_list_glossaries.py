@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 import httpx
 import pytest
 
+from tests.integration.helpers import REQUEST_TIMEOUT_SEC
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -44,7 +46,9 @@ INITIALIZE = {
 def _post(stack: GlossaryStack, headers: dict[str, str]) -> httpx.Response:
     """MCP のクライアントを使用せずに、ヘッダーを指定して /mcp へ送信する。"""
     accept = {"Accept": "application/json, text/event-stream"}
-    return httpx.post(stack.url, json=INITIALIZE, headers={**accept, **headers}, timeout=5.0)
+    return httpx.post(
+        stack.url, json=INITIALIZE, headers={**accept, **headers}, timeout=REQUEST_TIMEOUT_SEC
+    )
 
 
 def test_normal(glossary_stack: Callable[..., GlossaryStack]) -> None:

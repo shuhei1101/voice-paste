@@ -7,7 +7,7 @@
   verify.py speaker {作業フォルダ}
 """
 
-import contextlib, ctypes, faulthandler, gc, hashlib, json, re, sys, threading, time, weakref
+import contextlib, ctypes, faulthandler, gc, hashlib, json, os, re, sys, threading, time, weakref
 from pathlib import Path
 
 import numpy as np
@@ -164,7 +164,7 @@ def long(work, guard, kind, requests, repeat, name):
     speech = np.load(f"{work}/speech.npy")
     lengths = json.loads(Path(f"{work}/lengths.json").read_text())
     order = [lengths[i % len(lengths)] for i in range(int(requests))]
-    rows, texts, position = [], [], 0
+    rows, texts, position, request_sec = [], [], 0, []
     started = time.perf_counter()
     for index in range(int(requests) * int(repeat)):
         if index % int(requests) == 0:
@@ -177,10 +177,11 @@ def long(work, guard, kind, requests, repeat, name):
         chunks = [samples[a:b] for a, b in bounds]
         # app.py と同じく要求ごとに作る
         vocabulary = engine.build_vocabulary(WORDS, options.alpha) if kind == "vocab" else None
-        captures = watch.captures
+        captures, request_started = watch.captures, time.perf_counter()
         result = transcribe(chunks, vocabulary, None, options)
         first = watch.captures - captures
         times = timed(chunks, None, options)
+        request_sec.append(time.perf_counter() - request_started)
         texts.append([result, [[t.text, t.starts] for t in times]])
         rows.append([size / RATE, first, watch.captures - captures - first, watch.alive(),
                      torch.cuda.memory_reserved() >> 20, torch.cuda.memory_allocated() >> 20])
@@ -191,6 +192,7 @@ def long(work, guard, kind, requests, repeat, name):
     half = len(rows) // 2
     summary = {
         "条件": [guard, kind], "要求": len(rows), "秒": round(elapsed, 2),
+        "1 要求のミリ秒の中央値": round(float(np.median(request_sec)) * 1000, 1), "load average": os.getloadavg(),
         "開始": time.strftime("%H:%M:%S", time.localtime(time.time() - elapsed)), "終了": time.strftime("%H:%M:%S"),
         "記録（1 要求あたり transcribe・time）": [round(float(table[:, 1].mean()), 3), round(float(table[:, 2].mean()), 3)],
         "記録中の回収": len(watch.collected),

@@ -76,6 +76,33 @@ flows:
       - 送信先への送信が 1 回だけ行われている
       - DeliveryError が送出され、録音セッションが届けられなかったことを通知して待機中に戻っている
     test: test_error_when_endpoint_unreachable
+  - name: 異常系（送信先が応答しない）
+    summary: 設定のタイムアウトまでに応答が無ければ再送せず DeliveryError にする
+    setup:
+      - name: Mock
+        description: 送信先を 127.0.0.1 のテスト用のエンドポイントにし、設定のタイムアウトより長く応答しない
+      - name: タイムアウト
+        description: テストで待てる短い値にする
+        notes: '`preset_options.endpoint.timeout_sec`'
+    flow: |-
+      <!-- map: {"title": "異常系（送信先が応答しない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant IF as 設定のエンドポイントへ送信する
+        participant EP as 送信先
+
+        IF->>EP: POST session_id・result・text
+        IF->>IF: タイムアウトまで待つ
+        IF->>IF: DeliveryError を送出する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 送信先への送信が 1 回だけ行われている
+      - DeliveryError の理由とログに、タイムアウトの上限値と設定のキーが入っている
+      - 録音セッションが、届けられなかったことを通知して待機中に戻っている
+    test: test_error_when_endpoint_timeout
 lead: 起こした文字を、選んだ「エンドポイントへ送信」プリセットの送信先へ JSON で 1 回送信する。
 identifier: deliver_to_endpoint
 idempotent: false
@@ -95,7 +122,7 @@ constraints:
   - item: 認証
     constraint: プリセットの Authorization の値が空でなければ、その値を `Authorization` ヘッダーに入れて送信する。空なら付けない。値は秘密としてログに書き込まない
   - item: タイムアウト
-    constraint: 「エンドポイントへ送信」の全てのプリセットで共通の設定の値（既定・範囲は非機能要件のエンドポイントへ送信するときのタイムアウト）。届けるたびに設定を読み込む
+    constraint: 「エンドポイントへ送信」の全てのプリセットで共通の設定の値（`preset_options.endpoint.timeout_sec`。既定・範囲は非機能要件のエンドポイントへ送信するときのタイムアウト）。届けるたびに設定を読み込む
     decided_by: NFR-1#requirements[エンドポイントへ送信するときのタイムアウト]
   - item: 再送
     constraint: しない（1 回で届かなければ DeliveryError）
@@ -105,7 +132,7 @@ constraints:
   - item: エンドポイントの応答時間
     constraint: エンドポイントは受け取ってから 1 秒以内に 2xx を返却する。重い処理は 2xx を返却した後で行う
     decided_by: NFR-1#requirements[エンドポイントへ送信するときのタイムアウト]
-    notes: 利用者が用意するエンドポイントとの取り決めで、既定のタイムアウトはこの時間から導く。取り決めを守らない外のエンドポイント（Webhook 等）は、設定でタイムアウトを延ばす
+    notes: 利用者が用意するエンドポイントとの取り決め。届け終えるまで次の録音を始められないため、タイムアウトより短い時間にする。既定のタイムアウトを超える外のエンドポイント（Webhook 等）は、設定でタイムアウトを延ばす
 notes:
   送信する内容: |-
     呼び出し元へ返却する の `送信する内容` と同じ構造の `application/json` を送信する。
@@ -131,3 +158,4 @@ tags:
   - name: topic:プリセット
   - name: topic:出力先
   - name: action:送信
+  - name: topic:タイムアウト

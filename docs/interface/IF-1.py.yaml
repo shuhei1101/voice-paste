@@ -178,6 +178,47 @@ flows:
       - 2 件目の state が done まで進む
       - ダイアログも文字起こし中の表示もトレイの通知も出ていない
     test: test_error_when_transcription_failed
+  - name: 異常系（文字起こしワーカーが応答しない）
+    summary: 出力が途絶えた文字起こしワーカーを停止し、ジョブを failed にして、起動し直したワーカーで次のジョブへ進む
+    setup:
+      - name: Mock
+        description: 文字起こしのエンジンは差し替えず、文字起こしワーカーの子プロセスをテスト用のワーカーにする。テスト用のワーカーは、1 回目の起動では音声を受け取った後に何も出力せず、起動し直した後は決めた文を返却する。履歴・一時のフォルダはテストの一時フォルダ
+      - name: 無出力の時間
+        description: テストで待てる短い値にする
+        notes: '`transcription.local_whisper.timeouts.output_idle_sec`'
+      - name: 積んだジョブ
+        description: ジョブを 2 件積んでいる
+    flow: |-
+      <!-- map: {"title": "異常系（文字起こしワーカーが応答しない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant WK as 文字起こしワーカー
+        participant WK2 as 起動し直した文字起こしワーカー
+        participant LOG as ログ
+
+        Q-->>IF: 1 件目を取り出す
+        IF->>WK: 音声のパスと設定を引き渡す
+        IF->>IF: 無出力の時間まで待つ
+        IF->>WK: プロセスを停止する
+        IF->>WK2: 起動して準備の完了を待つ
+        IF->>LOG: job_id と、上限値・設定のキーを含む理由を書き込む
+        IF->>IF: state を failed・error を失敗の理由にする
+        Q-->>IF: 2 件目を取り出す
+        IF->>WK2: 音声のパスと設定を引き渡す
+        WK2-->>IF: 区間ごとの文字と始まりの時刻
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 件目の state が failed で、error に文字起こしに失敗したことが入り、text と lines が null
+      - ログの理由に、無出力の時間の上限値と設定のキーが入っている
+      - 応答しなかったワーカーのプロセスが終了している
+      - 1 件目の音声が、起動し直したワーカーへ引き渡されていない
+      - 2 件目の state が done まで進む
+    test: test_error_when_transcription_worker_unresponsive
   - name: 正常系（用語集のプリセットを指定）
     summary: ジョブが持つ用語集のプリセットで補正する
     setup:
@@ -350,6 +391,46 @@ flows:
       - 文字起こしのエンジンが 1 件目では呼ばれていない
       - 2 件目の state が done まで進む
     test: test_error_when_diarization_model_load_failed
+  - name: 異常系（話者分離ワーカーが応答しない）
+    summary: 結果のタイムアウトを過ぎた話者分離ワーカーを停止し、ジョブを failed にして、次に話者分離を指定したジョブで起動し直す
+    setup:
+      - name: Mock
+        description: 話者分離ワーカーの窓口は差し替えず、子プロセスをテスト用のワーカーにする。テスト用のワーカーは、1 回目の起動では音声を受け取った後に何も出力せず、起動し直した後は決めた話者の区間を返却する。無音の検出と文字起こしのエンジンは 正常系（話者分離と改行を指定） と同じ
+      - name: 結果のタイムアウト
+        description: テストで待てる短い値にする
+        notes: '`diarization.timeouts.result_sec`'
+      - name: 積んだジョブ
+        description: 話者分離を指定したジョブを 2 件積んでいる
+    flow: |-
+      <!-- map: {"title": "異常系（話者分離ワーカーが応答しない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant Q as ブラウザの音声のキュー
+        participant IF as ブラウザの音声を文字に起こす
+        participant DW as 話者分離ワーカー
+        participant DW2 as 起動し直した話者分離ワーカー
+        participant LOG as ログ
+
+        Q-->>IF: 1 件目を取り出す
+        IF->>DW: 音声のパスを引き渡す
+        IF->>IF: 結果のタイムアウトまで待つ
+        IF->>DW: プロセスを停止する
+        IF->>LOG: job_id と、上限値・設定のキーを含む理由を書き込む
+        IF->>IF: state を failed・error を失敗の理由にする
+        Q-->>IF: 2 件目を取り出す
+        IF->>DW2: 起動して音声のパスを引き渡す
+        DW2-->>IF: 話者ごとの区間
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 件目の state が failed で、text が null
+      - ログの理由に、結果のタイムアウトの上限値と設定のキーが入っている
+      - 応答しなかったワーカーのプロセスが終了している
+      - 1 件目の音声が、起動し直したワーカーへ引き渡されていない
+      - 2 件目の state が done で、text が話者の行を持つ
+    test: test_error_when_diarization_worker_unresponsive
   - name: 正常系（結果が空）
     summary: 話し声の無い音声を、失敗にせず空の結果で終える
     setup:
@@ -427,7 +508,7 @@ exceptions:
   - name: なし（正常終了）
     condition: ジョブを起こし終え、state を done にした
   - name: なし（ジョブを failed にして次へ進む）
-    condition: 文字起こしワーカーがエラーを返却したか異常終了した
+    condition: 文字起こしワーカーがエラーを返却したか、異常終了したか、待ちの上限を過ぎても応答しない。話者分離ワーカーが準備か分離に失敗したか、待ちの上限を過ぎても応答しない
     notes: 例外はワーカースレッドの外へ出さず、スレッドを停止しない
 constraints:
   - item: 順番
@@ -437,8 +518,8 @@ constraints:
   - item: 形式
     constraint: 録れた形式（webm・ogg・mp4・MP3・WAV など）のまま faster-whisper（PyAV）へ引き渡し、WAV へ変えない
   - item: タイムアウト
-    constraint: 制限なし
-    notes: 文字起こしワーカーの待ちは今の窓口（WhisperWorkerClient）のまま。ワーカーが異常終了したときは今の再起動で次のジョブへ進む
+    constraint: ジョブ全体の上限は設けない。応答しないことは、文字起こしのエンジンと話者分離ワーカーがそれぞれ持つ待ちの上限（非機能要件）で判定し、過ぎたら同じ音声を再送せずにジョブを failed にする
+    notes: 音声の長さで処理の時間が変わるため、文字起こしワーカーは全体の時間ではなく、出力が途絶えた時間で判定する。設定のキーは、エンジンごとの `transcription.{エンジン}.timeouts` と `diarization.timeouts`
   - item: 終わったジョブの保持
     constraint: 終わったジョブを持つ件数を超えたら、いちばん古く終わったジョブを捨てる
     decided_by: NFR-1#requirements[終わったジョブを持つ件数]
@@ -468,3 +549,4 @@ tags:
   - name: action:変換
   - name: topic:時刻
   - name: topic:話し声
+  - name: topic:タイムアウト

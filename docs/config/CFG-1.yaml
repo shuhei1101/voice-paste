@@ -1216,7 +1216,7 @@ settings:
     allowed: '> 0'
     status: planned
 notes:
-  反映の列の読み方: '`immediate` は設定画面で保存すると動いている常駐アプリに有効になる項目。`settings.yaml`・`settings.local.yaml` を直接書き換えたときは、どの項目も再起動まで有効にならない（起動時に 1 度だけ読む）。'
+  反映の列の読み方: '`immediate` は設定画面で保存すると動いている常駐アプリに有効になる項目。`settings.yaml`・`settings.local.yaml` を直接書き換えたときは、どの項目も再起動まで有効にならない（起動の後は読み直さない）。'
   タイムアウトのキー: |
     タイムアウトは、待つ相手を持つまとまりの `timeouts` に配置する。
     設定画面には表示しない（`preset_options.endpoint.timeout_sec` を除く）。
@@ -1229,8 +1229,17 @@ notes:
     | キー | 内側の待ち |
     | --- | --- |
     | `api.timeouts.stop_sec` | `api.timeouts.stop_grace_sec` |
-    | `service.timeouts.startup_cancel_sec` | 配線のスレッドに残る待ち。`transcription.haas.timeouts.connect_sec` と `transcription.local_whisper.timeouts.stop_sec` の大きい方 |
-    | `service.timeouts.previous_exit_sec` | 前の常駐サービスが終了を始めてから、排他を解放するまでの待ち。通常の終了と、起動の途中での終了の大きい方 |
+    | `service.timeouts.startup_cancel_sec` | 登録済みの全てのエンジンの「停止した後に配線に残る待ち」の最大値 |
+    | `service.timeouts.previous_exit_sec` | 前の常駐サービスが終了を始めてから、排他を解放するまでの待ち。通常の終了と、起動の途中での終了の大きい方。エンジンの停止は、登録済みの全てのエンジンの「停止にかかる待ち」の最大値を使用する。対象のキーと回数は、非機能要件『前の常駐サービスの終わりを待つ時間』の内訳に記載する |
+
+    エンジンの待ちは、各エンジンの設定のモデルが、自分の `timeouts` から求めて返却する。
+    共通の計算は、エンジンの名前とキーを参照しない。
+
+    | エンジン | 停止にかかる待ち | 停止した後に配線に残る待ち |
+    | --- | --- | --- |
+    | `local_whisper` | `stop_sec` × 2 | `stop_sec` |
+    | `haas` | `connect_sec` | `connect_sec` |
+    | `openai` | 0 | 0 |
 
     `service.timeouts.previous_exit_sec` は、排他を取る前に設定から計算する。
     前の常駐サービスは変更前の設定で動いている場合があるため、現在の設定からの計算と、既定値からの計算の大きい方にする。
@@ -1286,3 +1295,4 @@ tags:
   - name: topic:表記
   - name: topic:フィラー
   - name: topic:タイムアウト
+  - name: topic:待ち時間

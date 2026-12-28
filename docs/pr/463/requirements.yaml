@@ -11,3 +11,4 @@ scope_out:
   - item: '`overrides[]` の 9 件の `file` と `key` の記載の変更'
     reason: 設計書の `value` が画面に表示されるため、現在の表示に問題は無い。`file` のみを `config/defaults.yaml` に修正すると、`key` が共通の既定値を指し、Linux の値と食い違う。`value` を削除する design-schemas/v17.0.0 の展開で、記載方法を併せて決定する
     plan: none
+docs: []

@@ -298,7 +298,8 @@ def test_load_engine_freezes_loaded_objects(
     """読み込みの後に回収してから、回収対象から除外する（正常系）。"""
     from haas_server.main import ServerArgs, load_engine
 
-    # 準備
+    # 準備（モデルへの参照が呼び出しの記録に入らないよう、属性の無いモデルにする）
+    fake_haas_asr.load_model.return_value = SimpleNamespace()
     calls = MagicMock(name="calls")
     calls.attach_mock(fake_haas_asr.load_model, "load_model")
     monkeypatch.setattr(gc, "collect", calls.collect)

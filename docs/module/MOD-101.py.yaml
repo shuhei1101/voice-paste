@@ -202,7 +202,6 @@ functions:
         mock: haas_asr・torch・model・gc.freeze・gc.collect（load_engine が戻った後に差し替える）
         expected: RuntimeError がそのまま送出される。load_engine が戻った後の gc.collect の呼び出しが 1 回で、gc.isenabled() が真
         exception: 時刻つきの復号が失敗する
-    status: planned
   - name: main
     title: サーバーの入口
     kind: 関数
@@ -297,7 +296,7 @@ functions:
     summary: with で囲んだ間、Python の自動のガベージコレクションを止める
     side_effects: プロセス全体の自動のガベージコレクションの有効・無効を変える
     returns:
-      type: Iterator[None]
+      type: Generator[None]
       description: '@contextmanager を付ける。with に引き渡す値は無い'
     process: |
       1. gc.isenabled() で今の状態を取得する

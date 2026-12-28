@@ -130,7 +130,6 @@ data_models:
       - name: request_read
         type: TimeoutLimit
         description: 終了の依頼の内容の受信（service.timeouts.quit_request_read_sec）
-    status: planned
 classes:
   - name: StartupBuild
     title: 起動の配線のスレッド
@@ -320,7 +319,6 @@ constants:
     summary: 設定を読み込めない場合だけ使用する、排他の待ちの上限。排他を取った後に、設定を読み込めないことをトレイで通知するため、排他の取得は続ける
     value: SingleInstanceLimits(前の常駐サービスの終わり 30 秒・受付のスレッドの終わり 2 秒・依頼の内容の受信 1 秒)
     reason: 既定の設定と同じ値にする（単体テストで一致を確認する）
-    status: planned
 functions:
   - name: build_handlers
     title: 配線
@@ -1517,7 +1515,6 @@ functions:
          - SettingsError の場合、FALLBACK_EXIT_LIMITS を返却する（読み込めない理由は、排他を取った後の load_settings が通知する）
            - `[WARNING]` 設定を読み込めないため、排他の待ちの上限に固定の値を使用する（理由）
       2. service.timeouts の 3 つの値を get_timeout で取得して返却する
-    status: planned
     unit_tests:
       - name: test_read_single_instance_limits
         case: 正常

@@ -9,7 +9,6 @@ constants:
     usecase: 共通
     summary: 設定値を持つ script 要素の id。常駐アプリの web_page.py と同じ値にする
     value: '"web-settings"'
-    status: planned
 functions:
   - name: readWebSettings
     title: 設定値の読み込み
@@ -26,7 +25,6 @@ functions:
          - 要素が無い・JSON でない・値が正の数でない場合、その値を null にする（画面は開いたままにし、タイムアウトを適用しない）
            - `[WARN]` 画面の設定値を読み込めない（読み込めなかった項目）
       2. `request_timeout_sec`・`upload_timeout_sec` を WebSettings にして返却する
-    status: planned
     unit_tests:
       - name: test_read_web_settings
         case: 正常

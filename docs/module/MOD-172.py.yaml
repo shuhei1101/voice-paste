@@ -109,7 +109,6 @@ classes:
             condition: 子プロセスの Python で、戻らない処理を追加し、close(0.1) を呼んで main を終える
             mock: なし（子プロセスを実行する）
             expected: 子プロセスが 10 秒以内に終了コード 0 で終わる
-    status: planned
 tags:
   - name: topic:スレッド
     main: true

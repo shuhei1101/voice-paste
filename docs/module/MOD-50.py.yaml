@@ -775,7 +775,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: HotkeyTimeouts
     title: ホットキーのタイムアウト
     container: shared/settings.py
@@ -794,7 +793,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: KeyboardTimeouts
     title: キーの送信のタイムアウト
     container: shared/settings.py
@@ -810,7 +808,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: ApiTimeouts
     title: API のタイムアウト
     container: shared/settings.py
@@ -835,7 +832,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: WebTimeouts
     title: 外の端末の画面のタイムアウト
     container: shared/settings.py
@@ -854,7 +850,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: ApiWebSettings
     title: 外の端末の画面の設定
     container: shared/settings.py
@@ -870,7 +865,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: DiarizationTimeouts
     title: 話者分離のタイムアウト
     container: shared/settings.py
@@ -892,7 +886,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: ServiceTimeouts
     title: 常駐サービスのタイムアウト
     container: shared/settings.py
@@ -920,7 +913,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
   - name: ServiceSettings
     title: 常駐サービスの設定
     container: shared/settings.py
@@ -936,7 +928,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
 constants:
   - name: HINT_MAX_BYTES
     title: 表記のヒントの長さの上限
@@ -1045,7 +1036,6 @@ constants:
     usecase: 共通
     summary: 外側の待ちに、内側の待ちより短い値を指定したときの、失敗の種類
     value: nested_timeout_too_short
-    status: planned
 functions:
   - name: load_settings
     title: 設定の読み込み
@@ -2212,6 +2202,23 @@ functions:
       type: JsonDict
       description: 項目の `json_schema_extra`
     status: implemented
+  - name: timeout_field
+    title: タイムアウトの項目の作成
+    kind: 関数
+    container: shared/settings.py
+    usecase: 共通
+    scope: public
+    summary: 0 より大きい秒数で、再起動してから有効になるタイムアウトの項目を作る。各エンジンの設定のモデルも使用する
+    args:
+      - name: description
+        type: str
+        required: true
+        passing: positional
+        description: 項目の説明
+    returns:
+      type: FieldInfo
+      description: 範囲・説明・反映のマーカーを持つ項目
+    process: 1. 説明・`reload` のマーカー（restart）・0 より大きい範囲を持つ項目を作って返却する
 lead: 既定値・環境の値・checkout の上書きを重ねた設定のモデルと、設定の読み込み・保存・移行を受け持ち、設定のキーや読み書きを変えるときに参照する。
 tags:
   - name: topic:設定
@@ -2234,6 +2241,7 @@ notes:
     | RecordingTimeouts などのタイムアウトのモデル・ServiceSettings・ApiWebSettings | timeouts・settings・タイムアウト | EndpointPresetOptions.timeout_sec（プリセットの種類のオプション） | 別に新規作成する。待つ相手ごとに意味が違う。既存の 1 件は、利用者が画面で変える設定のためそのまま使用する |
     | Settings.list_engine_settings | engine・settings・エンジンの設定 | _engine_settings（名前と設定の組を順に返却する内部の関数） | 既存を使用し、timeouts.py から呼べる公開のメソッドで包む |
     | load_settings の migrate | load・読み込み・移行しない | load_settings | 既存を広げる。別の関数にすると、3 レイヤーの読み込みの順を 2 か所に持つことになる |
+    | timeout_field | field・Field・gt・restart・項目を作る | 同じファイルの _field（範囲とマーカーを引数で受ける）・whisper/settings.py の _restart_field（下限が 0 以上） | 別に新規作成する。_field を使用し、全てのタイムアウトの項目で範囲と反映の仕方をそろえる |
     | EngineSettingsBase.stop_wait_sec | stop・wait・停止・待ち | EngineSettingsBase.list_file_errors（エンジンごとに上書きする基底のメソッド） | 別に新規作成する。同じ持ち方（基底は待ちなし、必要なエンジンだけ上書き）にする |
 enums:
   - name: ReloadMode

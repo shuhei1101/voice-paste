@@ -164,7 +164,6 @@ data_models:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
-    status: planned
 constants:
   - name: HAAS_DEVICE_PATTERN
     title: Haas の装置の形式

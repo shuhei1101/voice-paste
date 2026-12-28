@@ -240,4 +240,35 @@ notes:
     | --- | --- | --- | --- |
     | UNREACHABLE_ERRORS | 届かない・unreachable・TransportError・NetworkError | integrations/openai/transcriber.py と integrations/http/client.py の httpx.TransportError（応答のタイムアウトを含む） | 別に新規作成する。応答のタイムアウトを除いた、サーバーの終了を表す失敗のみを指す |
     | _post | post・送信・multipart | HaasTranscriber.transcribe の中の送信 | 既存の処理をメソッドに分ける。2 回の送信で使用する |
+    | describe_transport_error | 失敗の理由・時間切れ・describe・TimeoutException | openai/transcriber.py の _describe_failure（失敗の応答のステータス）・http/client.py の時間切れの文 | 別に新規作成する。transcriber.py と server.py の 2 か所で使用する。連携先ごとのフォルダは互いに import しないため、OpenAI の側とは共通にしない |
     | _ensure_server | ensure・確認・起動 | HaasServer.ensure_started | 既存を使用する。関数として受け取り、server.py を import しない（server.py がこのファイルの HTTP_OK を import している） |
+functions:
+  - name: describe_transport_error
+    title: 送信の失敗の理由
+    kind: 関数
+    container: integrations/haas/transcriber.py
+    usecase: 共通
+    scope: public
+    summary: 送信の失敗を例外の種類で表す。時間切れなら、待った側の上限値と設定のキーを添える。server.py の停止の要求も使用する
+    args:
+      - name: error
+        type: httpx.HTTPError
+        required: true
+        passing: positional
+        description: 送信の失敗
+      - name: connect_timeout
+        type: TimeoutLimit
+        required: true
+        passing: positional
+        description: 接続を待つ上限
+      - name: response_timeout
+        type: TimeoutLimit
+        required: true
+        passing: positional
+        description: 応答を待つ上限
+    returns:
+      type: str
+      description: 例外の種類。時間切れなら、上限値と設定のキーを続ける
+    process: |-
+      1. httpx.TimeoutException でなければ、例外の種類のみを返却する
+      2. httpx.ConnectTimeout なら connect_timeout、それ以外の時間切れなら response_timeout を例外の種類に続けて返却する

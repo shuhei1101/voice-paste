@@ -83,7 +83,6 @@ functions:
     exceptions:
       - name: ValueError
         condition: '`</head>` が無い'
-    status: planned
     unit_tests:
       - name: test_render_web_page
         case: 正常
@@ -114,7 +113,6 @@ functions:
     returns:
       type: WebPageSettings
       description: 画面へ引き渡す設定値
-    status: planned
 lead: 外の端末の画面の HTML と JS・CSS の配信を受け持ち、画面の配信の経路やキャッシュの扱いを変えるときに参照する。
 tags:
   - name: topic:画面
@@ -137,7 +135,6 @@ constants:
     usecase: ブラウザから音声を送信する
     summary: 設定値を埋め込む script 要素の id。画面の web-settings.ts と同じ値にする
     value: web-settings
-    status: planned
 classes:
   - name: WebAssetFiles
     title: 画面の素材の配信
@@ -208,7 +205,6 @@ data_models:
       - to: IF-6
         type: requires
         when: 画面へ引き渡す設定値の書式を確認するとき。
-    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

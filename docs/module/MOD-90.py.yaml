@@ -588,6 +588,18 @@ constants:
     summary: 連続録音で、待ち行列の音を Segmenter へ流すスレッドの名前
     value: '"recording-segmenter"'
     status: planned
+  - name: VOLUME_THREAD_NAME
+    title: 音量のスレッドの名前
+    container: features/recording/service.py
+    usecase: 録音する
+    summary: 音量の操作を順に実行する SerialWorker のスレッドの名前
+    value: '"recording-volume"'
+  - name: DISPLAY_THREAD_NAME
+    title: 画面の消灯のスレッドの名前
+    container: features/recording/service.py
+    usecase: 録音する
+    summary: 画面の消灯の抑止・解除を順に実行する SerialWorker のスレッドの名前
+    value: '"recording-display"'
 aliases:
   - Recorder
 lead: マイクの入力・貯めた音・下げる前の音量・画面の消灯の抑止を持つ録音の処理を受け持ち、録音の開始・停止の動きを変えるときに参照する。
@@ -606,5 +618,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | queued_block_count（区切りの待ち行列の音の数） | blocks・queue・qsize・count | 同じクラスの _blocks（待ち行列） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
+    | VOLUME_THREAD_NAME・DISPLAY_THREAD_NAME | thread・name・スレッドの名前 | 同じファイルの SEGMENT_THREAD_NAME | 別に新規作成する。ログで、止まったスレッドを区別するための名前 |
     | _volume_tasks・_display_tasks | queue・順に実行・ワーカースレッド | shared/serial_worker.py の SerialWorker | 既存を使用する（この作業で新規作成する共通の処理） |
   テストでの待ち方: 音量と画面の消灯の操作は別のスレッドで実行するため、restore_volume・release_display などの呼び出しを確認する単体テストは、close で終わりを待ってから確認する。

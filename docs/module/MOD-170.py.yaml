@@ -17,7 +17,6 @@ data_models:
       - name: key
         type: str
         description: 値を変える設定のキー（例 `api.timeouts.callback_sec`）
-    status: planned
 constants:
   - name: TIMEOUTS_FIELD_NAME
     title: タイムアウトのまとまりの名前
@@ -25,7 +24,6 @@ constants:
     usecase: 共通
     summary: 設定のモデルで、タイムアウトの設定を持つまとまりの項目名
     value: timeouts
-    status: planned
 functions:
   - name: get_timeout
     title: タイムアウトの取得
@@ -52,7 +50,6 @@ functions:
       1. キーを `.` で分け、settings の項目を順にたどって値を取得する
          - 項目が無い場合、AttributeError のまま送出する（キーの記載の誤り）
       2. 値とキーを TimeoutLimit にして返却する
-    status: planned
     unit_tests:
       - name: test_get_timeout
         case: 正常
@@ -88,7 +85,6 @@ functions:
          - 比べる待ち: ホットキーの受付（hotkeys.timeouts の stop_sec と、gsettings_sec × 2）・timer_stop_sec・api.timeouts.stop_sec・recording.timeouts の segment_stop_sec と fade_stop_sec × 2 と display_release_sec × 2・各エンジンの設定の stop_wait_sec・diarization.timeouts.stop_sec × 2・keyboard.timeouts.focused_window_sec・quit_listener_stop_sec
          - 合計とは比べない。全ての待ちが同時に上限まで掛かる場合を前提にすると、応答しない常駐サービスを待つ時間が、実際の終了の時間に対して長くなりすぎる
       3. 内側より短いキーを、内側の秒数と組にして集める
-    status: planned
     unit_tests:
       - name: test_list_short_timeouts
         case: 正常
@@ -129,7 +125,6 @@ functions:
          - 名前が TIMEOUTS_FIELD_NAME の項目は、そこまでの名前をドットで結んだキーを加える（中はたどらない）
          - 型がモデルの項目は、中を同じ手順でたどる（一覧の要素はたどらない）
       2. 集めたキーを返却する。エンジンの追加では、そのエンジンの設定のモデルが `timeouts` を持てば、この関数を変えずに含まれる
-    status: planned
     unit_tests:
       - name: test_timeout_setting_keys
         case: 正常

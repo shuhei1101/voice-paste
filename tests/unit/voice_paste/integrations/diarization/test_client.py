@@ -7,6 +7,7 @@ torch・transformers が環境にあるかの確認（importlib.util.find_spec�
 from __future__ import annotations
 
 import importlib.util
+import logging
 import subprocess
 import threading
 from pathlib import Path
@@ -391,6 +392,30 @@ def test_diarize_when_result_timeout(
     assert started_after_timeout == 1
     assert len(turns) == 2
     assert len(fake_popen.calls) == 2
+
+
+def test_diarize_when_hung_worker_ignores_terminate(
+    make_client: Callable[..., DiarizationWorkerClient],
+    install_popen: Callable[..., FakePopen],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """応答しない子プロセスが terminate でも終了しなければ、上限をログに書いて kill する（異常系）。"""
+    from voice_paste.shared.errors import EngineError
+
+    # 準備（子プロセスは ready の後に何も返さず、terminate しても終了しない）
+    caplog.set_level(logging.WARNING)
+    hung = FakeProcess(silent_on_diarize_worker, terminate_ends=False)
+    install_popen(hung)
+    client = make_client(result_timeout_sec=SHORT_TIMEOUT_SEC, stop_timeout_sec=0.2)
+
+    # 実行
+    with pytest.raises(EngineError, match=r"0\.1 秒"):
+        client.diarize(AUDIO_PATH)
+
+    # 検証
+    assert hung.signals == ["terminate", "kill"]
+    assert "0.2 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
 
 
 # === stop_if_idle ===

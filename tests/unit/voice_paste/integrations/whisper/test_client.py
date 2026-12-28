@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from tests.support.json_values import at, table
-from tests.support.timeouts import make_limit
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from tests.unit.voice_paste.integrations.worker_fakes import (
     BackgroundCall,
     FakePopen,
@@ -527,6 +528,32 @@ def test_transcribe_when_output_idle(
     assert hung.was_stopped
     assert len(fake_popen.calls) == 2
     assert [message["type"] for message in restarted.received] == ["config"]
+
+
+def test_transcribe_when_hung_worker_ignores_terminate(
+    make_client: Callable[..., WhisperWorkerClient],
+    install_popen: Callable[..., FakePopen],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """応答しない子プロセスが terminate でも終わらなければ、上限をログに書いて kill する（異常系）。"""
+    from voice_paste.shared.errors import EngineError
+
+    # 準備（1 つ目の子プロセスは transcribe に何も返さず、terminate しても終わらない）
+    caplog.set_level(logging.WARNING)
+    hung = FakeProcess(silent_on_transcribe_worker, terminate_ends=False)
+    install_popen(hung, FakeProcess(ready_worker))
+    client = make_client(output_idle_timeout_sec=0.1, stop_timeout_sec=0.2)
+    client.start()
+
+    # 実行
+    call = BackgroundCall(lambda: client.transcribe(AUDIO_PATH))
+
+    # 検証
+    assert call.finished_within(2.0)
+    assert isinstance(call.error, EngineError)
+    assert hung.signals == ["terminate", "kill"]
+    assert "0.2 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
 
 
 def test_transcribe_when_progress_continues(

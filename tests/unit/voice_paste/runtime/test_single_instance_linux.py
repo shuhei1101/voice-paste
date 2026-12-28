@@ -70,6 +70,9 @@ LISTENER_STOP_KEY = "test.timeouts.listener_stop_sec"
 REQUEST_READ_TIMEOUT_SEC = 1.0
 """終了の依頼の内容が届くまで待つ上限。"""
 
+REQUEST_READ_KEY = "test.timeouts.request_read_sec"
+"""終了の依頼の内容が届くまで待つ上限の設定のキー。"""
+
 JOIN_TIMEOUT_SEC = 15.0
 """テストが起こしたスレッドの終わりを待つ上限。"""
 
@@ -180,7 +183,7 @@ def acquire_linux_lock(lock_file: Path) -> Iterator[AcquireLinuxLock]:
             name,
             make_limit(timeout_sec),
             listener_stop_timeout=make_limit(LISTENER_STOP_TIMEOUT_SEC, LISTENER_STOP_KEY),
-            request_read_timeout=make_limit(REQUEST_READ_TIMEOUT_SEC),
+            request_read_timeout=make_limit(REQUEST_READ_TIMEOUT_SEC, REQUEST_READ_KEY),
             lock_file=lock_file,
         )
         acquired.append(lock)
@@ -422,6 +425,27 @@ def test_on_quit_requested_linux_when_other_message(
     assert not called_by_other_message
     assert called_in_time
     on_quit.assert_called_once()
+
+
+def test_on_quit_requested_linux_when_request_not_sent(
+    unique_name: str, acquire_linux_lock: AcquireLinuxLock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """内容が届かない接続は、上限をログに書いて閉じ、待ち続ける（正常系）。"""
+    # 準備
+    caplog.set_level(logging.WARNING)
+    lock = acquire_linux_lock(unique_name, WAIT_SEC)
+    called = threading.Event()
+    lock.on_quit_requested(called.set)
+
+    # 実行: 何も送信しない接続を開いたまま、終了を依頼する
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as silent:
+        silent.connect(_quit_socket_name(unique_name))
+        _send(unique_name, b"quit")
+        notified = called.wait(WAIT_SEC)
+
+    # 検証
+    assert notified
+    assert REQUEST_READ_KEY in caplog.text
 
 
 def test_on_quit_requested_linux_when_other_user(

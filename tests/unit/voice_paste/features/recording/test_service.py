@@ -824,6 +824,83 @@ def test_stop_continuous_when_segmenter_hangs(
     assert len(harness.streams) == 2
 
 
+def test_stop_continuous_when_hung_segmenter_resumes(
+    harness_factory: Callable[..., Harness],
+) -> None:
+    """手放した区切りが後から動き出しても、前の録音の区間を渡さない（正常系）。"""
+    # 準備: 1 回目の録音の判定は、合図まで戻らず、その後は話し声と判定する
+    release = threading.Event()
+    hung_threads: list[threading.Thread] = []
+
+    def _hang(_window: np.ndarray) -> float:
+        """合図まで戻らず、その後は話し声と判定する。"""
+        hung_threads.append(threading.current_thread())
+        release.wait(TASK_TIMEOUT_SEC)
+        return 0.9
+
+    harness = harness_factory(segment_stop_sec=0.1)
+    harness.detector_factory = lambda: _hang
+    old_sink = SegmentSink()
+    harness.recorder.start_continuous(old_sink, MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
+    harness.feed(1.0)
+    harness.recorder.stop_continuous()
+    harness.detector_factory = lambda: ScriptedDetector([(0.9, windows(1.0))])
+    new_sink = SegmentSink()
+    harness.recorder.start_continuous(new_sink, MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
+
+    # 実行: 次の録音の開始後に、手放したスレッドを動かす
+    release.set()
+    hung_threads[0].join(WAIT_SEC)
+    harness.feed(2.0)
+    arrived = new_sink.arrived.wait(timeout=WAIT_SEC)
+
+    # 検証
+    assert not hung_threads[0].is_alive()
+    assert old_sink.segments == []
+    assert arrived
+    assert new_sink.reasons() == ["silence"]
+
+
+def test_stop_continuous_when_hung_segmenter_fails(
+    harness_factory: Callable[..., Harness],
+) -> None:
+    """手放した区切りが後から失敗しても、次の録音を止めない（正常系）。"""
+    # 準備: 1 回目の録音の判定は、合図まで戻らず、その後に例外を送出する
+    release = threading.Event()
+    hung_threads: list[threading.Thread] = []
+
+    def _hang(_window: np.ndarray) -> float:
+        """合図まで戻らず、その後に例外を送出する。"""
+        hung_threads.append(threading.current_thread())
+        release.wait(TASK_TIMEOUT_SEC)
+        msg = "VAD が落ちた"
+        raise RuntimeError(msg)
+
+    harness = harness_factory(segment_stop_sec=0.1)
+    harness.detector_factory = lambda: _hang
+    failures = FailureSink()
+    harness.recorder.start_continuous(MagicMock(), failures, min_silence_sec=MIN_SILENCE_SEC)
+    harness.feed(1.0)
+    harness.recorder.stop_continuous()
+    harness.detector_factory = lambda: ScriptedDetector([(0.9, windows(1.0))])
+    new_sink = SegmentSink()
+    harness.recorder.start_continuous(new_sink, MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
+
+    # 実行: 次の録音の開始後に、手放したスレッドを失敗させる
+    release.set()
+    hung_threads[0].join(WAIT_SEC)
+    harness.feed(2.0)
+    arrived = new_sink.arrived.wait(timeout=WAIT_SEC)
+
+    # 検証
+    assert not hung_threads[0].is_alive()
+    assert failures.reasons == []
+    assert harness.streams[1].stop_calls == 0
+    assert harness.streams[1].close_calls == 0
+    assert arrived
+    assert new_sink.reasons() == ["silence"]
+
+
 # === close ===
 
 

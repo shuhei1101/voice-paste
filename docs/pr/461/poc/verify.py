@@ -7,7 +7,7 @@
   verify.py speaker {作業フォルダ}
 """
 
-import contextlib, faulthandler, gc, hashlib, json, re, sys, threading, time, weakref
+import contextlib, ctypes, faulthandler, gc, hashlib, json, re, sys, threading, time, weakref
 from pathlib import Path
 
 import numpy as np
@@ -197,6 +197,8 @@ def speaker(work):
 
 if __name__ == "__main__":
     faulthandler.enable(all_threads=False)
+    # 異常終了のたびに約 4 GB のダンプが書き出されるのを止める（PR_SET_DUMPABLE = 4）
+    ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)
     command = {"prepare": prepare, "repro": repro, "long": long, "speaker": speaker}[sys.argv[1]]
     failed = []
 

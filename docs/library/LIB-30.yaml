@@ -12,8 +12,8 @@ license: Apache-2.0
 official_url: https://github.com/third-intelligence/Haas-ASR
 verification:
   state: 済
-  date: '2026-12-22'
-  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った。#398 で、e8764a8 と Haas-ja-v1.5 で、Vocabulary・guard・文字ごとの時刻を、表記の選択（mode）・フォーカスモード（speaker）と組み合わせて起こせることと、指定が次の呼び出しに残らないことを確認した'
+  date: '2026-12-29'
+  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った。#398 で、e8764a8 と Haas-ja-v1.5 で、Vocabulary・guard・文字ごとの時刻を、表記の選択（mode）・フォーカスモード（speaker）と組み合わせて起こせることと、指定が次の呼び出しに残らないことを確認した。#460 で、CUDA グラフの記録中のガベージコレクションによる異常終了を 9 回中 9 回再現し、自動のガベージコレクションを止めると 60 回とも起きないことと、時刻つきの文字起こしの後に回収すると 748 要求の間 GPU メモリの確保量が一定（最大 2,382 MiB）であることを確認した（検証コードから関数を直接呼び、話者の指定は無し）'
 catalogs:
   - name: API
     version: 1.5.0
@@ -71,6 +71,8 @@ tags:
   - name: topic:フォーカスモード
   - name: topic:表記
   - name: topic:フィラー
+  - name: topic:クラッシュ
+  - name: tool:cuda
 limitations:
   - item: 時刻
     content: transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない
@@ -88,3 +90,22 @@ issues:
       - method: timestamps=True で呼んだ後、復号の設定の compute_timestamps を偽にして change_decoding_strategy で戻す
         recommended: true
         result: Vocabulary つきの起こし方が今と同じ文字を返却する（3 つの音声で一致を確認）
+  - title: CUDA グラフの記録中のガベージコレクションで異常終了
+    summary: 記録中に自動のガベージコレクションが動くと、c10::Error でプロセスが SIGABRT で終わる
+    occurred_on: '2026-12-26'
+    conditions:
+      - 前の呼び出しの後に、復号の設定の変更（change_decoding_strategy・timestamps=True）で復号のオブジェクトが置き換わっている
+      - 次の復号がグラフを記録している間に、自動のガベージコレクションが、置き換え前のオブジェクトを回収する
+    description: |-
+      haas_asr はグラフごとに専用の `torch.cuda.MemPool` を作り、グラフに保持させる。
+      置き換え前の復号のオブジェクトは循環参照に残り、ガベージコレクションで回収される時点でプールも破棄される。
+      PyTorch は、記録中のプールの破棄（`MemPool::~MemPool()`）を許可せず、`!is_capture_context()` の検査で失敗する。
+      e8764a8・NeMo 2.7.3・torch 2.14.0 で発生する。
+    state: 回避策あり
+    workarounds:
+      - method: モデルの読み込み後に gc.collect()・gc.freeze() を呼ぶ。文字起こしの間は gc.disable() で止めて終了後に戻し、時刻つきの文字起こしの後に gc.collect() を呼ぶ
+        recommended: true
+        result: 再現の条件で 60 回とも異常終了せず、文字と時刻も一致する。50 要求の処理時間は 1.01 倍（Vocabulary なし）
+      - method: 文字起こしの間のみ gc.disable() で止める
+        recommended: false
+        result: 異常終了は防げるが、不要になったプールが残り、Vocabulary ありの 748 要求で GPU メモリの確保量が最大 10,660 MiB に達する

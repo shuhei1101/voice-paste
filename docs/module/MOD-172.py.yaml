@@ -1,0 +1,122 @@
+id: MOD-172
+visibility: internal
+title: 常駐アプリ / 共通 / serial_worker.py
+lead: 渡された処理を 1 本のデーモンスレッドで呼び出した順に実行する処理を受け持ち、呼び出し元を待たせずに順序を保つ処理を追加するときに参照する。
+classes:
+  - name: SerialWorker
+    title: 順に実行するワーカー
+    container: shared/serial_worker.py
+    usecase: 共通
+    role: ランタイム
+    kind: クラス
+    summary: 追加された処理を、待ち行列と 1 本のデーモンスレッドで順に実行する
+    description: |-
+      スレッドはデーモンにする。処理が戻らない場合も、プロセスは終了できる。
+      標準ライブラリの ThreadPoolExecutor は使用しない。インタープリターの終了時に、全てのスレッドを上限なしで join するため、戻らない処理があるとプロセスが残る。
+      スレッドは最初の submit で始める。
+    properties:
+      - name: _tasks
+        type: queue.Queue[Callable[[], None] | None]
+        access: 内部 (_)
+        description: 実行する処理の待ち行列。None は終了のマーカー
+      - name: _thread
+        type: threading.Thread | None
+        access: 内部 (_)
+        description: 処理を実行するデーモンスレッド。最初の submit の前は None
+      - name: _closed
+        type: bool
+        access: 内部 (_)
+        description: close の後か。真なら処理を受け付けない
+    methods:
+      - name: submit
+        title: 処理の追加
+        kind: メソッド
+        scope: public
+        summary: 処理を待ち行列へ追加して、終了を待たずに戻る
+        args:
+          - name: task
+            type: Callable[[], None]
+            required: true
+            passing: positional
+            description: 実行する処理
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. _closed が真なら、処理を追加せずに戻る
+             - `[WARNING]` 終了した後のため処理を追加しない（スレッドの名前）
+          2. スレッドが無ければ、デーモンスレッドを始める
+          3. 待ち行列へ追加する。スレッドは 1 件ずつ実行し、例外が発生した場合は記録して次の処理へ進む
+             - `[ERROR]` 順に実行する処理で想定外の例外（スレッドの名前。logger.exception）
+        unit_tests:
+          - name: test_submit
+            case: 正常
+            summary: 追加した順に実行する
+            condition: 3 件の処理を続けて追加し、close で待つ
+            mock: なし
+            expected: 追加した順に 1 回ずつ実行されている
+          - name: test_submit_when_blocked
+            case: 正常
+            summary: 前の処理が戻らなくても、追加は待たない
+            condition: 合図まで戻らない処理の後に、もう 1 件追加する
+            mock: なし
+            expected: 合図の前に submit が戻る
+          - name: test_submit_when_task_raised
+            case: 正常
+            summary: 例外が発生しても、次の処理を実行する
+            condition: 1 件目が RuntimeError を送出する
+            mock: なし
+            expected: 2 件目が実行され、ERROR のログが 1 行出る
+          - name: test_submit_when_closed
+            case: 正常
+            summary: 終了した後は受け付けない
+            condition: close の後に submit を呼ぶ
+            mock: なし
+            expected: 処理が実行されず、WARNING のログが 1 行出る
+      - name: close
+        title: 終了
+        kind: メソッド
+        scope: public
+        summary: 以降の処理を受け付けず、追加済みの処理の終了を上限まで待つ
+        args:
+          - name: timeout_sec
+            type: float
+            required: true
+            passing: positional
+            description: 待つ上限の秒数
+        returns:
+          type: bool
+          description: 全ての処理が上限までに終了したか。スレッドを始めていなければ True
+        process: |-
+          1. _closed を真にし、終了のマーカーを追加する
+          2. スレッドの終了を timeout_sec まで待ち、終了したかを返却する。終了しない場合は、デーモンスレッドのため手放す
+        unit_tests:
+          - name: test_close
+            case: 正常
+            summary: 追加済みの処理の終了を待つ
+            condition: 0.1 秒かかる処理を追加してから close(5) を呼ぶ
+            mock: なし
+            expected: True が返り、処理が終わっている
+          - name: test_close_when_blocked
+            case: 正常
+            summary: 戻らない処理を上限で手放す
+            condition: 合図まで戻らない処理を追加してから close(0.1) を呼ぶ
+            mock: なし
+            expected: 1 秒以内に False が返る
+          - name: test_close_when_process_exits
+            case: 正常
+            summary: 戻らない処理が残っていても、プロセスが終了する
+            condition: 子プロセスの Python で、戻らない処理を追加し、close(0.1) を呼んで main を終える
+            mock: なし（子プロセスを実行する）
+            expected: 子プロセスが 10 秒以内に終了コード 0 で終わる
+    status: planned
+tags:
+  - name: topic:スレッド
+    main: true
+  - name: topic:ワーカー
+  - name: action:実行
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | SerialWorker | executor・queue・順に実行・ワーカースレッド・thread | 録音の区切りのスレッド（音を Segmenter へ流す）・WebJobQueue（ジョブの状態を持つ）・RepeatingTimer（一定の間隔で呼ぶ）・標準ライブラリの ThreadPoolExecutor | 別に新規作成する。既存の 2 つは、待ち行列の中身と終了の扱いが用途に固有。ThreadPoolExecutor は、戻らない処理があるとプロセスが終了しない。音量用と画面の消灯用の 2 か所で使用する |

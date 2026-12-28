@@ -198,6 +198,8 @@ items:
     summary: 常駐アプリ / 共通 / settings.py
   - page: MOD-170.py.yaml
     summary: 常駐アプリ / 共通 / timeouts.py
+  - page: MOD-172.py.yaml
+    summary: 常駐アプリ / 共通 / serial_worker.py
   - page: MOD-48.py.yaml
     summary: 常駐アプリ / 共通 / types.py
   - page: MOD-105.py.yaml

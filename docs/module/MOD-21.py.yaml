@@ -16,7 +16,7 @@ functions:
       description: 設定値を埋め込んだ画面の HTML
     process: |-
       1. パッケージに同梱した `server/web/index.html` を読み込む
-      2. app.state.web_page_settings を JSON にし、`<script type="application/json" id="web-settings">` の要素を `</head>` の前に加える（render_web_page）
+      2. settings を JSON にし、`<script type="application/json" id="web-settings">` の要素を `</head>` の前に加える（render_web_page）
       3. `text/html; charset=utf-8`・`Cache-Control: no-cache` で返却する
     unit_tests:
       - name: test_serve_web_page
@@ -26,11 +26,11 @@ functions:
         mock: なし
         expected: /web/ が 200・text/html・no-cache で、web-settings の要素の JSON が引き渡した設定値と一致し、/web が /web/ への 307
     args:
-      - name: request
-        type: Request
+      - name: settings
+        type: Annotated[WebPageSettings, Depends(get_web_page_settings)]
         required: true
         passing: positional
-        description: app.state.web_page_settings を参照するための要求
+        description: 画面へ引き渡す設定値
   - name: mount_web_assets
     title: 画面の素材の組み込み
     kind: 関数
@@ -98,6 +98,23 @@ functions:
         mock: なし
         expected: ValueError が送出される
         exception: '`</head>` が無い'
+  - name: get_web_page_settings
+    title: 画面へ引き渡す設定値の取得
+    kind: 関数
+    container: server/web_page.py
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: app.state.web_page_settings に配置した設定値を返却する。ルートが Depends で受け取る
+    args:
+      - name: request
+        type: Request
+        required: true
+        passing: positional
+        description: app を参照するための要求
+    returns:
+      type: WebPageSettings
+      description: 画面へ引き渡す設定値
+    status: planned
 lead: 外の端末の画面の HTML と JS・CSS の配信を受け持ち、画面の配信の経路やキャッシュの扱いを変えるときに参照する。
 tags:
   - name: topic:画面
@@ -197,3 +214,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | WebPageSettings・render_web_page | settings・template・埋め込み・render | ui/style.py と用語集の整形（HTML を扱わない） | 別に新規作成する。HTML に値を埋め込む既存は無い。1 か所の埋め込みのため、テンプレートのライブラリは追加しない |
+    | get_web_page_settings | deps・Depends・app.state | features/web_transcription/route.py の get_web_api_deps | 別に新規作成する。返却する依存が違う。取得の方法（Depends で受け取る）は同じにする |

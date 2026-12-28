@@ -308,7 +308,7 @@ scenarios:
       - トレイのメニューの「録音を開始」と「設定…」が押せず、「設定フォルダを開く」と「再起動」が押せる
       - '`settings.yaml` が書き換わっていない'
     notes:
-      同じ扱いになる失敗: '`config/defaults.yaml` を読み込めないとき、あるのに読み込めない `settings.local.yaml`・`settings.toml`（移すとき）と、重ねた値が設定のモデルの確認に通らないとき（外側の待ちのタイムアウトが内側の待ちの合計を下回るときを含む）も同じ扱いになる。'
+      同じ扱いになる失敗: '`config/defaults.yaml` を読み込めないとき、あるのに読み込めない `settings.local.yaml`・`settings.toml`（移すとき）と、重ねた値が設定のモデルの確認に通らないとき（外側の待ちのタイムアウトが内側の待ちより短いときを含む）も同じ扱いになる。'
     test: test_error_when_settings_unreadable
   - name: 正常シナリオ（OpenAI API を使う設定）
     setup:

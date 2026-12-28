@@ -93,15 +93,7 @@ data_models:
             summary: 停止にかかる待ちを返却する
             condition: timeouts.stop_sec=10
             mock: なし
-            expected: stop_wait_sec が 20、residual_wait_sec が 10
-      - name: residual_wait_sec
-        title: 停止した後に配線に残る待ち
-        kind: メソッド
-        scope: public
-        summary: timeouts.stop_sec を返却する（start が、終わった子プロセスを片付ける待ち）
-        returns:
-          type: float
-          description: 秒数
+            expected: stop_wait_sec が 20
   - name: LocalWhisperTimeouts
     title: ローカルの Whisper のタイムアウト
     container: integrations/whisper/settings.py

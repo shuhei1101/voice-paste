@@ -137,15 +137,7 @@ data_models:
             summary: 停止にかかる待ちを返却する
             condition: timeouts.connect_sec=60
             mock: なし
-            expected: stop_wait_sec と residual_wait_sec が 120
-      - name: residual_wait_sec
-        title: 停止した後に配線に残る待ち
-        kind: メソッド
-        scope: public
-        summary: timeouts.connect_sec × 2 を返却する（実行中の `/health` の接続と応答）
-        returns:
-          type: float
-          description: 秒数
+            expected: stop_wait_sec が 120
     refs:
       - to: CFG-1
         type: references

@@ -17,7 +17,7 @@ classes:
       どの終わり方（停止・破棄・開始の失敗・連続録音の停止・区切りの失敗）でも、下げた音量を 1 回だけ戻し、画面の消灯の抑止を 1 回だけ解除する。
       設定は録音を始めるたびに読み込み直す（`recording.*` は再起動なしで有効になる）。
       連続録音では、入力のスレッドは届いた音を待ち行列へ追加するだけにし、話し声の判定と区切りは区切りのスレッドで行う（入力のコールバックを遅らせない）。音は貯めず、区間は Segmenter が引き渡す。
-      音量の操作と画面の消灯の抑止・解除は、それぞれ専用の 1 本のスレッド（`ThreadPoolExecutor(max_workers=1)`）へ呼び出した順に積み、録音の開始・停止・破棄は終わりを待たずに戻る（録音の開始と確定は画面のスレッドが呼ぶため。進行中のフェードと抑止の子プロセスの終わりを、画面のスレッドで待たない）。
+      音量の操作と画面の消灯の抑止・解除は、それぞれ専用の SerialWorker（1 本のデーモンスレッド）へ呼び出した順に積み、録音の開始・停止・破棄は終わりを待たずに戻る（録音の開始と確定は画面のスレッドが呼ぶため。進行中のフェードと抑止の子プロセスの終わりを、画面のスレッドで待たない）。
       下げる前の音量・fade_sec・抑止しているかは、それぞれのスレッドだけが読み書きする。待ちの上限は、引き渡された関数に main.py が部分適用する。
       マイクの入力の stop・close は、呼び出し元のスレッドで実行する（sounddevice に、待つ上限を指定する引数は無い）。
     properties:
@@ -99,21 +99,17 @@ classes:
         default: None
         description: 連続録音で、待ち行列の音を Segmenter へ流すスレッド（名前 SEGMENT_THREAD_NAME）
       - name: _volume_tasks
-        type: ThreadPoolExecutor
+        type: SerialWorker
         access: 内部 (_)
         description: 音量の操作を呼び出した順に実行する 1 本のスレッド
       - name: _display_tasks
-        type: ThreadPoolExecutor
+        type: SerialWorker
         access: 内部 (_)
         description: 画面の消灯の抑止・解除を呼び出した順に実行する 1 本のスレッド
       - name: _segment_stop_timeout
         type: TimeoutLimit
         access: 内部 (_)
         description: 区切りのスレッドの終わりを待つ上限（recording.timeouts.segment_stop_sec。main.py が引き渡す）
-      - name: _closed
-        type: bool
-        access: 内部 (_)
-        description: close の後か。真なら、音量と画面の消灯の操作を積まない
     methods:
       - name: start
         title: 録音の開始
@@ -562,9 +558,9 @@ classes:
           type: None
           description: なし
         process: |-
-          1. _closed を真にする（以降に積む操作は、実行せずに捨てる）
-          2. 積んだ音量の操作の終わりを volume_timeout の 2 倍（下げる操作と戻す操作）まで、画面の消灯の操作の終わりを display_timeout の 2 倍（終了と強制終了）まで待つ
-             - 終わらない場合、手放して戻る
+          1. 音量の SerialWorker を、volume_timeout の 2 倍（下げる操作と戻す操作）を上限にして終了する
+          2. 画面の消灯の SerialWorker を、display_timeout の 2 倍（終了と強制終了）を上限にして終了する
+             - どちらかが上限までに終わらない場合、手放して戻る（デーモンスレッドのため、プロセスの終了を妨げない）
                - `[WARNING]` 録音の片付けが終わらない（音量か画面の消灯か・上限値・設定のキー）
         unit_tests:
           - name: test_close
@@ -610,5 +606,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | queued_block_count（区切りの待ち行列の音の数） | blocks・queue・qsize・count | 同じクラスの _blocks（待ち行列） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
-    | _volume_tasks・_display_tasks（操作を順に実行するスレッド） | executor・queue・順に実行・ワーカースレッド | SessionManager.cancel（取り消しごとに新しいスレッドを始める）・WebJobQueue（ジョブを順に起こすワーカースレッド） | 別に新規作成する。取り消しごとのスレッドは順序を保てず、WebJobQueue はジョブの状態を持つ。標準ライブラリの ThreadPoolExecutor（1 本）で足りるため、クラスは作らない |
+    | _volume_tasks・_display_tasks | queue・順に実行・ワーカースレッド | shared/serial_worker.py の SerialWorker | 既存を使用する（この作業で新規作成する共通の処理） |
   テストでの待ち方: 音量と画面の消灯の操作は別のスレッドで実行するため、restore_volume・release_display などの呼び出しを確認する単体テストは、close で終わりを待ってから確認する。

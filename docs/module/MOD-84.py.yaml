@@ -317,9 +317,9 @@ constants:
     title: 設定を読み込めないときの終了の待ち
     container: main.py
     usecase: 常駐アプリを起動する
-    summary: 既定値のファイル（config/defaults.yaml）も読み込めない場合だけ使用する、排他の待ちの上限。排他を取った後に、設定を読み込めないことをトレイで通知するため、排他の取得は続ける
-    value: SingleInstanceLimits(前の常駐サービスの終わり 480 秒・受付のスレッドの終わり 10 秒・依頼の内容の受信 10 秒)
-    reason: 既定の設定から計算した値と同じにする（単体テストで一致を確認する）
+    summary: 設定を読み込めない場合だけ使用する、排他の待ちの上限。排他を取った後に、設定を読み込めないことをトレイで通知するため、排他の取得は続ける
+    value: SingleInstanceLimits(前の常駐サービスの終わり 30 秒・受付のスレッドの終わり 2 秒・依頼の内容の受信 1 秒)
+    reason: 既定の設定と同じ値にする（単体テストで一致を確認する）
     status: planned
 functions:
   - name: build_handlers
@@ -447,7 +447,7 @@ functions:
     process: |-
       1. 起動の引数を読み込む（parse_args。argv が None なら sys.argv[1:]）
       2. 配置先を決め、ログを INFO で設定する（resolve_app_paths・setup_logging）
-      3. デスクトップのセッションを判定して OS に合った実装を選び（select_platform_adapters(CURRENT_OS, lock_file=paths.lock_file, display_session=detect_display_session(os.environ))）、OS で使用できない機能を引き（unavailable_features(CURRENT_OS)）、排他の待ちの上限を設定から計算し（read_single_instance_limits）、配置先ごとの名前で単一インスタンスを確保する（instance_name・PlatformAdapters.acquire_single_instance）
+      3. デスクトップのセッションを判定して OS に合った実装を選び（select_platform_adapters(CURRENT_OS, lock_file=paths.lock_file, display_session=detect_display_session(os.environ))）、OS で使用できない機能を引き（unavailable_features(CURRENT_OS)）、排他の待ちの上限を設定から取得し（read_single_instance_limits）、配置先ごとの名前で単一インスタンスを確保する（instance_name・PlatformAdapters.acquire_single_instance）
          - StartupError の場合、1 を返却する（トレイを出す前のため、ログにだけ残す）
            - `[ERROR]` 起動に失敗した（理由）
       4. PlatformAdapters.qt_platform が None でなく、環境変数に QT_QPA_PLATFORM が無ければ、QT_QPA_PLATFORM にその値を入れる（Wayland のセッションの xcb）。QApplication（最後の窓を閉じても終わらない）・UiBridge・Tray（settings.yaml のフォルダ・ログのフォルダ・履歴の配置先を引き渡す）を作り、apply_theme(app, "system", image_dir=paths.ui_image_dir) で画面の明暗を適用してトレイに準備中を出す。WAKE_INTERVAL_MS ごとの空の QTimer を作成し、SIGINT・SIGBREAK・SIGTERM で QApplication.quit を呼ぶ（SIGTERM はログアウト・systemctl stop で届き、12 の片付けを実行する）。後から起動したプロセスに終わるよう頼まれたら、QApplication.quit をメインスレッドで呼ぶ（SingleInstanceLock.on_quit_requested に、QMetaObject.invokeMethod で QApplication.quit をキューに入れる関数を引き渡す）。トレイの「再起動」「終了」を _ExitRequest の request_restart・request_quit へつなぐ（7 の配線の間も抜けられるようにする。7 の結果を受けたら除外する）
@@ -495,7 +495,7 @@ functions:
         summary: 設定を読み込んで API・ホットキー・トレイを起動し、イベントループが抜けたら片付けて 0 を返却する
         condition: --data-dir に空の一時フォルダ。QT_QPA_PLATFORM=offscreen、exec_loop は StartupBuild.done を受けて 10 が終わるまでイベントを処理してから 0 を返却する
         mock: build_handlers・ApiServerRunner（start が True）・RepeatingTimer・HotkeyListener・Tray
-        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が hotkeys.timeouts.stop_sec の上限で作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC・IDLE_CHECK_INTERVAL_SEC・PURGE_INTERVAL_SEC の 3 つ作られ（数が SERVICE_TIMER_COUNT と一致する）、HotkeyListener.stop・3 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・recorder_close・stop_engine・DiarizationWorkerClient.close・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
+        expected: 0。{data_dir}/settings.yaml ができず（既定値で動く）、token_file があり、HotkeyListener が hotkeys.timeouts.stop_sec の上限で作られ、HotkeyListener.start に既定のホットキーが渡り、RepeatingTimer が SESSION_LIMIT_CHECK_INTERVAL_SEC・IDLE_CHECK_INTERVAL_SEC・PURGE_INTERVAL_SEC の 3 つ作られ、HotkeyListener.stop・3 つの RepeatingTimer.stop・ApiServerRunner.stop・SessionManager.close・recorder_close・stop_engine・DiarizationWorkerClient.close・Tray.hide がこの順に 1 回ずつ呼ばれ、最後に単一インスタンスの排他が放される（同じ data_dir でもう一度取れる）
       - name: test_main_when_building_off_main_thread
         case: 正常
         summary: 配線をメインスレッドの外で実行し、その間もイベントループを回す
@@ -1513,48 +1513,30 @@ functions:
       type: SingleInstanceLimits
       description: 排他の待ちの上限
     process: |-
-      1. 既定の設定を読み込む（load_default_settings）
-         - SettingsError の場合、FALLBACK_EXIT_LIMITS を返却する（理由は、排他を取った後の load_settings が通知する）
-           - `[WARNING]` 排他の待ちの上限を計算できないため、固定の値を使用する（理由）
-      2. 今の設定を読み込む（load_settings(paths, SETTINGS_MODEL, migrate=False)）
-         - SettingsError の場合、既定の設定を今の設定とする
-           - `[WARNING]` 設定を読み込めないため、排他の待ちの上限を既定値から計算する（理由）
-      3. previous_exit を決める
-         - 今の設定の service.timeouts.previous_exit_sec に値がある場合、その値にする
-         - None の場合、今の設定と既定の設定のそれぞれで get_timeout を呼び、大きい方にする（前の常駐サービスは、変更前の設定で動いている場合がある）
-      4. ほかの 2 つは今の設定から取得して返却する
+      1. 今の設定を読み込む（load_settings(paths, SETTINGS_MODEL, migrate=False)）
+         - SettingsError の場合、FALLBACK_EXIT_LIMITS を返却する（読み込めない理由は、排他を取った後の load_settings が通知する）
+           - `[WARNING]` 設定を読み込めないため、排他の待ちの上限に固定の値を使用する（理由）
+      2. service.timeouts の 3 つの値を get_timeout で取得して返却する
     status: planned
     unit_tests:
       - name: test_read_single_instance_limits
         case: 正常
-        summary: 既定の設定から計算する
-        condition: settings.yaml が無い配置先
+        summary: 設定の値を返却し、ファイルへ書き込まない
+        condition: settings.yaml に service.timeouts.previous_exit_sec=45 を記載する。別の配置先には settings.toml だけを配置する
         mock: なし（一時フォルダ）
-        expected: previous_exit の sec が、既定の設定の get_timeout の値と一致し、settings.yaml ができない
-      - name: test_read_single_instance_limits_when_shortened
-        case: 正常
-        summary: 内側の待ちを短くした設定でも、既定値からの計算を下回らない
-        condition: settings.yaml に diarization.timeouts.stop_sec=0.1 などの短い値を記載する
-        mock: なし（一時フォルダ）
-        expected: previous_exit の sec が、既定の設定の値と一致する
-      - name: test_read_single_instance_limits_when_overridden
-        case: 正常
-        summary: 指定した値はそのまま使用する
-        condition: settings.yaml に service.timeouts.previous_exit_sec=900 を記載する
-        mock: なし（一時フォルダ）
-        expected: previous_exit の sec が 900
+        expected: 前者の previous_exit の sec が 45。後者は既定の設定の値で、settings.yaml ができない
       - name: test_read_single_instance_limits_when_invalid
         case: 正常
-        summary: 設定を読み込めなければ既定値から計算する
-        condition: settings.yaml が YAML として読み込めない
+        summary: 設定を読み込めなければ固定の値を使用する
+        condition: settings.yaml が YAML として読み込めない配置先と、defaults_file が無い AppPaths
         mock: なし（一時フォルダ）
-        expected: 例外が出ず、previous_exit が既定の設定の値になる
-      - name: test_read_single_instance_limits_when_defaults_missing
+        expected: どちらも例外が出ず、FALLBACK_EXIT_LIMITS が返る
+      - name: test_fallback_exit_limits
         case: 正常
-        summary: 既定値のファイルも読み込めなければ固定の値を使用する
-        condition: defaults_file が無い AppPaths
-        mock: なし（一時フォルダ）
-        expected: FALLBACK_EXIT_LIMITS が返り、その値が、既定値のファイルがある場合の値と一致する
+        summary: 固定の値が、既定の設定と一致する
+        condition: 既定の設定
+        mock: なし
+        expected: FALLBACK_EXIT_LIMITS の 3 つの sec が、既定の設定の値と一致する
 lead: 常駐サービスの起動と、設定から feature・外部連携・画面を配線する処理を受け持ち、起動の流れや配線を変えるときに参照する。
 tags:
   - name: topic:起動
@@ -1569,4 +1551,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | read_single_instance_limits・SingleInstanceLimits | limits・timeout・排他・待ち | load_settings（移行の書き込みを伴う）・SINGLE_INSTANCE_TIMEOUT_SEC（固定の値） | 別に新規作成する。設定の読み込みは load_settings（migrate=False）を使用し、固定の値は削除する |
-    | FALLBACK_EXIT_LIMITS | fallback・既定 | 同じ役割の既存は無い | 別に新規作成する。既定値のファイルを読み込めないことをトレイで通知する既存の仕様（SC-5）を保つため、排他の取得を続ける値が要る |
+    | FALLBACK_EXIT_LIMITS | fallback・既定 | 同じ役割の既存は無い | 別に新規作成する。設定を読み込めないことをトレイで通知する既存の仕様（SC-5）を保つため、排他の取得を続ける値が要る |

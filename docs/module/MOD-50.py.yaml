@@ -21,7 +21,7 @@ data_models:
       出力先ごとの設定のモデルと、プリセットの種類ごとの設定・オプションのモデルは出力先が持ち、エンジンの設定のモデルは外部連携が持ち（shared は features・integrations を import しない）、アプリが使用する設定のモデルは build_settings_model がこのモデルを継いで、登録した出力先・プリセットの種類・エンジンから組み立てる（main.py の SETTINGS_MODEL）。既定の設定は load_default_settings で既定値のファイルから作る。
       `model_validator(mode="after")` が、transcription のエンジンの設定のうち port_field の項目が `api.port` と同じ番号の設定を `PydanticCustomError`（type `engine_port_overlap`、message は「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」、場所 `transcription.{エンジンの名前}.{port_field}`）にする。
       設定を受ける関数・画面は型としては Settings を使用し、検証には受けた設定のモデル（`type(settings)`）を使用する。
-      `model_validator(mode="after")` が、入れ子の待ちのキーに内側の待ちの合計を下回る値を指定した設定（list_short_timeouts）を `PydanticCustomError`（type NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE、message は「内側の待ちの合計（{inner} 秒）以上にしてください」、場所はそのキー）にする。
+      `model_validator(mode="after")` が、外側の待ちが内側の待ちより短い設定（list_short_timeouts）を `PydanticCustomError`（type NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE、message は「内側の待ち（{inner} 秒）以上にしてください」、場所はそのキー）にする。
     properties:
       - name: transcription
         type: TranscriptionSettings
@@ -119,7 +119,7 @@ data_models:
         title: エンジンの設定の一覧
         kind: メソッド
         scope: public
-        summary: 登録したエンジンの設定を、登録の順に返却する。入れ子の待ちの計算が、エンジンの名前を参照せずに各エンジンの待ちを取得するために使用する
+        summary: 登録したエンジンの設定を、登録の順に返却する。入れ子の待ちの確認が、エンジンの名前を参照せずに各エンジンの待ちを取得するために使用する
         returns:
           type: list[EngineSettingsBase]
           description: エンジンの設定
@@ -195,14 +195,6 @@ data_models:
         kind: メソッド
         scope: public
         summary: エンジンを停止する関数が戻るまでの、待ちの最大の秒数を返却する。基底は 0（停止するものが無い）で、待つエンジンの設定が、自分の timeouts から計算して上書きする
-        returns:
-          type: float
-          description: 秒数
-      - name: residual_wait_sec
-        title: 停止した後に配線に残る待ち
-        kind: メソッド
-        scope: public
-        summary: エンジンを停止した後に、起動の配線のスレッドが終わるまでの待ちの最大の秒数を返却する。基底は 0
         returns:
           type: float
           description: 秒数
@@ -834,8 +826,8 @@ data_models:
         type: int
         description: 停止の猶予（1 以上の秒数。uvicorn が整数で受ける。反映は restart）
       - name: stop_sec
-        type: float | None
-        description: スレッドの終わり。None なら停止の猶予から計算する
+        type: float
+        description: スレッドの終わり。停止の猶予以上にする（0 より大きい秒数。反映は restart）
       - name: callback_sec
         type: float
         description: 返送の 1 回の応答（0 より大きい秒数。反映は restart）
@@ -910,11 +902,11 @@ data_models:
     inherits: pydantic.BaseModel
     properties:
       - name: previous_exit_sec
-        type: float | None
-        description: 前の常駐サービスの終わり。None なら内側の待ちから計算する
+        type: float
+        description: 前の常駐サービスの終わり。終了処理の待ちの、最も長い 1 件以上にする（0 より大きい秒数。反映は restart）
       - name: startup_cancel_sec
-        type: float | None
-        description: 起動の途中で終了するときの配線の終わり。None なら内側の待ちから計算する
+        type: float
+        description: 起動の途中で終了するときの配線の終わり（0 より大きい秒数。反映は restart）
       - name: timer_stop_sec
         type: float
         description: 定期の処理のスレッドの終わり（0 より大きい秒数。反映は restart）
@@ -1051,7 +1043,7 @@ constants:
     title: 入れ子の待ちの指定が短い失敗の種類
     container: shared/settings.py
     usecase: 共通
-    summary: 入れ子の待ちのキーに、内側の待ちの合計を下回る値を指定したときの、失敗の種類
+    summary: 外側の待ちに、内側の待ちより短い値を指定したときの、失敗の種類
     value: nested_timeout_too_short
     status: planned
 functions:
@@ -1079,7 +1071,7 @@ functions:
         required: false
         default: 'True'
         passing: keyword
-        description: settings.toml からの移行（settings.yaml への書き込み）をするか。排他を取る前に待つ時間を計算する読み込みでは False を指定し、ファイルへ書き込まない
+        description: settings.toml からの移行（settings.yaml への書き込み）をするか。排他を取る前に待つ時間を取得する読み込みでは False を指定し、ファイルへ書き込まない
     returns:
       type: Settings
       description: 検証した設定
@@ -2242,7 +2234,7 @@ notes:
     | RecordingTimeouts などのタイムアウトのモデル・ServiceSettings・ApiWebSettings | timeouts・settings・タイムアウト | EndpointPresetOptions.timeout_sec（プリセットの種類のオプション） | 別に新規作成する。待つ相手ごとに意味が違う。既存の 1 件は、利用者が画面で変える設定のためそのまま使用する |
     | Settings.list_engine_settings | engine・settings・エンジンの設定 | _engine_settings（名前と設定の組を順に返却する内部の関数） | 既存を使用し、timeouts.py から呼べる公開のメソッドで包む |
     | load_settings の migrate | load・読み込み・移行しない | load_settings | 既存を広げる。別の関数にすると、3 レイヤーの読み込みの順を 2 か所に持つことになる |
-    | EngineSettingsBase.stop_wait_sec・residual_wait_sec | stop・wait・停止・待ち | EngineSettingsBase.list_file_errors（エンジンごとに上書きする基底のメソッド） | 別に新規作成する。同じ持ち方（基底は待ちなし、必要なエンジンだけ上書き）にする |
+    | EngineSettingsBase.stop_wait_sec | stop・wait・停止・待ち | EngineSettingsBase.list_file_errors（エンジンごとに上書きする基底のメソッド） | 別に新規作成する。同じ持ち方（基底は待ちなし、必要なエンジンだけ上書き）にする |
 enums:
   - name: ReloadMode
     title: 反映の仕方

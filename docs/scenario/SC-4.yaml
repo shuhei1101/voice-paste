@@ -38,6 +38,8 @@ scenarios:
       - 端末（localStorage）に結果が保存日時つきで残っている
       - コピーボタンで、その文字がクリップボードに入る
     test: test_normal
+    notes:
+      結果を取得できないとき: 常駐アプリに届かない・5xx が返る・非機能要件の応答のタイムアウトを過ぎた取得は、失敗と表示せず、次の間隔で取得し直す。
   - name: 正常シナリオ（結果を消す）
     setup:
       - name: Mock
@@ -248,3 +250,4 @@ tags:
   - name: action:取得
   - name: action:コピー
   - name: action:削除
+  - name: topic:タイムアウト

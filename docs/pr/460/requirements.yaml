@@ -1,0 +1,43 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 録音を文字に起こす流れと、サーバーの異常終了からの復旧の動作は同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 声で入力した文字を貼り付ける流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: ほかのシステムが録音を文字で受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 連続録音の区間ごとに文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: run_only
+    detail: 外の端末から送信した音声の文字を受け取る流れは同じ
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 指定した音声ファイルを文字に起こす流れは同じ
+    depends_on: []
+docs:
+  - page: docs/library/LIB-30.yaml
+    new: false
+    change: 既知の問題に、CUDA グラフの記録中のガベージコレクションによる異常終了の条件・原因・回避策を追加する
+    status: todo
+scope_out:
+  - item: WSL から起動した計測用の環境で、サーバーの再起動が終了コード 4294967295 で失敗した原因の調査
+    reason: 起点 Issue は計測用の起動方法の影響の可能性を挙げており、稼働中の環境では再起動に成功している。期待する動作はサーバーが異常終了しないことで、再起動の失敗の修正を含まない
+    plan: none
+  - item: '#424 の不正メモリアクセス（CUDA error: an illegal memory access was encountered）の原因の特定と修正'
+    reason: 記録されたエラーが今回と異なり、同じ原因かは不明。2026-12-26 以降の標準エラー出力の記録に同じエラーは無い
+    plan: none

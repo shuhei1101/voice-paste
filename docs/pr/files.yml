@@ -3142,3 +3142,15 @@ files:
   tags:
   - topic:pr
   - pr:460
+- path: 460/Haas の文字起こしのサーバー.mark.md
+  name: 'PR #460 Haas の文字起こしのサーバーの計画書'
+  description: 'PR #460「Haas のサーバーが、CUDA グラフの再構築中に異常終了しないようにする」のHaas の文字起こしのサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:460
+- path: 460/要件.mark.md
+  name: 'PR #460 要件と変更箇所の由来'
+  description: 'PR #460「Haas のサーバーが、CUDA グラフの再構築中に異常終了しないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:460

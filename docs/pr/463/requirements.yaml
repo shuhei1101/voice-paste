@@ -1,0 +1,13 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 設定の設計書の記載のみを修正し、設定の読み込み・変更・保存の動作は変わらない
+    depends_on: []
+scope_out:
+  - item: 設計書の `default` の削除
+    reason: 起点 Issue で対象外と指定されている。スキーマ design-schemas/v17.0.0 の展開（shuhei1101/rule-inject#293 の回答の後）で扱うため、このリポジトリでは起票しない
+    plan: none
+  - item: '`overrides[]` の 9 件の `file` と `key` の記載の変更'
+    reason: 設計書の `value` が画面に表示されるため、現在の表示に問題は無い。`file` のみを `config/defaults.yaml` に修正すると、`key` が共通の既定値を指し、Linux の値と食い違う。`value` を削除する design-schemas/v17.0.0 の展開で、記載方法を併せて決定する
+    plan: none

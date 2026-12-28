@@ -28,6 +28,7 @@ def _build_client(
     """SessionManager を Mock にし、web_api を載せた app の TestClient（base_url は 127.0.0.1:{PORT}）と、その Mock を返す。"""
     from voice_paste.features.session.types import SessionApiDeps
     from voice_paste.server.app import build_fastapi
+    from voice_paste.server.web_page import WebPageSettings
 
     session_manager = MagicMock()
     session_manager.start.return_value = SimpleNamespace(id="session-1")
@@ -44,6 +45,7 @@ def _build_client(
         glossary_tools=MagicMock(),
         web_api=web_api,
         allowed_web_origins=[WEB_ORIGIN],
+        web_page_settings=WebPageSettings(request_timeout_sec=60.0, upload_timeout_sec=600.0),
     )
     return TestClient(app, base_url=f"http://127.0.0.1:{PORT}"), session_manager
 

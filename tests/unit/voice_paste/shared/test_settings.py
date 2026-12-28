@@ -567,6 +567,23 @@ def test_load_settings_when_no_hint_presets(
     assert settings.hint_presets == []
 
 
+def test_load_settings_when_migrate_disabled(
+    paths: AppPaths, settings_model: type[Settings], default_settings: Settings
+) -> None:
+    """移行を飛ばす読み込みは、ファイルへ書き込まない（正常系）。"""
+    from voice_paste.shared.settings import load_settings
+
+    # 準備
+    _write(paths.legacy_settings_file, f'[hotkeys]\nstart = "{HOTKEY_B}"\n')
+
+    # 実行
+    settings = load_settings(paths, settings_model, migrate=False)
+
+    # 検証
+    assert settings == default_settings
+    assert not paths.settings_file.exists()
+
+
 # === load_default_settings ===
 
 
@@ -2417,6 +2434,47 @@ def test_settings_when_engine_port_overlap() -> None:
     assert error["type"] == "engine_port_overlap"
     assert error["loc"] == ("transcription", "x", "port")
     assert error["msg"] == "API を待ち受けるポートと同じ番号です。別の番号を入れてください。"
+
+
+def test_settings_when_nested_timeout_too_short(settings_model: type[Settings]) -> None:
+    """内側の待ちより短い外側の待ちを断る（異常系）。"""
+    from pydantic import ValidationError
+
+    # 準備
+    document = make_test_document({"api": {"timeouts": {"stop_grace_sec": 30, "stop_sec": 10}}})
+
+    # 実行・検証
+    with pytest.raises(ValidationError) as exc_info:
+        settings_model.model_validate(document)
+    error = exc_info.value.errors()[0]
+    assert error["type"] == "nested_timeout_too_short"
+    assert error["loc"] == ("api", "timeouts", "stop_sec")
+    assert "30 秒" in error["msg"]
+
+
+def test_settings_when_nested_timeout_enough(settings_model: type[Settings]) -> None:
+    """内側の待ち以上なら受け付ける（正常系）。"""
+    # 準備
+    document = make_test_document({"api": {"timeouts": {"stop_grace_sec": 30, "stop_sec": 30}}})
+
+    # 実行
+    settings = settings_model.model_validate(document)
+
+    # 検証
+    assert settings.api.timeouts.stop_sec == 30
+
+
+def test_settings_when_timeout_not_positive(settings_model: type[Settings]) -> None:
+    """0 以下のタイムアウトを断る（異常系）。"""
+    from pydantic import ValidationError
+
+    # 準備
+    document = make_test_document({"api": {"timeouts": {"callback_sec": 0}}})
+
+    # 実行・検証
+    with pytest.raises(ValidationError) as exc_info:
+        settings_model.model_validate(document)
+    assert exc_info.value.errors()[0]["loc"] == ("api", "timeouts", "callback_sec")
 
 
 # === list_engine_file_errors ===

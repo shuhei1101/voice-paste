@@ -1,4 +1,15 @@
 import { ApiError, fetchEngine, fetchGlossaryPresets, fetchJobStatus, uploadAudio } from "./api-client";
+import type { WebSettings } from "./web-settings";
+
+const log = vi.hoisted(() => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
+vi.mock("@/shared/lib/logger", () => ({ logger: { ...log, create: () => log } }));
+
+const readWebSettings = vi.hoisted(() => vi.fn<() => WebSettings>());
+vi.mock("./web-settings", () => ({ readWebSettings }));
+
+beforeEach(() => {
+  readWebSettings.mockReturnValue({ requestTimeoutSec: 60, uploadTimeoutSec: 600 });
+});
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -6,6 +17,7 @@ function jsonResponse(status: number, body: unknown): Response {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("fetchGlossaryPresets", () => {
@@ -14,7 +26,7 @@ describe("fetchGlossaryPresets", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchGlossaryPresets()).resolves.toEqual({ presets: ["a"], active: "a" });
-    expect(fetchMock).toHaveBeenCalledWith("glossary-presets");
+    expect(fetchMock).toHaveBeenCalledWith("glossary-presets", { signal: expect.any(AbortSignal) as unknown });
   });
 
   test("test_fetch_glossary_presets_when_not_ok", async () => {
@@ -23,6 +35,36 @@ describe("fetchGlossaryPresets", () => {
     const error = await fetchGlossaryPresets().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(503);
+  });
+
+  test("test_fetch_glossary_presets_when_timeout", async () => {
+    readWebSettings.mockReturnValue({ requestTimeoutSec: 0.01, uploadTimeoutSec: 600 });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_path: string, { signal }: { signal: AbortSignal }) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal.addEventListener("abort", () => {
+              reject(signal.reason as Error);
+            });
+          }),
+      ),
+    );
+
+    await expect(fetchGlossaryPresets()).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ timeoutSec: 0.01, settingKey: "api.web.timeouts.request_sec" }),
+    );
+  });
+
+  test("test_fetch_glossary_presets_when_no_limit", async () => {
+    readWebSettings.mockReturnValue({ requestTimeoutSec: null, uploadTimeoutSec: null });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { presets: ["a"], active: "a" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchGlossaryPresets()).resolves.toEqual({ presets: ["a"], active: "a" });
+    expect(fetchMock).toHaveBeenCalledWith("glossary-presets", {});
   });
 });
 
@@ -33,7 +75,7 @@ describe("fetchEngine", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchEngine()).resolves.toEqual(engine);
-    expect(fetchMock).toHaveBeenCalledWith("engine");
+    expect(fetchMock).toHaveBeenCalledWith("engine", { signal: expect.any(AbortSignal) as unknown });
   });
 
   test("test_fetch_engine_when_not_ok", async () => {
@@ -52,7 +94,7 @@ describe("fetchJobStatus", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchJobStatus("a/b")).resolves.toEqual({ kind: "found", job });
-    expect(fetchMock).toHaveBeenCalledWith("transcriptions/a%2Fb");
+    expect(fetchMock).toHaveBeenCalledWith("transcriptions/a%2Fb", { signal: expect.any(AbortSignal) as unknown });
   });
 
   test("test_fetch_job_status_when_not_found", async () => {
@@ -84,6 +126,8 @@ class FakeXhr {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   onabort: (() => void) | null = null;
+  ontimeout: (() => void) | null = null;
+  timeout = 0;
 
   constructor() {
     FakeXhr.last = this;
@@ -149,6 +193,19 @@ describe("uploadAudio", () => {
     };
 
     await expect(uploadAudio(uploadParams())).resolves.toEqual({ status: 0, jobId: null, text: "" });
+  });
+
+  test("test_upload_audio_when_timeout", async () => {
+    FakeXhr.respond = (xhr) => {
+      xhr.ontimeout?.();
+    };
+
+    await expect(uploadAudio(uploadParams())).resolves.toEqual({ status: 0, jobId: null, text: "" });
+    expect(FakeXhr.last?.timeout).toBe(600_000);
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ timeoutSec: 600, settingKey: "api.web.timeouts.upload_sec" }),
+    );
   });
 
   test("test_upload_audio_when_not_json", async () => {

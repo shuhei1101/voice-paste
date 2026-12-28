@@ -12,11 +12,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 START_KEY = "<ctrl>+<alt>+d"
 INVALID_KEY = "<ctrl>+<nokey>"
+STOP_TIMEOUT_SEC = 0.5
 
 
 class FakeGlobalHotKeys:
@@ -88,7 +91,7 @@ def test_start(listeners: list[FakeGlobalHotKeys]) -> None:
 
     # 準備
     handler = CountingHandler()
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
 
     # 実行
     listener.start({START_KEY: handler})
@@ -104,7 +107,7 @@ def test_start_when_restarted(listeners: list[FakeGlobalHotKeys]) -> None:
     from voice_paste.runtime.hotkey import HotkeyListener
 
     # 準備
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
 
     # 実行
@@ -125,7 +128,7 @@ def test_start_when_handler_raised(
     # 準備
     caplog.set_level(logging.ERROR)
     handler = CountingHandler(raise_always=True)
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: handler})
 
     # 実行
@@ -144,7 +147,7 @@ def test_start_when_invalid_hotkey() -> None:
     from voice_paste.shared.errors import HotkeyError
 
     # 準備
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
 
     # 実行・検証
     with pytest.raises(HotkeyError):
@@ -171,7 +174,7 @@ def test_start_when_invalid_hotkey_while_running(
         return fake
 
     monkeypatch.setattr("pynput.keyboard.GlobalHotKeys", _factory)
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
 
     # 実行・検証
@@ -188,7 +191,7 @@ def test_stop(listeners: list[FakeGlobalHotKeys]) -> None:
     from voice_paste.runtime.hotkey import HotkeyListener
 
     # 準備
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
 
     # 実行
@@ -203,11 +206,11 @@ def test_stop_when_join_timed_out(
     listeners: list[FakeGlobalHotKeys], caplog: pytest.LogCaptureFixture
 ) -> None:
     """スレッドが上限までに終わらなくても戻る（正常系）。"""
-    from voice_paste.runtime.hotkey import HOTKEY_STOP_TIMEOUT_SEC, HotkeyListener
+    from voice_paste.runtime.hotkey import HotkeyListener
 
     # 準備: join が戻ってもスレッドが終わっていない受付を始める
     caplog.set_level(logging.WARNING)
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: CountingHandler()})
     listeners[0].alive = True
 
@@ -216,9 +219,11 @@ def test_stop_when_join_timed_out(
     listener.start({START_KEY: CountingHandler()})
 
     # 検証: 上限を付けて待ち、手放した受付は止め直さず、新しい受付だけが動いている
-    assert listeners[0].join_timeouts == [HOTKEY_STOP_TIMEOUT_SEC]
+    assert listeners[0].join_timeouts == [STOP_TIMEOUT_SEC]
     assert listeners[0].calls == ["start", "stop", "join"]
     assert len([record for record in caplog.records if record.levelno == logging.WARNING]) == 1
+    assert "0.5 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
     assert listeners[1].calls == ["start"]
 
 
@@ -252,7 +257,7 @@ def test_set_suspended(listeners: list[FakeGlobalHotKeys]) -> None:
 
     # 準備
     handler = CountingHandler()
-    listener = HotkeyListener()
+    listener = HotkeyListener(make_limit(STOP_TIMEOUT_SEC))
     listener.start({START_KEY: handler})
     wrapped = listeners[0].hotkeys[START_KEY]
 

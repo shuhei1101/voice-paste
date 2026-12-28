@@ -15,6 +15,7 @@ import httpx
 import pytest
 
 from tests.support.audio import write_silent_wav
+from tests.support.timeouts import make_limit
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from voice_paste.shared.types import Transcript
 
 PORT = 47824
+RESPONSE_KEY = "test.timeouts.response_sec"
 TRANSCRIPTIONS_URL = f"http://127.0.0.1:{PORT}/transcriptions"
 WAV_BYTES = b"RIFF0000WAVEfmt "
 
@@ -88,6 +90,8 @@ def _transcribe(
         get_vocabulary=lambda: vocabulary or [],
         get_settings=get_settings or (lambda: haas_settings),
         ensure_server=ensure_server or MagicMock(),
+        connect_timeout=make_limit(10.0),
+        response_timeout=make_limit(200.0, RESPONSE_KEY),
         transport=httpx.MockTransport(handler),
     )
     return transcriber.transcribe(audio_path, allow_focus=allow_focus)
@@ -217,8 +221,9 @@ def test_transcribe_when_timeout(tmp_path: Path) -> None:
     ensure_server = MagicMock()
 
     # 実行・検証
-    with pytest.raises(EngineError, match="ReadTimeout"):
+    with pytest.raises(EngineError, match="200 秒") as exc_info:
         _transcribe(tmp_path, handler, ensure_server=ensure_server)
+    assert RESPONSE_KEY in str(exc_info.value)
     handler.assert_called_once()
     ensure_server.assert_not_called()
 

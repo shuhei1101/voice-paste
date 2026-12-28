@@ -13,11 +13,15 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from voice_paste.shared.errors import DisplayInhibitError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from types import ModuleType
+
+RELEASE_TIMEOUT_SEC = 2.0
+"""解除で、子プロセスの終わりを待つ上限。"""
 
 
 class FakeStdin:
@@ -39,18 +43,18 @@ class FakeProcess:
         self.stdin = FakeStdin(events)
         self.stderr = io.BytesIO(b"")
         self.returncode: int | None = None
-        # 初回の wait で TimeoutExpired を送出するか
-        self.timeout_once = False
+        # wait で TimeoutExpired を送出する残りの回数
+        self.timeouts_left = 0
 
     def poll(self) -> int | None:
         """終わっていれば終了コードを返す。"""
         return self.returncode
 
     def wait(self, timeout: float | None = None) -> int:
-        """待ったことを覚え、timeout_once なら初回だけ待ちが切れる。"""
+        """待ったことを覚え、timeouts_left の回数だけ待ちが切れる。"""
         self.events.append(f"wait({timeout})")
-        if self.timeout_once:
-            self.timeout_once = False
+        if self.timeouts_left > 0:
+            self.timeouts_left -= 1
             msg = "gnome-session-inhibit"
             raise subprocess.TimeoutExpired(msg, timeout or 0)
         self.returncode = 0
@@ -132,7 +136,7 @@ def test_inhibit_display_linux_when_command_missing(
         module.inhibit_display_linux()
 
     # 続く解除は何もしない
-    module.release_display_linux()
+    module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
     assert popen.events == []
 
 
@@ -143,11 +147,11 @@ def test_release_display_linux(adapter: tuple[ModuleType, PopenRecorder]) -> Non
     module.inhibit_display_linux()
 
     # 実行
-    module.release_display_linux()
-    module.release_display_linux()
+    module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
+    module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
 
     # 検証
-    assert popen.events == ["stdin.close", f"wait({module.RELEASE_WAIT_SEC})"]
+    assert popen.events == ["stdin.close", "wait(2.0)"]
 
 
 def test_release_display_linux_when_not_inhibited(
@@ -158,7 +162,7 @@ def test_release_display_linux_when_not_inhibited(
     module, popen = adapter
 
     # 実行
-    module.release_display_linux()
+    module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
 
     # 検証
     assert popen.events == []
@@ -176,14 +180,14 @@ def test_release_display_linux_when_exited_early(
 
     # 実行・検証
     with pytest.raises(DisplayInhibitError) as exc_info:
-        module.release_display_linux()
+        module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
     assert "1" in str(exc_info.value)
     assert "Failed to inhibit" in str(exc_info.value)
     assert "stdin.close" not in popen.events
     assert "kill" not in popen.events
 
     # 続く解除は何もしない
-    module.release_display_linux()
+    module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
     assert popen.events == []
 
 
@@ -194,12 +198,31 @@ def test_release_display_linux_when_timeout(
     # 準備
     module, popen = adapter
     module.inhibit_display_linux()
-    popen.process.timeout_once = True
+    popen.process.timeouts_left = 1
 
     # 実行
     with caplog.at_level(logging.WARNING):
-        module.release_display_linux()
+        module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
 
     # 検証
     assert popen.events.count("kill") == 1
     assert "強制終了" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
+
+
+def test_release_display_linux_when_kill_timeout(
+    adapter: tuple[ModuleType, PopenRecorder], caplog: pytest.LogCaptureFixture
+) -> None:
+    """強制終了の後も終わらなければ、手放して戻る（正常系）。"""
+    # 準備
+    module, popen = adapter
+    module.inhibit_display_linux()
+    popen.process.timeouts_left = 2
+
+    # 実行（例外が出ない）
+    with caplog.at_level(logging.WARNING):
+        module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
+
+    # 検証
+    assert popen.events == ["stdin.close", "wait(2.0)", "kill", "wait(2.0)"]
+    assert TEST_TIMEOUT_KEY in caplog.text

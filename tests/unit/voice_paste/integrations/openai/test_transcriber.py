@@ -14,6 +14,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from tests.support.timeouts import make_limit
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
@@ -29,6 +30,8 @@ MODEL = "gpt-4o-mini-transcribe"
 KEYWORDS_MODEL = "gpt-transcribe"
 LANGUAGE = "ja"
 HINT = "voice-paste、Whisper"
+CONNECT_KEY = "test.timeouts.connect_sec"
+RESPONSE_KEY = "test.timeouts.response_sec"
 WAV_BYTES = b"RIFF0000WAVEfmt "
 
 
@@ -108,6 +111,8 @@ def make_transcriber(sleep: MagicMock, uniform: MagicMock) -> Callable[..., Open
         return OpenAITranscriber(
             settings=OpenAISettings(model=model, language=LANGUAGE, base_url=BASE_URL),
             api_key=SecretStr(API_KEY),
+            connect_timeout=make_limit(10.0, CONNECT_KEY),
+            response_timeout=make_limit(600.0, RESPONSE_KEY),
             sleep=sleep,
             uniform=uniform,
             transport=httpx.MockTransport(endpoint),
@@ -325,12 +330,7 @@ def test_transcribe_when_keywords_model(
 def test_transcribe_when_timeout(
     audio_path: Path, make_transcriber: Callable[[FakeEndpoint], OpenAITranscriber]
 ) -> None:
-    """待つ上限を OPENAI_TIMEOUT_SEC、接続の上限を OPENAI_CONNECT_TIMEOUT_SEC にして送信する（正常系）。"""
-    from voice_paste.integrations.openai.transcriber import (
-        OPENAI_CONNECT_TIMEOUT_SEC,
-        OPENAI_TIMEOUT_SEC,
-    )
-
+    """待つ上限を _response_timeout の秒数、接続の上限を _connect_timeout の秒数にして送信する（正常系）。"""
     # 準備
     endpoint = FakeEndpoint(_ok("今日は晴れ"))
     transcriber = make_transcriber(endpoint)
@@ -338,13 +338,34 @@ def test_transcribe_when_timeout(
     # 実行
     transcriber.transcribe(audio_path)
 
-    # 検証: 接続だけ公式の SDK の既定の 5 秒、ほかは 600 秒
+    # 検証
     assert endpoint.requests[0].extensions["timeout"] == {
-        "connect": OPENAI_CONNECT_TIMEOUT_SEC,
-        "read": OPENAI_TIMEOUT_SEC,
-        "write": OPENAI_TIMEOUT_SEC,
-        "pool": OPENAI_TIMEOUT_SEC,
+        "connect": 10.0,
+        "read": 600.0,
+        "write": 600.0,
+        "pool": 600.0,
     }
+
+
+def test_transcribe_when_timeout_exhausted(
+    audio_path: Path, make_transcriber: Callable[[FakeEndpoint], OpenAITranscriber]
+) -> None:
+    """時間切れが続いたら、理由に上限値と設定のキーを含める（異常系）。"""
+    # 準備
+    endpoint = FakeEndpoint(
+        httpx.ReadTimeout("timeout"),
+        httpx.ReadTimeout("timeout"),
+        httpx.ReadTimeout("timeout"),
+        httpx.ReadTimeout("timeout"),
+        httpx.ReadTimeout("timeout"),
+        httpx.ReadTimeout("timeout"),
+    )
+    transcriber = make_transcriber(endpoint)
+
+    # 実行・検証
+    with pytest.raises(EngineError, match="600 秒") as exc_info:
+        transcriber.transcribe(audio_path)
+    assert RESPONSE_KEY in str(exc_info.value)
 
 
 def test_build_form_when_keywords_model(make_transcriber: Callable[..., OpenAITranscriber]) -> None:

@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests.support.timeouts import make_limit
 from voice_paste.shared.errors import DeliveryError
 
 pytestmark = pytest.mark.skipif(
@@ -21,6 +22,9 @@ pytestmark = pytest.mark.skipif(
 
 DEVICE_READY_SEC = 0.3
 """仮想キーボードを作ってから待つ秒数。"""
+
+FOCUSED_WINDOW_TIMEOUT_SEC = 1.0
+"""フォーカスしているウィンドウの確認を待つ上限。"""
 
 FOCUS_SETTLE_SEC = 0.1
 """貼り付けのキーを送信する前の待ち。"""
@@ -82,8 +86,8 @@ def test_open(uinput: MagicMock) -> None:
     keyboard = UInputKeyboard()
 
     # 実行
-    keyboard.open()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 検証
     assert uinput.mock_calls == [
@@ -102,7 +106,7 @@ def test_open_when_permission_denied(uinput: MagicMock) -> None:
 
     # 実行・検証
     with pytest.raises(DeliveryError, match="Permission denied"):
-        keyboard.open()
+        keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
 
 # === UInputKeyboard.send_paste ===
@@ -117,7 +121,7 @@ def test_send_paste(uinput: MagicMock) -> None:
 
     # 準備
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
     uinput.reset_mock()
 
     # 実行
@@ -143,7 +147,7 @@ def test_send_paste_when_terminal(uinput: MagicMock, focused_wm_class: MagicMock
     # 準備
     focused_wm_class.return_value = ("gnome-terminal-server", "gnome-terminal-server")
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
     uinput.reset_mock()
 
     # 実行
@@ -169,7 +173,7 @@ def test_send_paste_when_class_name_matches(uinput: MagicMock, focused_wm_class:
     # 準備
     focused_wm_class.return_value = ("console-x", "org.gnome.Console")
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 実行
     keyboard.send_paste("<ctrl>+v")
@@ -189,7 +193,7 @@ def test_send_paste_when_wm_class_unreadable(
     # 準備
     focused_wm_class.return_value = ()
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
     uinput.reset_mock()
 
     # 実行
@@ -223,7 +227,7 @@ def test_send_paste_when_unsupported_key(uinput: MagicMock) -> None:
 
     # 準備
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 実行・検証
     with pytest.raises(DeliveryError):
@@ -246,7 +250,7 @@ def test_send_paste_when_write_failed(uinput: MagicMock) -> None:
             raise OSError(msg)
 
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
     uinput.device.write.side_effect = _write
 
     # 実行・検証
@@ -266,7 +270,7 @@ def test_send_enter_when_modifiers(uinput: MagicMock) -> None:
 
     # 準備
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
     uinput.reset_mock()
 
     # 実行: 並びと重なりは問わない
@@ -306,7 +310,7 @@ def test_close(uinput: MagicMock) -> None:
 
     # 準備
     keyboard = UInputKeyboard()
-    keyboard.open()
+    keyboard.open(make_limit(FOCUSED_WINDOW_TIMEOUT_SEC))
 
     # 実行
     keyboard.close()

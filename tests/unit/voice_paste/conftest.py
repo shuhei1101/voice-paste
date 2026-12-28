@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.support.timeouts import make_limit
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
@@ -19,6 +21,12 @@ if TYPE_CHECKING:
     from tests.unit.voice_paste.settings_helpers import MakeSettings
     from voice_paste.runtime.single_instance import SingleInstanceLock
     from voice_paste.shared.settings import Settings
+
+LISTENER_STOP_TIMEOUT_SEC = 0.1
+"""排他を放すときに、待つスレッドの終わりを待つ上限。"""
+
+LISTENER_STOP_KEY = "test.timeouts.listener_stop_sec"
+"""待つスレッドの終わりを待つ上限の設定のキー。"""
 
 
 @pytest.fixture
@@ -62,7 +70,11 @@ def acquire_lock() -> Iterator[Callable[[str, float], SingleInstanceLock]]:
         # テストの本体で import し、実装が無いときはそのテストが ImportError で落ちるようにする
         from voice_paste.runtime.single_instance import acquire_single_instance
 
-        lock = acquire_single_instance(name, timeout_sec)
+        lock = acquire_single_instance(
+            name,
+            make_limit(timeout_sec),
+            listener_stop_timeout=make_limit(LISTENER_STOP_TIMEOUT_SEC, LISTENER_STOP_KEY),
+        )
         acquired.append(lock)
         return lock
 

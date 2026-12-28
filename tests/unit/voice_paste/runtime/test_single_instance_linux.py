@@ -9,6 +9,7 @@ Linux の flock・fcntl・AF_UNIX を使うため、Windows では流さない�
 
 from __future__ import annotations
 
+import logging
 import os
 import signal
 import socket
@@ -23,6 +24,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
@@ -59,6 +61,15 @@ CRASH_TIMEOUT_SEC = 1.0
 HOLDER_WAIT_SEC = 10.0
 """前のプロセスを模すスレッドが、終了の依頼を待つ上限。テストが失敗してもスレッドが残らないようにする。"""
 
+LISTENER_STOP_TIMEOUT_SEC = 0.1
+"""排他を放すときに、待つスレッドの終わりを待つ上限。"""
+
+LISTENER_STOP_KEY = "test.timeouts.listener_stop_sec"
+"""待つスレッドの終わりを待つ上限の設定のキー。"""
+
+REQUEST_READ_TIMEOUT_SEC = 1.0
+"""終了の依頼の内容が届くまで待つ上限。"""
+
 JOIN_TIMEOUT_SEC = 15.0
 """テストが起こしたスレッドの終わりを待つ上限。"""
 
@@ -71,8 +82,16 @@ CHILD_SCRIPT = textwrap.dedent(
     from pathlib import Path
 
     from voice_paste.runtime.single_instance_linux import acquire_single_instance_linux
+    from voice_paste.shared.timeouts import TimeoutLimit
 
-    lock = acquire_single_instance_linux(sys.argv[1], 5.0, lock_file=Path(sys.argv[2]))
+    limit = TimeoutLimit(sec=5.0, key="test.timeouts.wait_sec")
+    lock = acquire_single_instance_linux(
+        sys.argv[1],
+        limit,
+        listener_stop_timeout=limit,
+        request_read_timeout=limit,
+        lock_file=Path(sys.argv[2]),
+    )
     print("ready", flush=True)
     time.sleep(60)
     """
@@ -157,7 +176,13 @@ def acquire_linux_lock(lock_file: Path) -> Iterator[AcquireLinuxLock]:
         # テストの本体で import し、実装が無いときはそのテストが ImportError で落ちるようにする
         from voice_paste.runtime.single_instance_linux import acquire_single_instance_linux
 
-        lock = acquire_single_instance_linux(name, timeout_sec, lock_file=lock_file)
+        lock = acquire_single_instance_linux(
+            name,
+            make_limit(timeout_sec),
+            listener_stop_timeout=make_limit(LISTENER_STOP_TIMEOUT_SEC, LISTENER_STOP_KEY),
+            request_read_timeout=make_limit(REQUEST_READ_TIMEOUT_SEC),
+            lock_file=lock_file,
+        )
         acquired.append(lock)
         return lock
 
@@ -261,8 +286,9 @@ def test_acquire_single_instance_linux_when_not_released(
     first.on_quit_requested(MagicMock())
 
     # 実行・検証: 取れず、もう一度取っても、先のロックが持たれたまま
-    with pytest.raises(StartupError):
+    with pytest.raises(StartupError, match=r"0\.2 秒") as exc_info:
         acquire_linux_lock(unique_name, NOT_RELEASED_TIMEOUT_SEC)
+    assert TEST_TIMEOUT_KEY in str(exc_info.value)
     with pytest.raises(StartupError):
         acquire_linux_lock(unique_name, NOT_RELEASED_TIMEOUT_SEC)
 
@@ -443,6 +469,41 @@ def test_release_linux(unique_name: str, acquire_linux_lock: AcquireLinuxLock) -
     # 検証
     assert isinstance(again, LinuxSingleInstanceLock)
     on_quit.assert_not_called()
+
+
+def test_release_linux_when_listener_hangs(
+    unique_name: str, acquire_linux_lock: AcquireLinuxLock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """待つスレッドが終わらなくても、上限で排他を放す（正常系）。"""
+    from voice_paste.runtime.single_instance_linux import QUIT_REQUEST, LinuxSingleInstanceLock
+
+    # 準備: 受け手は、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    entered = threading.Event()
+    finish = threading.Event()
+
+    def _on_quit() -> None:
+        """呼ばれたことを知らせ、合図まで戻らない。"""
+        entered.set()
+        finish.wait(JOIN_TIMEOUT_SEC)
+
+    lock = acquire_linux_lock(unique_name, WAIT_SEC)
+    lock.on_quit_requested(_on_quit)
+    _send(unique_name, QUIT_REQUEST)
+    assert entered.wait(CALLBACK_WAIT_SEC)
+
+    # 実行
+    started = time.monotonic()
+    lock.release()
+    elapsed_sec = time.monotonic() - started
+    again = acquire_linux_lock(unique_name, SHORT_TIMEOUT_SEC)
+    finish.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert isinstance(again, LinuxSingleInstanceLock)
+    assert "0.1 秒" in caplog.text
+    assert LISTENER_STOP_KEY in caplog.text
 
 
 def test_on_hotkey(unique_name: str, acquire_linux_lock: AcquireLinuxLock) -> None:

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from tests.unit.voice_paste.integrations.worker_fakes import (
     BackgroundCall,
     FakePopen,
@@ -39,6 +40,8 @@ PASSED_ENV_VALUE = "passed"
 """PASSED_ENV_KEY の値。"""
 
 READY_TIMEOUT_SEC = 2.0
+RESULT_TIMEOUT_SEC = 10.0
+RESULT_KEY = "test.timeouts.result_sec"
 SHORT_TIMEOUT_SEC = 0.1
 STOP_TIMEOUT_SEC = 0.1
 IDLE_STOP_SEC = 60.0
@@ -90,6 +93,12 @@ def error_on_diarize_worker(process: FakeProcess, message: dict[str, JsonValue])
         process.reply("ready")
     elif message["type"] == "diarize":
         process.reply("error", message="分けられない")
+
+
+def silent_on_diarize_worker(process: FakeProcess, message: dict[str, JsonValue]) -> None:
+    """ready は返すが、diarize に何も返さないワーカー。"""
+    if message["type"] == "config":
+        process.reply("ready")
 
 
 def model_load_failed_worker(process: FakeProcess, message: dict[str, JsonValue]) -> None:
@@ -162,6 +171,7 @@ def make_client(tmp_path: Path, clock: FakeClock) -> Callable[..., DiarizationWo
     def _make_client(
         *,
         ready_timeout_sec: float = READY_TIMEOUT_SEC,
+        result_timeout_sec: float = RESULT_TIMEOUT_SEC,
         stop_timeout_sec: float = STOP_TIMEOUT_SEC,
         environ: Mapping[str, str] = BASE_ENVIRON,
     ) -> DiarizationWorkerClient:
@@ -171,8 +181,9 @@ def make_client(tmp_path: Path, clock: FakeClock) -> Callable[..., DiarizationWo
         return DiarizationWorkerClient(
             model_id="nvidia/Nemotron-3-Diarization",
             log_dir=tmp_path / "log",
-            ready_timeout_sec=ready_timeout_sec,
-            stop_timeout_sec=stop_timeout_sec,
+            ready_timeout=make_limit(ready_timeout_sec),
+            result_timeout=make_limit(result_timeout_sec, RESULT_KEY),
+            stop_timeout=make_limit(stop_timeout_sec),
             idle_stop_sec=IDLE_STOP_SEC,
             environ=environ,
             now=clock.now,
@@ -351,9 +362,35 @@ def test_diarize_when_ready_timeout(
     client = make_client(ready_timeout_sec=SHORT_TIMEOUT_SEC)
 
     # 実行・検証
-    with pytest.raises(EngineError):
+    with pytest.raises(EngineError, match=r"0\.1 秒") as exc_info:
         client.diarize(AUDIO_PATH)
+    assert TEST_TIMEOUT_KEY in str(exc_info.value)
     assert process.poll() is not None
+
+
+def test_diarize_when_result_timeout(
+    make_client: Callable[..., DiarizationWorkerClient], install_popen: Callable[..., FakePopen]
+) -> None:
+    """結果が上限までに届かなければ、止めて再送しない（異常系）。"""
+    from voice_paste.shared.errors import EngineError
+
+    # 準備（1 つ目の子プロセスは ready の後に何も返さない）
+    hung = FakeProcess(silent_on_diarize_worker)
+    fake_popen = install_popen(hung, FakeProcess(ready_worker))
+    client = make_client(result_timeout_sec=SHORT_TIMEOUT_SEC)
+
+    # 実行
+    with pytest.raises(EngineError, match=r"0\.1 秒") as exc_info:
+        client.diarize(AUDIO_PATH)
+    started_after_timeout = len(fake_popen.calls)
+    turns = client.diarize(AUDIO_PATH)
+
+    # 検証
+    assert RESULT_KEY in str(exc_info.value)
+    assert hung.poll() is not None
+    assert started_after_timeout == 1
+    assert len(turns) == 2
+    assert len(fake_popen.calls) == 2
 
 
 # === stop_if_idle ===

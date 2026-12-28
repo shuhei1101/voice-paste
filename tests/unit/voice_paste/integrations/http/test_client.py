@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, cast
 import httpx
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from voice_paste.shared.errors import DeliveryError
 
 if TYPE_CHECKING:
@@ -60,7 +61,7 @@ def test_post_json(monkeypatch: pytest.MonkeyPatch) -> None:
     received = _use_receiver(monkeypatch, lambda request: httpx.Response(204))
 
     # 実行
-    result = post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    result = post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
 
     # 検証
     assert result.status == 204
@@ -77,7 +78,7 @@ def test_post_json_when_headers(monkeypatch: pytest.MonkeyPatch) -> None:
     received = _use_receiver(monkeypatch, lambda request: httpx.Response(204))
 
     # 実行
-    post_json(URL, PAYLOAD, TIMEOUT_SEC, {"Authorization": "Bearer test-token"})
+    post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC), {"Authorization": "Bearer test-token"})
 
     # 検証
     assert received[0].headers["authorization"] == "Bearer test-token"
@@ -91,7 +92,7 @@ def test_post_json_when_retry_after_seconds(monkeypatch: pytest.MonkeyPatch) -> 
     _use_receiver(monkeypatch, lambda request: httpx.Response(429, headers={"Retry-After": "3"}))
 
     # 実行
-    result = post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    result = post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
 
     # 検証
     assert result.status == 429
@@ -106,7 +107,7 @@ def test_post_json_when_retry_after_invalid(monkeypatch: pytest.MonkeyPatch) -> 
     _use_receiver(monkeypatch, lambda request: httpx.Response(503, headers={"Retry-After": "soon"}))
 
     # 実行
-    result = post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    result = post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
 
     # 検証
     assert result.status == 503
@@ -125,7 +126,7 @@ def test_post_json_when_retry_after_past_date(monkeypatch: pytest.MonkeyPatch) -
     )
 
     # 実行
-    result = post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    result = post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
 
     # 検証
     assert result.status == 503
@@ -143,7 +144,7 @@ def test_post_json_when_redirected(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
     # 実行
-    result = post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    result = post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
 
     # 検証
     assert result.status == 307
@@ -162,5 +163,6 @@ def test_post_json_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     _use_receiver(monkeypatch, _raise_timeout)
 
     # 実行・検証
-    with pytest.raises(DeliveryError):
-        post_json(URL, PAYLOAD, TIMEOUT_SEC)
+    with pytest.raises(DeliveryError, match=r"1\.5 秒") as exc_info:
+        post_json(URL, PAYLOAD, make_limit(TIMEOUT_SEC))
+    assert TEST_TIMEOUT_KEY in str(exc_info.value)

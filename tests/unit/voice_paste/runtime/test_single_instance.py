@@ -8,6 +8,7 @@ Mock は使わず、実物の Win32 の名前付きのミューテックスと�
 
 from __future__ import annotations
 
+import logging
 import re
 import sys
 import threading
@@ -19,6 +20,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY
+from tests.unit.voice_paste.conftest import LISTENER_STOP_KEY
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
@@ -148,6 +151,8 @@ def test_acquire_single_instance_when_not_released(
     # 検証
     assert later_decided
     assert isinstance(later.error, StartupError)
+    assert "0.2 秒" in str(later.error)
+    assert TEST_TIMEOUT_KEY in str(later.error)
     assert retry_decided
     assert isinstance(retry.error, StartupError)
 
@@ -273,3 +278,44 @@ def test_release(
     assert again.error is None
     assert isinstance(again.lock, SingleInstanceLock)
     on_quit.assert_not_called()
+
+
+def test_release_when_listener_hangs(
+    unique_name: str,
+    acquire_lock: AcquireLock,
+    background_acquire: BackgroundAcquireFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """待つスレッドが終わらなくても、上限で排他を放す（正常系）。"""
+    from tests.unit.voice_paste.runtime.helpers import request_quit
+    from voice_paste.runtime.single_instance import SingleInstanceLock
+
+    # 準備: 受け手は、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    entered = threading.Event()
+    finish = threading.Event()
+
+    def _on_quit() -> None:
+        """呼ばれたことを知らせ、合図まで戻らない。"""
+        entered.set()
+        finish.wait(WAIT_SEC * 2)
+
+    lock = acquire_lock(unique_name, WAIT_SEC)
+    lock.on_quit_requested(_on_quit)
+    request_quit(unique_name)
+    assert entered.wait(CALLBACK_WAIT_SEC)
+
+    # 実行
+    started = time.monotonic()
+    lock.release()
+    elapsed_sec = time.monotonic() - started
+    again = background_acquire(unique_name, SHORT_TIMEOUT_SEC)
+    again_decided = again.wait(WAIT_SEC)
+    finish.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert again_decided
+    assert isinstance(again.lock, SingleInstanceLock)
+    assert "0.1 秒" in caplog.text
+    assert LISTENER_STOP_KEY in caplog.text

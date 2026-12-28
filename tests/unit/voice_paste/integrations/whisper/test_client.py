@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from tests.support.json_values import at, table
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.integrations.worker_fakes import (
     BackgroundCall,
     FakePopen,
@@ -45,6 +46,12 @@ PASSED_ENV_VALUE = "passed"
 
 READY_TIMEOUT_SEC = 0.1
 STOP_TIMEOUT_SEC = 0.1
+FIRST_READY_TIMEOUT_SEC = 10.0
+OUTPUT_IDLE_TIMEOUT_SEC = 10.0
+FIRST_READY_KEY = "test.timeouts.first_ready_sec"
+READY_KEY = "test.timeouts.ready_sec"
+OUTPUT_IDLE_KEY = "test.timeouts.output_idle_sec"
+PROGRESS_INTERVAL_SEC = 0.2
 SLOW_READY_DELAY_SEC = 0.3
 AUDIO_PATH = Path("recording.wav")
 
@@ -103,6 +110,22 @@ def slow_ready_worker(process: FakeProcess, message: dict[str, JsonValue]) -> No
         threading.Timer(SLOW_READY_DELAY_SEC, process.reply, args=["ready"]).start()
 
 
+def slow_progress_worker(process: FakeProcess, message: dict[str, JsonValue]) -> None:
+    """ready を返し、transcribe には間を空けて progress を 5 回返してから result を返すワーカー。"""
+    if message["type"] == "config":
+        process.reply("ready")
+    elif message["type"] == "transcribe":
+
+        def _reply() -> None:
+            """間を空けて進みを返し、最後に結果を返す。"""
+            for index in range(5):
+                time.sleep(PROGRESS_INTERVAL_SEC)
+                process.reply("progress", end=float(index), duration=5.0)
+            process.reply("result", segments=[{"text": "晴れ", "start": 0.0}])
+
+        threading.Thread(target=_reply, daemon=True).start()
+
+
 # === 共通の準備 ===
 
 
@@ -135,7 +158,9 @@ def make_client(
 
     def _make_client(
         *,
+        first_ready_timeout_sec: float = FIRST_READY_TIMEOUT_SEC,
         ready_timeout_sec: float = READY_TIMEOUT_SEC,
+        output_idle_timeout_sec: float = OUTPUT_IDLE_TIMEOUT_SEC,
         stop_timeout_sec: float = STOP_TIMEOUT_SEC,
         environ: Mapping[str, str] = BASE_ENVIRON,
     ) -> WhisperWorkerClient:
@@ -144,9 +169,11 @@ def make_client(
 
         return WhisperWorkerClient(
             settings=local_whisper_settings,
-            ready_timeout_sec=ready_timeout_sec,
+            first_ready_timeout=make_limit(first_ready_timeout_sec, FIRST_READY_KEY),
+            ready_timeout=make_limit(ready_timeout_sec, READY_KEY),
+            output_idle_timeout=make_limit(output_idle_timeout_sec, OUTPUT_IDLE_KEY),
+            stop_timeout=make_limit(stop_timeout_sec),
             log_dir=tmp_path / "log",
-            stop_timeout_sec=stop_timeout_sec,
             environ=environ,
         )
 
@@ -227,16 +254,17 @@ def test_start_when_ready_timeout(
     client = make_client()
 
     # 実行・検証
-    with pytest.raises(EngineError):
-        client.start(ready_timeout_sec=READY_TIMEOUT_SEC)
+    with pytest.raises(EngineError, match=r"0\.1 秒") as exc_info:
+        client.start(ready_timeout=make_limit(READY_TIMEOUT_SEC, READY_KEY))
+    assert READY_KEY in str(exc_info.value)
     assert process.was_stopped
 
 
 def test_start_when_first_ready_is_slow(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
-    """起動時の 1 回目は上限をかけずに ready を待つ（正常系）。"""
-    # 準備（ready は _ready_timeout_sec より遅れて届く）
+    """起動時の 1 回目は、立て直しの上限を過ぎても ready を待つ（正常系）。"""
+    # 準備（ready は _ready_timeout より遅れて届く）
     process = FakeProcess(slow_ready_worker)
     install_popen(process)
     client = make_client(ready_timeout_sec=READY_TIMEOUT_SEC)
@@ -246,6 +274,23 @@ def test_start_when_first_ready_is_slow(
 
     # 検証
     assert not process.was_stopped
+
+
+def test_start_when_first_ready_timeout(
+    make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
+) -> None:
+    """起動時の 1 回目も、上限を過ぎたら止める（異常系）。"""
+    from voice_paste.shared.errors import EngineError
+
+    # 準備
+    process = FakeProcess(silent_worker)
+    install_popen(process)
+    client = make_client(first_ready_timeout_sec=0.1)
+
+    # 実行・検証
+    with pytest.raises(EngineError, match=FIRST_READY_KEY):
+        client.start()
+    assert process.was_stopped
 
 
 def test_start_when_stopped(
@@ -438,7 +483,7 @@ def test_transcribe_when_worker_error(
 def test_transcribe_when_restart_ready_timeout(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
-    """立て直しで ready を待ちきれなければ _ready_timeout_sec の後に EngineError にする（異常系）。"""
+    """立て直しで ready を待ちきれなければ _ready_timeout の後に EngineError にする（異常系）。"""
     from voice_paste.shared.errors import EngineError
 
     # 準備（2 つ目の子プロセスは立て直しで ready を返さない）
@@ -456,6 +501,52 @@ def test_transcribe_when_restart_ready_timeout(
     assert time.monotonic() - started < 1.0
     assert isinstance(call.error, EngineError)
     assert restarted.was_stopped
+
+
+def test_transcribe_when_output_idle(
+    make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
+) -> None:
+    """出力が途絶えたら、止めて起動し直し、再送しない（異常系）。"""
+    from voice_paste.shared.errors import EngineError
+
+    # 準備（1 つ目の子プロセスは transcribe に何も返さない）
+    hung = FakeProcess(silent_on_transcribe_worker)
+    restarted = FakeProcess(ready_worker)
+    fake_popen = install_popen(hung, restarted)
+    client = make_client(output_idle_timeout_sec=0.1)
+    client.start()
+
+    # 実行
+    call = BackgroundCall(lambda: client.transcribe(AUDIO_PATH))
+
+    # 検証
+    assert call.finished_within(2.0)
+    assert isinstance(call.error, EngineError)
+    assert "0.1 秒" in str(call.error)
+    assert OUTPUT_IDLE_KEY in str(call.error)
+    assert hung.was_stopped
+    assert len(fake_popen.calls) == 2
+    assert [message["type"] for message in restarted.received] == ["config"]
+
+
+def test_transcribe_when_progress_continues(
+    make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
+) -> None:
+    """出力が続く間は、合計の時間が無出力の時間を超えても待つ（正常系）。"""
+    from voice_paste.shared.types import TranscriptLine
+
+    # 準備
+    process = FakeProcess(slow_progress_worker)
+    install_popen(process)
+    client = make_client(output_idle_timeout_sec=0.5)
+    client.start()
+
+    # 実行
+    segments = client.transcribe(AUDIO_PATH)
+
+    # 検証
+    assert segments == [TranscriptLine(text="晴れ", start_sec=0.0)]
+    assert not process.was_stopped
 
 
 # === stop ===
@@ -500,7 +591,7 @@ def test_stop_when_terminate_hangs(
 def test_stop_when_transcribing(
     make_client: Callable[..., WhisperWorkerClient], install_popen: Callable[..., FakePopen]
 ) -> None:
-    """文字起こしの最中に止めても _stop_timeout_sec で止まり、立て直さない（正常系）。"""
+    """文字起こしの最中に止めても _stop_timeout で止まり、立て直さない（正常系）。"""
     from voice_paste.shared.errors import EngineError
 
     # 準備（子プロセスは transcribe に何も返さず、標準入力を閉じても終わらない）

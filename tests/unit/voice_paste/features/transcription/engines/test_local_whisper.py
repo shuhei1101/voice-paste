@@ -10,8 +10,9 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.features.transcription.helpers import make_engine_deps
-from tests.unit.voice_paste.settings_helpers import field_as
+from tests.unit.voice_paste.settings_helpers import field_as, make_test_settings
 from voice_paste.integrations.whisper.settings import LocalWhisperSettings
 from voice_paste.shared.errors import EngineError
 
@@ -51,6 +52,27 @@ def test_start_local_whisper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     assert parent.worker_class.call_args.kwargs["log_dir"] == deps.paths.log_dir
     assert callable(engine)
     assert stop == worker.stop
+
+
+def test_start_local_whisper_timeouts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """設定のタイムアウトを窓口へ引き渡す（正常系）。"""
+    from voice_paste.features.transcription.engines.local_whisper import start_local_whisper
+
+    # 準備
+    parent = _install_worker(monkeypatch)
+    timeouts = {"first_ready_sec": 11, "ready_sec": 12, "output_idle_sec": 13, "stop_sec": 14}
+    settings = make_test_settings({"transcription": {"local_whisper": {"timeouts": timeouts}}})
+
+    # 実行
+    start_local_whisper(make_engine_deps(tmp_path, settings=settings))
+
+    # 検証
+    kwargs = parent.worker_class.call_args.kwargs
+    prefix = "transcription.local_whisper.timeouts"
+    assert kwargs["first_ready_timeout"] == make_limit(11, f"{prefix}.first_ready_sec")
+    assert kwargs["ready_timeout"] == make_limit(12, f"{prefix}.ready_sec")
+    assert kwargs["output_idle_timeout"] == make_limit(13, f"{prefix}.output_idle_sec")
+    assert kwargs["stop_timeout"] == make_limit(14, f"{prefix}.stop_sec")
 
 
 def test_start_local_whisper_engine_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

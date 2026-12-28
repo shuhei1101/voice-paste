@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import logging
 import threading
 import time
@@ -16,6 +17,7 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
+from tests.support.timeouts import make_limit
 from voice_paste.shared.errors import EngineError
 
 if TYPE_CHECKING:
@@ -25,6 +27,10 @@ PORT = 47824
 TICK_SEC = 1.0
 CONCURRENT_START_SEC = 0.2
 THREAD_WAIT_SEC = 10.0
+
+START_TIMEOUT_SEC = 60.0
+CONNECT_TIMEOUT_SEC = 10.0
+START_KEY = "test.timeouts.start_sec"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -89,7 +95,11 @@ def _health(*steps: bool) -> Handler:
 
 
 def _make_server(
-    handler: Handler, *, distribution: str = "Ubuntu-24.04"
+    handler: Handler,
+    *,
+    distribution: str = "Ubuntu-24.04",
+    clock: Callable[[], float] | None = None,
+    connect_timeout_sec: float = CONNECT_TIMEOUT_SEC,
 ) -> tuple[HaasServer, MagicMock]:
     """差し替えた HaasServer と wsl.exe の起動の偽物を返す。"""
     from voice_paste.integrations.haas.server import HaasServer
@@ -113,8 +123,10 @@ def _make_server(
             window_sec=0.1,
             separator="",
         ),
+        start_timeout=make_limit(START_TIMEOUT_SEC, START_KEY),
+        connect_timeout=make_limit(connect_timeout_sec),
         popen=popen,
-        clock=FakeClock(),
+        clock=clock or FakeClock(),
         transport=httpx.MockTransport(handler),
     )
     return server, popen
@@ -210,9 +222,34 @@ def test_ensure_started_when_timeout() -> None:
     server, popen = _make_server(_health(False))
 
     # 実行・検証
-    with pytest.raises(EngineError):
+    with pytest.raises(EngineError, match="60 秒") as exc_info:
         server.ensure_started()
+    assert START_KEY in str(exc_info.value)
     popen.return_value.terminate.assert_called_once()
+
+
+def test_ensure_started_when_health_hangs() -> None:
+    """応答しない確認は、起動の残り時間で打ち切る（異常系）。"""
+    # 準備: 起動した時刻は 0 秒、その後の時刻は常に 50 秒にする
+    timeouts: list[object] = []
+    inner = _health(False, True)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """要求の待つ上限を覚えて台本へ渡す。"""
+        timeouts.append(request.extensions["timeout"])
+        return inner(request)
+
+    clock = MagicMock(side_effect=itertools.chain([0.0], itertools.repeat(50.0)))
+    server, _popen = _make_server(handler, clock=clock, connect_timeout_sec=60.0)
+
+    # 実行
+    server.ensure_started()
+
+    # 検証
+    assert timeouts == [
+        {"connect": 60.0, "read": 60.0, "write": 60.0, "pool": 60.0},
+        {"connect": 10.0, "read": 10.0, "write": 10.0, "pool": 10.0},
+    ]
 
 
 def test_stop() -> None:

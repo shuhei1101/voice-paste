@@ -1,5 +1,6 @@
 """features/recording/service.py（Recorder の start・pause・resume・stop・discard・level・start_continuous・stop_continuous）の単体テスト。
 
+音量と画面の消灯の操作は別のスレッドで実行されるため、呼び出しは Harness.finish で終わりを待ってから確かめる。
 音量の操作・画面の消灯の抑止・マイクの入力を開く関数・設定を返す関数・話し声の判定を作る関数は、呼び出しを記録する偽物に差し替える。
 マイクの入力は、入力のスレッドの代わりにテストが on_frames へ音を流す。
 連続録音の区切りのスレッドは本物を動かし、区間や失敗の知らせが届くのを待って確かめる。
@@ -7,6 +8,9 @@
 
 from __future__ import annotations
 
+import logging
+import threading
+import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
@@ -14,6 +18,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
+from tests.support.timeouts import TEST_TIMEOUT_KEY, make_limit
 from tests.unit.voice_paste.features.recording.helpers import (
     WAIT_SEC,
     FailureSink,
@@ -40,6 +45,8 @@ CHUNK_SEC = 0.1
 VOLUME_BEFORE = 0.8
 FADE_SEC = 0.5
 MIN_SILENCE_SEC = 0.5
+TASK_TIMEOUT_SEC = 5.0
+"""音量と画面の消灯の操作の終わりを待つ上限。"""
 
 
 class FakeStream:
@@ -73,13 +80,23 @@ class Harness:
     inhibit_error: Exception | None = None
     release_error: Exception | None = None
     open_error: Exception | None = None
+    restore_delay_sec: float = 0.0
+    # 立っていない間は、音量と画面の消灯の操作が戻らない（既定は立てておき、すぐ戻る）
+    unblocked: threading.Event = field(default_factory=threading.Event)
     # 連続録音を始めるたびに呼ばれ、新しい話し声の判定を返す（既定は常に無音と判定する）
     detector_factory: Callable[[], Callable[[np.ndarray], float]] = field(
         default=lambda: ScriptedDetector([])
     )
 
+    def finish(self, timeout_sec: float = TASK_TIMEOUT_SEC) -> None:
+        """積んだ音量と画面の消灯の操作の終わりを待つ（以降の操作は受け付けない）。"""
+        self.recorder.close(
+            volume_timeout=make_limit(timeout_sec), display_timeout=make_limit(timeout_sec)
+        )
+
     def lower_volume(self, ratio: float, fade: float) -> float:
         """音量を下げる呼び出しを覚え、下げる前の音量を返す。"""
+        self.unblocked.wait(TASK_TIMEOUT_SEC)
         self.events.append("lower_volume")
         self.lower_calls.append((ratio, fade))
         if self.lower_error is not None:
@@ -88,6 +105,8 @@ class Harness:
 
     def restore_volume(self, volume: float, fade: float) -> None:
         """音量を戻す呼び出しを覚える。"""
+        self.unblocked.wait(TASK_TIMEOUT_SEC)
+        time.sleep(self.restore_delay_sec)
         self.events.append("restore_volume")
         self.restore_calls.append((volume, fade))
         if self.restore_error is not None:
@@ -95,12 +114,14 @@ class Harness:
 
     def inhibit_display(self) -> None:
         """画面の消灯の抑止を覚える。"""
+        self.unblocked.wait(TASK_TIMEOUT_SEC)
         self.events.append("inhibit_display")
         if self.inhibit_error is not None:
             raise self.inhibit_error
 
     def release_display(self) -> None:
         """画面の消灯の抑止の解除を覚える。"""
+        self.unblocked.wait(TASK_TIMEOUT_SEC)
         self.events.append("release_display")
         if self.release_error is not None:
             raise self.release_error
@@ -138,6 +159,7 @@ def harness_factory() -> Iterator[Callable[..., Harness]]:
         volume_percent: float = 50,
         fade_sec: float = FADE_SEC,
         keep_display_on: bool = False,
+        segment_stop_sec: float = WAIT_SEC,
     ) -> Harness:
         from tests.unit.voice_paste.settings_helpers import make_test_settings
         from voice_paste.features.recording.service import Recorder
@@ -153,6 +175,7 @@ def harness_factory() -> Iterator[Callable[..., Harness]]:
             }
         ).recording
         harness = Harness()
+        harness.unblocked.set()
         harness.recorder = Recorder(
             lower_volume=harness.lower_volume,
             restore_volume=harness.restore_volume,
@@ -161,6 +184,7 @@ def harness_factory() -> Iterator[Callable[..., Harness]]:
             open_input=cast("OpenInputFn", harness.open_input),
             get_settings=lambda: settings,
             create_speech_detector=lambda: harness.detector_factory(),
+            segment_stop_timeout=make_limit(segment_stop_sec),
         )
         created.append(harness)
         return harness
@@ -168,7 +192,9 @@ def harness_factory() -> Iterator[Callable[..., Harness]]:
     yield _create
 
     for harness in created:
+        harness.unblocked.set()
         harness.recorder.discard()
+        harness.finish()
 
 
 # === start ===
@@ -181,10 +207,11 @@ def test_start(harness_factory: Callable[..., Harness]) -> None:
 
     # 実行
     harness.recorder.start()
+    harness.finish()
 
     # 検証
     assert harness.lower_calls == [(0.5, 0.5)]
-    assert harness.events == ["lower_volume", "open_input"]
+    assert "open_input" in harness.events
 
 
 def test_start_when_lower_volume_disabled(harness_factory: Callable[..., Harness]) -> None:
@@ -194,6 +221,7 @@ def test_start_when_lower_volume_disabled(harness_factory: Callable[..., Harness
 
     # 実行
     harness.recorder.start()
+    harness.finish()
 
     # 検証
     assert harness.events == ["open_input"]
@@ -210,12 +238,13 @@ def test_start_when_microphone_unavailable(harness_factory: Callable[..., Harnes
     with pytest.raises(MicrophoneUnavailableError) as exc_info:
         harness.recorder.start()
     assert exc_info.value.__cause__ is opening_error
-    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
 
     # 失敗の後に続けて始められる
     harness.open_error = None
     harness.recorder.start()
     assert len(harness.streams) == 1
+    harness.finish()
+    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
 
 
 def test_start_when_volume_control_failed(harness_factory: Callable[..., Harness]) -> None:
@@ -227,6 +256,7 @@ def test_start_when_volume_control_failed(harness_factory: Callable[..., Harness
     # 実行
     harness.recorder.start()
     harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert len(harness.streams) == 1
@@ -242,19 +272,21 @@ def test_start_when_already_recording(harness_factory: Callable[..., Harness]) -
     # 実行・検証
     with pytest.raises(RuntimeError):
         harness.recorder.start()
-    assert harness.events == ["lower_volume", "open_input"]
+    harness.finish()
+    assert sorted(harness.events) == ["lower_volume", "open_input"]
 
 
 def test_start_when_keep_display_on(harness_factory: Callable[..., Harness]) -> None:
-    """画面を暗くしない設定なら抑止してからマイクを開く（正常系）。"""
+    """画面を暗くしない設定なら抑止してマイクを開く（正常系）。"""
     # 準備
     harness = harness_factory(keep_display_on=True)
 
     # 実行
     harness.recorder.start()
+    harness.finish()
 
     # 検証
-    assert harness.events == ["lower_volume", "inhibit_display", "open_input"]
+    assert sorted(harness.events) == ["inhibit_display", "lower_volume", "open_input"]
 
 
 def test_start_when_keep_display_off(harness_factory: Callable[..., Harness]) -> None:
@@ -265,6 +297,7 @@ def test_start_when_keep_display_off(harness_factory: Callable[..., Harness]) ->
     # 実行
     harness.recorder.start()
     harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert "inhibit_display" not in harness.events
@@ -282,6 +315,7 @@ def test_start_when_inhibit_failed(
     # 実行
     harness.recorder.start()
     harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert len(harness.streams) == 1
@@ -300,6 +334,7 @@ def test_start_when_microphone_unavailable_with_display(
     # 実行・検証
     with pytest.raises(MicrophoneUnavailableError):
         harness.recorder.start()
+    harness.finish()
     assert harness.events.count("release_display") == 1
 
 
@@ -331,6 +366,7 @@ def test_stop(harness_factory: Callable[..., Harness]) -> None:
 
     # 実行
     recording = harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert recording.duration_sec == pytest.approx(1.0)
@@ -395,15 +431,16 @@ def test_stop_when_display_inhibited(harness_factory: Callable[..., Harness]) ->
     harness = harness_factory(keep_display_on=True)
     harness.recorder.start()
     harness.recorder.pause()
-    paused_events = list(harness.events)
+    paused_release_count = harness.events.count("release_display")
     harness.recorder.resume()
 
     # 実行
     harness.recorder.stop()
     harness.recorder.discard()
+    harness.finish()
 
     # 検証
-    assert "release_display" not in paused_events
+    assert paused_release_count == 0
     assert harness.events.count("release_display") == 1
 
 
@@ -419,6 +456,7 @@ def test_stop_when_release_failed(
 
     # 実行
     recording = harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert recording.duration_sec == pytest.approx(1.0)
@@ -449,6 +487,7 @@ def test_discard(harness_factory: Callable[..., Harness]) -> None:
     harness.recorder.discard()
     harness.recorder.start()
     recording = harness.recorder.stop()
+    harness.finish()
 
     # 検証
     assert harness.restore_calls[0] == (VOLUME_BEFORE, FADE_SEC)
@@ -462,6 +501,7 @@ def test_discard_when_not_recording(harness_factory: Callable[..., Harness]) -> 
 
     # 実行
     harness.recorder.discard()
+    harness.finish()
 
     # 検証
     assert harness.restore_calls == []
@@ -481,10 +521,11 @@ def test_discard_when_continuous(harness_factory: Callable[..., Harness]) -> Non
 
     # 検証
     assert sink.segments == []
-    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
     assert segmenter_threads_gone()
     harness.recorder.start()
     assert len(harness.streams) == 2
+    harness.finish()
+    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
 
 
 # === level ===
@@ -533,6 +574,7 @@ def test_start_continuous(harness_factory: Callable[..., Harness]) -> None:
     harness.recorder.start_continuous(sink, MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
     harness.feed(2.0)
     arrived = sink.arrived.wait(timeout=WAIT_SEC)
+    harness.finish()
 
     # 検証
     assert arrived
@@ -554,6 +596,7 @@ def test_start_continuous_when_microphone_unavailable(
     # 実行・検証
     with pytest.raises(MicrophoneUnavailableError, match="マイク"):
         harness.recorder.start_continuous(sink, MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
+    harness.finish()
     assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
     assert sink.segments == []
     assert segmenter_threads_gone()
@@ -580,10 +623,11 @@ def test_start_continuous_when_segmenter_failed(harness_factory: Callable[..., H
     assert "VAD が落ちた" in failures.reasons[0]
     assert harness.streams[0].stop_calls == 1
     assert harness.streams[0].close_calls == 1
-    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
     assert queued_blocks(harness.recorder) == 0
     harness.recorder.start()
     assert len(harness.streams) == 2
+    harness.finish()
+    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
 
 
 # === stop_continuous ===
@@ -605,9 +649,10 @@ def test_stop_continuous(harness_factory: Callable[..., Harness]) -> None:
     assert sink.reasons() == ["flush"]
     assert harness.streams[0].stop_calls == 1
     assert harness.streams[0].close_calls == 1
-    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
     harness.recorder.start()
     assert len(harness.streams) == 2
+    harness.finish()
+    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
 
 
 def test_stop_continuous_when_no_speech(harness_factory: Callable[..., Harness]) -> None:
@@ -648,6 +693,7 @@ def test_restore_volume_keeps_input(harness_factory: Callable[..., Harness]) -> 
 
     # 実行
     harness.recorder.restore_volume()
+    harness.finish()
 
     # 検証
     assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC)]
@@ -664,6 +710,7 @@ def test_lower_volume_after_restore(harness_factory: Callable[..., Harness]) -> 
 
     # 実行
     harness.recorder.lower_volume()
+    harness.finish()
 
     # 検証
     assert len(harness.lower_calls) == 2
@@ -684,3 +731,135 @@ def test_clear_drops_frames(harness_factory: Callable[..., Harness]) -> None:
 
     # 検証
     assert recording.duration_sec == 0.5
+
+
+def test_lower_volume_order(harness_factory: Callable[..., Harness]) -> None:
+    """音量の操作は、呼び出した順に実行する（正常系）。"""
+    # 準備
+    harness = harness_factory()
+
+    # 実行
+    harness.recorder.start()
+    harness.recorder.restore_volume()
+    harness.recorder.lower_volume()
+    harness.recorder.stop()
+    harness.finish()
+
+    # 検証
+    volume_events = [event for event in harness.events if event.endswith("_volume")]
+    assert volume_events == ["lower_volume", "restore_volume", "lower_volume", "restore_volume"]
+    assert harness.restore_calls == [(VOLUME_BEFORE, FADE_SEC), (VOLUME_BEFORE, FADE_SEC)]
+
+
+# === 音量と画面の消灯の操作を待たないこと ===
+
+
+def test_start_when_volume_blocked(harness_factory: Callable[..., Harness]) -> None:
+    """音量の操作が終わらなくても、待たずに始める（正常系）。"""
+    # 準備: 音量と画面の消灯の操作が、合図まで戻らない
+    harness = harness_factory(keep_display_on=True)
+    harness.unblocked.clear()
+
+    # 実行
+    started = time.monotonic()
+    harness.recorder.start()
+    elapsed_sec = time.monotonic() - started
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert harness.events == ["open_input"]
+
+
+def test_stop_when_release_blocked(harness_factory: Callable[..., Harness]) -> None:
+    """音量の戻しと抑止の解除が終わらなくても、待たずに録音を返却する（正常系）。"""
+    # 準備: 録音を始めた後の操作が、合図まで戻らない
+    harness = harness_factory(keep_display_on=True)
+    harness.unblocked.clear()
+    harness.recorder.start()
+    harness.feed(1.0)
+
+    # 実行
+    started = time.monotonic()
+    recording = harness.recorder.stop()
+    elapsed_sec = time.monotonic() - started
+    harness.unblocked.set()
+    harness.finish()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert recording.duration_sec == pytest.approx(1.0)
+    assert harness.events.count("restore_volume") == 1
+    assert harness.events.count("release_display") == 1
+
+
+def test_stop_continuous_when_segmenter_hangs(
+    harness_factory: Callable[..., Harness], caplog: pytest.LogCaptureFixture
+) -> None:
+    """区切りが終わらなくても、上限で戻る（正常系）。"""
+    # 準備: 話し声の判定が、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    release = threading.Event()
+
+    def _hang(_window: np.ndarray) -> float:
+        """合図まで戻らない話し声の判定。"""
+        release.wait(TASK_TIMEOUT_SEC)
+        return 0.0
+
+    harness = harness_factory(segment_stop_sec=0.1)
+    harness.detector_factory = lambda: _hang
+    harness.recorder.start_continuous(MagicMock(), MagicMock(), min_silence_sec=MIN_SILENCE_SEC)
+    harness.feed(1.0)
+
+    # 実行
+    started = time.monotonic()
+    harness.recorder.stop_continuous()
+    elapsed_sec = time.monotonic() - started
+    harness.recorder.start()
+    release.set()
+
+    # 検証
+    assert elapsed_sec < 1.0
+    assert "0.1 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text
+    assert len(harness.streams) == 2
+
+
+# === close ===
+
+
+def test_close(harness_factory: Callable[..., Harness]) -> None:
+    """積んだ操作の終わりを待つ（正常系）。"""
+    # 準備
+    harness = harness_factory(keep_display_on=True)
+    harness.restore_delay_sec = 0.1
+    harness.recorder.start()
+    harness.recorder.discard()
+
+    # 実行
+    harness.finish()
+
+    # 検証
+    assert harness.events.count("restore_volume") == 1
+    assert harness.events.count("release_display") == 1
+
+
+def test_close_when_blocked(
+    harness_factory: Callable[..., Harness], caplog: pytest.LogCaptureFixture
+) -> None:
+    """終わらない操作を上限で手放す（正常系）。"""
+    # 準備: 音量と画面の消灯の操作が、合図まで戻らない
+    caplog.set_level(logging.WARNING)
+    harness = harness_factory()
+    harness.unblocked.clear()
+    harness.recorder.start()
+    harness.recorder.discard()
+
+    # 実行
+    started = time.monotonic()
+    harness.finish(0.1)
+    elapsed_sec = time.monotonic() - started
+
+    # 検証
+    assert elapsed_sec < 2.0
+    assert "0.1 秒" in caplog.text
+    assert TEST_TIMEOUT_KEY in caplog.text

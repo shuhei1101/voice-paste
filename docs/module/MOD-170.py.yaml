@@ -171,3 +171,5 @@ tags:
   - name: topic:設定
   - name: topic:待ち時間
   - name: action:検証
+test_files:
+  - tests/unit/voice_paste/shared/test_timeouts.py

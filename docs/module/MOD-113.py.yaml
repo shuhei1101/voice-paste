@@ -132,3 +132,5 @@ tags:
   - name: tool:faster-whisper
   - name: topic:タイムアウト
 id: MOD-113
+test_files:
+  - tests/unit/voice_paste/integrations/whisper/test_settings.py

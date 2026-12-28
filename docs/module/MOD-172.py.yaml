@@ -120,3 +120,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | SerialWorker | executor・queue・順に実行・ワーカースレッド・thread | 録音の区切りのスレッド（音を Segmenter へ流す）・WebJobQueue（ジョブの状態を持つ）・RepeatingTimer（一定の間隔で呼ぶ）・標準ライブラリの ThreadPoolExecutor | 別に新規作成する。既存の 2 つは、待ち行列の中身と終了の扱いが用途に固有。ThreadPoolExecutor は、戻らない処理があるとプロセスが終了しない。音量用と画面の消灯用の 2 か所で使用する |
+test_files:
+  - tests/unit/voice_paste/shared/test_serial_worker.py

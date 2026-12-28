@@ -10,7 +10,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.integration.helpers import VOLUME_BEFORE, Stack, use_engine_without_diarize
+from tests.integration.helpers import (
+    VOLUME_BEFORE,
+    Stack,
+    use_engine_without_diarize,
+    wait_until,
+)
 from tests.support.settings import load_test_default_settings, make_settings
 from voice_paste.features.correction import pick_glossary_preset
 from voice_paste.main import SETTINGS_MODEL
@@ -216,6 +221,8 @@ def test_normal_when_diarize_and_line_breaks(stack: Stack) -> None:
     stack.microphone.feed(FED_SEC)
     assert stack.post(f"/sessions/{omitted.json()['session_id']}/complete").status_code == 202
     assert stack.wait_for_received(1)
+    # 返送が届いてから録音セッションが終わるまでの間は、次の開始が断られる
+    assert wait_until(lambda: stack.state() is None)
     body: dict[str, object] = {
         "callback_url": stack.receiver.url,
         "diarize": True,

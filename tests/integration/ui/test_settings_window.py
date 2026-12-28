@@ -461,16 +461,19 @@ def test_group_menu_keeps_values(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_for_every_setting_key(open_window: Callable[..., Opened]) -> None:
-    """settings.yaml の全てのキーに欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）。"""
+    """settings.yaml の全てのキーに、設定画面に出さないタイムアウトを除いて欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）。"""
 
     # 実行
     window = open_window().window
 
     # 検証
-    for key in _leaf_keys(load_test_default_settings()):
-        assert window.findChild(QWidget, f"field_{key}") or window.findChild(
-            QWidget, f"hotkey_{key}"
-        ), f"{key} の欄が無い"
+    keys = list(_leaf_keys(load_test_default_settings()))
+    shown = {
+        key
+        for key in keys
+        if window.findChild(QWidget, f"field_{key}") or window.findChild(QWidget, f"hotkey_{key}")
+    }
+    assert set(keys) - shown == {key for key in keys if ".timeouts." in key}
 
 
 @pytest.mark.parametrize(

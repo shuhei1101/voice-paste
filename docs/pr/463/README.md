@@ -1,0 +1,1 @@
+# 設定の設計書 CFG-1 の `settings[].file` を、既定値のファイル `config/defaults.yaml` のパスに修正する

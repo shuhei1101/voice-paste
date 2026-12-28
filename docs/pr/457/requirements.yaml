@@ -1,0 +1,94 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 呼び出し元とエンドポイントが応答しない場合に、失敗と判定するまでの時間が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: changed
+    detail: 起動時の準備と、前の常駐アプリの終了を待つ時間が変わる。時間切れの通知に上限値と設定のキーが入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 待ち時間の上限を利用者の設定で変更できるようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: changed
+    detail: 録音の取り消しで画面が止まらないことの確認が、音量を戻す待ちの上限を根拠にしているため、根拠の値が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: changed
+    detail: 文字起こしと話者分離が応答しない場合に、失敗と判定するまでの時間が変わる。上限の無かった待ちに上限が入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 話者分離ワーカーの終了を待つ時間が変わる。停止の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 再起動で前の常駐アプリの終了を待つ時間が変わる。再起動の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 音声の送信に待ち時間の上限が入り、時間切れが送信失敗になる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 結果の取得に待ち時間の上限が入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-19.yaml
+    impact: none
+    detail: 接続用のトークンを取得する待ちは、外側の打ち切りに収まる今の値を維持するため、編集の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: NFR-8・10・14・15・16・26・27・31・32・35・36・40 の決定値と根拠を新基準で再導出し、実測の無い値に計測の作業を記載する。NFR-8 の性能の目標とタイムアウトを分ける
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: タイムアウトの設定のキー・既定値・範囲・入れ子の制約を追加し、エンドポイントのタイムアウトの既定値と範囲を更新する
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: ランナーでの実行の待機の上限を、変更後の workflow の値から再導出する
+    status: todo
+  - page: docs/guide/常駐アプリ/guide-app-start.yaml
+    new: false
+    change: 前の常駐アプリの終了を待つ 61 秒の記載を更新する
+    status: todo
+  - page: docs/guide/常駐アプリ/guide-app-settings.yaml
+    new: false
+    change: タイムアウトを設定ファイルで変更する方法を追加する
+    status: todo
+  - page: docs/guide/録音/guide-record-preset.yaml
+    new: false
+    change: エンドポイントのタイムアウトの既定 1.5 秒と上限 10 秒の記載を更新する
+    status: todo
+  - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
+    new: false
+    change: 返送を再送するまでの 1.5 秒と、話者分離の準備の上限 140 秒の記載を更新する
+    status: todo
+  - page: docs/guide/外の端末/guide-remote-record.yaml
+    new: false
+    change: 話者分離の準備の上限 140 秒の記載を更新する
+    status: todo
+scope_out:
+  - item: 録音の上限時間・周期の間隔・再送の回数と間隔・操作の間隔の見直し
+    reason: 待ちの上限ではなく、要望の対象であるタイムアウトに該当しない
+    plan: none
+  - item: CI とテストの待ちの上限を、ユーザー設定で上書き可能にすること
+    reason: 利用者の端末で動作せず、値の原本が workflow とテスト実行方法にあるため対応しない
+    plan: none
+  - item: ゲートウェイ（shuhdev-gateway）の応答待ちの上限の変更
+    reason: 別のリポジトリの設定で、このリポジトリの要望に含まれない
+    plan: none

@@ -24,7 +24,7 @@ from haas_server.app import DtypeName, HaasEngine, ModeName, TranscribeOptions, 
 from haas_server.sentences import CharTimes
 
 if TYPE_CHECKING:
-    from collections.abc import Container, Iterator
+    from collections.abc import Container, Generator
     from contextlib import AbstractContextManager
 
     import numpy as np
@@ -205,7 +205,7 @@ def parse_args(argv: list[str]) -> ServerArgs:
 
 
 @contextmanager
-def _pause_gc() -> Iterator[None]:
+def _pause_gc() -> Generator[None]:
     """囲んだ間、Python の自動のガベージコレクションを止める。
 
     CUDA グラフの記録中に、不要になったグラフのメモリプールが回収されると、プロセスが異常終了する。

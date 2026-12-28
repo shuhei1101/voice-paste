@@ -48,7 +48,7 @@ elements:
         store: none
         reason: 保存するまで settings.yaml に書き込まず、閉じるときは変えた値を捨てる確認を出す
     io: input_output
-    visible_when: その欄のまとまり（文字起こしのエンジンの欄はそのエンジンのタブ）を選んだとき。動いている OS で使用できない機能の設定のキーの欄は出さず、保存しても settings.yaml のその値を変えない。Linux では録音中の音量を下げる機能（`recording.lower_volume`・`recording.volume_percent`・`recording.fade_sec`）と外の端末のブラウザの機能（`api.allowed_web_origins`）と Haas のエンジン（`transcription.haas` の全てのキー）の欄を出さない。`transcription.engine` の選択肢「Haas（WSL）」も Linux では出さない（settings.yaml の値が haas のときだけ、値を黙って変えないように出す）
+    visible_when: その欄のまとまり（文字起こしのエンジンの欄はそのエンジンのタブ）を選んだとき。動いている OS で使用できない機能の設定のキーの欄は出さず、保存しても settings.yaml のその値を変えない。Linux では録音中の音量を下げる機能（`recording.lower_volume`・`recording.volume_percent`・`recording.fade_sec`）と外の端末のブラウザの機能（`api.allowed_web_origins`）と Haas のエンジン（`transcription.haas` の全てのキー）の欄を出さない。`transcription.engine` の選択肢「Haas（WSL）」も Linux では出さない（settings.yaml の値が haas のときだけ、値を黙って変えないように出す）。タイムアウトの設定のキー（設定の設計書の `timeouts` の下のキー）の欄は、どの OS でも出さず、保存しても settings.yaml のその値を変えない
     constraints: 設定の設計書の「許す値や範囲」
     initial_value: 設定の値
     source: Settings.{キー}
@@ -1436,7 +1436,7 @@ input_checks:
     message: '数値を入れてください（例: {既定の値}）。'
     position: その欄の下とエラーの一覧
   - element: 設定の欄
-    violation: 数値が設定の設計書の許す範囲の外（例 `api.port` が 1024〜65535 の外、日数が 1 未満、`preset_options.endpoint.timeout_sec` が 0.5〜10 の外）
+    violation: 数値が設定の設計書の許す範囲の外（例 `api.port` が 1024〜65535 の外、日数が 1 未満、`preset_options.endpoint.timeout_sec` が 0.5〜600 の外）
     trigger: 保存・保存して再起動のボタンのクリック
     message: '{最小}〜{最大} の値を入れてください。（上限が無ければ「{最小} 以上の値を入れてください。」）'
     position: その欄の下とエラーの一覧
@@ -1607,7 +1607,7 @@ input_checks:
     position: '`transcription.haas.focus_audio` の欄の下とエラーの一覧'
 screen: src/voice_paste/ui/windows/settings_window.py
 mock: docs/mock/pages/settings/291/a-shortcuts-first/
-lead: トレイの「設定…」「用語集の設定…」「ショートカットの設定…」から開く画面。設定の全てのキーをまとまりに並べ、設定のモデルで確認してから保存する。
+lead: トレイの「設定…」「用語集の設定…」「ショートカットの設定…」から開く画面。設定のキーをまとまりに並べ、設定のモデルで確認してから保存する。
 refs:
   - to: SC-6
     type: references
@@ -1629,7 +1629,7 @@ notes:
     | ブラウザ添付（カスタムプリセット） | `presets[]` のうち `kind = "browser"` の enabled・title・url・send_enter・hotkey | プリセットの一覧 |
     | ブラウザ添付（オプション） | `preset_options.browser.open_delay_sec` | 数値の欄。補助文「貼り付けてから Enter を送信するまでの秒数は「出力先」の値を使用する。」 |
     | エンドポイントへ送信（カスタムプリセット） | `presets[]` のうち `kind = "endpoint"` の enabled・title・url・authorization・hotkey | プリセットの一覧 |
-    | エンドポイントへ送信（オプション） | `preset_options.endpoint.timeout_sec` | 数値の欄（0.5 刻み）。補助文「既定は 1.5 秒で、10 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。」 |
+    | エンドポイントへ送信（オプション） | `preset_options.endpoint.timeout_sec` | 数値の欄（0.5 刻み）。補助文「既定は 60 秒で、600 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。」 |
     | ホットキー | `hotkeys.start`・`hotkeys.pause`・`hotkeys.cancel`・`keyboard.paste_key` | ホットキーの欄 |
     | 録音 | `recording.keep_display_on` | チェックボックス。まとまりの先頭に配置する。欄の名前「録音中に画面を暗くしない」。補助文「オンにすると、録音を始めてから終えるまで、PC の画面が自動で暗くならず、スクリーンセーバーも動かない。録音を終えると OS の設定どおりに戻る。」。Windows と Linux のどちらでも出す（モック `docs/mock/pages/settings/292/a-group-top/`） |
     | 録音 | `recording.lower_volume`・`recording.hide_window` | チェックボックス |
@@ -1706,3 +1706,4 @@ tags:
   - name: topic:登録音声
   - name: topic:表記
   - name: topic:フィラー
+  - name: topic:タイムアウト

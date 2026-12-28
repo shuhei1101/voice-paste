@@ -3,7 +3,7 @@
 使い方（haas_server の環境の python で実行する）:
   verify.py prepare {音声のフォルダ} {haas_server.log} {作業フォルダ}
   verify.py repro {作業フォルダ} {経路 plain|vocab|time} {回避 none|pause} {回数}
-  verify.py long {作業フォルダ} {none|pause} {plain|vocab} {要求の数} {繰り返し} {出力の名前}
+  verify.py long {作業フォルダ} {none|pause|collect|freeze|capture} {plain|vocab} {要求の数} {繰り返し} {出力の名前}
   verify.py speaker {作業フォルダ}
 """
 
@@ -39,6 +39,8 @@ class Watch:
         self.pools, self.captures, self.collected = [], 0, []
         self.capturing = self.armed = False
         self.at_start = self.at_end = 0
+        self.only_capture = False
+        self.collect_sec = []
 
     def alive(self):
         return sum(ref() is not None for ref in self.pools)
@@ -52,7 +54,8 @@ class Watch:
         watch = self
 
         def compile_watched(self):
-            compile_graph(self)
+            with paused_gc() if watch.only_capture else contextlib.nullcontext():
+                compile_graph(self)
             watch.capturing = False
             watch.at_end = watch.alive()
             watch.pools.append(weakref.ref(self.full_graph.haas_asr_memory_pool))
@@ -98,7 +101,12 @@ def load(guard):
     engine = load_engine(parse_args(["0"]))
     watch = Watch()
     watch.install()
-    wrap = paused_gc if guard == "pause" else contextlib.nullcontext
+    # pause: 案 A / collect: 案 A + 要求の終了後の回収 / freeze: collect + 読み込み後の gc.freeze / capture: 案 B
+    watch.only_capture = guard == "capture"
+    wrap = paused_gc if guard in {"pause", "collect", "freeze"} else contextlib.nullcontext
+    if guard == "freeze":
+        gc.collect()
+        gc.freeze()
 
     def transcribe(*args):
         with wrap():
@@ -106,7 +114,13 @@ def load(guard):
 
     def timed(*args):
         with wrap():
-            return engine.time_chunks(*args)
+            try:
+                return engine.time_chunks(*args)
+            finally:
+                if guard in {"collect", "freeze"}:
+                    started = time.perf_counter()
+                    gc.collect()
+                    watch.collect_sec.append(time.perf_counter() - started)
 
     return engine, watch, transcribe, timed
 
@@ -180,6 +194,7 @@ def long(work, guard, kind, requests, repeat, name):
         "開始": time.strftime("%H:%M:%S", time.localtime(time.time() - elapsed)), "終了": time.strftime("%H:%M:%S"),
         "記録（1 要求あたり transcribe・time）": [round(float(table[:, 1].mean()), 3), round(float(table[:, 2].mean()), 3)],
         "記録中の回収": len(watch.collected),
+        "明示の回収 1 回のミリ秒（平均）": round(float(np.mean(watch.collect_sec or [0])) * 1000, 1),
         "プールの数の最大（前半・後半）": [int(table[:half, 3].max()), int(table[half:, 3].max())],
         "reserved MiB の最大（前半・後半）": [int(table[:half, 4].max()), int(table[half:, 4].max())],
         "allocated MiB の最大（前半・後半）": [int(table[:half, 5].max()), int(table[half:, 5].max())],

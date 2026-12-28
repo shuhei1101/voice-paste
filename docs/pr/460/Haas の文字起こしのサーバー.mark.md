@@ -48,6 +48,12 @@
 
 案 A のみでは、処理時間が基準を超え、Vocabulary ありの GPU メモリの確保量が最大 10,660 MiB に達したため（[PoC 結果](#poc-結果)）。
 
+## 設計書の確定コミット
+
+| 工程 | 範囲 | 補足 |
+| --- | --- | --- |
+| モジュール構成設計 | `b93e140b..489bb6b3` | 外部ライブラリ（LIB-30）の既知の問題の追加を含む |
+
 ## PoC 結果
 
 検証コードは [verify.py](https://github.com/shuhei1101/voice-paste/blob/2adfbd6f/docs/pr/461/poc/verify.py)、測定ごとの値は [results.txt](https://github.com/shuhei1101/voice-paste/blob/2adfbd6f/docs/pr/461/poc/results.txt) にある。

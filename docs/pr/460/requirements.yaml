@@ -33,7 +33,9 @@ docs:
   - page: docs/library/LIB-30.yaml
     new: false
     change: 既知の問題に、CUDA グラフの記録中のガベージコレクションによる異常終了の条件・原因・回避策を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T17:31:25.811647+00:00'
 scope_out:
   - item: WSL から起動した計測用の環境で、サーバーの再起動が終了コード 4294967295 で失敗した原因の調査
     reason: 起点 Issue は計測用の起動方法の影響の可能性を挙げており、稼働中の環境では再起動に成功している。期待する動作はサーバーが異常終了しないことで、再起動の失敗の修正を含まない

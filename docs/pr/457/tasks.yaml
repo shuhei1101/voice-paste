@@ -58,7 +58,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:56:47.642520+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: skipped
+    reason: LLM-1 の待つ上限 600 秒・再試行 2 回は変わらない。変更する接続のタイムアウトは NFR-1、設定のキーは CFG-1 に記載済みで、LLM-1 は NFR-1 を参照している
+    updated_by: planner
+    updated_at: '2026-12-28T05:48:10.486353+00:00'
   - process: 精度評価設計
     status: skipped
     reason: モデル・プロンプト・入力は変わらない
@@ -70,9 +73,12 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:56:47.642520+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:48:56.651414+00:00'
   - process: モジュール構成設計
     status: todo
+    note: 録音の開始・停止・完了の API の応答が、フェードの終了と消灯の抑止の解除の待ちを含むかを決め、IF-8・IF-9 のタイムアウトの記載を合わせる（インターフェース定義設計のレビューの提案）。IF-6 の埋め込みが無い場合の画面の動作も決める
   - process: ドキュメント修正
     status: todo
     note: NFR-1・TP-1 と使い方の手順書。詳細は更新ドキュメントの表を参照する

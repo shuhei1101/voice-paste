@@ -45,14 +45,14 @@ use_cases:
     detail: 結果の取得に待ち時間の上限が入る
     depends_on: []
   - kind: single
-    scenario: docs/scenario/SC-19.yaml
-    impact: none
-    detail: 接続用のトークンを取得する待ちは、外側の打ち切りに収まる今の値を維持するため、編集の流れは変わらない
+    scenario: docs/scenario/SC-20.yaml
+    impact: run_only
+    detail: 接続用のトークンを取得する待ちを、利用者が変更できるようになる。既定の値は変えず、外側の打ち切りより前に終わることを確認する
     depends_on: []
 docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: NFR-8・10・14・15・16・26・27・31・32・35・36・40 の決定値と根拠を新基準で再導出し、実測の無い値に計測の作業を記載する。NFR-8 の性能の目標とタイムアウトを分ける
+    change: '既存の NFR-8・10・14・15・16・26・27・31・32・35・36・40 の決定値と根拠を新基準で再導出し、実測の無い値に計測の作業を記載する。NFR-8 の性能の目標とタイムアウトを分ける。NFR-20 に、画面側の待ちとの関係を記載する。次の要件を新規に追加する: ブラウザからの音声の送信のタイムアウト、ブラウザの要求（エンジンの情報・結果の取得など）の応答のタイムアウト、文字起こしワーカーの無出力の時間、話者分離ワーカーの結果のタイムアウト、起動時の文字起こしワーカーの準備の待ち時間'
     status: todo
   - page: docs/config/CFG-1.yaml
     new: false

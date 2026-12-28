@@ -30,9 +30,9 @@ function_types:
       - name: payload
         type: dict[str, object]
         description: 送信する JSON
-      - name: timeout_sec
-        type: float
-        description: 1 回の POST のタイムアウト
+      - name: timeout
+        type: TimeoutLimit
+        description: 1 回の POST のタイムアウト（秒数と設定のキーの組）
       - name: headers
         type: Mapping[str, str]
         description: 付けるヘッダー

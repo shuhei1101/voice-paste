@@ -71,17 +71,72 @@ data_models:
         type: bool
         default: 'False'
         description: 前の区間の文字を次の区間の文脈に使用するか
+      - name: timeouts
+        type: LocalWhisperTimeouts
+        description: タイムアウト。設定画面には欄を出さない（timeout_setting_keys）
     refs:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』の transcription.local_whisper の設定の既定値と意味を確認するとき。'
+    methods:
+      - name: stop_wait_sec
+        title: 停止にかかる待ち
+        kind: メソッド
+        scope: public
+        summary: timeouts.stop_sec × 2 を返却する（標準入力を閉じた後と、terminate の後）
+        returns:
+          type: float
+          description: 秒数
+        unit_tests:
+          - name: test_local_whisper_stop_wait_sec
+            case: 正常
+            summary: 停止にかかる待ちを返却する
+            condition: timeouts.stop_sec=10
+            mock: なし
+            expected: stop_wait_sec が 20、residual_wait_sec が 10
+      - name: residual_wait_sec
+        title: 停止した後に配線に残る待ち
+        kind: メソッド
+        scope: public
+        summary: timeouts.stop_sec を返却する（start が、終わった子プロセスを片付ける待ち）
+        returns:
+          type: float
+          description: 秒数
+  - name: LocalWhisperTimeouts
+    title: ローカルの Whisper のタイムアウト
+    container: integrations/whisper/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 文字起こしワーカーの準備・出力・終わりを待つ上限
+    inherits: pydantic.BaseModel
+    description: 知らないキーを断る（`extra="forbid"`）。項目の既定値をモデルに持つ。どの項目も 0 より大きい秒数で、反映は restart。
+    properties:
+      - name: first_ready_sec
+        type: float
+        description: 常駐アプリの起動時の ready（モデルの取得を含む）
+      - name: ready_sec
+        type: float
+        description: 再起動したワーカーの ready
+      - name: output_idle_sec
+        type: float
+        description: 文字起こし中に、出力（progress か result）が途絶えてから、応答しないと判定するまで
+      - name: stop_sec
+        type: float
+        description: 標準入力を閉じた後と terminate の後の、それぞれの終わり
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | LocalWhisperSettings | local_whisper・whisper・settings・ローカルの Whisper の設定 | shared/settings.py の LocalWhisperSettings | 既存を移す。項目は変えず、並びを設定画面の並びにそろえ、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
+    | LocalWhisperTimeouts | timeouts・WORKER_READY・WORKER_STOP | engines/local_whisper.py の WORKER_READY_TIMEOUT_SEC・WORKER_STOP_TIMEOUT_SEC | 既存の 2 つの定数を設定へ移し、起動時の準備と無出力の時間を加える |
 tags:
   - name: topic:文字起こし
   - name: topic:設定
   - name: tool:faster-whisper
+  - name: topic:タイムアウト
 id: MOD-113

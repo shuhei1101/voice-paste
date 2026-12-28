@@ -23,7 +23,7 @@ functions:
       description: OpenAITranscriber の transcribe を包む関数と、何もしない関数
     process: |-
       1. read_openai_api_key（deps.paths.openai_api_key_file・deps.environ）で API キーを参照する（StartupError はそのまま送出する）
-      2. get_engine_settings(deps.settings, "openai", OpenAISettings) と API キーで OpenAITranscriber を作る
+      2. get_engine_settings(deps.settings, "openai", OpenAISettings) と API キー、get_timeout で取得した `transcription.openai.timeouts` の 2 つの上限で OpenAITranscriber を作る
          - `[INFO]` 文字起こしのエンジンは OpenAI API（モデル）
       3. deps.on_engine_created に何もしない関数を引き渡し、transcribe が返却した区間の文字を segments、始まりを None にした行を timed にした EngineOutput を返却する関数（allow_focus は受けるが使用しない）と、何もしない関数を返却する
     exceptions:

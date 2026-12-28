@@ -18,19 +18,19 @@ classes:
         scope: public
         summary: スレッドで serve() を始め、started が True になるかスレッドが終わるまで待つ
         args:
-          - name: timeout_sec
-            type: float
+          - name: timeout
+            type: TimeoutLimit
             required: true
             passing: positional
-            description: 待つ上限
+            description: 待つ上限（api.timeouts.start_sec）
         returns:
           type: bool
           description: 待ち受けを始められたか。uvicorn は待ち受けに失敗しても例外を出さずスレッドを終えるため、戻り値で判断する
         process: |-
           1. スレッドで asyncio.run(server.serve()) を始める
-          2. started が True になるか、スレッドが終わるか、timeout_sec が過ぎるまで待つ
+          2. started が True になるか、スレッドが終わるか、timeout の秒数が過ぎるまで待つ
              - started が False のままの場合、False を返却する
-               - `[ERROR]` API の待ち受けを始められなかった（ポート）
+               - `[ERROR]` API の待ち受けを始められなかった（ポート・上限を過ぎた場合は上限値と設定のキー）
         unit_tests:
           - name: test_start
             case: 正常
@@ -44,6 +44,12 @@ classes:
             condition: 先に同じポートを開いておく
             mock: なし（127.0.0.1 の空きポート）
             expected: False が返り、ERROR のログが 1 行出る
+          - name: test_start_when_timeout
+            case: 異常
+            summary: 上限までに始められなければ False
+            condition: uvicorn の serve() が started を True にしない。timeout=0.1 秒
+            mock: uvicorn.Server.serve
+            expected: False が返り、ERROR のログに 0.1 秒と設定のキーが入る
       - name: stop
         title: 停止
         kind: メソッド
@@ -54,7 +60,9 @@ classes:
           description: なし
         process: |-
           1. スレッドが無ければ何もしない
-          2. should_exit を設定し、スレッドの終わりを待つ
+          2. should_exit を設定し、スレッドの終わりを _stop_timeout まで待つ
+             - 終わらない場合、そのまま戻る
+               - `[WARNING]` API の待ち受けのスレッドが終わらない（上限値・設定のキー）
              - `[INFO]` API の待ち受けを止めた（ポート）
         unit_tests:
           - name: test_stop
@@ -66,15 +74,21 @@ classes:
           - name: test_stop_when_connection_open
             case: 正常
             summary: 開いたままの接続があっても、上限の中で止まる
-            condition: 応答を終えないストリーミングの要求を開いたまま stop を呼ぶ
+            condition: 応答を終えないストリーミングの要求を開いたまま stop を呼ぶ（停止の猶予 1 秒・停止の上限 10 秒）
             mock: なし（応答を終えない小さな app・127.0.0.1 の空きポート）
-            expected: STOP_TIMEOUT_SEC の中でスレッドが終わっており、同じポートを開き直せる
+            expected: 停止の上限までにスレッドが終わっており、同じポートを開き直せる
           - name: test_stop_when_not_started
             case: 正常
             summary: 始めていなければ何もしない
             condition: start を呼ばずに stop を呼ぶ
             mock: なし
             expected: 例外が出ない
+          - name: test_stop_when_thread_hangs
+            case: 正常
+            summary: スレッドが上限までに終わらなくても戻る
+            condition: スレッドが終わらない状態で stop を呼ぶ。停止の上限は 0.1 秒
+            mock: threading.Thread.join
+            expected: 例外が出ず、WARNING のログに 0.1 秒と設定のキーが入る
       - name: is_alive
         title: 待ち受けているか
         kind: メソッド
@@ -89,7 +103,7 @@ classes:
         when: "『uvicorn』の使い方と制約を確認するとき。"
     status: implemented
     description: |-
-      app とポートを受けて `uvicorn.Server`（host は `127.0.0.1` 固定、アクセスログを出さない、`timeout_graceful_shutdown` は STOP_GRACE_SEC）を作る。
+      app・ポート・停止の猶予・停止の上限を受けて `uvicorn.Server`（host は `127.0.0.1` 固定、アクセスログを出さない、`timeout_graceful_shutdown` は引き渡された停止の猶予）を作る。
       待ち受けの成否を戻り値で返却するのは、uvicorn が待ち受けに失敗しても例外を出さずスレッドを終えるため。
     properties:
       - name: _server
@@ -100,6 +114,10 @@ classes:
         type: threading.Thread | None
         access: 内部 (_)
         description: serve() を動かすスレッド。start の前は None
+      - name: _stop_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 止めるときにスレッドの終わりを待つ上限（api.timeouts.stop_sec。main.py が引き渡す）
 aliases:
   - ApiServerRunner
 lead: uvicorn を専用のスレッドで動かし、待ち受けを始められたかを確認する処理を受け持ち、API サーバーの起動と停止を変えるときに参照する。
@@ -109,16 +127,9 @@ tags:
   - name: topic:スレッド
   - name: tool:uvicorn
   - name: action:起動
+  - name: topic:タイムアウト
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | is_alive（待ち受けのスレッドが動いているか） | alive・running・thread・is_alive | 同じクラスの _thread（スレッド）・runtime/timer.py の RepeatingTimer.is_alive（同じ構造のメソッド） | 同じものを持つ既存の非公開の属性を使用し、読み取りだけを公開する（単体テストが非公開の名前を参照せずに確認するため） |
-    | STOP_GRACE_SEC | 猶予・timeout・STOP | STOP_TIMEOUT_SEC（スレッドの終わりを待つ上限） | 別に新規作成する。uvicorn の中の待ちで、外側の STOP_TIMEOUT_SEC と意味が違う |
-constants:
-  - name: STOP_GRACE_SEC
-    title: 停止の猶予
-    container: server/runner.py
-    usecase: 常駐アプリを起動する
-    summary: 停止の際に、処理中の要求と開いたままの接続の終わりを uvicorn が待つ秒数（uvicorn の `timeout_graceful_shutdown`。NFR-40）。STOP_TIMEOUT_SEC（5 秒）より短くする
-    value: '3'

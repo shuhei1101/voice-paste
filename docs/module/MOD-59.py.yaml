@@ -4,13 +4,6 @@ title: 常駐アプリ / 出力先 / service.py
 test_files:
   - tests/unit/voice_paste/features/outputs/callback/test_service.py
 constants:
-  - name: CALLBACK_TIMEOUT_SEC
-    title: 返送のタイムアウト
-    container: features/outputs/callback/service.py
-    usecase: 起こした文字を届ける
-    summary: post_json へ引き渡す 1 回の POST のタイムアウト。非機能要件の返送のタイムアウトと再送の決定値
-    value: '1.5'
-    status: planned
   - name: CALLBACK_RETRY_COUNT
     title: 返送の再送回数
     container: features/outputs/callback/service.py
@@ -209,14 +202,14 @@ functions:
         description: 外部連携の関数と今の設定
     returns:
       type: Mapping[str, object]
-      description: post は CALLBACK_TIMEOUT_SEC を timeout_sec に部分適用した deps.post、allowed_hosts はこの時点の deps.get_settings() の api.allowed_callback_hosts、retry_count・retry_base_sec は CALLBACK_RETRY_COUNT・CALLBACK_RETRY_BASE_SEC、sleep・jitter は deps のもの
+      description: post は get_timeout(deps.get_settings(), "api.timeouts.callback_sec") を timeout に部分適用した deps.post、allowed_hosts はこの時点の deps.get_settings() の api.allowed_callback_hosts、retry_count・retry_base_sec は CALLBACK_RETRY_COUNT・CALLBACK_RETRY_BASE_SEC、sleep・jitter は deps のもの
     unit_tests:
       - name: test_inject_callback
         case: 正常
         summary: 返送の決定値と設定の許可ホストを引き渡す
         condition: deps.get_settings が api.allowed_callback_hosts = ["host.local"] の設定を返却する
         mock: OutputDeps の全関数
-        expected: allowed_hosts が frozenset({"host.local"})、retry_count が 3、retry_base_sec が 1.0 で、post を呼ぶと deps.post に timeout_sec=1.5 が渡る
+        expected: allowed_hosts が frozenset({"host.local"})、retry_count が 3、retry_base_sec が 1.0 で、post を呼ぶと deps.post に timeout（sec が設定の api.timeouts.callback_sec の値、key が api.timeouts.callback_sec）が渡る
     status: planned
 lead: コールバック先を許可するかの確認と、結果の POST と再送を受け持ち、呼び出し元への返送や再送の決まりを変えるときに参照する。
 tags:
@@ -225,3 +218,4 @@ tags:
   - name: topic:リトライ
   - name: topic:api
   - name: action:送信
+  - name: topic:タイムアウト

@@ -10,18 +10,27 @@ functions:
     container: server/web_page.py
     usecase: ブラウザから音声を送信する
     scope: public
-    summary: '`GET /web/`。`server/web/index.html` を `Cache-Control: no-cache` で返却する（web_page_router。`GET /web` は `/web/` への 307）'
+    summary: '`GET /web/`。`server/web/index.html` に画面へ引き渡す設定値を埋め込み、`Cache-Control: no-cache` で返却する（web_page_router。`GET /web` は `/web/` への 307）'
     returns:
-      type: FileResponse
-      description: 画面の HTML
-    process: '1. パッケージに同梱した `server/web/index.html` を `text/html; charset=utf-8`・`Cache-Control: no-cache` で返却する'
+      type: HTMLResponse
+      description: 設定値を埋め込んだ画面の HTML
+    process: |-
+      1. パッケージに同梱した `server/web/index.html` を読み込む
+      2. app.state.web_page_settings を JSON にし、`<script type="application/json" id="web-settings">` の要素を `</head>` の前に加える（render_web_page）
+      3. `text/html; charset=utf-8`・`Cache-Control: no-cache` で返却する
     unit_tests:
       - name: test_serve_web_page
         case: 正常
         summary: 画面を返却する
         condition: TestClient で GET /web/ と GET /web
         mock: なし
-        expected: /web/ が 200・text/html・no-cache、/web が /web/ への 307
+        expected: /web/ が 200・text/html・no-cache で、web-settings の要素の JSON が引き渡した設定値と一致し、/web が /web/ への 307
+    args:
+      - name: request
+        type: Request
+        required: true
+        passing: positional
+        description: app.state.web_page_settings を参照するための要求
   - name: mount_web_assets
     title: 画面の素材の組み込み
     kind: 関数
@@ -46,6 +55,49 @@ functions:
         condition: ビルドした `server/web/assets/` の `.js`（`index-*.js` を glob で探す）の GET と GET /web/assets/..%2F..%2Fapp.py
         mock: なし
         expected: '`.js` は 200・text/javascript; charset=utf-8、配置先の外は 404 の problem+json'
+  - name: render_web_page
+    title: 設定値の埋め込み
+    kind: 関数
+    container: server/web_page.py
+    usecase: ブラウザから音声を送信する
+    scope: public
+    summary: 画面の HTML の `</head>` の前に、設定値の JSON を持つ script 要素を加える
+    args:
+      - name: html
+        type: str
+        required: true
+        passing: positional
+        description: ビルドした画面の HTML
+      - name: settings
+        type: WebPageSettings
+        required: true
+        passing: positional
+        description: 埋め込む設定値
+    returns:
+      type: str
+      description: 設定値を埋め込んだ HTML
+    process: |-
+      1. settings を JSON の文字列にする（値は数値のみのため、HTML のエスケープは不要）
+      2. `</head>` の前に script 要素を加えて返却する
+         - `</head>` が無い場合、ValueError を送出する（ビルドした画面の誤り）
+    exceptions:
+      - name: ValueError
+        condition: '`</head>` が無い'
+    status: planned
+    unit_tests:
+      - name: test_render_web_page
+        case: 正常
+        summary: 設定値を埋め込む
+        condition: '`<html><head></head><body></body></html>` と、60 秒・600 秒の設定値'
+        mock: なし
+        expected: 'head の中の web-settings の要素の JSON が {"request_timeout_sec": 60, "upload_timeout_sec": 600}（値の比較は数値）'
+      - name: test_render_web_page_when_no_head
+        case: 異常
+        summary: head が無い HTML を断る
+        condition: '`<html></html>`'
+        mock: なし
+        expected: ValueError が送出される
+        exception: '`</head>` が無い'
 lead: 外の端末の画面の HTML と JS・CSS の配信を受け持ち、画面の配信の経路やキャッシュの扱いを変えるときに参照する。
 tags:
   - name: topic:画面
@@ -53,6 +105,8 @@ tags:
   - name: topic:ブラウザ
   - name: topic:アセット
   - name: action:配信
+  - name: topic:設定
+  - name: topic:タイムアウト
 constants:
   - name: JS_MEDIA_TYPE
     title: JS の素材の Content-Type
@@ -60,6 +114,13 @@ constants:
     usecase: ブラウザから音声を送信する
     summary: '`/web/assets/` の下の `.js` を返却するときの Content-Type。端末の `mimetypes`（Windows ではレジストリの `.js` の値）に依らず、RFC 9239 の JavaScript の型にする'
     value: '"text/javascript; charset=utf-8"'
+  - name: WEB_SETTINGS_ELEMENT_ID
+    title: 設定値の要素の ID
+    container: server/web_page.py
+    usecase: ブラウザから音声を送信する
+    summary: 設定値を埋め込む script 要素の id。画面の web-settings.ts と同じ値にする
+    value: web-settings
+    status: planned
 classes:
   - name: WebAssetFiles
     title: 画面の素材の配信
@@ -111,3 +172,28 @@ classes:
             condition: starlette.responses.guess_type を、.js には application/javascript を返却し、ほかの拡張子は元の guess_type へ委ねる関数に差し替え、TestClient でビルドした `server/web/assets/` の `index-*.js` と `index-*.css`（glob で探す）を GET
             mock: starlette.responses.guess_type（ランナーの Windows のレジストリの値を再現する）
             expected: '`.js` は 200・text/javascript; charset=utf-8。`.css` は 200・text/css で始まる型'
+data_models:
+  - name: WebPageSettings
+    title: 画面へ引き渡す設定値
+    container: server/web_page.py
+    usecase: ブラウザから音声を送信する
+    role: DTO
+    summary: 画面の HTML に埋め込む設定値。項目名が JSON のキーになる
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: request_timeout_sec
+        type: float
+        description: 情報の取得の応答を待つ上限（api.web.timeouts.request_sec）
+      - name: upload_timeout_sec
+        type: float
+        description: 音声の送信を始めてから受け付けの応答までの上限（api.web.timeouts.upload_sec）
+    refs:
+      - to: IF-6
+        type: requires
+        when: 画面へ引き渡す設定値の書式を確認するとき。
+    status: planned
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | WebPageSettings・render_web_page | settings・template・埋め込み・render | ui/style.py と用語集の整形（HTML を扱わない） | 別に新規作成する。HTML に値を埋め込む既存は無い。1 か所の埋め込みのため、テンプレートのライブラリは追加しない |

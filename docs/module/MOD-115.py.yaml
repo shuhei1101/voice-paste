@@ -80,6 +80,9 @@ data_models:
         type: ClassVar[str | None]
         default: '"port"'
         description: 待ち受けのポートを持つ項目の名前（EngineSettingsBase.port_field を上書きする）
+      - name: timeouts
+        type: HaasTimeouts
+        description: タイムアウト。設定画面には欄を出さない（timeout_setting_keys）
     methods:
       - name: list_file_errors
         title: 登録音声の確認
@@ -120,10 +123,56 @@ data_models:
             condition: 'focus_audio と previous の focus_audio が同じ無いファイル'
             mock: 'read_focus_audio'
             expected: '[] が返り、read_focus_audio が呼ばれない'
+      - name: stop_wait_sec
+        title: 停止にかかる待ち
+        kind: メソッド
+        scope: public
+        summary: timeouts.connect_sec × 2 を返却する（`/shutdown` の接続と応答に、上限が別々に掛かる）
+        returns:
+          type: float
+          description: 秒数
+        unit_tests:
+          - name: test_haas_stop_wait_sec
+            case: 正常
+            summary: 停止にかかる待ちを返却する
+            condition: timeouts.connect_sec=60
+            mock: なし
+            expected: stop_wait_sec と residual_wait_sec が 120
+      - name: residual_wait_sec
+        title: 停止した後に配線に残る待ち
+        kind: メソッド
+        scope: public
+        summary: timeouts.connect_sec × 2 を返却する（実行中の `/health` の接続と応答）
+        returns:
+          type: float
+          description: 秒数
     refs:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』の transcription.haas の設定（distribution・port・model・dtype・device・short_audio_limit_sec・batch_size・alpha・guard・chunk_sec・search_sec・window_sec・separator・mode・focus_audio）の既定値と意味を確認するとき。'
+  - name: HaasTimeouts
+    title: Haas のタイムアウト
+    container: integrations/haas/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: Haas のサーバーの起動・接続・応答を待つ上限
+    inherits: pydantic.BaseModel
+    description: 知らないキーを断る（`extra="forbid"`）。項目の既定値をモデルに持つ。どの項目も 0 より大きい秒数で、反映は restart。
+    properties:
+      - name: start_sec
+        type: float
+        description: サーバーを起動してから応答するまで
+      - name: connect_sec
+        type: float
+        description: 接続と、応答の確認・停止の要求の応答のそれぞれ
+      - name: response_sec
+        type: float
+        description: 文字起こしの結果
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
 constants:
   - name: HAAS_DEVICE_PATTERN
     title: Haas の装置の形式
@@ -317,10 +366,12 @@ notes:
     | _check_model・_check_device・_check_separator | check・validate・haas・model・device・separator | HaasSettings の field_validator（_model_must_not_be_empty など）・_check_hint_word | 既存を広げる。field_validator の中身をモジュールの関数に分け、失敗の文を message に持たせて、設定画面が Haas の失敗の種類を知らずに出せるようにする |
     | _strip_focus_audio | strip・引用符・パス・quote | 無し | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | HAAS_MODE_LABELS | mode・表記・labels | HAAS_DTYPE_LABELS | 別に新規作成する。同じ仕組みで、値の意味が違う |
+    | HaasTimeouts | timeouts・HAAS_START・HAAS_CONNECT | server.py の HAAS_START_TIMEOUT_SEC と、transcriber.py の HAAS_CONNECT_TIMEOUT_SEC・HAAS_RESPONSE_TIMEOUT_SEC | 既存の 3 つの定数を設定へ移す |
 tags:
   - name: topic:フォーカスモード
   - name: topic:フィラー
   - name: topic:文字起こし
   - name: topic:設定
   - name: tool:haas-asr
+  - name: topic:タイムアウト
 id: MOD-115

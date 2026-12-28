@@ -1,0 +1,318 @@
+id: MOD-170
+visibility: internal
+title: 常駐アプリ / 共通 / timeouts.py
+lead: タイムアウトの値と設定のキーの組、入れ子の待ちの計算、設定画面に表示しないタイムアウトのキーの導出を受け持ち、タイムアウトの扱いや入れ子の待ちの内訳を変えるときに参照する。
+data_models:
+  - name: TimeoutLimit
+    title: タイムアウトの上限
+    container: shared/timeouts.py
+    usecase: 共通
+    role: DTO
+    summary: 待つ上限の秒数と、その値を持つ設定のキーの組。待つ処理は秒数でなくこの組を受け取り、時間切れのエラーとログに両方を出す
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。`__str__` は「{sec} 秒（設定 {key}）」を返却する（sec は `:g` の書式）。'
+    properties:
+      - name: sec
+        type: float
+        description: 待つ上限の秒数
+      - name: key
+        type: str
+        description: 値を変える設定のキー（例 `api.timeouts.callback_sec`）
+    status: planned
+constants:
+  - name: NESTED_TIMEOUT_MARGIN
+    title: 入れ子の待ちの余裕
+    container: shared/timeouts.py
+    usecase: 共通
+    summary: 外側の待ちを計算するときに、内側の待ちの合計に加算する余裕の割合
+    value: '0.5'
+    status: planned
+    refs:
+      - to: CFG-1
+        item: notes[入れ子の待ちの計算]
+        type: requires
+        when: 入れ子の待ちの計算の決まりを確認するとき。
+  - name: NESTED_TIMEOUT_STEP_SEC
+    title: 入れ子の待ちの切り上げの単位
+    container: shared/timeouts.py
+    usecase: 共通
+    summary: 外側の待ちを切り上げる単位（秒）
+    value: '60'
+    status: planned
+  - name: SERVICE_TIMER_COUNT
+    title: 終了時に待つタイマーの数
+    container: shared/timeouts.py
+    usecase: 常駐アプリを起動する
+    summary: 常駐サービスが終了するときに、終わりを 1 つずつ待つ RepeatingTimer の数（録音の打ち切り・話者分離ワーカーの停止・古い履歴とログの削除）
+    value: '3'
+    status: planned
+  - name: NESTED_TIMEOUT_SUMS
+    title: 入れ子の待ちの内側の合計
+    container: shared/timeouts.py
+    usecase: 共通
+    summary: 既定が `null` の設定のキー → 内側の待ちの合計を計算する関数。`get_timeout` の計算と、設定の検証がどちらもこの表を参照する
+    value: '{"api.timeouts.stop_sec": _sum_api_stop, "service.timeouts.startup_cancel_sec": _sum_startup_cancel, "service.timeouts.previous_exit_sec": _sum_previous_exit}'
+    status: planned
+  - name: TIMEOUTS_FIELD_NAME
+    title: タイムアウトのまとまりの名前
+    container: shared/timeouts.py
+    usecase: 共通
+    summary: 設定のモデルで、タイムアウトの設定を持つまとまりの項目名
+    value: timeouts
+    status: planned
+functions:
+  - name: get_timeout
+    title: タイムアウトの取得
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: public
+    summary: 設定のキーの値を、キーと組にして返却する。入れ子の待ちのキーが `null` なら、内側の待ちから計算した値にする
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 設定の全体
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: ドットで結んだ設定のキー
+    returns:
+      type: TimeoutLimit
+      description: 秒数とキーの組
+    process: |-
+      1. キーを `.` で分け、settings の項目を順にたどって値を取得する
+         - 項目が無い場合、AttributeError のまま送出する（キーの記載の誤り）
+      2. 値が None なら、NESTED_TIMEOUT_SUMS のそのキーの関数で内側の合計を計算し、outer_timeout_sec の値にする
+         - 表に無いキーの場合、KeyError のまま送出する（設定のモデルの誤り）
+      3. 値とキーを TimeoutLimit にして返却する
+    status: planned
+    unit_tests:
+      - name: test_get_timeout
+        case: 正常
+        summary: 値とキーの組を返却する
+        condition: api.timeouts.callback_sec=30 の設定で、そのキーを引き渡す
+        mock: なし
+        expected: sec が 30、key が api.timeouts.callback_sec で、str() が「30 秒（設定 api.timeouts.callback_sec）」
+      - name: test_get_timeout_when_nested
+        case: 正常
+        summary: '`null` なら内側の待ちから計算する'
+        condition: api.timeouts.stop_sec が None、api.timeouts.stop_grace_sec=50 の設定
+        mock: なし
+        expected: sec が 120（50 × 1.5 = 75 を 60 秒の倍数に切り上げる）
+      - name: test_get_timeout_when_nested_overridden
+        case: 正常
+        summary: 値を指定した場合は計算しない
+        condition: api.timeouts.stop_sec=70、api.timeouts.stop_grace_sec=50 の設定
+        mock: なし
+        expected: sec が 70
+      - name: test_get_timeout_when_all_keys
+        case: 正常
+        summary: 設定の全てのタイムアウトのキーを取得できる
+        condition: アプリの設定のモデルの、timeout_setting_keys が返却するまとまりの全ての項目
+        mock: なし（既定の設定）
+        expected: どのキーも 0 より大きい sec を返却する
+  - name: outer_timeout_sec
+    title: 外側の待ちの計算
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: public
+    summary: 内側の待ちの合計に余裕を加算し、切り上げの単位の倍数に切り上げる
+    args:
+      - name: inner_sec
+        type: float
+        required: true
+        passing: positional
+        description: 内側の待ちの合計
+    returns:
+      type: float
+      description: 外側の待ちの秒数
+    process: 1. inner_sec × (1 + NESTED_TIMEOUT_MARGIN) を、NESTED_TIMEOUT_STEP_SEC の倍数に切り上げて返却する
+    status: planned
+    unit_tests:
+      - name: test_outer_timeout_sec
+        case: 正常
+        summary: 余裕を加算して切り上げる
+        condition: inner_sec が 40・40.1・310
+        mock: なし
+        expected: 60・120・480
+  - name: _sum_api_stop
+    title: API サーバーの停止の内側の待ち
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: internal
+    summary: API サーバーのスレッドの終わりまでに発生する待ちを返却する
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 設定の全体
+    returns:
+      type: float
+      description: api.timeouts.stop_grace_sec の値
+    status: planned
+  - name: _sum_startup_cancel
+    title: 起動の取り消しの内側の待ち
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: internal
+    summary: エンジンを停止した後に、配線のスレッドに残る待ちを返却する
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 設定の全体
+    returns:
+      type: float
+      description: Settings.list_engine_settings の各設定の residual_wait_sec の最大値
+    status: planned
+  - name: _sum_previous_exit
+    title: 前の常駐サービスの終了の内側の待ち
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: internal
+    summary: 常駐サービスが終了を始めてから排他を解放するまでの待ちを、通常の終了と起動の途中での終了のそれぞれで合計し、大きい方を返却する
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 設定の全体
+    returns:
+      type: float
+      description: 内側の待ちの合計
+    process: |-
+      1. 通常の終了の待ちを合計する。OS で発生しない待ちも含める（設定の計算を OS で分けない）
+         - ホットキーの受付: hotkeys.timeouts.stop_sec と、hotkeys.timeouts.gsettings_sec × 2（一覧の取得と設定）の大きい方
+         - タイマー: service.timeouts.timer_stop_sec × SERVICE_TIMER_COUNT
+         - API サーバー: api.timeouts.stop_sec（get_timeout の値）
+         - 録音の片付け: recording.timeouts の segment_stop_sec + fade_stop_sec × 2 + display_release_sec × 2
+         - エンジンの停止: 各エンジンの設定の stop_wait_sec の最大値
+         - 話者分離ワーカー: diarization.timeouts.stop_sec × 2
+         - キーの送信の機器: keyboard.timeouts.focused_window_sec（送信中の貼り付けの終わりを待つ）
+         - 終了の依頼の受付: service.timeouts.quit_listener_stop_sec
+      2. 起動の途中での終了の待ちを合計する（エンジンの停止 + service.timeouts.startup_cancel_sec の get_timeout の値 + 終了の依頼の受付）
+      3. 大きい方を返却する
+    status: planned
+    unit_tests:
+      - name: test_get_timeout_when_previous_exit
+        case: 正常
+        summary: 前の常駐サービスの終了の待ちを計算する
+        condition: 既定の設定
+        mock: なし
+        expected: sec が、内訳の合計の 1.5 倍以上の、最も小さい 60 の倍数
+      - name: test_get_timeout_when_inner_extended
+        case: 正常
+        summary: 内側の待ちを延長すると、外側も延びる
+        condition: 既定の設定と、diarization.timeouts.stop_sec を 100 秒延長した設定
+        mock: なし
+        expected: 後者の service.timeouts.previous_exit_sec の sec が、前者より 300 以上大きい
+      - name: test_get_timeout_when_engine_added
+        case: 正常
+        summary: エンジンを追加しても、計算を変えずに反映される
+        condition: stop_wait_sec が 1000 を返却するエンジンの設定を登録した設定のモデル
+        mock: なし
+        expected: service.timeouts.previous_exit_sec の sec が 1500 以上
+  - name: list_short_timeouts
+    title: 内側の待ちより短い指定の検出
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: public
+    summary: 入れ子の待ちのキーに指定された値のうち、内側の待ちの合計を下回るものを返却する
+    args:
+      - name: settings
+        type: Settings
+        required: true
+        passing: positional
+        description: 設定の全体
+    returns:
+      type: list[tuple[str, float]]
+      description: （設定のキー, 内側の待ちの合計）の並び
+    process: |-
+      1. NESTED_TIMEOUT_SUMS のキーごとに設定の値を取得し、None なら飛ばす
+      2. 内側の合計を計算し、値が合計を下回るキーを、合計と組にして集める
+    status: planned
+    unit_tests:
+      - name: test_list_short_timeouts
+        case: 正常
+        summary: 内側の合計を下回るキーを返却する
+        condition: api.timeouts.stop_sec=10、api.timeouts.stop_grace_sec=30 の設定（検証を通さずに model_construct で作る）
+        mock: なし
+        expected: '[("api.timeouts.stop_sec", 30)]'
+      - name: test_list_short_timeouts_when_default
+        case: 正常
+        summary: 既定の設定では該当しない
+        condition: 既定の設定
+        mock: なし
+        expected: 空
+  - name: timeout_setting_keys
+    title: タイムアウトのまとまりのキーの導出
+    kind: 関数
+    container: shared/timeouts.py
+    usecase: 共通
+    scope: public
+    summary: 設定のモデルをたどり、名前が `timeouts` のまとまりのキーを全て返却する（設定画面で出さない欄）
+    args:
+      - name: model
+        type: type[BaseModel]
+        required: true
+        passing: positional
+        description: 設定のモデル
+    returns:
+      type: frozenset[str]
+      description: まとまりのキー（例 `transcription.haas.timeouts`・`api.web.timeouts`）
+    process: |-
+      1. model の項目を順に確認する
+         - 名前が TIMEOUTS_FIELD_NAME の項目は、そこまでの名前をドットで結んだキーを加える（中はたどらない）
+         - 型がモデルの項目は、中を同じ手順でたどる（一覧の要素はたどらない）
+      2. 集めたキーを返却する。エンジンの追加では、そのエンジンの設定のモデルが `timeouts` を持てば、この関数を変えずに含まれる
+    status: planned
+    unit_tests:
+      - name: test_timeout_setting_keys
+        case: 正常
+        summary: 全てのまとまりのキーを返却する
+        condition: アプリの設定のモデル
+        mock: なし
+        expected: 設定の設計書の `timeouts` のまとまりと一致し、preset_options.endpoint.timeout_sec を含まない
+      - name: test_timeout_setting_keys_when_engine_added
+        case: 正常
+        summary: 追加したエンジンのまとまりも返却する
+        condition: '`timeouts` を持つ設定のモデルのエンジンを追加した build_settings_model のモデル'
+        mock: なし
+        expected: そのエンジンの `transcription.{名前}.timeouts` を含む
+notes:
+  依存の向き: |-
+    実行時に shared/settings.py を import しない（Settings は型の注釈のみで参照する）。設定の検証（MOD-50）がこのファイルを使用するため、逆向きの import にすると循環する。
+    エンジンの名前とキーは参照しない（NFR-33）。エンジンの待ちは、各エンジンの設定のモデルが EngineSettingsBase の stop_wait_sec・residual_wait_sec で返却する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | TimeoutLimit・get_timeout | timeout・limit・上限・待つ秒数・`reduce(getattr` | settings_window.py の `_hidden_values` のキーのたどり方（設定の値を画面へ戻す） | 別に新規作成する。値とキーの組にする既存は無い。たどり方は 2 か所目で、共通化の基準（3 か所目）に届かない |
+    | outer_timeout_sec・NESTED_TIMEOUT_SUMS・list_short_timeouts | nested・outer・入れ子・余裕 | main.py の STARTUP_CANCEL_TIMEOUT_SEC・SINGLE_INSTANCE_TIMEOUT_SEC（計算済みの定数） | 別に新規作成する。設定で変わる内側の値から計算する既存は無い。2 つの定数は削除する |
+    | timeout_setting_keys | hidden・keys・出さない・隠す | os_kind.py の hidden_setting_keys（OS の機能の表から引く）・registry.py の hidden_engine_setting_keys（OS で使用できないエンジン） | 別に新規作成する。OS によらず、モデルの構造から導く。main.py が 3 つの集合をつなぐ |
+refs:
+  - to: CFG-1
+    type: requires
+    when: タイムアウトのキーと、入れ子の待ちの計算の決まりを確認するとき。
+  - to: NFR-1
+    item: requirements[前の常駐サービスの終わりを待つ時間]
+    type: references
+    when: 終了処理の待ちの内訳を確認するとき。
+  - to: NFR-1
+    item: requirements[エンジンを追加するときに変える既存のモジュール]
+    type: references
+    when: エンジンの追加で変えるモジュールの決まりを確認するとき。
+tags:
+  - name: topic:タイムアウト
+    main: true
+  - name: topic:設定
+  - name: topic:待ち時間
+  - name: action:検証

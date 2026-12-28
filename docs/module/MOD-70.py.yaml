@@ -25,6 +25,10 @@ classes:
         type: threading.Lock
         access: 内部 (_)
         description: 送信と close を 1 つずつにする（キーの並びを混ぜない）
+      - name: _focused_window_timeout
+        type: TimeoutLimit | None
+        access: 内部 (_)
+        description: フォーカスしているウィンドウの確認を待つ上限。open が受け取る。開いていなければ None
     methods:
       - name: open
         title: 仮想キーボードを開く
@@ -57,6 +61,12 @@ classes:
             mock: evdev.UInput
             expected: 理由に Permission denied を含む DeliveryError が送出される
             exception: '`/dev/uinput` を開けない'
+        args:
+          - name: focused_window_timeout
+            type: TimeoutLimit
+            required: true
+            passing: positional
+            description: フォーカスしているウィンドウの確認を待つ上限（keyboard.timeouts.focused_window_sec）。send_paste が read_focused_wm_class へ引き渡す
       - name: send_paste
         title: 貼り付けのキーの送信
         kind: メソッド
@@ -79,7 +89,7 @@ classes:
           3. 修飾キーを EVDEV_MODIFIER_CODES で、主キーを `ecodes.ecodes["KEY_" + 主キーの大文字]` でキーコードに替える
              - 替えられない場合、DeliveryError を送出する
           4. FOCUS_SETTLE_SEC だけ待つ
-          5. read_focused_wm_class でフォーカスしているウィンドウの wm_class を読み込み、小文字にしたどれかの名前が TERMINAL_WM_CLASSES にあるかを確認する
+          5. read_focused_wm_class(_focused_window_timeout) でフォーカスしているウィンドウの wm_class を読み込み、小文字にしたどれかの名前が TERMINAL_WM_CLASSES にあるかを確認する
              - ある場合、修飾キーを KEY_LEFTCTRL・KEY_LEFTSHIFT、主キーを KEY_V に替える
                - `[INFO]` 端末アプリなので Ctrl+Shift+V を送信する（wm_class）
              - 無い場合（読み込めずに空のときを含む）、3 のキーのまま
@@ -204,6 +214,8 @@ constants:
     summary: 仮想キーボードを作ってから、コンポジターが入力の機器として受け付けるまで待つ秒数（PoC で測った値）
     value: '0.3'
     status: planned
+    notes:
+      固定時間の待機にする理由: コンポジターが入力の機器を受け付けたことを、アプリから確認する手段が無い（`/dev/input` に機器ができることと、コンポジターが受け付けることは別の時点）。条件の確認に置き換えられないため、PoC で測った値のままにする。
   - name: EVDEV_MODIFIER_CODES
     title: 修飾キーのキーコードの対応
     container: integrations/keyboard/sender_wayland.py

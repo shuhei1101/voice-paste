@@ -1238,7 +1238,7 @@ notes:
     | エンジン | 停止にかかる待ち | 停止した後に配線に残る待ち |
     | --- | --- | --- |
     | `local_whisper` | `stop_sec` × 2 | `stop_sec` |
-    | `haas` | `connect_sec` | `connect_sec` |
+    | `haas` | `connect_sec` × 2（接続と応答） | `connect_sec` × 2（接続と応答） |
     | `openai` | 0 | 0 |
 
     `service.timeouts.previous_exit_sec` は、排他を取る前に設定から計算する。

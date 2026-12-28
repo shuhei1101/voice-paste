@@ -23,17 +23,42 @@ data_models:
         type: str
         default: https://api.openai.com/v1
         description: 送信先のベース URL。`pattern=URL_PATTERN`（http:// か https:// で始まる）。テストでは 127.0.0.1 のテスト用のエンドポイントへ向ける
+      - name: timeouts
+        type: OpenAITimeouts
+        description: タイムアウト。設定画面には欄を出さない（timeout_setting_keys）
     refs:
       - to: CFG-1
         type: references
         when: '『設定: 常駐アプリ』の transcription.openai の設定の既定値と意味を確認するとき。'
+  - name: OpenAITimeouts
+    title: OpenAI API のタイムアウト
+    container: integrations/openai/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: OpenAI API への接続と応答を待つ上限
+    inherits: pydantic.BaseModel
+    description: 知らないキーを断る（`extra="forbid"`）。項目の既定値をモデルに持つ。どの項目も 0 より大きい秒数で、反映は restart。
+    properties:
+      - name: connect_sec
+        type: float
+        description: 接続
+      - name: response_sec
+        type: float
+        description: 読み込み・書き込み・接続プールからの取得のそれぞれ
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | OpenAISettings | openai・settings・OpenAI API の設定 | shared/settings.py の OpenAISettings | 既存を移す。項目は変えず、既定値を config/defaults.yaml からモデルへ移して、エンジンの知識を外部連携のフォルダに持たせる |
+    | OpenAITimeouts | timeouts・OPENAI_TIMEOUT | transcriber.py の OPENAI_TIMEOUT_SEC・OPENAI_CONNECT_TIMEOUT_SEC | 既存の 2 つの定数を設定へ移す |
 tags:
   - name: topic:文字起こし
   - name: topic:設定
   - name: tool:openai
+  - name: topic:タイムアウト
 id: MOD-114

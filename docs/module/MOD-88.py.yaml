@@ -46,6 +46,14 @@ classes:
         type: Callable[[str], None] | None
         access: 内部 (_)
         description: 押されたホットキーを受けたときに呼ぶ関数。on_hotkey の前は None（その間に受けたホットキーは捨てる）
+      - name: _listener_stop_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 待つスレッドの終わりを待つ上限
+      - name: _request_read_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 1 つの接続の内容が届くまで待つ上限。過ぎたら接続を閉じて待ち続ける
     methods:
       - name: on_quit_requested
         title: 終了の依頼の受け手の登録
@@ -103,13 +111,21 @@ classes:
           2. 終了の依頼のソケットと停止のソケットの対を閉じる（抽象名前空間の名前が空く）
           3. ロックを放し（fcntl.flock(LOCK_UN)）、ファイル記述子を閉じる。ロックファイルは削除しない（削除すると、待っているプロセスと別のファイルで取り合う）
              - 2 回目以降の呼び出しは何もしない
+          - 待つスレッドの終わりは _listener_stop_timeout まで待つ。終わらない場合も排他を放し、次の常駐サービスが起動できるようにする
+          - `[WARNING]` 終了の依頼を待つスレッドが終わらない（上限値・設定のキー）
         unit_tests:
           - name: test_release_linux
             case: 正常
             summary: 放した後は同じ名前ですぐ取れ、受け手は呼ばれない
             condition: 取ってから release を 2 回呼ぶ
             mock: 受け手
-            expected: 同じ名前で timeout_sec=0.1 で取れ、受け手が呼ばれていない
+            expected: 同じ名前で timeout=0.1 秒で取れ、受け手が呼ばれていない
+          - name: test_release_linux_when_listener_hangs
+            case: 正常
+            summary: 待つスレッドが終わらなくても、上限で排他を放す
+            condition: 受け手が合図まで戻らない状態で、listener_stop_timeout=0.1 秒の排他の release を呼ぶ
+            mock: なし（実物の排他）
+            expected: 1 秒以内に戻り、同じ名前で取り直せ、WARNING のログに 0.1 秒と設定のキーが入る
       - name: on_hotkey
         title: ホットキーの受け手の登録
         kind: メソッド
@@ -190,26 +206,36 @@ functions:
         required: true
         passing: positional
         description: 排他の名前（instance_name）。終了の依頼のソケットは抽象名前空間の `\0{name}-quit` にする
-      - name: timeout_sec
-        type: float
+      - name: timeout
+        type: TimeoutLimit
         required: true
         passing: positional
-        description: 前のプロセスの終わりを待つ上限
+        description: 前のプロセスの終わりを待つ上限（service.timeouts.previous_exit_sec）
       - name: lock_file
         type: Path
         required: true
         passing: keyword
         description: ロックファイル（AppPaths.lock_file。環境変数によらず設定・データの配置先ごとに 1 つに決まる）
+      - name: listener_stop_timeout
+        type: TimeoutLimit
+        required: true
+        passing: keyword
+        description: 排他を放すときに、待つスレッドの終わりを待つ上限（service.timeouts.quit_listener_stop_sec）
+      - name: request_read_timeout
+        type: TimeoutLimit
+        required: true
+        passing: keyword
+        description: 終了の依頼の接続を受けてから、内容が届くまで待つ上限（service.timeouts.quit_request_read_sec）
     returns:
       type: LinuxSingleInstanceLock
       description: 取った排他（終了の依頼を待つスレッドを持つ。終了時に release で放す）
     process: |-
       1. lock_file を開き（os.open、無ければ親のフォルダごと 0o600 で作る）、fcntl.flock(LOCK_EX | LOCK_NB) で取る
       2. 取れたか
-         - 取れない場合（BlockingIOError）、前のプロセスの終了の依頼のソケットへ接続して QUIT_REQUEST を送信し、LOCK_RETRY_INTERVAL_SEC ごとに flock(LOCK_EX | LOCK_NB) を取り直しながら timeout_sec まで待つ
+         - 取れない場合（BlockingIOError）、前のプロセスの終了の依頼のソケットへ接続して QUIT_REQUEST を送信し、LOCK_RETRY_INTERVAL_SEC ごとに flock(LOCK_EX | LOCK_NB) を取り直しながら timeout の秒数まで待つ
            - 接続できない場合（前のプロセスがロックを取ってからソケットを作るまでの間）、取り直すたびに接続し直す（送信できたら以降は送信しない）
            - `[INFO]` 前の常駐サービスに終わるよう頼んだ
-           - 上限まで取れない場合、ファイル記述子を閉じて StartupError を送出する。上限まで一度も送信できなかったときは、理由にその旨を書き込む
+           - 上限まで取れない場合、ファイル記述子を閉じて StartupError を送出する（理由に上限値と設定のキーを含める）。上限まで一度も送信できなかったときは、理由にその旨を書き込む
          - 取れた場合、そのまま進む（前のプロセスが片付けずに落ちていても、OS がロックを放している）
       3. 終了の依頼のソケット（AF_UNIX・SOCK_STREAM）を `\0{name}-quit` に bind して listen する
          - OSError の場合（同じ名前のソケットが残っている）、ロックを放して StartupError を送出する
@@ -232,26 +258,26 @@ functions:
       - name: test_acquire_single_instance_linux_when_held
         case: 正常
         summary: 持っている側に終わるよう頼み、放されたら取れる
-        condition: 同じ名前の LinuxSingleInstanceLock を先に取り、その on_quit_requested に release する関数を引き渡す。timeout_sec=5 で取る
+        condition: 同じ名前の LinuxSingleInstanceLock を先に取り、その on_quit_requested に release する関数を引き渡す。timeout=5 秒で取る
         mock: なし（実物の flock と抽象名前空間のソケット）
         expected: 先の受け手が 1 回呼ばれ、後の呼び出しが LinuxSingleInstanceLock を返却する
       - name: test_acquire_single_instance_linux_when_not_released
         case: 異常
         summary: 上限まで放されなければ StartupError
-        condition: 同じ名前の LinuxSingleInstanceLock を先に取り、頼まれても放さない。timeout_sec=0.2 で取る
+        condition: 同じ名前の LinuxSingleInstanceLock を先に取り、頼まれても放さない。timeout=0.2 秒で取る
         mock: なし（実物の flock と抽象名前空間のソケット）
-        expected: StartupError。先の LinuxSingleInstanceLock は持ったまま
+        expected: StartupError。先の LinuxSingleInstanceLock は持ったまま。理由に上限値と設定のキーが入る
         exception: 上限まで待っても前のプロセスがロックを放さない
       - name: test_acquire_single_instance_linux_when_socket_not_ready
         case: 正常
         summary: 前のプロセスのソケットがまだ無くても、接続し直して頼む
-        condition: 別のスレッドが同じロックファイルを flock だけで持ち、0.3 秒後に同じ名前のソケットを bind し、QUIT_REQUEST を受けたら放す。timeout_sec=5 で取る
+        condition: 別のスレッドが同じロックファイルを flock だけで持ち、0.3 秒後に同じ名前のソケットを bind し、QUIT_REQUEST を受けたら放す。timeout=5 秒で取る
         mock: なし（実物の flock と抽象名前空間のソケット）
         expected: LinuxSingleInstanceLock が返り、別のスレッドが QUIT_REQUEST を受けている
       - name: test_acquire_single_instance_linux_when_holder_crashed
         case: 正常
         summary: 前のプロセスが片付けずに落ちても取れる
-        condition: 子プロセスで同じ名前を acquire_single_instance_linux で取らせ、SIGKILL で終わらせてから timeout_sec=1 で取る
+        condition: 子プロセスで同じ名前を acquire_single_instance_linux で取らせ、SIGKILL で終わらせてから timeout=1 秒で取る
         mock: なし（実物の子プロセス・flock・抽象名前空間のソケット）
         expected: LinuxSingleInstanceLock が返る
     status: planned
@@ -307,6 +333,7 @@ tags:
   - name: topic:linux
   - name: topic:ソケット
   - name: action:排他
+  - name: topic:タイムアウト
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

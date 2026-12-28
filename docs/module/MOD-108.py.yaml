@@ -4,21 +4,6 @@ title: 常駐アプリ / 文字起こし / local_whisper.py
 lead: ローカルの Whisper のエンジンを文字起こしワーカーの子プロセスで準備する処理を受け持ち、ローカルの Whisper の起動を変えるときに参照する。
 test_files:
   - tests/unit/voice_paste/features/transcription/engines/test_local_whisper.py
-constants:
-  - name: WORKER_READY_TIMEOUT_SEC
-    title: ワーカーの準備を待つ秒数
-    container: features/transcription/engines/local_whisper.py
-    usecase: 常駐アプリを起動する
-    summary: 文字起こしワーカーの ready を待つ上限（main.py から移す。値は変えない）
-    value: '27.0'
-    status: implemented
-  - name: WORKER_STOP_TIMEOUT_SEC
-    title: ワーカーの終了を待つ秒数
-    container: features/transcription/engines/local_whisper.py
-    usecase: 常駐アプリを起動する
-    summary: 文字起こしワーカーを止めるときに終了を待つ秒数（main.py から移す。値は変えない。main.py の STARTUP_CANCEL_TIMEOUT_SEC の根拠）
-    value: '2.0'
-    status: implemented
 functions:
   - name: start_local_whisper
     title: ローカルの Whisper の起動
@@ -38,7 +23,7 @@ functions:
       description: WhisperWorkerClient の transcribe を包む関数と stop
     process: |-
       1. ensure_local_whisper_installed で依存を確認する（StartupError はそのまま送出する）
-      2. get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings)・WORKER_READY_TIMEOUT_SEC・deps.paths.log_dir・WORKER_STOP_TIMEOUT_SEC・deps.worker_creationflags・deps.environ で WhisperWorkerClient を作る
+      2. get_engine_settings(deps.settings, "local_whisper", LocalWhisperSettings)・get_timeout で取得した `transcription.local_whisper.timeouts` の 4 つの上限・deps.paths.log_dir・deps.worker_creationflags・deps.environ で WhisperWorkerClient を作る
       3. ready を待つ間に止められるよう、起動する前に deps.on_engine_created へ stop を引き渡す
       4. start で起動する（EngineError はそのまま送出し、build_engine が StartupError にする）
       5. WhisperWorkerClient.transcribe が返却した行を timed、行の文字を segments にした EngineOutput を返却する関数（allow_focus は受けるが使用しない）と stop を返却する
@@ -67,8 +52,15 @@ functions:
         condition: WhisperWorkerClient.transcribe が [("今日は", 0.0), ("晴れ", 1.2)] の行を返却する
         mock: ensure_local_whisper_installed・WhisperWorkerClient・on_engine_created
         expected: 返却値の 1 つ目が segments=["今日は", "晴れ"]、timed が同じ 2 行の EngineOutput を返却し、on_progress・hint をそのまま WhisperWorkerClient.transcribe へ引き渡す
+      - name: test_start_local_whisper_timeouts
+        case: 正常
+        summary: 設定のタイムアウトを窓口へ引き渡す
+        condition: transcription.local_whisper.timeouts の 4 つの値を、それぞれ違う値にした設定
+        mock: WhisperWorkerClient
+        expected: WhisperWorkerClient が、4 つの上限を設定の値とキーの組で受け取る
 tags:
   - name: topic:文字起こし
   - name: topic:エンジン
   - name: tool:faster-whisper
   - name: action:起動
+  - name: topic:タイムアウト

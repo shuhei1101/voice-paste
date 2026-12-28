@@ -533,9 +533,9 @@ requirements:
     overflow: 上限を過ぎたら WARNING のログを書き込み、スレッドを手放して進む
     refs:
       - to: MOD-33
-        item: "constants[HOTKEY_STOP_TIMEOUT_SEC]"
+        item: "classes[HotkeyListener]"
         type: references
-        when: "『常駐アプリ / ホットキーと画面 / hotkey.py』の定数「HOTKEY_STOP_TIMEOUT_SEC」の値を確認するとき。"
+        when: "『常駐アプリ / ホットキーと画面 / hotkey.py』のクラス「HotkeyListener」の、受付の終わりの待ち方を確認するとき。"
     status: planned
   - id: NFR-27
     name: OpenAIの文字起こしのタイムアウトと再送

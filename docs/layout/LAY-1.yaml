@@ -824,6 +824,9 @@ entries:
                 name: os_kind.py
                 contents: 動いている OS とデスクトップのセッションの判定と、OS ごとに使用できない機能（OS ごとの実装・既定値・機能を選ぶ唯一の場所）
               - type: file
+                name: timeouts.py
+                contents: タイムアウトの値と設定のキーの組・入れ子の待ちの計算・設定画面に表示しないタイムアウトのキーの導出
+              - type: file
                 name: types.py
                 contents: feature の間を渡る型（入口・録音・文字起こしの結果・用語集の行）
   - type: folder

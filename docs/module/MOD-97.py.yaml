@@ -1,29 +1,5 @@
 title: 常駐アプリ / 外部連携 / transcriber.py
 constants:
-  - name: HAAS_CONNECT_TIMEOUT_SEC
-    title: Haas のサーバーへの接続のタイムアウト
-    container: integrations/haas/transcriber.py
-    usecase: 録音を文字に起こす
-    summary: 接続を待つ秒数
-    value: '3.0'
-    refs:
-      - to: NFR-1
-        item: "requirements[Haasの文字起こしのタイムアウト]"
-        type: requires
-        when: "『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認するとき。"
-    status: planned
-  - name: HAAS_RESPONSE_TIMEOUT_SEC
-    title: Haas の文字起こしの応答のタイムアウト
-    container: integrations/haas/transcriber.py
-    usecase: 録音を文字に起こす
-    summary: 応答を待つ秒数
-    value: '200.0'
-    refs:
-      - to: NFR-1
-        item: "requirements[Haasの文字起こしのタイムアウト]"
-        type: requires
-        when: "『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認するとき。"
-    status: planned
   - name: UNREACHABLE_ERRORS
     title: サーバーへ届かない失敗
     container: integrations/haas/transcriber.py
@@ -65,6 +41,14 @@ classes:
         type: Callable[[], object]
         access: 内部 (_)
         description: サーバーの応答を確認し、無ければ起動して待つ関数（HaasServer.ensure_started）。戻り値は使用しない。起動できなければ EngineError を送出する
+      - name: _connect_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 接続を待つ上限（transcription.haas.timeouts.connect_sec）
+      - name: _response_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 応答を待つ上限（transcription.haas.timeouts.response_sec）
     methods:
       - name: transcribe
         title: 文字起こし
@@ -117,7 +101,7 @@ classes:
                - `[INFO]` Haas で起こした（音声のバイト数・かかった秒）
              - 200 で、text が文字列でない・sentences が配列でない・文の text が文字列でないか start_sec が数でない場合、EngineError を送出する（理由は応答の構造が違うこと。起動の前から動いていた更新前のサーバーの応答を含む）
                - `[ERROR]` Haas の応答の構造が違う（足りない・型が違う項目）
-             - それ以外の応答か httpx.HTTPError（再送の UNREACHABLE_ERRORS と、それ以外の送信の失敗）の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類）
+             - それ以外の応答か httpx.HTTPError（再送の UNREACHABLE_ERRORS と、それ以外の送信の失敗）の場合、EngineError を送出する（理由はステータスと problem+json の detail、読み込めなければステータスか例外の種類。httpx.ConnectTimeout は _connect_timeout、ほかの httpx.TimeoutException は _response_timeout の上限値と設定のキーを含める）
                - `[ERROR]` Haas の文字起こしに失敗した（ステータスか例外の種類・detail・再送した場合はそのこと）
         unit_tests:
           - name: test_transcribe
@@ -157,7 +141,7 @@ classes:
             summary: 応答のタイムアウト
             condition: トランスポートが httpx.ReadTimeout を送出する
             mock: httpx.MockTransport・_ensure_server
-            expected: EngineError。要求は 1 回で、_ensure_server が呼ばれない
+            expected: EngineError。要求は 1 回で、_ensure_server が呼ばれない。理由に上限値と設定のキーが入る
             exception: タイムアウト
           - name: test_transcribe_when_invalid_body
             case: 異常
@@ -223,7 +207,7 @@ classes:
           type: httpx.Response
           description: サーバーの応答（ステータスは確認しない）
         process: |
-          1. httpx.Client（timeout は接続 HAAS_CONNECT_TIMEOUT_SEC・応答 HAAS_RESPONSE_TIMEOUT_SEC、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する
+          1. httpx.Client（timeout は接続 _connect_timeout・応答 _response_timeout の秒数、transport=_transport）で `http://127.0.0.1:{port}/transcriptions` へ POST する
         exceptions:
           - name: httpx.HTTPError
             condition: 接続できない・接続が切れた・タイムアウト
@@ -256,4 +240,4 @@ notes:
     | --- | --- | --- | --- |
     | UNREACHABLE_ERRORS | 届かない・unreachable・TransportError・NetworkError | integrations/openai/transcriber.py と integrations/http/client.py の httpx.TransportError（応答のタイムアウトを含む） | 別に新規作成する。応答のタイムアウトを除いた、サーバーの終了を表す失敗のみを指す |
     | _post | post・送信・multipart | HaasTranscriber.transcribe の中の送信 | 既存の処理をメソッドに分ける。2 回の送信で使用する |
-    | _ensure_server | ensure・確認・起動 | HaasServer.ensure_started | 既存を使用する。関数として受け取り、server.py を import しない（server.py がこのファイルの定数を import している） |
+    | _ensure_server | ensure・確認・起動 | HaasServer.ensure_started | 既存を使用する。関数として受け取り、server.py を import しない（server.py がこのファイルの HTTP_OK を import している） |

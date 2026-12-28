@@ -1,0 +1,67 @@
+title: 外の端末の画面 / 共通 / web-settings.ts
+lead: 常駐アプリが画面の HTML に埋め込んだ設定値を読み込む処理を受け持ち、画面へ引き渡す設定値を追加するときに参照する。
+test_files:
+  - frontend/src/shared/adapters/web-settings.test.ts
+constants:
+  - name: WEB_SETTINGS_ELEMENT_ID
+    title: 設定値の要素の ID
+    container: frontend/src/shared/adapters/web-settings.ts
+    usecase: 共通
+    summary: 設定値を持つ script 要素の id。常駐アプリの web_page.py と同じ値にする
+    value: '"web-settings"'
+    status: planned
+functions:
+  - name: readWebSettings
+    title: 設定値の読み込み
+    kind: 関数
+    container: frontend/src/shared/adapters/web-settings.ts
+    usecase: 共通
+    scope: public
+    summary: HTML に埋め込まれた設定値を返却する。埋め込みが無い場合は、上限を持たない設定値（どちらも null）を返却する
+    returns:
+      type: WebSettings
+      description: '`{ requestTimeoutSec: number | null; uploadTimeoutSec: number | null }`'
+    process: |-
+      1. `document.getElementById(WEB_SETTINGS_ELEMENT_ID)` の文字列を JSON として読み込む
+         - 要素が無い・JSON でない・値が正の数でない場合、その値を null にする（画面は開いたままにし、タイムアウトを適用しない）
+           - `[WARN]` 画面の設定値を読み込めない（読み込めなかった項目）
+      2. `request_timeout_sec`・`upload_timeout_sec` を WebSettings にして返却する
+    status: planned
+    unit_tests:
+      - name: test_read_web_settings
+        case: 正常
+        summary: 埋め込まれた値を返却する
+        condition: '`{"request_timeout_sec": 60, "upload_timeout_sec": 600}` の script 要素を持つ document'
+        mock: なし（jsdom）
+        expected: '`{ requestTimeoutSec: 60, uploadTimeoutSec: 600 }`'
+      - name: test_read_web_settings_when_missing
+        case: 正常
+        summary: 要素が無ければ、上限を持たない
+        condition: 要素の無い document
+        mock: '`logger.warn`'
+        expected: どちらも null で、logger.warn が 1 回呼ばれる
+      - name: test_read_web_settings_when_invalid
+        case: 正常
+        summary: 不正な値だけを null にする
+        condition: '`{"request_timeout_sec": 0, "upload_timeout_sec": 600}`'
+        mock: '`logger.warn`'
+        expected: requestTimeoutSec が null、uploadTimeoutSec が 600
+notes:
+  埋め込みが無い場合: 常駐アプリが配信する画面は、常に設定値を持つ。無いのは、Vite の開発サーバーと単体テストで開いた画面のみのため、既定の秒数をこのファイルに持たない（設定の既定値と 2 か所になる）。
+  型: '`WebSettings` を同じファイルに `type` で持つ'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | readWebSettings・WebSettings | settings・config・設定・埋め込み・JSON.parse | browser-storage.ts（localStorage の値を読み込んで検証する） | 別に新規作成する。読み込み元と値の意味が違う。読み込めない場合に logger.warn を出す点はそろえる |
+refs:
+  - to: IF-6
+    type: requires
+    when: 設定値の書式と、要素の ID を確認するとき。
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:タイムアウト
+  - name: topic:web
+  - name: topic:アダプター
+id: MOD-171
+visibility: internal

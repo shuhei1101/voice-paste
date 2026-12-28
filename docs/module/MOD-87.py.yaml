@@ -36,6 +36,10 @@ classes:
         type: int
         access: 内部 (_)
         description: 待つスレッドを止める、名前の無い自分専用のイベントのハンドル
+      - name: _listener_stop_timeout
+        type: TimeoutLimit
+        access: 内部 (_)
+        description: 待つスレッドの終わりを待つ上限
     methods:
       - name: on_quit_requested
         title: 終了の依頼の受け手の登録
@@ -80,13 +84,21 @@ classes:
           1. 停止のイベント（名前の無い自分専用）を作成して待つスレッドを抜けさせ、終わりを待つ（名前付きの終了の依頼のイベントは作成しない）
           2. ミューテックスを放し（ReleaseMutex）、ミューテックス・終了の依頼のイベント・停止のイベントのハンドルを閉じる（CloseHandle）
              - 2 回目以降の呼び出しは何もしない
+          - 待つスレッドの終わりは _listener_stop_timeout まで待つ。終わらない場合も排他を放し、次の常駐サービスが起動できるようにする
+          - `[WARNING]` 終了の依頼を待つスレッドが終わらない（上限値・設定のキー）
         unit_tests:
           - name: test_release
             case: 正常
             summary: 放した後は同じ名前ですぐ取れ、受け手は呼ばれない
             condition: 取ってから release を 2 回呼ぶ
             mock: 受け手
-            expected: 同じ名前で timeout_sec=0.1 で取れ、受け手が呼ばれていない
+            expected: 同じ名前で timeout=0.1 秒で取れ、受け手が呼ばれていない
+          - name: test_release_when_listener_hangs
+            case: 正常
+            summary: 待つスレッドが終わらなくても、上限で排他を放す
+            condition: 受け手が合図まで戻らない状態で、listener_stop_timeout=0.1 秒の排他の release を呼ぶ
+            mock: なし（実物の排他）
+            expected: 1 秒以内に戻り、同じ名前で取り直せ、WARNING のログに 0.1 秒と設定のキーが入る
     status: implemented
 constants:
   - name: INSTANCE_HASH_LENGTH
@@ -117,11 +129,16 @@ functions:
         required: true
         passing: positional
         description: 排他の名前（instance_name）。ミューテックスは `Local\{name}`、終了の依頼のイベントは `Local\{name}-quit` にする
-      - name: timeout_sec
-        type: float
+      - name: timeout
+        type: TimeoutLimit
         required: true
         passing: positional
-        description: 前のプロセスの終わりを待つ上限
+        description: 前のプロセスの終わりを待つ上限（service.timeouts.previous_exit_sec）
+      - name: listener_stop_timeout
+        type: TimeoutLimit
+        required: true
+        passing: keyword
+        description: 排他を放すときに、待つスレッドの終わりを待つ上限（service.timeouts.quit_listener_stop_sec）
     returns:
       type: SingleInstanceLock
       description: 取った排他（終了の依頼を待つスレッドを持つ。終了時に release で放す）
@@ -134,10 +151,10 @@ functions:
     process: |-
       1. 名前付きのミューテックスを作る（ctypes で Win32 の CreateMutexW。kernel32 は最初の呼び出しで読み込み、single_instance.py を Linux でも import できるようにする）
       2. 既にあった（ERROR_ALREADY_EXISTS）か
-         - ある場合、前のプロセスの終了の依頼のイベントを開いて立て（OpenEventW・SetEvent）、ミューテックスの解放を timeout_sec まで待つ（WaitForSingleObject。前のプロセスが片付けずに落ちて放棄されたミューテックス（WAIT_ABANDONED）も取れたものとして扱う）
+         - ある場合、前のプロセスの終了の依頼のイベントを開いて立て（OpenEventW・SetEvent）、ミューテックスの解放を timeout の秒数まで待つ（WaitForSingleObject。前のプロセスが片付けずに落ちて放棄されたミューテックス（WAIT_ABANDONED）も取れたものとして扱う）
            - イベントを開けない場合（前のプロセスがミューテックスを作ってからイベントを作るまでの間）、OPEN_EVENT_RETRY_INTERVAL_SEC ごとに開き直しながら、同じ上限までミューテックスの解放を待つ（開けたらその時点で作成する）
            - `[INFO]` 前の常駐サービスに終わるよう頼んだ
-           - 上限まで取れない場合、ミューテックスのハンドルを閉じて StartupError を送出する。上限まで一度もイベントを開けなかったときは、理由にその旨を書き込む
+           - 上限まで取れない場合、ミューテックスのハンドルを閉じて StartupError を送出する（理由に上限値と設定のキーを含める）。上限まで一度もイベントを開けなかったときは、理由にその旨を書き込む
          - 無い場合、そのまま取れている
       3. 自分の終了の依頼のイベント（自動リセット）を作り、作った直後に ResetEvent で立ったまま残っていた依頼を削除する（同じ名前のイベントは前のプロセスのハンドルが残る間は引き継がれ、取る前に立った依頼は前のプロセス宛てのため）
       4. 終了の依頼のイベントと、名前の無い自分専用の停止のイベントを WaitForMultipleObjects で待つデーモンスレッドを始めて SingleInstanceLock を返却する
@@ -154,15 +171,15 @@ functions:
       - name: test_acquire_single_instance_when_held
         case: 正常
         summary: 持っている側に終わるよう頼み、放されたら取れる
-        condition: 別のスレッドで同じ名前の SingleInstanceLock を先に取り、その on_quit_requested には呼ばれたことを通知するだけの関数を引き渡す。通知を受けたら、取ったスレッドが release する（名前付きのミューテックスは取ったスレッドだけが放せる）。テストのスレッドで timeout_sec=5 で取る
+        condition: 別のスレッドで同じ名前の SingleInstanceLock を先に取り、その on_quit_requested には呼ばれたことを通知するだけの関数を引き渡す。通知を受けたら、取ったスレッドが release する（名前付きのミューテックスは取ったスレッドだけが放せる）。テストのスレッドで timeout=5 秒で取る
         mock: なし（実物の Win32 の名前付きのミューテックスとイベント）
         expected: 先の on_quit_requested が 1 回呼ばれ、後の呼び出しが SingleInstanceLock を返却する
       - name: test_acquire_single_instance_when_not_released
         case: 異常
         summary: 上限まで放されなければ StartupError
-        condition: 別のスレッドで同じ名前の SingleInstanceLock を先に取り、頼まれても放さない。テストのスレッドで timeout_sec=0.2 で取る
+        condition: 別のスレッドで同じ名前の SingleInstanceLock を先に取り、頼まれても放さない。テストのスレッドで timeout=0.2 秒で取る
         mock: なし（実物の Win32 の名前付きのミューテックスとイベント）
-        expected: StartupError。先の SingleInstanceLock は持ったまま
+        expected: StartupError。先の SingleInstanceLock は持ったまま。理由に上限値と設定のキーが入る
         exception: 上限まで待っても前のプロセスが排他を放さない
       - name: test_acquire_single_instance_when_taken_over
         case: 正常
@@ -173,7 +190,7 @@ functions:
       - name: test_acquire_single_instance_when_event_not_ready
         case: 正常
         summary: 前のプロセスのイベントがまだ無くても、開き直して頼む
-        condition: 別のスレッドが CreateMutexW だけで同じ名前のミューテックスを持ち、0.3 秒後に同じ名前の終了の依頼のイベントを作り、立ったら放す。timeout_sec=5 で取る
+        condition: 別のスレッドが CreateMutexW だけで同じ名前のミューテックスを持ち、0.3 秒後に同じ名前の終了の依頼のイベントを作り、立ったら放す。timeout=5 秒で取る
         mock: なし（実物の Win32 の名前付きのミューテックスとイベント）
         expected: SingleInstanceLock が返り、別のスレッドがイベントの立ったことを受けている
   - name: instance_name
@@ -218,3 +235,4 @@ tags:
   - name: topic:windows
   - name: action:排他
   - name: action:終了
+  - name: topic:タイムアウト

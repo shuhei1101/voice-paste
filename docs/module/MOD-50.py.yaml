@@ -21,6 +21,7 @@ data_models:
       出力先ごとの設定のモデルと、プリセットの種類ごとの設定・オプションのモデルは出力先が持ち、エンジンの設定のモデルは外部連携が持ち（shared は features・integrations を import しない）、アプリが使用する設定のモデルは build_settings_model がこのモデルを継いで、登録した出力先・プリセットの種類・エンジンから組み立てる（main.py の SETTINGS_MODEL）。既定の設定は load_default_settings で既定値のファイルから作る。
       `model_validator(mode="after")` が、transcription のエンジンの設定のうち port_field の項目が `api.port` と同じ番号の設定を `PydanticCustomError`（type `engine_port_overlap`、message は「API を待ち受けるポートと同じ番号です。別の番号を入れてください。」、場所 `transcription.{エンジンの名前}.{port_field}`）にする。
       設定を受ける関数・画面は型としては Settings を使用し、検証には受けた設定のモデル（`type(settings)`）を使用する。
+      `model_validator(mode="after")` が、入れ子の待ちのキーに内側の待ちの合計を下回る値を指定した設定（list_short_timeouts）を `PydanticCustomError`（type NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE、message は「内側の待ちの合計（{inner} 秒）以上にしてください」、場所はそのキー）にする。
     properties:
       - name: transcription
         type: TranscriptionSettings
@@ -102,6 +103,9 @@ data_models:
       - name: line_breaks
         type: LineBreaksSettings
         description: 改行する無音の長さ
+      - name: service
+        type: ServiceSettings
+        description: 常駐サービスの起動と終了のタイムアウト
     refs:
       - to: LIB-18
         type: requires
@@ -110,6 +114,35 @@ data_models:
         type: references
         when: "『設定: 常駐アプリ』の設定の既定値と意味を確認するとき。"
     status: implemented
+    methods:
+      - name: list_engine_settings
+        title: エンジンの設定の一覧
+        kind: メソッド
+        scope: public
+        summary: 登録したエンジンの設定を、登録の順に返却する。入れ子の待ちの計算が、エンジンの名前を参照せずに各エンジンの待ちを取得するために使用する
+        returns:
+          type: list[EngineSettingsBase]
+          description: エンジンの設定
+        process: 1. _engine_settings(self.transcription) の設定だけを並べて返却する
+        unit_tests:
+          - name: test_settings_when_nested_timeout_too_short
+            case: 異常
+            summary: 内側の待ちより短い外側の待ちを断る
+            condition: api.timeouts.stop_grace_sec=30・api.timeouts.stop_sec=10 の設定を検証する
+            mock: なし
+            expected: ValidationError が送出され、場所が api.timeouts.stop_sec で、理由に 30 が入る
+          - name: test_settings_when_nested_timeout_enough
+            case: 正常
+            summary: 内側の待ち以上なら受け付ける
+            condition: api.timeouts.stop_grace_sec=30・api.timeouts.stop_sec=30 の設定を検証する
+            mock: なし
+            expected: 検証に通り、stop_sec が 30
+          - name: test_settings_when_timeout_not_positive
+            case: 異常
+            summary: 0 以下のタイムアウトを断る
+            condition: api.timeouts.callback_sec=0 の設定を検証する
+            mock: なし
+            expected: ValidationError が送出され、場所が api.timeouts.callback_sec
   - name: TranscriptionSettings
     title: 文字起こしの設定
     container: shared/settings.py
@@ -157,6 +190,22 @@ data_models:
         returns:
           type: list[tuple[str, str]]
           description: （項目の名前, 画面に出す文）の並び
+      - name: stop_wait_sec
+        title: 停止にかかる待ち
+        kind: メソッド
+        scope: public
+        summary: エンジンを停止する関数が戻るまでの、待ちの最大の秒数を返却する。基底は 0（停止するものが無い）で、待つエンジンの設定が、自分の timeouts から計算して上書きする
+        returns:
+          type: float
+          description: 秒数
+      - name: residual_wait_sec
+        title: 停止した後に配線に残る待ち
+        kind: メソッド
+        scope: public
+        summary: エンジンを停止した後に、起動の配線のスレッドが終わるまでの待ちの最大の秒数を返却する。基底は 0
+        returns:
+          type: float
+          description: 秒数
   - name: RecordingSettings
     title: 録音の設定
     container: shared/settings.py
@@ -189,6 +238,9 @@ data_models:
         type: bool
         default: 'False'
         description: 録音の画面も文字起こし中の表示も出さず、トレイとホットキーだけで操作するか
+      - name: timeouts
+        type: RecordingTimeouts
+        description: 録音のタイムアウト
     status: implemented
   - name: HotkeySettings
     title: ホットキーの設定
@@ -210,6 +262,9 @@ data_models:
         type: str
         default: <ctrl>+<alt>+q（Linux は <cmd>+<alt>+q。os_overrides）
         description: 録音を取り消す
+      - name: timeouts
+        type: HotkeyTimeouts
+        description: ホットキーのタイムアウト
     status: implemented
   - name: KeyboardSettings
     title: キーボードの設定
@@ -223,6 +278,9 @@ data_models:
         type: str
         default: <ctrl>+v
         description: 貼り付けのキーの組み合わせ（pynput の書式）
+      - name: timeouts
+        type: KeyboardTimeouts
+        description: キーの送信のタイムアウト
     status: implemented
   - name: HistorySettings
     title: 履歴の設定
@@ -331,6 +389,12 @@ data_models:
         type: list[str]
         default: '[]'
         description: '外の端末に許す Origin。`/web/` の下に許すオリジン（設定 api.allowed_web_origins。`scheme://host[:port]` の形式だけを許可し、末尾の `/` とパスは SettingsError）。pydantic の Field の description の最初の 1 文を「外の端末に許す Origin」にし、設定画面の欄の名前にする'
+      - name: timeouts
+        type: ApiTimeouts
+        description: API のタイムアウト
+      - name: web
+        type: ApiWebSettings
+        description: 外の端末の画面へ引き渡す設定
     status: implemented
     methods:
       - name: _origins_must_be_origin_form
@@ -673,6 +737,9 @@ data_models:
         type: int
         default: '30'
         description: 最後の分離の処理を終えてからこの分数がたったら、話者分離ワーカーを止める（1〜1440。再起動で反映）
+      - name: timeouts
+        type: DiarizationTimeouts
+        description: 話者分離のタイムアウト
     refs:
       - to: CFG-1
         item: settings[diarization.idle_stop_minutes]
@@ -695,6 +762,189 @@ data_models:
         item: settings[line_breaks.min_silence_sec]
         type: references
         when: '『設定: 常駐アプリ』の設定「line_breaks.min_silence_sec」の既定値と意味を確認するとき。'
+  - name: RecordingTimeouts
+    title: 録音のタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: フェード・画面の消灯の抑止の解除・区切りのスレッドの終わりを待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: fade_stop_sec
+        type: float
+        description: 音量のフェードの終わり（0 より大きい秒数。反映は restart）
+      - name: display_release_sec
+        type: float
+        description: 画面の消灯の抑止の子プロセスの終わり（0 より大きい秒数。反映は restart）
+      - name: segment_stop_sec
+        type: float
+        description: 区切りのスレッドの終わり（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: HotkeyTimeouts
+    title: ホットキーのタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: ホットキーの受付の終わりと、gsettings のコマンドの終わりを待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: stop_sec
+        type: float
+        description: 受付のスレッドの終わり（0 より大きい秒数。反映は restart）
+      - name: gsettings_sec
+        type: float
+        description: gsettings のコマンド 1 回の終わり（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: KeyboardTimeouts
+    title: キーの送信のタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 貼り付け先のウィンドウの確認を待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: focused_window_sec
+        type: float
+        description: gdbus のコマンドの終わり（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: ApiTimeouts
+    title: API のタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: API サーバーの開始・停止と、返送を待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: start_sec
+        type: float
+        description: 待ち受けの開始（0 より大きい秒数。反映は restart）
+      - name: stop_grace_sec
+        type: int
+        description: 停止の猶予（1 以上の秒数。uvicorn が整数で受ける。反映は restart）
+      - name: stop_sec
+        type: float | None
+        description: スレッドの終わり。None なら停止の猶予から計算する
+      - name: callback_sec
+        type: float
+        description: 返送の 1 回の応答（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: WebTimeouts
+    title: 外の端末の画面のタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 外の端末の画面が、応答と送信の終わりを待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: request_sec
+        type: float
+        description: 情報の取得の応答（0 より大きい秒数。反映は restart）
+      - name: upload_sec
+        type: float
+        description: 音声の送信を始めてから受け付けの応答まで（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: ApiWebSettings
+    title: 外の端末の画面の設定
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 外の端末の画面へ引き渡す設定
+    inherits: pydantic.BaseModel
+    properties:
+      - name: timeouts
+        type: WebTimeouts
+        description: 画面のタイムアウト
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: DiarizationTimeouts
+    title: 話者分離のタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 話者分離ワーカーの準備・結果・終わりを待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: ready_sec
+        type: float
+        description: ready（0 より大きい秒数。反映は restart）
+      - name: result_sec
+        type: float
+        description: 音声を送信してから結果まで（0 より大きい秒数。反映は restart）
+      - name: stop_sec
+        type: float
+        description: 標準入力を閉じた後と terminate の後の、それぞれの終わり（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: ServiceTimeouts
+    title: 常駐サービスのタイムアウト
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 起動と終了の処理で待つ上限
+    inherits: pydantic.BaseModel
+    properties:
+      - name: previous_exit_sec
+        type: float | None
+        description: 前の常駐サービスの終わり。None なら内側の待ちから計算する
+      - name: startup_cancel_sec
+        type: float | None
+        description: 起動の途中で終了するときの配線の終わり。None なら内側の待ちから計算する
+      - name: timer_stop_sec
+        type: float
+        description: 定期の処理のスレッドの終わり（0 より大きい秒数。反映は restart）
+      - name: quit_listener_stop_sec
+        type: float
+        description: 終了の依頼の受付のスレッドの終わり（0 より大きい秒数。反映は restart）
+      - name: quit_request_read_sec
+        type: float
+        description: 終了の依頼の内容の受信（0 より大きい秒数。反映は restart）
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
+  - name: ServiceSettings
+    title: 常駐サービスの設定
+    container: shared/settings.py
+    usecase: 共通
+    role: 設定のモデル
+    summary: 常駐サービスの起動と終了の設定
+    inherits: pydantic.BaseModel
+    properties:
+      - name: timeouts
+        type: ServiceTimeouts
+        description: 起動と終了のタイムアウト
+    refs:
+      - to: CFG-1
+        type: references
+        when: '『設定: 常駐アプリ』のタイムアウトのキーの既定値と意味を確認するとき。'
+    status: planned
 constants:
   - name: HINT_MAX_BYTES
     title: 表記のヒントの長さの上限
@@ -797,6 +1047,13 @@ constants:
     summary: api.allowed_web_origins に `scheme://host[:port]` の形式でない行があるときの PydanticCustomError の type。設定画面の to_field_message がエラーの文に変える
     value: '"web_origin_form"'
     status: planned
+  - name: NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE
+    title: 入れ子の待ちの指定が短い失敗の種類
+    container: shared/settings.py
+    usecase: 共通
+    summary: 入れ子の待ちのキーに、内側の待ちの合計を下回る値を指定したときの、失敗の種類
+    value: nested_timeout_too_short
+    status: planned
 functions:
   - name: load_settings
     title: 設定の読み込み
@@ -817,6 +1074,12 @@ functions:
         required: true
         passing: positional
         description: 検証に使用する設定のモデル（main.py の SETTINGS_MODEL）
+      - name: migrate
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: settings.toml からの移行（settings.yaml への書き込み）をするか。排他を取る前に待つ時間を計算する読み込みでは False を指定し、ファイルへ書き込まない
     returns:
       type: Settings
       description: 検証した設定
@@ -831,6 +1094,7 @@ functions:
       5. model.model_validate で検証して返却する
          - pydantic.ValidationError の場合、合わないキーをドット区切り（例 `transcription.local_whisper.beam_size`、出力先は `outputs[0].hotkey`、プリセットは `presets[0].url`）で並べた SettingsError を送出する（paths は読み込んだ環境の値・checkout の上書きのファイル。どちらも読み込んでいなければ既定値のファイル）
          - `[INFO]` 設定を読み込んだレイヤー（既定値・環境の値・checkout の上書きのうち読んだファイルのパス）
+      - migrate が False の場合、settings.toml からの移行を飛ばす（settings.yaml が無ければ、既定値と checkout の上書きのみを重ねる）
     exceptions:
       - name: SettingsError
         condition: 既定値が無い・YAML として読み込めない・あるのに読み込めない環境の値か checkout の上書き・移すときに読み込めない settings.toml（paths は読み込めなかったファイル 1 つ）
@@ -949,6 +1213,12 @@ functions:
         condition: parametrize で (1) settings_file (2) local_settings_file に ui.show_hotkeys = false だけを書き込む
         mock: なし（一時フォルダ）
         expected: ui.show_hotkeys が False、ui.transcribing_show_hotkeys が既定値の True
+      - name: test_load_settings_when_migrate_disabled
+        case: 正常
+        summary: 移行を飛ばす読み込みは、ファイルへ書き込まない
+        condition: settings.toml だけがある配置先で、migrate=False を指定する
+        mock: なし（一時フォルダ）
+        expected: 既定値の設定が返り、settings.yaml ができない
     refs:
       - to: LIB-25
         type: requires
@@ -1959,6 +2229,7 @@ tags:
   - name: tool:pydantic
   - name: action:検証
   - name: action:移行
+  - name: topic:タイムアウト
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -1968,6 +2239,10 @@ notes:
     | _engine_settings | engine・settings・transcription・エンジンの設定・項目をたどる | _engine_port_fields（同じ条件で項目をたどる） | 既存を広げる。項目をたどる処理を分け、_engine_port_fields と list_engine_file_errors が使用する |
     | ReloadMode（反映の仕方を表す `Literal`） | reload・RELOAD・immediate・restart・反映 | 定数 RELOAD_IMMEDIATE・RELOAD_RESTART（`str`）・settings_fields.py の Field.reload（`str`）・reload_of の戻り値（`str`） | 既存を広げる。`str` の定数が取る値の組を名前付きの `Literal` にし、定数・欄・戻り値の型を統一する |
     | EdgePosition（文言の適用位置を表す `Literal`） | position・edge・start・end・both・位置 | EdgePhraseSettings.position に直書きした `Literal`・settings_edge_phrases.py の EdgePhraseValues.position（`str`）・UiSettings にある画面の位置（center など） | 既存を広げる。直書きの `Literal` を名前付きの型にし、設定画面にある欄の値も同じ型にする。画面の位置は値も意味も違うため対象外 |
+    | RecordingTimeouts などのタイムアウトのモデル・ServiceSettings・ApiWebSettings | timeouts・settings・タイムアウト | EndpointPresetOptions.timeout_sec（プリセットの種類のオプション） | 別に新規作成する。待つ相手ごとに意味が違う。既存の 1 件は、利用者が画面で変える設定のためそのまま使用する |
+    | Settings.list_engine_settings | engine・settings・エンジンの設定 | _engine_settings（名前と設定の組を順に返却する内部の関数） | 既存を使用し、timeouts.py から呼べる公開のメソッドで包む |
+    | load_settings の migrate | load・読み込み・移行しない | load_settings | 既存を広げる。別の関数にすると、3 レイヤーの読み込みの順を 2 か所に持つことになる |
+    | EngineSettingsBase.stop_wait_sec・residual_wait_sec | stop・wait・停止・待ち | EngineSettingsBase.list_file_errors（エンジンごとに上書きする基底のメソッド） | 別に新規作成する。同じ持ち方（基底は待ちなし、必要なエンジンだけ上書き）にする |
 enums:
   - name: ReloadMode
     title: 反映の仕方

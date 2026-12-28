@@ -28,18 +28,18 @@ functions:
         required: true
         passing: injected
         description: 送信先へ JSON を POST してステータスを返却する（外部連携の post_json。タイムアウト・接続できないことは DeliveryError）
-      - name: get_timeout_sec
-        type: Callable[[], float]
+      - name: get_timeout
+        type: Callable[[], TimeoutLimit]
         required: true
         passing: injected
-        description: 送信するときのタイムアウトの秒数を返却する（呼ぶたびに設定の preset_options.endpoint.timeout_sec を読み込む）
+        description: 送信するときのタイムアウト（秒数と設定のキーの組）を返却する（呼ぶたびに設定の preset_options.endpoint.timeout_sec を読み込む）
     returns:
       type: None
       description: なし
     process: |-
       1. 送信する内容（ResultPayload.from_outcome）を作る
       2. preset.authorization が空でなければ、その値を `Authorization` ヘッダーにする（空ならヘッダーを付けない）
-      3. post(preset.url, 中身, get_timeout_sec(), ヘッダー) で 1 回だけ送信する
+      3. post(preset.url, 中身, get_timeout(), ヘッダー) で 1 回だけ送信する
          - post が DeliveryError を送出した（タイムアウト・接続できない）場合、再送せずにそのまま送出する
       4. 2xx なら終える
          - `[INFO]` エンドポイントへ届けた（録音セッションの ID・プリセットのタイトル・ステータス）
@@ -52,27 +52,27 @@ functions:
       - name: test_deliver_to_endpoint
         case: 正常
         summary: 送信する内容を 1 回送信する
-        condition: post が 200 を返却する、preset の url が http://127.0.0.1:9000/hook・authorization が空、get_timeout_sec が 1.5 を返却する
-        mock: post・get_timeout_sec
+        condition: post が 200 を返却する、preset の url が http://127.0.0.1:9000/hook・authorization が空、get_timeout が 60 秒を返却する
+        mock: post・get_timeout
         expected: post が 1 回、url・session_id・result・text・error を持つ dict・1.5・空のヘッダーで呼ばれる
       - name: test_deliver_to_endpoint_when_authorization
         case: 正常
         summary: Authorization を付けて送信し、ログに書き込まない
         condition: preset の authorization が Bearer test-token、post が 204
-        mock: post・get_timeout_sec
+        mock: post・get_timeout
         expected: 'post に {"Authorization": "Bearer test-token"} が渡り、ログに test-token が出ない'
       - name: test_deliver_to_endpoint_when_error_status
         case: 異常
         summary: 2xx 以外は再送せず DeliveryError
         condition: post が 500 を返却する
-        mock: post・get_timeout_sec
+        mock: post・get_timeout
         expected: DeliveryError が送出され、post が 1 回だけ呼ばれる
         exception: 2xx 以外
       - name: test_deliver_to_endpoint_when_unreachable
         case: 異常
         summary: 届かなければ再送せず DeliveryError
         condition: post が DeliveryError を送出する
-        mock: post・get_timeout_sec
+        mock: post・get_timeout
         expected: DeliveryError が送出され、post が 1 回だけ呼ばれる
         exception: タイムアウト・接続できない
     refs:
@@ -91,7 +91,7 @@ functions:
     usecase: 起こした文字を届ける
     scope: public
     inherits: InjectFn
-    summary: deliver_to_endpoint に部分適用する post・get_timeout_sec を返却する
+    summary: deliver_to_endpoint に部分適用する post・get_timeout を返却する
     args:
       - name: deps
         type: OutputDeps
@@ -100,14 +100,14 @@ functions:
         description: 外部連携の関数と今の設定
     returns:
       type: Mapping[str, object]
-      description: deps の post と、呼ぶたびに deps.get_settings() の preset_options の endpoint の timeout_sec を返却する get_timeout_sec
+      description: deps の post と、呼ぶたびに、共通の get_timeout で deps.get_settings() の preset_options.endpoint.timeout_sec を取得する get_timeout
     unit_tests:
       - name: test_inject_endpoint
         case: 正常
         summary: post と、タイムアウトを呼ぶたびに設定から読み込む関数を引き渡す
         condition: preset_options.endpoint.timeout_sec が 2.0 の設定を返却し、呼んだ後に 5.0 の設定に差し替える get_settings を持つ OutputDeps
         mock: OutputDeps の全関数
-        expected: キーが post・get_timeout_sec だけで、get_timeout_sec が 2.0、差し替えた後は 5.0 を返却する
+        expected: キーが post・get_timeout だけで、get_timeout の sec が 2.0、差し替えた後は 5.0 になる
 lead: エンドポイントへ送信のプリセットの URL へ結果を 1 回 POST する処理を受け持ち、エンドポイントへの送信の動きを変えるときに参照する。
 tags:
   - name: topic:エンドポイント

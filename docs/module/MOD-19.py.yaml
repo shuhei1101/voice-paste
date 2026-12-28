@@ -42,6 +42,11 @@ functions:
         required: true
         passing: keyword
         description: 用語集の MCP のツールの依存
+      - name: web_page_settings
+        type: WebPageSettings
+        required: true
+        passing: keyword
+        description: 画面の HTML に埋め込む設定値（app.state.web_page_settings に配置する。web_api が None なら使用しない）
     returns:
       type: FastAPI
       description: 組み立てた app
@@ -56,6 +61,7 @@ functions:
       4. 例外ハンドラを登録する（register_exception_handlers）
       5. 本文の上限（BodyLimitMiddleware）を組み込む
       6. 要求の守り（RequestGuardMiddleware）にトークン・ポート・許す Origin・ブラウザの機能を組み込んだか（web_api が None でないか）を引き渡して組み込む（最後に追加するため、本文の上限より先に動き、断る要求の本文を読み込まない）
+      - web_api が None でなければ、app.state.web_page_settings に web_page_settings を配置する（serve_web_page が参照する）
     unit_tests:
       - name: test_build_fastapi
         case: 正常

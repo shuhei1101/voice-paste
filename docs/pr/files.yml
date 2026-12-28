@@ -3166,3 +3166,15 @@ files:
   tags:
   - topic:pr
   - pr:463
+- path: 463/常駐アプリ.mark.md
+  name: 'PR #463 常駐アプリの計画書'
+  description: 'PR #463「設定の設計書 CFG-1 の `settings[].file` を、既定値のファイル `config/defaults.yaml` のパスに修正する」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:463
+- path: 463/要件.mark.md
+  name: 'PR #463 要件と変更箇所の由来'
+  description: 'PR #463「設定の設計書 CFG-1 の `settings[].file` を、既定値のファイル `config/defaults.yaml` のパスに修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:463

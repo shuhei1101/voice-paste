@@ -18,6 +18,7 @@ import pytest
 from tests.integration.helpers import CallbackReceiver, wait_until
 from tests.support.inprocess import silence_input
 from tests.support.light_session import build_light_manager
+from tests.support.timeouts import make_limit
 from voice_paste.main import API_SESSION_LIMIT_SEC, SESSION_LIMIT_CHECK_INTERVAL_SEC
 from voice_paste.runtime.timer import RepeatingTimer
 
@@ -63,7 +64,9 @@ def manager(tmp_path: Path, receiver: CallbackReceiver) -> Iterator[SessionManag
         silence_input(tmp_path, seconds=SILENCE_SEC, realtime=True),
         session_limit_sec=SHORT_LIMIT_SEC,
     )
-    timer = RepeatingTimer(session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC)
+    timer = RepeatingTimer(
+        session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC, make_limit(3.0)
+    )
     timer.start()
     yield session_manager
     timer.stop()

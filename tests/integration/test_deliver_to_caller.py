@@ -283,6 +283,7 @@ def test_normal_when_continuous_segmenter_failed(stack: Stack) -> None:
     assert ending["text"] == ""
     assert "VAD が落ちた" in str(ending["error"])
     assert stack.microphone.streams[0].closed
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.post(f"/sessions/{session_id}/complete").status_code == 404
 

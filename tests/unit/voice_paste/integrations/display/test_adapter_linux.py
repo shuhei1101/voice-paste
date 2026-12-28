@@ -43,6 +43,7 @@ class FakeProcess:
         self.stdin = FakeStdin(events)
         self.stderr = io.BytesIO(b"")
         self.returncode: int | None = None
+        self.pid = 4321
         # wait で TimeoutExpired を送出する残りの回数
         self.timeouts_left = 0
 
@@ -216,12 +217,12 @@ def test_release_display_linux_when_kill_timeout(
     """強制終了の後も終わらなければ、手放して戻る（正常系）。"""
     # 準備
     module, popen = adapter
-    module.inhibit_display_linux()
+    module.inhibit_display_linux()  # pyright: ignore[reportAny] 実行時に読み込むモジュールの関数
     popen.process.timeouts_left = 2
 
     # 実行（例外が出ない）
     with caplog.at_level(logging.WARNING):
-        module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))
+        module.release_display_linux(timeout=make_limit(RELEASE_TIMEOUT_SEC))  # pyright: ignore[reportAny] 実行時に読み込むモジュールの関数
 
     # 検証
     assert popen.events == ["stdin.close", "wait(2.0)", "kill", "wait(2.0)"]

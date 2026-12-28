@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -67,7 +68,7 @@ def test_start_local_whisper_timeouts(monkeypatch: pytest.MonkeyPatch, tmp_path:
     start_local_whisper(make_engine_deps(tmp_path, settings=settings))
 
     # 検証
-    kwargs = parent.worker_class.call_args.kwargs
+    kwargs = cast("dict[str, object]", parent.worker_class.call_args.kwargs)  # pyright: ignore[reportAny] Mock の属性
     prefix = "transcription.local_whisper.timeouts"
     assert kwargs["first_ready_timeout"] == make_limit(11, f"{prefix}.first_ready_sec")
     assert kwargs["ready_timeout"] == make_limit(12, f"{prefix}.ready_sec")

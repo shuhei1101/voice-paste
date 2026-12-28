@@ -12,6 +12,8 @@ import time
 
 import pytest
 
+from tests.support.timeouts import make_limit
+
 if sys.platform != "win32":
     pytest.skip("音量の契約テストは Windows の実機でだけ実行する", allow_module_level=True)
 
@@ -71,7 +73,7 @@ def master_volume() -> Iterator[MasterVolume]:
         original = master.get()
         yield master
         # 進行中のフェードを打ち切ってから、実行前の音量へ戻す
-        restore_volume(original, 0)
+        restore_volume(original, 0, stop_timeout=make_limit(2.0))
         master.set(original)
     finally:
         comtypes.CoUninitialize()
@@ -85,7 +87,7 @@ def test_ext_lower_volume_when_no_fade(master_volume: MasterVolume) -> None:
     master_volume.set(VOLUME_BEFORE)
 
     # 実行
-    before = lower_volume(0.5, 0)
+    before = lower_volume(0.5, 0, stop_timeout=make_limit(2.0))
 
     # 検証
     assert before == pytest.approx(VOLUME_BEFORE, abs=VOLUME_TOLERANCE)
@@ -100,7 +102,7 @@ def test_ext_lower_volume_when_fade(master_volume: MasterVolume) -> None:
     master_volume.set(VOLUME_BEFORE)
 
     # 実行
-    before = lower_volume(0.5, FADE_SEC)
+    before = lower_volume(0.5, FADE_SEC, stop_timeout=make_limit(2.0))
     deadline = time.monotonic() + FADE_DEADLINE_SEC
     # 目標の音量に届くまで（上限まで）待つ
     while (
@@ -119,10 +121,10 @@ def test_ext_restore_volume_when_no_fade(master_volume: MasterVolume) -> None:
 
     # 準備
     master_volume.set(VOLUME_BEFORE)
-    lower_volume(0.5, 0)
+    lower_volume(0.5, 0, stop_timeout=make_limit(2.0))
 
     # 実行
-    restore_volume(VOLUME_BEFORE, 0)
+    restore_volume(VOLUME_BEFORE, 0, stop_timeout=make_limit(2.0))
 
     # 検証
     assert master_volume.get() == pytest.approx(VOLUME_BEFORE, abs=VOLUME_TOLERANCE)

@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import httpx
@@ -236,7 +236,7 @@ def test_ensure_started_when_health_hangs() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         """要求の待つ上限を覚えて台本へ渡す。"""
-        timeouts.append(request.extensions["timeout"])
+        timeouts.append(cast("object", request.extensions["timeout"]))
         return inner(request)
 
     clock = MagicMock(side_effect=itertools.chain([0.0], itertools.repeat(50.0)))

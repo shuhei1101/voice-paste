@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -27,8 +27,9 @@ WEB_SETTINGS_PATTERN = re.compile(
 
 def _embedded_settings(html: str) -> object:
     """画面の HTML に埋め込まれた設定値を、JSON として読む。"""
-    [embedded] = WEB_SETTINGS_PATTERN.findall(html)
-    return json.loads(embedded)
+    found = WEB_SETTINGS_PATTERN.search(html)
+    assert found is not None
+    return cast("object", json.loads(found.group(1)))
 
 
 def built_asset_url(pattern: str) -> str:

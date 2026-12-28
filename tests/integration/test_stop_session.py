@@ -35,6 +35,7 @@ def test_normal(stack: Stack) -> None:
     # 検証
     assert response.status_code == 200
     assert stack.state() == "stopped"
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
     recording = stack.session().recording
@@ -73,6 +74,7 @@ def test_normal_when_already_stopped(stack: Stack) -> None:
     # 検証
     assert response.status_code == 200
     assert stack.state() == "stopped"
+    stack.finish_recording_tasks()
     assert stack.display.calls.count("release") == 1
 
 

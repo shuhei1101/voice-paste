@@ -43,6 +43,7 @@ def test_normal(stack: Stack) -> None:
     assert response.json()["session_id"] == stack.session().id
     assert stack.state() == "recording"
     assert len(stack.microphone.streams) == 1
+    stack.finish_recording_tasks()
     assert stack.display.calls == ["inhibit"]
 
 
@@ -181,6 +182,7 @@ def test_error_when_busy(stack: Stack) -> None:
     assert stack.session().entry == "hotkey"
     assert len(stack.microphone.streams) == 1
     # 断った開始では抑止も解除も呼ばれず、処理中の録音の抑止が続いている
+    stack.finish_recording_tasks()
     assert stack.display.calls == ["inhibit"]
 
 
@@ -195,6 +197,7 @@ def test_error_when_microphone_unavailable(stack: Stack, caplog: pytest.LogCaptu
 
     # 検証
     assert response.status_code == 503
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
     assert stack.state() is None
@@ -257,6 +260,7 @@ def test_error_when_option_not_supported(stack: Stack, monkeypatch: pytest.Monke
     assert "line_breaks" not in continuous.json()["detail"]
     assert stack.state() is None
     assert stack.microphone.streams == []
+    stack.finish_recording_tasks()
     assert stack.display.calls == []
 
     # 実行: line_breaks だけを指定して開始し直す

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from pydantic import BaseModel, Field
 
@@ -31,6 +31,7 @@ def _trial_model() -> type[Settings]:
 
         timeouts: _TrialTimeouts = Field(default_factory=_TrialTimeouts)
 
+        @override
         def stop_wait_sec(self) -> float:
             """停止にかかる待ちを返却する。"""
             return self.timeouts.stop_sec

@@ -35,6 +35,7 @@ import numpy as np
 
 import voice_paste.main as main_module
 from tests.support.settings import load_test_default_settings
+from tests.support.timeouts import make_limit
 from tests.unit.voice_paste.features.recording.helpers import ScriptedDetector, windows
 from voice_paste.features.correction import (
     apply_glossary_lines,
@@ -51,7 +52,6 @@ from voice_paste.features.history import (
 from voice_paste.features.outputs import OUTPUTS, PRESET_KINDS, deliver, is_callback_allowed
 from voice_paste.features.outputs.callback.service import (
     CALLBACK_RETRY_COUNT,
-    CALLBACK_TIMEOUT_SEC,
     deliver_to_caller,
 )
 from voice_paste.features.outputs.paste_and_send import read_enter_delay_sec
@@ -94,8 +94,10 @@ from voice_paste.main import (
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
+from voice_paste.server.web_page import WebPageSettings
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import EngineError
+from voice_paste.shared.timeouts import get_timeout
 from voice_paste.shared.types import SpeakerTurn, TranscriptLine
 
 if TYPE_CHECKING:
@@ -173,6 +175,9 @@ FAKE_DIARIZATION_WORKER = "tests.integration.fake_diarization_worker"
 
 DIARIZATION_READY_TIMEOUT_SEC = 30.0
 """偽の話者分離ワーカーの ready を待つ上限（子プロセスの Python の起動を待てる長さ）。"""
+
+DIARIZATION_RESULT_TIMEOUT_SEC = 30.0
+"""偽の話者分離ワーカーの結果を待つ上限。"""
 
 DIARIZATION_STOP_TIMEOUT_SEC = 1.0
 """偽の話者分離ワーカーの終了を待つ上限。終了の指示に応じないワーカーの強制終了を待たずに確かめられる短さにする。"""
@@ -442,8 +447,9 @@ def build_diarization_client(
     return DiarizationWorkerClient(
         model_id="fake/diarization",
         log_dir=tmp_path / "logs",
-        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
-        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        ready_timeout=make_limit(DIARIZATION_READY_TIMEOUT_SEC),
+        result_timeout=make_limit(DIARIZATION_RESULT_TIMEOUT_SEC),
+        stop_timeout=make_limit(DIARIZATION_STOP_TIMEOUT_SEC),
         idle_stop_sec=idle_stop_sec,
         environ=os.environ,
         now=now,
@@ -547,6 +553,7 @@ class Stack:
     token: str
     port: int
     manager: SessionManager
+    recorder: Recorder
     microphone: FakeMicrophone
     volume: FakeVolume
     display: FakeDisplay
@@ -571,6 +578,12 @@ class Stack:
     """ブラウザの文字起こしで行の始まりを合わせる話し声の判定の偽物。"""
     glossary: list[GlossaryEntry]
     """録音セッションの補正に使用する用語集の行。テストが行を追加する。"""
+
+    def finish_recording_tasks(self) -> None:
+        """別のスレッドで進む音量と画面の消灯の操作の終わりを待つ（以降の操作は受け付けない）。"""
+        self.recorder.close(
+            volume_timeout=make_limit(WAIT_SEC), display_timeout=make_limit(WAIT_SEC)
+        )
 
     def post(
         self,
@@ -845,13 +858,14 @@ def build_stack(
         open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=vad.create,
+        segment_stop_timeout=make_limit(WAIT_SEC),
     )
 
     # 呼び出し元へ返す出力先は、本物のタイムアウトと再送の回数で、再送の間隔だけ短くする
     callback_spec = next(spec for spec in OUTPUTS if spec.id == CALLBACK_OUTPUT_ID)
     callback_handler = partial(
         deliver_to_caller,
-        post=partial(post_json, timeout_sec=CALLBACK_TIMEOUT_SEC),
+        post=partial(post_json, timeout=get_timeout(settings, "api.timeouts.callback_sec")),
         allowed_hosts=frozenset(),
         retry_count=CALLBACK_RETRY_COUNT,
         retry_base_sec=RETRY_BASE_SEC,
@@ -984,14 +998,16 @@ def build_stack(
         glossary_tools=MagicMock(),
         web_api=web_api if web_enabled else None,
         allowed_web_origins=[WEB_ORIGIN],
+        web_page_settings=WebPageSettings(request_timeout_sec=30.0, upload_timeout_sec=90.0),
     )
-    runner = ApiServerRunner(app, port)
-    assert runner.start(START_TIMEOUT_SEC)
+    runner = ApiServerRunner(app, port, stop_grace_sec=3, stop_timeout=make_limit(5.0))
+    assert runner.start(make_limit(START_TIMEOUT_SEC))
     http = httpx.Client(base_url=f"http://{LOOPBACK}:{port}", timeout=REQUEST_TIMEOUT_SEC)
     return Stack(
         token=token.get_secret_value(),
         port=port,
         manager=manager,
+        recorder=recorder,
         microphone=microphone,
         volume=volume,
         display=display,
@@ -1187,6 +1203,7 @@ def build_output_stack(
         open_input=cast("OpenInputFn", microphone.open_input),
         get_settings=lambda: settings.recording,
         create_speech_detector=VadScript().create,
+        segment_stop_timeout=make_limit(WAIT_SEC),
     )
     enabled_ids = frozenset(output.id for output in settings.outputs if output.enabled)
     # main.py の build_handlers と同じ束を、偽物にした外部連携で組む

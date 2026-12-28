@@ -29,13 +29,14 @@ from scipy.signal import resample_poly
 import voice_paste.main as main_module
 from tests.integration.helpers import CallbackReceiver, wait_until
 from tests.support.settings import default_output, load_test_default_settings, make_test_settings
+from tests.support.timeouts import make_limit
 from tests.support.web_body import CONTENT_TYPE, chunks_of
 from voice_paste.features.recording.client import SAMPLE_RATE
-from voice_paste.main import API_START_TIMEOUT_SEC, Handlers
 from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token
+from voice_paste.server.web_page import WebPageSettings
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.os_kind import (
     CURRENT_OS,
@@ -51,9 +52,11 @@ if TYPE_CHECKING:
 
     from voice_paste.features.session import SessionApiDeps, SessionManager
     from voice_paste.features.web_transcription import WebApiDeps
+    from voice_paste.main import Handlers
     from voice_paste.shared.settings import (
         Settings,
     )
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 SPEECH_TEXT = "これはテストです"
 """録音として流す文（音声合成で WAV に書き出す）。"""
@@ -142,6 +145,9 @@ PROCESSED_TIMEOUT_SEC = 120.0
 HOLD_TIMEOUT_SEC = 30.0
 """差し替えた文字起こしを、放すまで待たせる上限（テストの途中で失敗しても、後始末がこれより長く止まらない）。"""
 
+
+API_START_TIMEOUT_SEC = 5.0
+"""API の待ち受けの始まりを待つ上限（設定の既定）。"""
 
 REQUEST_TIMEOUT_SEC = 10.0
 """テストが API を叩くときのタイムアウト。"""
@@ -427,7 +433,7 @@ class DisplayLog:
         """抑止したことを控える。"""
         self.calls.append("inhibit")
 
-    def release(self) -> None:
+    def release(self, *, timeout: TimeoutLimit) -> None:
         """解除したことを控える。"""
         self.calls.append("release")
 
@@ -439,12 +445,12 @@ class VolumeLog:
     lowered_ratios: list[float] = field(default_factory=list)
     restored: list[float] = field(default_factory=list)
 
-    def lower(self, ratio: float, _fade_sec: float) -> float:
+    def lower(self, ratio: float, _fade_sec: float, *, stop_timeout: TimeoutLimit) -> float:
         """割合を控え、下げる前の音量として VOLUME_BEFORE を返す。"""
         self.lowered_ratios.append(ratio)
         return VOLUME_BEFORE
 
-    def restore(self, volume: float, _fade_sec: float) -> None:
+    def restore(self, volume: float, _fade_sec: float, *, stop_timeout: TimeoutLimit) -> None:
         """戻した音量を控える。"""
         self.restored.append(volume)
 
@@ -687,9 +693,10 @@ def serve_api(
         glossary_tools=MagicMock(),
         web_api=web_api,
         allowed_web_origins=origins,
+        web_page_settings=WebPageSettings(request_timeout_sec=30.0, upload_timeout_sec=90.0),
     )
-    runner = ApiServerRunner(app, port)
-    assert runner.start(API_START_TIMEOUT_SEC)
+    runner = ApiServerRunner(app, port, stop_grace_sec=3, stop_timeout=make_limit(5.0))
+    assert runner.start(make_limit(API_START_TIMEOUT_SEC))
     http = httpx.Client(base_url=f"http://{LOOPBACK}:{port}", timeout=REQUEST_TIMEOUT_SEC)
     return InProcessApi(runner=runner, http=http, token=token.get_secret_value(), port=port)
 
@@ -789,14 +796,18 @@ class InProcessApp:
     def start_limit_timer(self) -> None:
         """常駐中と同じ間隔で、上限時間を過ぎた API の録音セッションを打ち切るタイマーを回す。"""
         self.limit_timer = RepeatingTimer(
-            self.manager.truncate_if_expired, main_module.SESSION_LIMIT_CHECK_INTERVAL_SEC
+            self.manager.truncate_if_expired,
+            main_module.SESSION_LIMIT_CHECK_INTERVAL_SEC,
+            make_limit(3.0),
         )
         self.limit_timer.start()
 
     def start_idle_timer(self) -> None:
         """常駐中と同じ間隔で、使用されない話者分離ワーカーを止めるタイマーを回す。"""
         self.idle_timer = RepeatingTimer(
-            self.handlers.diarization_client.stop_if_idle, main_module.IDLE_CHECK_INTERVAL_SEC
+            self.handlers.diarization_client.stop_if_idle,
+            main_module.IDLE_CHECK_INTERVAL_SEC,
+            make_limit(3.0),
         )
         self.idle_timer.start()
 
@@ -809,6 +820,7 @@ class InProcessApp:
         if self.api is not None:
             self.api.close()
         self.manager.close()
+        self.handlers.recorder_close()
         # ブラウザの文字起こしを配線した OS か（Linux は配線しない）
         if self.handlers.web_api is not None:
             # した: ブラウザの音声のキューを閉じる

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.support.timeouts import make_limit
 from voice_paste.shared.errors import StartupError
 
 if TYPE_CHECKING:
@@ -62,7 +63,12 @@ def test_ext_transcribe(
 
     # 準備
     settings = field_as(load_test_default_settings().transcription, "openai", OpenAISettings)
-    transcriber = OpenAITranscriber(settings=settings, api_key=api_key)
+    transcriber = OpenAITranscriber(
+        settings=settings,
+        api_key=api_key,
+        connect_timeout=make_limit(10.0),
+        response_timeout=make_limit(600.0),
+    )
     # 既定が変わったときは、課金する前に止める
     assert settings.model == "gpt-transcribe"
 

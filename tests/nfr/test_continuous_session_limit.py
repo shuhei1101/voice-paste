@@ -25,6 +25,7 @@ from tests.support.inprocess import (
     speech_sequence_input,
 )
 from tests.support.light_session import build_light_manager
+from tests.support.timeouts import make_limit
 from voice_paste.features.outputs.callback.service import is_callback_allowed
 from voice_paste.features.session import SessionApiDeps, SessionManager
 from voice_paste.main import API_SESSION_LIMIT_SEC, SESSION_LIMIT_CHECK_INTERVAL_SEC
@@ -86,7 +87,9 @@ def session(
         ),
         MagicMock(),
     )
-    timer = RepeatingTimer(manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC)
+    timer = RepeatingTimer(
+        manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC, make_limit(3.0)
+    )
     timer.start()
     yield manager, api
     timer.stop()

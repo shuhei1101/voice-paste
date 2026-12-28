@@ -11,17 +11,22 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from tests.support.timeouts import make_limit
+
 if TYPE_CHECKING:
     from voice_paste.integrations.diarization.client import DiarizationWorkerClient
 
 TWO_SPEAKERS_WAV = Path(__file__).resolve().parents[1] / "nfr" / "fixtures" / "two_speakers.wav"
 """2 人の会話の WAV。`python -m tests.support.two_speakers_wav` で作る。"""
 
-DIARIZATION_READY_TIMEOUT_SEC = 140.0
+DIARIZATION_READY_TIMEOUT_SEC = 60.0
 """非機能要件の話者分離ワーカーの準備を待つ時間の決定値。"""
 
-DIARIZATION_STOP_TIMEOUT_SEC = 2.0
+DIARIZATION_STOP_TIMEOUT_SEC = 5.0
 """非機能要件の話者分離ワーカーの終わりを待つ時間の決定値。"""
+
+DIARIZATION_RESULT_TIMEOUT_SEC = 120.0
+"""非機能要件の話者分離の結果のタイムアウトの決定値。"""
 
 IDLE_STOP_SEC = 3600.0
 """使用されない話者分離ワーカーを止めるまでの秒数（測っている間に止まらない長さ）。"""
@@ -46,8 +51,9 @@ def make_diarization_client(log_dir: Path) -> DiarizationWorkerClient:
     return DiarizationWorkerClient(
         model_id=DIARIZATION_MODEL_ID,
         log_dir=log_dir,
-        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
-        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        ready_timeout=make_limit(DIARIZATION_READY_TIMEOUT_SEC),
+        result_timeout=make_limit(DIARIZATION_RESULT_TIMEOUT_SEC),
+        stop_timeout=make_limit(DIARIZATION_STOP_TIMEOUT_SEC),
         idle_stop_sec=IDLE_STOP_SEC,
         environ=os.environ,
     )

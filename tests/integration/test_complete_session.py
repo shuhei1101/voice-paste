@@ -47,6 +47,7 @@ def test_normal_when_recording(stack: Stack) -> None:
 
     # 検証
     assert response.status_code == 202
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
     assert stack.wait_for_received(1)
@@ -69,6 +70,7 @@ def test_normal_when_continuous(stack: Stack) -> None:
     # 検証
     assert response.status_code == 202
     assert stack.microphone.streams[0].closed
+    stack.finish_recording_tasks()
     assert stack.volume.level == VOLUME_BEFORE
     assert stack.display.calls == ["inhibit", "release"]
     assert stack.wait_for_idle()

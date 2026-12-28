@@ -1037,6 +1037,7 @@ def test_collect_when_hidden_timeouts(
     settings_model: type[Settings],
 ) -> None:
     """タイムアウトのまとまりは欄を配置せず、開いたときの値を返却する（正常系）。"""
+    from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
     from voice_paste.shared.timeouts import timeout_setting_keys
     from voice_paste.ui.windows.settings_window import SettingsWindow
 
@@ -1045,7 +1046,10 @@ def test_collect_when_hidden_timeouts(
         {
             "transcription": {"haas": {"timeouts": {"start_sec": 77}}},
             "api": {"timeouts": {"callback_sec": 7}},
-        }
+        },
+        glossaries=[GlossarySettings(name="yogo", path=tmp_path / "yogo.csv")],
+        glossary_presets=[GlossaryPresetSettings(name="既定", glossaries=["yogo"])],
+        active_glossary_preset="既定",
     )
     deps = make_ui_deps(
         tmp_path, settings=settings, hidden_setting_keys=timeout_setting_keys(settings_model)

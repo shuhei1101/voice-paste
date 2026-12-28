@@ -512,7 +512,8 @@ def test_main(
     assert (data_dir / "api_token").exists()
     assert wiring.build_handlers.call_args.kwargs["unavailable"] == frozenset()
     wiring.create_hotkey_listener.assert_called_once()
-    assert wiring.create_hotkey_listener.call_args.args[2].hotkeys.timeouts.stop_sec == 0.5
+    listener_settings = cast("Settings", wiring.create_hotkey_listener.call_args.args[2])  # pyright: ignore[reportAny] Mock の属性
+    assert listener_settings.hotkeys.timeouts.stop_sec == 0.5
     assert set(wiring.hotkey.start.call_args.args[0]) == DEFAULT_HOTKEYS
     assert [timer_interval(c) for c in wiring.timer_class.call_args_list] == [
         SESSION_LIMIT_CHECK_INTERVAL_SEC,
@@ -915,9 +916,10 @@ def test_main_when_timeouts_overridden(
     # 検証
     assert exit_code == 0
     assert acquire.call_args.args[1] == make_limit(45, "service.timeouts.previous_exit_sec")
-    wiring.runner.start.assert_called_once_with(make_limit(21, "api.timeouts.start_sec"))
+    wiring.runner.start.assert_called_once_with(make_limit(21, "api.timeouts.start_sec"))  # pyright: ignore[reportAny] Mock の属性
     timer_limit = make_limit(22, "service.timeouts.timer_stop_sec")
-    assert [c.args[2] for c in wiring.timer_class.call_args_list] == [
+    timer_calls = cast("list[_Call]", wiring.timer_class.call_args_list)  # pyright: ignore[reportAny] Mock の属性
+    assert [c.args[2] for c in timer_calls] == [
         timer_limit,
         timer_limit,
         timer_limit,
@@ -1831,7 +1833,9 @@ def test_wire_preset_kinds(make_settings: Callable[..., Settings]) -> None:
     assert browser_sleeps == [call(1.5), call(0.2)]
     adapters.open_app_window.assert_called_once_with("https://chatgpt.com")
     adapters.post_json.assert_called_once()
-    assert adapters.post_json.call_args.args[2] == 2.0
+    assert adapters.post_json.call_args.args[2] == make_limit(
+        2.0, "preset_options.endpoint.timeout_sec"
+    )
 
 
 def test_wire_preset_kinds_when_settings_changed(
@@ -1861,7 +1865,9 @@ def test_wire_preset_kinds_when_settings_changed(
 
     # 検証
     adapters.post_json.assert_called_once()
-    assert adapters.post_json.call_args.args[2] == 5.0
+    assert adapters.post_json.call_args.args[2] == make_limit(
+        5.0, "preset_options.endpoint.timeout_sec"
+    )
 
 
 def test_wire_preset_kinds_when_registered_kind(default_settings: Settings) -> None:

@@ -169,7 +169,12 @@ def test_close_when_blocked(
     """戻らない処理を上限で手放す（正常系）。"""
     # 準備
     worker = make_worker()
-    worker.submit(lambda: release.wait(CLOSE_TIMEOUT_SEC) or None)
+
+    def _wait_release() -> None:
+        """合図まで戻らない処理。"""
+        release.wait(CLOSE_TIMEOUT_SEC)
+
+    worker.submit(_wait_release)
 
     # 実行
     started = time.monotonic()

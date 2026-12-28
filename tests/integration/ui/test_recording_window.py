@@ -23,6 +23,7 @@ from tests.integration.ui.helpers import (
     fixed_hotkey_settings,
     grab_head_row,
     no_modal,
+    wait_for_redraw,
 )
 from tests.support.mocks import mock_of
 from tests.support.settings import default_output, make_settings
@@ -276,8 +277,7 @@ def test_waveform_when_recording(make_ui: Callable[..., Ui]) -> None:
     # 準備
     ui = _opened(make_ui)
     level = ui.deps.level
-    QTest.qWait(300)
-    calls_while_recording = mock_of(level).call_count
+    level_read = wait_for_redraw(lambda: mock_of(level).call_count > 0)
 
     # 実行
     ui.recording_window.set_paused(True)
@@ -285,7 +285,7 @@ def test_waveform_when_recording(make_ui: Callable[..., Ui]) -> None:
     QTest.qWait(300)
 
     # 検証
-    assert calls_while_recording > 0
+    assert level_read
     assert mock_of(level).call_count == calls_at_pause
     assert find(ui.recording_window, QWidget, "waveform").isVisible()
 

@@ -34,7 +34,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
+    from voice_paste.features.transcription.types import EngineFn
     from voice_paste.shared.settings import Settings
+
+
+WEB_TIMEOUT_SEC = 1.0
+"""画面の時間切れを確かめるテストの、応答と送信のタイムアウト。"""
 
 
 @pytest.fixture
@@ -100,6 +105,7 @@ def web_stack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
         reports_progress: bool = True,
         body_limit: int | None = None,
         settings: Settings | None = None,
+        engine_fn: EngineFn | None = None,
     ) -> Stack:
         """設定を差し替えた一式を作り、後片付けの対象に覚える。"""
         if body_limit is not None:
@@ -118,6 +124,7 @@ def web_stack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
             web_max_finished=max_finished,
             web_reports_progress=reports_progress,
             settings=settings,
+            engine_fn=engine_fn,
         )
         built.append(stack)
         return stack
@@ -149,6 +156,22 @@ def browser() -> Iterator[Browser]:
 @pytest.fixture
 def web_page(browser: Browser, stack: Stack) -> Iterator[Callable[..., WebPage]]:
     """エンジンの情報・音声の送信の応答と端末に覚えた値を受けて、立てた app の画面をブラウザで開く関数を返す。テストの後に開いたコンテキストを閉じる。"""
+    yield from _open_pages(browser, stack)
+
+
+@pytest.fixture
+def short_timeout_web_page(
+    browser: Browser, web_stack: Callable[..., Stack]
+) -> Iterator[Callable[..., WebPage]]:
+    """応答と送信のタイムアウトを 1 秒にした設定で app を立て、web_page と同じく画面を開く関数を返す。"""
+    settings = make_settings(
+        api={"web": {"timeouts": {"request_sec": WEB_TIMEOUT_SEC, "upload_sec": WEB_TIMEOUT_SEC}}}
+    )
+    yield from _open_pages(browser, web_stack(settings=settings))
+
+
+def _open_pages(browser: Browser, stack: Stack) -> Iterator[Callable[..., WebPage]]:
+    """stack の画面をブラウザで開く関数を渡し、使い終わったら開いたコンテキストを閉じる。"""
     opened: list[WebPage] = []
 
     def _open(
@@ -156,9 +179,10 @@ def web_page(browser: Browser, stack: Stack) -> Iterator[Callable[..., WebPage]]
         engine: list[EngineReply] | None = None,
         upload: UploadReply | None = None,
         stored: dict[str, str] | None = None,
+        hung: dict[str, int] | None = None,
     ) -> WebPage:
         """画面を開き、後片付けの対象に覚える。"""
-        page = open_web_page(browser, stack, engine=engine, upload=upload, stored=stored)
+        page = open_web_page(browser, stack, engine=engine, upload=upload, stored=stored, hung=hung)
         opened.append(page)
         return page
 

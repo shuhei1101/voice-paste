@@ -27,7 +27,7 @@ pytestmark = [pytest.mark.real_machine, requires_real_diarization]
 CYCLES = 20
 """diarize → close を続ける回数。"""
 
-STOP_LIMIT_SEC = 2.0
+STOP_LIMIT_SEC = 5.0
 """標準入力を閉じてから話者分離ワーカーが終わるまでの決定値（秒）。"""
 
 

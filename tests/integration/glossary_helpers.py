@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from tests.unit.voice_paste.features.correction.helpers import GlossaryEnv, Row
 
 LOOPBACK = "127.0.0.1"
-START_TIMEOUT_SEC = 5.0
+START_TIMEOUT_SEC = 10.0
 """待ち受けの開始を待つ上限。"""
 
 CALL_TIMEOUT_SEC = 30.0

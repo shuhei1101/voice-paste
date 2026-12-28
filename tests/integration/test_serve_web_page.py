@@ -23,11 +23,14 @@ from tests.integration.helpers import (
     WebPage,
 )
 from tests.support.audio import write_silent_wav
+from tests.support.settings import make_settings
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from playwright.sync_api import FloatRect, Locator, Page
+
+    from voice_paste.shared.settings import Settings
 
 type OpenWebPage = Callable[..., WebPage]
 """conftest の web_page が返す、画面をブラウザで開く関数。"""
@@ -82,6 +85,23 @@ LONG_SOURCE_RESULT = json.dumps(
     ]
 )
 """元の音声の名前が長い結果の一覧。保存日時は、保存の期限で削除されない日時にする。"""
+
+WAITING_RESULT = json.dumps(
+    [
+        {
+            "job_id": "waiting",
+            "state": "queued",
+            "source": "a.mp3",
+            "duration_sec": None,
+            "sent_at": "2099-01-01T00:00:00+00:00",
+            "text": None,
+        }
+    ]
+)
+"""文字起こし待ちの結果の一覧。画面は開いたときから結果を取りに行く。"""
+
+HUNG_ALWAYS = 1000
+"""応答を返さない回数。テストの間の全ての要求に応答しない。"""
 
 PRESET_KEY = "voice-paste.glossary_preset"
 """端末（localStorage）に用語集のプリセットの選択を覚えるキー。"""
@@ -179,8 +199,13 @@ def _fail_to_send_recording(page: Page) -> None:
     expect(page.locator(_element("kept_state"))).to_have_text("送信失敗")
 
 
-def test_normal(stack: Stack) -> None:
-    """ゲートウェイを通した画面の要求に、画面の HTML を返す（正常系）。"""
+def test_normal(stack_with_settings: Callable[[Settings], Stack]) -> None:
+    """ゲートウェイを通した画面の要求に、設定値を埋め込んだ画面の HTML を返す（正常系）。"""
+    # 準備: 応答と送信のタイムアウトを、既定と違う値にする
+    stack = stack_with_settings(
+        make_settings(api={"web": {"timeouts": {"request_sec": 12, "upload_sec": 34}}})
+    )
+
     # 実行
     page = stack.http.get("/web/", headers=_gateway_headers(stack))
     asset_paths = _asset_paths(stack)
@@ -191,6 +216,14 @@ def test_normal(stack: Stack) -> None:
     assert page.headers["content-type"].startswith("text/html")
     assert len(asset_paths) >= 2
     assert [asset.status_code for asset in assets] == [200] * len(assets)
+    embedded = re.search(
+        r'<script type="application/json" id="web-settings">(.*?)</script>', page.text
+    )
+    assert embedded is not None
+    assert cast("dict[str, float]", json.loads(embedded[1])) == {
+        "request_timeout_sec": 12,
+        "upload_timeout_sec": 34,
+    }
 
 
 def test_normal_when_allowed_origin(stack: Stack) -> None:
@@ -328,6 +361,58 @@ def test_normal_engine_fetch_notice_visible_when(web_page: OpenWebPage, status: 
     page = opened.page
     expect(page.locator(_element("engine_fetch_notice"))).to_be_visible()
     expect(page.locator(_element("option_row"))).to_be_hidden()
+
+
+def test_normal_engine_fetch_notice_visible_when_timeout(
+    short_timeout_web_page: OpenWebPage,
+) -> None:
+    """エンジンの情報の応答が上限までに届かないとき、取得失敗のメッセージを出し、チェックを出さない（正常系）。"""
+    # 実行
+    opened = short_timeout_web_page(hung={"/web/engine": HUNG_ALWAYS})
+
+    # 検証
+    page = opened.page
+    expect(page.locator(_element("engine_fetch_notice"))).to_be_visible()
+    expect(page.locator(_element("option_row"))).to_be_hidden()
+
+
+def test_normal_preset_fetch_notice_visible_when_timeout(
+    short_timeout_web_page: OpenWebPage,
+) -> None:
+    """用語集のプリセットの一覧の応答が上限までに届かないとき、一覧の取得失敗のメッセージを出す（正常系）。"""
+    # 実行
+    opened = short_timeout_web_page(hung={"/web/glossary-presets": HUNG_ALWAYS})
+
+    # 検証
+    expect(opened.page.locator(_element("preset_fetch_notice"))).to_be_visible()
+
+
+def test_error_send_error_notes_when_timeout(short_timeout_web_page: OpenWebPage) -> None:
+    """音声の送信の応答が上限までに届かないとき、送信失敗と再送信の案内を出す（異常系）。"""
+    # 準備
+    opened = short_timeout_web_page(hung={"/web/transcriptions": HUNG_ALWAYS})
+
+    # 実行: 録音して送信し、時間切れを待つ
+    _fail_to_send_recording(opened.page)
+
+    # 検証
+    error = opened.page.locator(_element("send_error"))
+    expect(error).to_contain_text("送信失敗")
+    expect(error).to_contain_text("PC の voice-paste に接続不可。音声は端末内に保存済み。")
+
+
+def test_normal_results_description_when_timeout(short_timeout_web_page: OpenWebPage) -> None:
+    """結果の取得の応答が上限までに届かないとき、結果を失敗にせず次の間隔で取りに行く（正常系）。"""
+    # 準備: 端末に覚えた終わっていない件の、初めの取得に応答しない
+    job_path = "/web/transcriptions/waiting"
+    opened = short_timeout_web_page(stored={RESULTS_KEY: WAITING_RESULT}, hung={job_path: 1})
+
+    # 実行: 時間切れの後に、もう一度取りに行くまで待つ
+    requested_again = opened.wait_for_requests(job_path, 2)
+
+    # 検証
+    assert requested_again
+    expect(opened.page.locator(_element("result_status"))).to_have_text("文字起こし待ち")
 
 
 @pytest.mark.parametrize("label", CHECK_LABELS)

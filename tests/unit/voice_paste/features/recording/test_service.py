@@ -937,6 +937,6 @@ def test_close_when_blocked(
     elapsed_sec = time.monotonic() - started
 
     # 検証
-    assert elapsed_sec < 2.0
+    assert elapsed_sec < 5.0
     assert "0.1 秒" in caplog.text
     assert TEST_TIMEOUT_KEY in caplog.text

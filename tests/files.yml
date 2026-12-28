@@ -1054,6 +1054,15 @@ files:
       - topic:結合テスト
       - topic:話者分離
       - topic:子プロセス
+  - path: "integration/fake_whisper_worker.py"
+    name: "偽の文字起こしワーカー"
+    description: "結合テストで本物の文字起こしワーカーの窓口が子プロセスとして起動し、最初の依頼に応答せず、起動し直した後は決めた文を返す偽物を受け持ち、文字起こしワーカーの結合テストの動き方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:結合テスト
+      - topic:文字起こし
+      - topic:子プロセス
+      - topic:タイムアウト
   - path: "integration/glossary_helpers.py"
     name: "用語集の MCP のツールの結合テストの組み立て"
     description: "一時フォルダの設定・用語集・履歴で本物の app を立て、公式の MCP Python SDK のクライアントでツールを呼ぶ組み立てを受け持ち、用語集のツールの結合テストの部品を変えるときに参照する。"

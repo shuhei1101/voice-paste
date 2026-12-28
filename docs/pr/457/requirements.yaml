@@ -82,6 +82,10 @@ docs:
     new: false
     change: 話者分離の準備の上限 140 秒の記載を更新する
     status: todo
+  - page: docs/guide/文字の補正/guide-correction-glossary-claude-code.yaml
+    new: false
+    change: プラグインの環境変数の例に、接続用のトークンを取得する待ちのタイムアウトの指定方法と、指定できる範囲を追加する
+    status: todo
 scope_out:
   - item: 録音の上限時間・周期の間隔・再送の回数と間隔・操作の間隔の見直し
     reason: 待ちの上限ではなく、要望の対象であるタイムアウトに該当しない

@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
     from voice_paste.integrations.whisper.client import WhisperWorkerClient
 
-BASE_ENVIRON: Mapping[str, str] = {"PATH": "C:/base"}
+BASE_ENVIRON: Mapping[str, str] = {"PATH": "base"}
 """窓口へ引き渡す、子プロセスの環境の元にする環境変数の既定。"""
 
 PASSED_ENV_KEY = "VOICE_PASTE_TEST_PASSED"
@@ -212,7 +212,7 @@ def test_start(
     monkeypatch.setattr(sys, "prefix", str(tmp_path))
     process = FakeProcess(ready_worker)
     fake_popen = install_popen(process)
-    client = make_client(environ={"PATH": "C:/base", PASSED_ENV_KEY: PASSED_ENV_VALUE})
+    client = make_client(environ={"PATH": "base", PASSED_ENV_KEY: PASSED_ENV_VALUE})
 
     # 実行
     client.start()
@@ -222,7 +222,7 @@ def test_start(
     environment = cast("dict[str, str]", fake_popen.calls[0][1]["env"])
     path_entries = environment["PATH"].split(os.pathsep)
     assert set(path_entries[:2]) == {str(cublas_bin), str(cudnn_bin)}
-    assert path_entries[-1] == "C:/base"
+    assert path_entries[-1] == "base"
     assert str(nvrtc_bin) not in path_entries
     assert environment[PASSED_ENV_KEY] == PASSED_ENV_VALUE
 

@@ -22,6 +22,14 @@ recording:
   cancel_grace_sec: 5.0
   # 録音の画面も文字起こし中の表示も表示せず、トレイとホットキーだけで操作するか
   hide_window: false
+  # 終わりを待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # 進行中の音量のフェードを打ち切った後
+    fade_stop_sec: 2.0
+    # 画面の消灯の抑止の子プロセスを終わらせた後と、強制終了の後のそれぞれ（Linux）
+    display_release_sec: 2.0
+    # 連続録音を停止した後の、区切りのスレッド
+    segment_stop_sec: 5.0
 
 # === ホットキー（pynput の GlobalHotKeys の書式） ===
 hotkeys:
@@ -31,10 +39,20 @@ hotkeys:
   pause: <ctrl>+<alt>+z
   # 録音の取り消し
   cancel: <ctrl>+<alt>+q
+  # 待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # 受付を停止した後の、スレッドの終わり
+    stop_sec: 0.5
+    # gsettings のコマンド 1 回の終わり（Wayland）
+    gsettings_sec: 3.0
 
 keyboard:
   # 貼り付け先へ送信する貼り付けのキー。Linux（Xorg）では、貼り付け先が端末アプリのときだけこのキーに代えて <ctrl>+<shift>+v を送信する。Windows のターミナル向けには <ctrl>+<shift>+v
   paste_key: <ctrl>+v
+  # 待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # 貼り付け先のウィンドウを確認するコマンドの終わり（Wayland）
+    focused_window_sec: 1.0
 
 # === 出力先（id は重ならない。enabled が false の出力先は確定の操作に出さず、ホットキーも登録しない） ===
 # 行は id と hotkey だけを持つ。enabled・enter_delay_sec・enter_modifiers などの既定値は各出力先の設定のモデルが持つ
@@ -161,14 +179,54 @@ api:
     min_silence_sec: 2.0
     # 完了が来ないまま開始からこの秒数が経ったところで打ち切る（再起動）。60〜86400
     session_limit_sec: 14400
+  # 待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # API サーバーが待ち受けを始めるまで
+    start_sec: 5.0
+    # 停止するときの、処理中の要求と開いたままの接続の終わり。1 以上の整数
+    stop_grace_sec: 3
+    # 停止するときの、スレッドの終わり。stop_grace_sec 以上
+    stop_sec: 5.0
+    # コールバック先への 1 回の返送の応答
+    callback_sec: 5.0
+  # 外の端末の画面へ渡す設定（再起動。画面の再読み込みで反映する）
+  web:
+    timeouts:
+      # 情報を取得する要求の応答
+      request_sec: 30.0
+      # 音声の送信を始めてから、受け付けの応答を受け取るまで
+      upload_sec: 90.0
 
 # === 話者分離・改行 ===
 diarization:
   # 最後の話者分離を終えてからこの分数がたったら、話者分離ワーカーを止める（再起動）。1〜1440
   idle_stop_minutes: 30
+  # 待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # 話者分離ワーカーの準備（モデルの取得を含む）
+    ready_sec: 60.0
+    # 音声を送信してから、結果を受け取るまで
+    result_sec: 120.0
+    # 標準入力を閉じた後と terminate の後の、それぞれの終わり
+    stop_sec: 5.0
 line_breaks:
   # 改行を指定した依頼で、この秒数以上の無音の位置で改行する（再起動）。0.3〜10
   min_silence_sec: 1.0
+
+# === 常駐サービスの起動と終了 ===
+service:
+  # 待つ上限（秒。再起動）。設定画面には出ない
+  timeouts:
+    # 起動したときの、前の常駐サービスの終わり。終了処理の待ちの、最も長い 1 件以上
+    previous_exit_sec: 30.0
+    # 起動の途中で終わるときの、配線の終わり
+    startup_cancel_sec: 10.0
+    # 実行中の定期の処理（古い履歴とログの削除など）の終わり
+    timer_stop_sec: 3.0
+    # 終了の依頼を受け付けるスレッドの終わり
+    quit_listener_stop_sec: 2.0
+    # 終了の依頼の内容が届くまで（Linux）
+    quit_request_read_sec: 1.0
 
 # === OS ごとの既定値の上書き ===
 # 動いている OS の分だけを、上の既定値に重ねる（表はキーごと、一覧は丸ごと）。

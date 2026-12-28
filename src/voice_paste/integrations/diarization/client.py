@@ -9,7 +9,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import IO, TYPE_CHECKING, cast
+from typing import IO, TYPE_CHECKING, NoReturn, cast
 
 from pydantic import JsonValue, ValidationError
 
@@ -23,6 +23,8 @@ from voice_paste.shared.types import SpeakerTurn
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from pathlib import Path
+
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 logger = logging.getLogger(__name__)
 
@@ -51,20 +53,22 @@ class DiarizationWorkerClient:
         *,
         model_id: str,
         log_dir: Path,
-        ready_timeout_sec: float,
-        stop_timeout_sec: float,
+        ready_timeout: TimeoutLimit,
+        result_timeout: TimeoutLimit,
+        stop_timeout: TimeoutLimit,
         idle_stop_sec: float,
         environ: Mapping[str, str],
         creationflags: int = 0,
         now: Callable[[], float] = time.monotonic,
     ) -> None:
-        """モデルの ID・ログの置き場所・ready と終了を待つ上限・止めるまでの使用されない秒・子プロセスの環境の元にする環境変数・起動のフラグ・時計を受ける。"""
+        """モデルの ID・ログの置き場所・ready・結果・終了を待つ上限・止めるまでの使用されない秒・子プロセスの環境の元にする環境変数・起動のフラグ・時計を受ける。"""
         self._process: subprocess.Popen[str] | None = None
         self._messages: queue.Queue[DiarizationMessage | None] = queue.Queue()
         self._model_id = model_id
         self._log_dir = log_dir
-        self._ready_timeout_sec = ready_timeout_sec
-        self._stop_timeout_sec = stop_timeout_sec
+        self._ready_timeout = ready_timeout
+        self._result_timeout = result_timeout
+        self._stop_timeout = stop_timeout
         self._idle_stop_sec = idle_stop_sec
         self._environ = environ
         self._creationflags = creationflags
@@ -177,14 +181,14 @@ class DiarizationWorkerClient:
 
     def _wait_ready(self) -> None:
         """ready・error・子プロセスの終了のどれかを待つ。ready 以外なら EngineError を送出する。"""
-        deadline = time.monotonic() + self._ready_timeout_sec
+        deadline = time.monotonic() + self._ready_timeout.sec
         while True:
             try:
                 message = self._messages.get(timeout=max(0.0, deadline - time.monotonic()))
             except queue.Empty:
                 msg = (
                     "話者分離のモデルを読み込めません: "
-                    f"ready を {self._ready_timeout_sec} 秒待ったが届かない"
+                    f"ready を {self._ready_timeout} 待ったが届かない"
                 )
                 raise EngineError(msg) from None
             # 子プロセスが ready の前に終わった
@@ -202,8 +206,12 @@ class DiarizationWorkerClient:
     def _exchange(self, audio_path: Path) -> list[SpeakerTurn]:
         """音声のパスを送信し、結果を読む。子プロセスが終わっていれば _WorkerExitedError を送出する。"""
         self._send("diarize", audio_path=str(audio_path))
+        deadline = time.monotonic() + self._result_timeout.sec
         while True:
-            message = self._messages.get()
+            try:
+                message = self._messages.get(timeout=max(0.0, deadline - time.monotonic()))
+            except queue.Empty:
+                self._stop_hung_worker()
             if message is None:
                 raise _WorkerExitedError
             if message.type == "result":
@@ -222,6 +230,18 @@ class DiarizationWorkerClient:
                 msg = f"話者分離ワーカーがエラーを返した（{message.payload.get('message')}）"
                 raise EngineError(msg)
             logger.warning("知らない種類が届いた（%s）", message.type)
+
+    def _stop_hung_worker(self) -> NoReturn:
+        """応答しない子プロセスを止め、EngineError を送出する（同じ音声は再送せず、次の依頼で起動する）。"""
+        self._raise_if_closed()
+        logger.error(
+            "話者分離ワーカーが応答しないため止めた（pid %s・結果の上限 %s）",
+            None if self._process is None else self._process.pid,
+            self._result_timeout,
+        )
+        self._halt()
+        msg = f"話者分離の結果が {self._result_timeout} 以内に届かない"
+        raise EngineError(msg)
 
     def _exit_code(self) -> int | None:
         """子プロセスの終了コード（まだ終わっていなければ None）。"""
@@ -266,16 +286,18 @@ class DiarizationWorkerClient:
         """標準入力を閉じて終了を待ち、待ちきれなければ terminate・kill で止める。"""
         self._close_stdin(process)
         try:
-            process.wait(timeout=self._stop_timeout_sec)
+            process.wait(timeout=self._stop_timeout.sec)
             return
         except subprocess.TimeoutExpired:
-            logger.warning("話者分離ワーカーが終了しないので止めた（terminate）")
+            logger.warning(
+                "話者分離ワーカーが終了しないので止めた（terminate・%s）", self._stop_timeout
+            )
         process.terminate()
         try:
-            process.wait(timeout=self._stop_timeout_sec)
+            process.wait(timeout=self._stop_timeout.sec)
             return
         except subprocess.TimeoutExpired:
-            logger.warning("話者分離ワーカーが終了しないので止めた（kill）")
+            logger.warning("話者分離ワーカーが終了しないので止めた（kill・%s）", self._stop_timeout)
         process.kill()
 
     def _halt(self) -> None:
@@ -288,7 +310,7 @@ class DiarizationWorkerClient:
         if process.poll() is None:
             process.terminate()
             try:
-                process.wait(timeout=self._stop_timeout_sec)
+                process.wait(timeout=self._stop_timeout.sec)
             except subprocess.TimeoutExpired:
                 process.kill()
         self._close_stdin(process)

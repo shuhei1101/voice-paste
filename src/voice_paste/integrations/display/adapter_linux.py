@@ -8,8 +8,12 @@ from __future__ import annotations
 import logging
 import subprocess
 import threading
+from typing import TYPE_CHECKING
 
 from voice_paste.shared.errors import DisplayInhibitError
+
+if TYPE_CHECKING:
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +28,6 @@ INHIBIT_COMMAND: tuple[str, ...] = (
     "cat",
 )
 """gnome-session のアイドルを抑止し、標準入力のパイプが閉じるまで続ける子プロセス。`--inhibit-only` は自分から終わらず、常駐アプリの異常終了で抑止が残るため使用しない。"""
-
-RELEASE_WAIT_SEC: float = 2.0
-"""パイプを閉じた後に子プロセスの終わりを待つ上限（秒）。過ぎたら強制終了する。"""
 
 # 子プロセスを守るロック
 _lock = threading.Lock()
@@ -55,8 +56,8 @@ def inhibit_display_linux() -> None:
             raise DisplayInhibitError(msg) from error
 
 
-def release_display_linux() -> None:
-    """抑止の子プロセスを終わらせる。先に終わっていれば、抑止できていなかったとして DisplayInhibitError を送出する。"""
+def release_display_linux(*, timeout: TimeoutLimit) -> None:
+    """抑止の子プロセスを終わらせ、終わりを上限まで待つ。先に終わっていれば、抑止できていなかったとして DisplayInhibitError を送出する。"""
     global _process
     with _lock:
         if _process is None:
@@ -77,8 +78,20 @@ def release_display_linux() -> None:
         if process.stdin is not None:
             process.stdin.close()
         try:
-            process.wait(RELEASE_WAIT_SEC)
+            process.wait(timeout.sec)
+            return
         except subprocess.TimeoutExpired:
-            logger.warning("画面の消灯の抑止の子プロセスが終わらず強制終了した")
-            process.kill()
-            process.wait()
+            logger.warning(
+                "画面の消灯の抑止の子プロセスが %s 待っても終わらず強制終了した", timeout
+            )
+        process.kill()
+
+        # 3. 強制終了の後も終わらなければ、手放して戻る
+        try:
+            process.wait(timeout.sec)
+        except subprocess.TimeoutExpired:
+            logger.warning(
+                "強制終了した子プロセスの終わりを %s 以内に確認できない（pid %s）",
+                timeout,
+                process.pid,
+            )

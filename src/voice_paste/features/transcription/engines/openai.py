@@ -9,6 +9,7 @@ from voice_paste.features.transcription.types import EngineOutput
 from voice_paste.integrations.openai.credentials import read_openai_api_key
 from voice_paste.integrations.openai.settings import OpenAISettings
 from voice_paste.integrations.openai.transcriber import OpenAITranscriber
+from voice_paste.shared.timeouts import get_timeout
 from voice_paste.shared.types import TranscriptLine
 
 if TYPE_CHECKING:
@@ -19,6 +20,9 @@ if TYPE_CHECKING:
     from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
+
+TIMEOUTS_KEY: str = "transcription.openai.timeouts"
+"""OpenAI API のタイムアウトのまとまりの設定のキー。"""
 
 
 def start_openai(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
@@ -31,7 +35,12 @@ def start_openai(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None]]:
 
     # 2. 設定と API キーで文字起こしを作る
     settings = get_engine_settings(deps.settings, "openai", OpenAISettings)
-    transcriber = OpenAITranscriber(settings=settings, api_key=api_key)
+    transcriber = OpenAITranscriber(
+        settings=settings,
+        api_key=api_key,
+        connect_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.connect_sec"),
+        response_timeout=get_timeout(deps.settings, f"{TIMEOUTS_KEY}.response_sec"),
+    )
     logger.info("文字起こしのエンジンは OpenAI API（%s）", settings.model)
 
     # 3. 止めるものは無いため、何もしない関数を引き渡す

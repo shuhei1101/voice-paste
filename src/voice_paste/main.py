@@ -102,6 +102,7 @@ from voice_paste.runtime.timer import RepeatingTimer
 from voice_paste.server.app import build_fastapi
 from voice_paste.server.runner import ApiServerRunner
 from voice_paste.server.token import create_token, write_token_file
+from voice_paste.server.web_page import WebPageSettings
 from voice_paste.shared.constants import AppPaths, resolve_app_paths
 from voice_paste.shared.errors import (
     AudioUnreadableError,
@@ -136,6 +137,7 @@ from voice_paste.shared.settings import (
     reset_settings,
     save_settings,
 )
+from voice_paste.shared.timeouts import TimeoutLimit, get_timeout, timeout_setting_keys
 from voice_paste.shared.types import (
     AudioSource,
     Entry,
@@ -168,12 +170,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from types import FrameType
 
-    from voice_paste.features.recording.types import (
-        InhibitDisplayFn,
-        LowerVolumeFn,
-        ReleaseDisplayFn,
-        RestoreVolumeFn,
-    )
+    from voice_paste.features.recording.types import InhibitDisplayFn
     from voice_paste.features.web_transcription.types import (
         AlignLineStartsFn,
         CorrectLinesFn,
@@ -199,9 +196,6 @@ QT_PLATFORM_ENV: str = "QT_QPA_PLATFORM"
 QT_PLATFORM_XCB: str = "xcb"
 """Wayland のセッションで使う Qt のプラットフォーム（XWayland）。ネイティブの wayland では画面が設定の位置に置けず、貼り付け先のフォーカスを取る。"""
 
-API_START_TIMEOUT_SEC: float = 5.0
-"""ApiServerRunner.start が started を待つ上限。uvicorn の起動の実測が無いため仮に置く。"""
-
 SESSION_LIMIT_CHECK_INTERVAL_SEC: float = 1.0
 """上限での打ち切りを確かめる間隔。打ち切りの遅れはこの間隔までで、上限時間に対して無視できる。"""
 
@@ -213,9 +207,6 @@ GLOSSARIES_DIR_NAME: str = "glossaries"
 
 WAKE_INTERVAL_MS: int = 200
 """Qt のイベントループの中で Python のシグナルのハンドラが動くようにする、空の QTimer の間隔。PoC で 200 ms なら Ctrl+Break から 0.3 秒で終わった。"""
-
-SINGLE_INSTANCE_TIMEOUT_SEC: float = 61.0
-"""acquire_single_instance に渡す、前のプロセスが排他を放すのを待つ上限。非機能要件の前の常駐サービスの終わりを待つ時間の決定値。"""
 
 SETTINGS_MODEL: type[Settings] = build_settings_model(
     [spec.settings_model for spec in OUTPUTS if spec.settings_model is not None],
@@ -230,9 +221,6 @@ SETTINGS_MODEL: type[Settings] = build_settings_model(
 WEB_TMP_DIR_NAME: str = "web"
 """ブラウザから受けた音声を書く一時のフォルダの名前（`{tmp_dir}` の下）。"""
 
-STARTUP_CANCEL_TIMEOUT_SEC: float = 5.0
-"""配線の間に抜けたときに、配線のスレッドの終わりを待つ秒数。ワーカーの終わりを WORKER_STOP_TIMEOUT_SEC の 2 回待ってから kill するまでに、配線が StartupError で終わる余裕の 1 秒を加えた値。"""
-
 STARTUP_THREAD_NAME: str = "startup-build"
 """配線を流すスレッドの名前。"""
 
@@ -241,12 +229,6 @@ PURGE_INTERVAL_SEC: float = 86400.0
 
 IDLE_CHECK_INTERVAL_SEC: float = 60.0
 """RepeatingTimer が DiarizationWorkerClient.stop_if_idle を呼ぶ間隔。止める遅れはこの間隔までで、分単位の設定に対して無視できる。"""
-
-DIARIZATION_READY_TIMEOUT_SEC: float = 140.0
-"""話者分離ワーカーの起動（最初の起動のモデルの取得を含む）から ready を待つ上限。非機能要件の話者分離ワーカーの準備を待つ時間の決定値。"""
-
-DIARIZATION_STOP_TIMEOUT_SEC: float = 2.0
-"""話者分離ワーカーへ終了を指示した後に、プロセスの終了を待つ上限（超えたら terminate・kill する）。非機能要件の話者分離ワーカーの終わりを待つ時間の決定値。"""
 
 SECONDS_PER_MINUTE: int = 60
 """設定の分を秒にする係数。"""
@@ -266,20 +248,20 @@ class PlatformAdapters:
     select_platform_adapters が作る。OS を見て実装を選ぶのはここだけで、各モジュールは sys.platform を見ない。
     """
 
-    acquire_single_instance: Callable[[str, float], SingleInstanceLock | LinuxSingleInstanceLock]
-    """単一インスタンスの確保（名前・待つ上限）。"""
+    acquire_single_instance: Callable[..., SingleInstanceLock | LinuxSingleInstanceLock]
+    """単一インスタンスの確保（名前・前のプロセスの終わりを待つ上限・listener_stop_timeout・request_read_timeout）。"""
 
-    lower_volume: LowerVolumeFn | None
-    """録音中に音量を下げる（Windows）。Linux は None（build_handlers が OS_UNAVAILABLE_FEATURES の Feature.LOWER_VOLUME を見て、何もしない関数を渡す）。"""
+    lower_volume: Callable[..., float] | None
+    """録音中に音量を下げる（Windows）。Linux は None（build_handlers が OS_UNAVAILABLE_FEATURES の Feature.LOWER_VOLUME を見て、何もしない関数を渡す）。build_handlers が stop_timeout を部分適用する。"""
 
-    restore_volume: RestoreVolumeFn | None
-    """下げた音量を戻す（Windows）。Linux は None。"""
+    restore_volume: Callable[..., None] | None
+    """下げた音量を戻す（Windows）。Linux は None。build_handlers が stop_timeout を部分適用する。"""
 
     inhibit_display: InhibitDisplayFn
     """録音の間、画面の消灯を抑止する（Windows は電源要求、Linux は gnome-session-inhibit）。"""
 
-    release_display: ReleaseDisplayFn
-    """画面の消灯の抑止を解除する。"""
+    release_display: Callable[..., None]
+    """画面の消灯の抑止を解除する。build_handlers が timeout を部分適用する。"""
 
     open_app_window: Callable[[str], None]
     """ブラウザ添付のプリセットの画面を開く。"""
@@ -297,21 +279,53 @@ class PlatformAdapters:
     """Enter の送信（Windows と Linux の Xorg のセッションは send_enter、Wayland のセッションは UInputKeyboard.send_enter）。"""
 
     create_hotkey_listener: Callable[
-        [str, SingleInstanceLock | LinuxSingleInstanceLock], HotkeyListener | GnomeShortcutListener
+        [str, SingleInstanceLock | LinuxSingleInstanceLock, Settings],
+        HotkeyListener | GnomeShortcutListener,
     ]
-    """ホットキーの受付を作る（排他の名前・取った排他を受ける。Windows と Linux の Xorg のセッションは引数を使わず HotkeyListener()、Wayland のセッションは GnomeShortcutListener）。"""
+    """ホットキーの受付を作る（排他の名前・取った排他・設定を受ける。Windows と Linux の Xorg のセッションは HotkeyListener、Wayland のセッションは GnomeShortcutListener）。"""
 
     qt_platform: str | None
     """Qt のプラットフォーム（main が QT_QPA_PLATFORM に入れる）。Wayland のセッションは `xcb`（XWayland）、ほかは None（Qt に任せる）。"""
 
-    open_key_sender: Callable[[], None]
-    """キーの送信の機器を開く（Wayland のセッションは UInputKeyboard.open。開けなければ DeliveryError を送出する）。ほかは何もしない関数。"""
+    open_key_sender: Callable[[TimeoutLimit], None]
+    """キーの送信の機器を開く（フォーカスしているウィンドウの確認を待つ上限を受ける。Wayland のセッションは UInputKeyboard.open。開けなければ DeliveryError を送出する）。ほかは何もしない関数。"""
 
     close_key_sender: Callable[[], None]
     """キーの送信の機器を閉じる（Wayland のセッションは UInputKeyboard.close）。ほかは何もしない関数。"""
 
     validate_hotkeys: Callable[[Iterable[str]], None]
     """設定の保存の前に、ホットキーを動いているセッションの受付で受け付けられるかを確かめる（Windows と Linux の Xorg のセッションは validate_hotkeys、Wayland のセッションは validate_gnome_hotkeys）。"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SingleInstanceLimits:
+    """単一インスタンスの確保へ渡す 3 つの上限。"""
+
+    previous_exit: TimeoutLimit
+    """前の常駐サービスの終わりを待つ上限。"""
+
+    listener_stop: TimeoutLimit
+    """終了の依頼を受け付けるスレッドの終わりを待つ上限。"""
+
+    request_read: TimeoutLimit
+    """終了の依頼の内容が届くまで待つ上限。"""
+
+
+PREVIOUS_EXIT_KEY: str = "service.timeouts.previous_exit_sec"
+"""前の常駐サービスの終わりを待つ上限の設定のキー。"""
+
+QUIT_LISTENER_STOP_KEY: str = "service.timeouts.quit_listener_stop_sec"
+"""終了の依頼を受け付けるスレッドの終わりを待つ上限の設定のキー。"""
+
+QUIT_REQUEST_READ_KEY: str = "service.timeouts.quit_request_read_sec"
+"""終了の依頼の内容が届くまで待つ上限の設定のキー。"""
+
+FALLBACK_EXIT_LIMITS: SingleInstanceLimits = SingleInstanceLimits(
+    previous_exit=TimeoutLimit(sec=30.0, key=PREVIOUS_EXIT_KEY),
+    listener_stop=TimeoutLimit(sec=2.0, key=QUIT_LISTENER_STOP_KEY),
+    request_read=TimeoutLimit(sec=1.0, key=QUIT_REQUEST_READ_KEY),
+)
+"""設定を読めないときの排他の待ちの上限（既定の設定と同じ値）。設定を読めないことをトレイで知らせるために、排他の確保を続ける。"""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -339,6 +353,9 @@ class Handlers:
     recorder_level: Callable[[], float]
     """録音中の音量（Recorder.level）。録音の画面の波形に使う。"""
 
+    recorder_close: Callable[[], None]
+    """録音の片付け（下げた音量と画面の消灯の抑止を戻す操作）の終わりを待つ。終了時に録音を捨てた後で呼ぶ。"""
+
     stop_engine: Callable[[], None]
     """文字起こしのエンジンを止める。終了時に呼ぶ。"""
 
@@ -349,8 +366,12 @@ class Handlers:
     """話者分離ワーカーの窓口。使用されない時間の確かめのタイマーと終了で main が呼ぶ（ワーカーは最初に話者分離を指定した依頼で起動する）。"""
 
 
-def _do_nothing() -> None:
-    """キーの送信の機器を開く・閉じる必要が無い OS・セッションで、開く・閉じるの代わりに何もしない。"""
+def _open_nothing(_focused_window_timeout: TimeoutLimit) -> None:
+    """キーの送信の機器を開く必要が無い OS・セッションで、開く代わりに何もしない。"""
+
+
+def _close_nothing() -> None:
+    """キーの送信の機器を閉じる必要が無い OS・セッションで、閉じる代わりに何もしない。"""
 
 
 def select_platform_adapters(
@@ -366,12 +387,28 @@ def select_platform_adapters(
         from voice_paste.integrations.volume.adapter import lower_volume, restore_volume
         from voice_paste.runtime.single_instance import acquire_single_instance
 
+        def acquire(
+            name: str,
+            timeout: TimeoutLimit,
+            *,
+            listener_stop_timeout: TimeoutLimit,
+            request_read_timeout: TimeoutLimit,
+        ) -> SingleInstanceLock:
+            """Win32 の排他を確保する。"""
+            return acquire_single_instance(
+                name, timeout, listener_stop_timeout=listener_stop_timeout
+            )
+
+        def release(*, timeout: TimeoutLimit) -> None:
+            """画面の消灯の抑止を解除する。"""
+            release_display()
+
         return PlatformAdapters(
-            acquire_single_instance=acquire_single_instance,
+            acquire_single_instance=acquire,
             lower_volume=lower_volume,
             restore_volume=restore_volume,
             inhibit_display=inhibit_display,
-            release_display=release_display,
+            release_display=release,
             open_app_window=open_app_window,
             worker_creationflags=CREATE_NO_WINDOW,
             relaunch=partial(relaunch, os_kind=OsKind.WINDOWS),
@@ -379,8 +416,8 @@ def select_platform_adapters(
             send_enter=send_enter,
             create_hotkey_listener=_create_pynput_listener,
             qt_platform=None,
-            open_key_sender=_do_nothing,
-            close_key_sender=_do_nothing,
+            open_key_sender=_open_nothing,
+            close_key_sender=_close_nothing,
             validate_hotkeys=validate_hotkeys,
         )
 
@@ -412,8 +449,10 @@ def select_platform_adapters(
             send_paste=keyboard.send_paste,
             send_enter=keyboard.send_enter,
             # GNOME のショートカットは Linux の単一インスタンスの排他のソケットで受ける
-            create_hotkey_listener=lambda name, lock: GnomeShortcutListener(
-                name, cast("LinuxSingleInstanceLock", lock)
+            create_hotkey_listener=lambda name, lock, settings: GnomeShortcutListener(
+                name,
+                cast("LinuxSingleInstanceLock", lock),
+                get_timeout(settings, "hotkeys.timeouts.gsettings_sec"),
             ),
             qt_platform=QT_PLATFORM_XCB,
             open_key_sender=keyboard.open,
@@ -439,17 +478,32 @@ def select_platform_adapters(
         send_enter=send_enter,
         create_hotkey_listener=_create_pynput_listener,
         qt_platform=None,
-        open_key_sender=_do_nothing,
-        close_key_sender=_do_nothing,
+        open_key_sender=_open_nothing,
+        close_key_sender=_close_nothing,
         validate_hotkeys=validate_hotkeys,
     )
 
 
 def _create_pynput_listener(
-    _name: str, _lock: SingleInstanceLock | LinuxSingleInstanceLock
+    _name: str, _lock: SingleInstanceLock | LinuxSingleInstanceLock, settings: Settings
 ) -> HotkeyListener:
     """pynput のホットキーの受付を作る（排他の名前と排他は使わない）。Windows と Linux の Xorg のセッションの create_hotkey_listener。"""
-    return HotkeyListener()
+    return HotkeyListener(get_timeout(settings, "hotkeys.timeouts.stop_sec"))
+
+
+def read_single_instance_limits(paths: AppPaths) -> SingleInstanceLimits:
+    """排他を取る前に設定を読み、排他の待ちの上限を返却する。ファイルへ書き込まない。"""
+    try:
+        settings = load_settings(paths, SETTINGS_MODEL, migrate=False)
+    except SettingsError as error:
+        # 読めない理由は、排他を取った後の読み込みがトレイで知らせる
+        logger.warning("設定を読めないため、排他の待ちの上限に固定の値を使用する（%s）", error)
+        return FALLBACK_EXIT_LIMITS
+    return SingleInstanceLimits(
+        previous_exit=get_timeout(settings, PREVIOUS_EXIT_KEY),
+        listener_stop=get_timeout(settings, QUIT_LISTENER_STOP_KEY),
+        request_read=get_timeout(settings, QUIT_REQUEST_READ_KEY),
+    )
 
 
 def parse_args(argv: list[str]) -> CliArgs:
@@ -655,8 +709,9 @@ def build_handlers(
     diarization_client = DiarizationWorkerClient(
         model_id=DIARIZATION_MODEL_ID,
         log_dir=paths.log_dir,
-        ready_timeout_sec=DIARIZATION_READY_TIMEOUT_SEC,
-        stop_timeout_sec=DIARIZATION_STOP_TIMEOUT_SEC,
+        ready_timeout=get_timeout(settings, "diarization.timeouts.ready_sec"),
+        result_timeout=get_timeout(settings, "diarization.timeouts.result_sec"),
+        stop_timeout=get_timeout(settings, "diarization.timeouts.stop_sec"),
         idle_stop_sec=settings.diarization.idle_stop_minutes * SECONDS_PER_MINUTE,
         environ=environ,
         creationflags=adapters.worker_creationflags,
@@ -689,6 +744,8 @@ def build_handlers(
         return transcribe_lines(audio_path, on_progress, options, source).text
 
     # 4. 録音機に音量と画面の消灯の抑止とマイクの入力の関数と、SettingsStore から録音の設定を返す関数と、VAD のセッションを部分適用した話し声の判定を作る関数を渡す
+    fade_stop_timeout = get_timeout(settings, "recording.timeouts.fade_stop_sec")
+    display_timeout = get_timeout(settings, "recording.timeouts.display_release_sec")
     # 音量を下げる機能を使えない OS か
     if (
         Feature.LOWER_VOLUME in unavailable
@@ -698,15 +755,17 @@ def build_handlers(
         # 使えない（OS が機能を持たないか、音量の関数が無い）: 音量を変えない関数を渡す
         lower_volume, restore_volume = lower_volume_noop, restore_volume_noop
     else:
-        lower_volume, restore_volume = adapters.lower_volume, adapters.restore_volume
+        lower_volume = partial(adapters.lower_volume, stop_timeout=fade_stop_timeout)
+        restore_volume = partial(adapters.restore_volume, stop_timeout=fade_stop_timeout)
     recorder = Recorder(
         lower_volume=lower_volume,
         restore_volume=restore_volume,
         inhibit_display=adapters.inhibit_display,
-        release_display=adapters.release_display,
+        release_display=partial(adapters.release_display, timeout=display_timeout),
         open_input=open_input,
         get_settings=lambda: store.get().recording,
         create_speech_detector=partial(StreamingVad, vad_session),
+        segment_stop_timeout=get_timeout(settings, "recording.timeouts.segment_stop_sec"),
     )
 
     # 5. 出力先とプリセットの種類を配線し、届けるたびに SettingsStore からオンの出力先の ID を引いて、Session を分けて渡すアダプタを作る
@@ -847,6 +906,9 @@ def build_handlers(
             start_local_session, session_manager=session_manager, notify=notify
         ),
         recorder_level=recorder.level,
+        recorder_close=partial(
+            recorder.close, volume_timeout=fade_stop_timeout, display_timeout=display_timeout
+        ),
         stop_engine=stop_engine,
         active_engine=active_engine,
         diarization_client=diarization_client,
@@ -1198,9 +1260,11 @@ def _preset_kind_titles() -> dict[str, str]:
 
 
 def _hidden_setting_keys() -> frozenset[str]:
-    """動いている OS で設定画面に出さない欄のキー（使用できない機能とエンジンの設定のキー）を返却する。"""
-    return hidden_setting_keys(unavailable_features(CURRENT_OS)) | hidden_engine_setting_keys(
-        CURRENT_OS
+    """設定画面に出さない欄のキー（動いている OS で使用できない機能とエンジンの設定のキーと、全てのタイムアウトのまとまり）を返却する。"""
+    return (
+        hidden_setting_keys(unavailable_features(CURRENT_OS))
+        | hidden_engine_setting_keys(CURRENT_OS)
+        | timeout_setting_keys(SETTINGS_MODEL)
     )
 
 
@@ -1417,8 +1481,8 @@ class StartupBuild(QObject):
         if cancelled:
             stop()
 
-    def cancel(self, timeout_sec: float) -> None:
-        """控えたエンジンを止め、配線のスレッドの終わりを待つ。以降は done を送出しない。"""
+    def cancel(self, timeout: TimeoutLimit) -> None:
+        """控えたエンジンを止め、配線のスレッドの終わりを上限まで待つ。以降は done を送出しない。"""
         # 1. 取り消したことにして、控えた止める関数を引く
         with self._lock:
             self._cancelled = True
@@ -1431,9 +1495,9 @@ class StartupBuild(QObject):
         # 3. スレッドの終わりを待つ（待ちきれなければ、そのまま戻る）
         if self._thread is None:
             return
-        self._thread.join(timeout_sec)
+        self._thread.join(timeout.sec)
         if self._thread.is_alive():
-            logger.warning("起動の配線が終わらないまま終える")
+            logger.warning("起動の配線が %s 待っても終わらないまま終える", timeout)
 
 
 class _ExitRequest:
@@ -1468,6 +1532,8 @@ class _Running:
     """画面の振り分け。Qt の部品は参照が切れると消えるため、終わりまで持つ。"""
     startup: StartupBuild | None = None
     """配線のスレッド。参照が切れると消えるため、終わりまで持つ。"""
+    startup_cancel_timeout: TimeoutLimit | None = None
+    """配線の間に抜けたときに、配線のスレッドの終わりを待つ上限（配線を始めるときに入る）。"""
     building: bool = False
     """配線を流していて、まだ結果を受けていないか。"""
 
@@ -1475,9 +1541,13 @@ class _Running:
 def _stop_all(running: _Running, tray: Tray) -> None:
     """新しい開始が来ないように入口とタイマーを先に止め、録音を捨て、エンジンを止め、トレイを削除する。"""
     # 配線を流している間に抜けた: 控えたエンジンを止め、配線のスレッドの終わりを待つ
-    if running.building and running.startup is not None:
+    if (
+        running.building
+        and running.startup is not None
+        and running.startup_cancel_timeout is not None
+    ):
         running.building = False
-        running.startup.cancel(STARTUP_CANCEL_TIMEOUT_SEC)
+        running.startup.cancel(running.startup_cancel_timeout)
     if running.hotkey_listener is not None:
         running.hotkey_listener.stop()
     for timer in running.timers:
@@ -1486,6 +1556,8 @@ def _stop_all(running: _Running, tray: Tray) -> None:
         running.runner.stop()
     if running.handlers is not None:
         running.handlers.session_manager.close()
+        # 録音の片付け（下げた音量と画面の消灯の抑止を戻す操作）の終わりを待つ
+        running.handlers.recorder_close()
         # ブラウザの音声のキューを始めていれば閉じる
         if running.handlers.web_api is not None:
             running.handlers.web_api.queue.close()
@@ -1550,8 +1622,14 @@ def main(
     )
     unavailable = unavailable_features(CURRENT_OS)
     lock_name = instance_name(paths.settings_file.parent)
+    limits = read_single_instance_limits(paths)
     try:
-        lock = adapters.acquire_single_instance(lock_name, SINGLE_INSTANCE_TIMEOUT_SEC)
+        lock = adapters.acquire_single_instance(
+            lock_name,
+            limits.previous_exit,
+            listener_stop_timeout=limits.listener_stop,
+            request_read_timeout=limits.request_read,
+        )
     except StartupError as error:
         # トレイを出す前のため、ログにだけ残して終わる
         logger.exception("起動に失敗した（%s）", error)
@@ -1677,6 +1755,7 @@ def _start_services(
     bridge.notified.connect(tray.show_failure, Qt.ConnectionType.QueuedConnection)
     startup = StartupBuild()
     running.startup = startup
+    running.startup_cancel_timeout = get_timeout(settings, "service.timeouts.startup_cancel_sec")
     running.building = True
 
     def on_startup_done(result: Handlers | StartupError) -> None:
@@ -1739,7 +1818,7 @@ def _finish_startup(
     running.handlers = handlers
 
     # 画面を作って知らせの受け手につなぐ（API の待ち受けを始められない知らせを取りこぼさないよう、API より先に）
-    hotkey_listener = adapters.create_hotkey_listener(lock_name, lock)
+    hotkey_listener = adapters.create_hotkey_listener(lock_name, lock, settings)
     running.hotkey_listener = hotkey_listener
     save_settings_fn = partial(
         apply_settings,
@@ -1786,9 +1865,18 @@ def _finish_startup(
         glossary_tools=handlers.glossary_tools,
         web_api=handlers.web_api,
         allowed_web_origins=settings.api.allowed_web_origins,
+        web_page_settings=WebPageSettings(
+            request_timeout_sec=settings.api.web.timeouts.request_sec,
+            upload_timeout_sec=settings.api.web.timeouts.upload_sec,
+        ),
     )
-    runner = ApiServerRunner(fastapi_app, port)
-    if runner.start(API_START_TIMEOUT_SEC):
+    runner = ApiServerRunner(
+        fastapi_app,
+        port,
+        stop_grace_sec=settings.api.timeouts.stop_grace_sec,
+        stop_timeout=get_timeout(settings, "api.timeouts.stop_sec"),
+    )
+    if runner.start(get_timeout(settings, "api.timeouts.start_sec")):
         running.runner = runner
         write_token_file(paths.token_file, port, token)
     else:
@@ -1811,17 +1899,22 @@ def _finish_startup(
     # キーの送信の機器を開く（開けなければ貼り付けを使えないことを知らせて続ける。「コピーのみ」は使える）
     running.close_key_sender = adapters.close_key_sender
     try:
-        adapters.open_key_sender()
+        adapters.open_key_sender(get_timeout(settings, "keyboard.timeouts.focused_window_sec"))
     except DeliveryError as error:
         logger.exception("キーの送信の機器を開けなかった（%s）", error)
         tray.show_failure("paste_unavailable", str(error))
+    timer_stop_timeout = get_timeout(settings, "service.timeouts.timer_stop_sec")
     limit_timer = RepeatingTimer(
-        handlers.session_manager.truncate_if_expired, SESSION_LIMIT_CHECK_INTERVAL_SEC
+        handlers.session_manager.truncate_if_expired,
+        SESSION_LIMIT_CHECK_INTERVAL_SEC,
+        timer_stop_timeout,
     )
     limit_timer.start()
     running.timers.append(limit_timer)
     # 使用されない話者分離ワーカーの停止
-    idle_timer = RepeatingTimer(handlers.diarization_client.stop_if_idle, IDLE_CHECK_INTERVAL_SEC)
+    idle_timer = RepeatingTimer(
+        handlers.diarization_client.stop_if_idle, IDLE_CHECK_INTERVAL_SEC, timer_stop_timeout
+    )
     idle_timer.start()
     running.timers.append(idle_timer)
     # 常駐中の古いログと履歴の削除（設定は呼ぶたびに引き、設定画面で変えた保持期間を次の回から効かせる）
@@ -1833,6 +1926,7 @@ def _finish_startup(
             paths,
         ),
         PURGE_INTERVAL_SEC,
+        timer_stop_timeout,
     )
     purge_timer.start()
     running.timers.append(purge_timer)

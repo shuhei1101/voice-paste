@@ -13,13 +13,12 @@ from voice_paste.shared.errors import VolumeControlError
 if TYPE_CHECKING:
     from pycaw.pycaw import IAudioEndpointVolume
 
+    from voice_paste.shared.timeouts import TimeoutLimit
+
 logger = logging.getLogger(__name__)
 
 FADE_STEPS: int = 30
 """音量を変えるときに分けるステップの数。"""
-
-FADE_JOIN_TIMEOUT_SEC: float = 1.0
-"""進行中のフェードを打ち切るときに、そのスレッドの終わりを待つ上限（秒）。"""
 
 SINGLE_WRITE_MAX_DELTA: float = 0.005
 """今の音量と目標の差がこれ未満なら、ステップに分けず 1 回で書く。"""
@@ -32,11 +31,11 @@ _fade_stop: threading.Event = threading.Event()
 _fade_target: float | None = None
 
 
-def lower_volume(ratio: float, fade_sec: float) -> float:
+def lower_volume(ratio: float, fade_sec: float, *, stop_timeout: TimeoutLimit) -> float:
     """今のマスター音量に ratio を掛けた音量へ fade_sec をかけて下げ始め、下げる前の音量を返す。"""
     with _volume_lock:
         # 1. 進行中のフェードを打ち切る
-        cancelled_target = cancel_fade()
+        cancelled_target = cancel_fade(stop_timeout)
 
         # 2. 下げる前の音量を決める。戻している途中なら、戻しの目標の音量にする
         volume_before = cancelled_target if cancelled_target is not None else _read_master_volume()
@@ -46,11 +45,11 @@ def lower_volume(ratio: float, fade_sec: float) -> float:
         return volume_before
 
 
-def restore_volume(volume: float, fade_sec: float) -> None:
+def restore_volume(volume: float, fade_sec: float, *, stop_timeout: TimeoutLimit) -> None:
     """マスター音量を volume へ fade_sec をかけて戻し始める。"""
     with _volume_lock:
         # 下げている途中のフェードも打ち切ってから、戻す音量へ変える
-        cancel_fade()
+        cancel_fade(stop_timeout)
         fade_to(_clamp(volume), fade_sec)
 
 
@@ -144,8 +143,8 @@ def _run_fade(target: float, fade_sec: float, stop: threading.Event) -> None:
         comtypes.CoUninitialize()
 
 
-def cancel_fade() -> float | None:
-    """進行中のフェードに打ち切りを知らせて終わりを待ち、そのフェードの目標の音量を返す。"""
+def cancel_fade(stop_timeout: TimeoutLimit) -> float | None:
+    """進行中のフェードに打ち切りを知らせて終わりを上限まで待ち、そのフェードの目標の音量を返す。"""
     global _fade_target
 
     # 進行中のフェードが無ければ何もしない
@@ -156,7 +155,10 @@ def cancel_fade() -> float | None:
 
     # 打ち切りを知らせ、スレッドの終わりを待つ
     _fade_stop.set()
-    thread.join(FADE_JOIN_TIMEOUT_SEC)
+    thread.join(stop_timeout.sec)
+    # 終わらない: 手放して続ける（次に書くフェードと、音量が前後することがある）
+    if thread.is_alive():
+        logger.warning("音量のフェードが %s 待っても終わらないため手放した", stop_timeout)
     target = _fade_target
     _fade_target = None
     return target

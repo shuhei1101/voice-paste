@@ -26,7 +26,7 @@ concurrency:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: ${{ fromJSON('{"unit":82,"integration":26,"frontend-unit":15}')[inputs.layer] }}
+    timeout-minutes: ${{ fromJSON('{"unit":20,"integration":20,"frontend-unit":10}')[inputs.layer] }}
     defaults:
       run:
         shell: bash
@@ -67,8 +67,8 @@ jobs:
           PATHS: ${{ inputs.paths }}
         run: |
           case "$LAYER" in
-            unit) folder=tests/unit; limit=190 ;;
-            integration) folder=tests/integration; limit=110 ;;
+            unit) folder=tests/unit; limit=60 ;;
+            integration) folder=tests/integration; limit=60 ;;
             frontend-unit) folder=frontend/src ;;
           esac
           read -r -a targets <<< "$PATHS"

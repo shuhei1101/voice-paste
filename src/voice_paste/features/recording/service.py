@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+from functools import partial
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -16,6 +17,7 @@ from voice_paste.shared.errors import (
     MicrophoneUnavailableError,
     VolumeControlError,
 )
+from voice_paste.shared.serial_worker import SerialWorker
 from voice_paste.shared.types import OnContinuousFailedFn, OnSegmentFn, Recording
 
 if TYPE_CHECKING:
@@ -32,6 +34,7 @@ if TYPE_CHECKING:
         RestoreVolumeFn,
     )
     from voice_paste.shared.settings import RecordingSettings
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +47,22 @@ INT16_MAX: int = int(np.iinfo(np.int16).max)
 SEGMENT_THREAD_NAME: str = "recording-segmenter"
 """連続録音で、待ち行列の音を Segmenter へ流すスレッドの名前。"""
 
+VOLUME_THREAD_NAME: str = "recording-volume"
+"""音量の操作を順に実行するスレッドの名前。"""
+
+DISPLAY_THREAD_NAME: str = "recording-display"
+"""画面の消灯の抑止・解除を順に実行するスレッドの名前。"""
+
 _DISCARD_MARK: np.ndarray = np.zeros(0, dtype=np.int16)
 """待ち行列に積む、残りを区間にせずにスレッドを終えるマーカー（None は残りを区切って終えるマーカー。中身ではなく同じ物かで比べる）。"""
 
 
 class Recorder:
-    """開いているマイクの入力と貯めた音、下げる前の音量、画面の消灯を抑止しているかを持つ録音機。"""
+    """開いているマイクの入力と貯めた音、下げる前の音量、画面の消灯を抑止しているかを持つ録音機。
+
+    音量の操作と画面の消灯の抑止・解除は、それぞれ専用のスレッドへ呼び出した順に積み、終わりを待たずに戻る
+    （録音の開始と確定は画面のスレッドが呼ぶため、進行中のフェードと抑止の子プロセスの終わりで画面を止めない）。
+    """
 
     def __init__(
         self,
@@ -61,8 +74,9 @@ class Recorder:
         open_input: OpenInputFn,
         get_settings: Callable[[], RecordingSettings],
         create_speech_detector: CreateSpeechDetectorFn,
+        segment_stop_timeout: TimeoutLimit,
     ) -> None:
-        """音量を下げる・戻す関数、画面の消灯を抑止する・解除する関数、マイクの入力を開く関数、今の録音の設定を返す関数、連続録音用の話し声の判定を作る関数を受ける。"""
+        """音量を下げる・戻す関数、画面の消灯を抑止する・解除する関数、マイクの入力を開く関数、今の録音の設定を返す関数、連続録音用の話し声の判定を作る関数、区切りのスレッドの終わりを待つ上限を受ける。"""
         self._lower_volume = lower_volume
         self._restore_volume = restore_volume
         self._inhibit_display = inhibit_display
@@ -70,15 +84,18 @@ class Recorder:
         self._open_input = open_input
         self._get_settings = get_settings
         self._create_speech_detector = create_speech_detector
+        self._segment_stop_timeout = segment_stop_timeout
+        self._volume_tasks = SerialWorker(VOLUME_THREAD_NAME)
+        self._display_tasks = SerialWorker(DISPLAY_THREAD_NAME)
         self._stream: sd.InputStream | None = None
         self._frames: list[np.ndarray] = []
         self._paused = False
         self._latest_frame: np.ndarray | None = None
-        # 下げる前の音量。下げていなければ None
+        # 下げる前の音量。下げていなければ None（音量のスレッドだけが読み書きする）
         self._volume_before: float | None = None
-        # この録音で画面の消灯を抑止しているか（抑止できたときだけ真。解除は真のときだけ 1 回）
+        # この録音で画面の消灯を抑止しているか（抑止できたときだけ真。解除は真のときだけ 1 回。画面の消灯のスレッドだけが読み書きする）
         self._display_inhibited = False
-        # 始めたときに読んだ、音量を変えるときの秒数（戻すときも同じ値を使う）
+        # 始めたときに読んだ、音量を変えるときの秒数（戻すときも同じ値を使う。音量のスレッドだけが読み書きする）
         self._fade_sec = 0.0
         # 連続録音で、入力のスレッドから区切りのスレッドへ渡す音の待ち行列（None は残りを区切って終えるマーカー）と、そのスレッド。連続録音でなければ None
         self._blocks: queue.Queue[np.ndarray | None] | None = None
@@ -98,22 +115,21 @@ class Recorder:
             msg = "すでに録音中です"
             raise RuntimeError(msg)
 
-        # 2〜3. 設定を読み直して貯めた音を空に戻し、設定が音量を下げるなら下げる
-        self._prepare_recording()
+        # 2〜3. 設定を読み直して貯めた音を空に戻し、音量を下げる操作と画面の消灯を抑止する操作を積む
+        settings = self._prepare_recording()
 
         # 4. マイクの入力を開く。開けなければ下げた音量を戻す
         try:
             self._stream = self._open_input(self._on_frames)
         except Exception as error:  # sounddevice が送出する例外の型は決まっていない
             logger.exception("マイクを開けなかった（%s）", error)
-            self._restore_volume_once()
-            self._release_display_once()
+            self._submit_restore()
             msg = f"マイクを開けませんでした: {error}"
             raise MicrophoneUnavailableError(msg) from error
         logger.info(
-            "録音を始めた（音量を下げた: %s・画面の消灯を抑止した: %s）",
-            self._volume_before is not None,
-            self._display_inhibited,
+            "録音を始めた（音量を下げる設定: %s・画面の消灯を抑止する設定: %s）",
+            settings.lower_volume,
+            settings.keep_display_on,
         )
 
     def start_continuous(
@@ -129,8 +145,8 @@ class Recorder:
             msg = "すでに録音中です"
             raise RuntimeError(msg)
 
-        # 2. 設定を読み直し、設定が音量を下げるなら下げる
-        self._prepare_recording()
+        # 2. 設定を読み直し、音量を下げる操作と画面の消灯を抑止する操作を積む
+        settings = self._prepare_recording()
 
         # 3. 新しい話し声の判定で Segmenter を作り、区切りのスレッドを始める
         segmenter = Segmenter(
@@ -156,15 +172,14 @@ class Recorder:
         except Exception as error:  # sounddevice が送出する例外の型は決まっていない
             logger.exception("マイクを開けなかった（%s）", error)
             self._stop_segment_thread(flush=False)
-            self._restore_volume_once()
-            self._release_display_once()
+            self._submit_restore()
             msg = f"マイクを開けませんでした: {error}"
             raise MicrophoneUnavailableError(msg) from error
         logger.info(
-            "連続録音を始めた（区切る無音: %s 秒・音量を下げた: %s・画面の消灯を抑止した: %s）",
+            "連続録音を始めた（区切る無音: %s 秒・音量を下げる設定: %s・画面の消灯を抑止する設定: %s）",
             min_silence_sec,
-            self._volume_before is not None,
-            self._display_inhibited,
+            settings.lower_volume,
+            settings.keep_display_on,
         )
 
     def stop_continuous(self) -> None:
@@ -232,7 +247,7 @@ class Recorder:
 
     def restore_volume(self) -> None:
         """入力は開いたまま、下げた音量があれば録音前の値に戻す（取り消しの猶予の間）。"""
-        self._restore_volume_once()
+        self._volume_tasks.submit(self._restore_volume_once)
 
     def lower_volume(self) -> None:
         """入力は開いたまま、今の設定が音量を下げるなら下げる（猶予の間に始め直したとき）。録音していなければ何もしない。"""
@@ -240,18 +255,26 @@ class Recorder:
         if self._stream is None:
             return
 
-        # 2. 設定を読み直し、音量を下げる設定で、まだ下げていなければ下げる
+        # 2. 設定を読み直し、音量を下げる設定なら、まだ下げていなければ下げる操作を積む
         settings = self._get_settings()
-        if not settings.lower_volume or self._volume_before is not None:
-            return
-        self._fade_sec = settings.fade_sec
-        try:
-            self._volume_before = self._lower_volume(
-                settings.volume_percent / PERCENT_DIVISOR, settings.fade_sec
+        if settings.lower_volume:
+            self._volume_tasks.submit(
+                partial(self._lower_volume_once, settings.volume_percent, settings.fade_sec)
             )
-        except VolumeControlError as error:
-            # 音量を操作できなくても録音は止めない
-            logger.warning("音量を下げられなかった（%s）", error)
+
+    def close(self, *, volume_timeout: TimeoutLimit, display_timeout: TimeoutLimit) -> None:
+        """積んだ音量と画面の消灯の操作の終わりを待ち、以降の操作を受け付けない（下げた音量と抑止を残して終わらないようにする）。"""
+        # 音量は下げる操作と戻す操作、画面の消灯は終了と強制終了の、それぞれ 2 回の待ちが続くことがある
+        works = [
+            ("音量", self._volume_tasks, volume_timeout),
+            ("画面の消灯", self._display_tasks, display_timeout),
+        ]
+        for name, tasks, timeout in works:
+            # 終わらなければ手放して戻る（デーモンスレッドのため、プロセスの終了を妨げない）
+            if not tasks.close(timeout.sec * 2):
+                logger.warning(
+                    "録音の片付けが %s の 2 回分を待っても終わらない（%s）", timeout, name
+                )
 
     def clear(self) -> None:
         """入力は開いたまま、貯めた音と直近の音を捨て、一時停止を解く（猶予の間に始め直したとき）。"""
@@ -282,34 +305,25 @@ class Recorder:
             self._frames.append(frames)
             self._latest_frame = frames
 
-    def _prepare_recording(self) -> None:
-        """設定を読み直し、貯めた音・一時停止・直近の音を空に戻して、設定が音量を下げるなら下げ、画面を暗くしないなら抑止する。"""
+    def _prepare_recording(self) -> RecordingSettings:
+        """設定を読み直し、貯めた音・一時停止・直近の音を空に戻して、設定が音量を下げるなら下げる操作、画面を暗くしないなら抑止する操作を積む。"""
         # 1. 設定を読み直し、貯めた音・一時停止・直近の音を空に戻す
         settings = self._get_settings()
         with self._lock:
             self._frames = []
             self._paused = False
             self._latest_frame = None
-            self._fade_sec = settings.fade_sec
 
-        # 2. 設定が音量を下げるなら下げ、下げる前の音量を持つ
+        # 2. 設定が音量を下げるなら、下げる操作を積む
         if settings.lower_volume:
-            try:
-                self._volume_before = self._lower_volume(
-                    settings.volume_percent / PERCENT_DIVISOR, settings.fade_sec
-                )
-            except VolumeControlError as error:
-                # 音量を操作できなくても録音は止めない
-                logger.warning("音量を下げられなかった（%s）", error)
+            self._volume_tasks.submit(
+                partial(self._lower_volume_once, settings.volume_percent, settings.fade_sec)
+            )
 
-        # 3. 設定が画面を暗くしないなら、画面の消灯を抑止する
+        # 3. 設定が画面を暗くしないなら、画面の消灯を抑止する操作を積む
         if settings.keep_display_on:
-            try:
-                self._inhibit_display()
-                self._display_inhibited = True
-            except DisplayInhibitError as error:
-                # 抑止できなくても録音は止めない
-                logger.warning("画面の消灯を抑止できなかった（%s）", error)
+            self._display_tasks.submit(self._inhibit_display_once)
+        return settings
 
     def _run_segmenter(
         self,
@@ -345,7 +359,7 @@ class Recorder:
             blocks.get_nowait()
 
     def _stop_segment_thread(self, *, flush: bool) -> None:
-        """区切りのスレッドの終わりを待ち、待ち行列とスレッドを手放す。flush なら残りを区切ってから、そうでなければ残りを区間にせずに終える。"""
+        """区切りのスレッドの終わりを上限まで待ち、待ち行列とスレッドを手放す。flush なら残りを区切ってから、そうでなければ残りを区間にせずに終える。"""
         with self._lock:
             blocks = self._blocks
             thread = self._segment_thread
@@ -359,10 +373,17 @@ class Recorder:
             while not blocks.empty():
                 blocks.get_nowait()
         blocks.put(None if flush else _DISCARD_MARK)
-        thread.join()
+        thread.join(self._segment_stop_timeout.sec)
+        # 終わらなければ手放して続ける（残りの区間は渡らないことがある）
+        if thread.is_alive():
+            logger.warning(
+                "連続録音の区切りが %s 待っても終わらないため手放した（待ち行列に残る音: %s）",
+                self._segment_stop_timeout,
+                blocks.qsize(),
+            )
 
     def _close(self) -> None:
-        """入力を止めて閉じ、下げた音量があれば戻し、画面の消灯を抑止していれば解除する。"""
+        """入力を止めて閉じ、下げた音量を戻す操作と、画面の消灯の抑止を解除する操作を積む。"""
         # 1. 入力を止めて閉じる。ロックは持たない（止めるときに入力のスレッドの終わりを待つため）
         stream = self._stream
         if stream is not None:
@@ -376,12 +397,37 @@ class Recorder:
             self._stream = None
             self._latest_frame = None
 
-        # 2. 下げた音量があれば戻し、画面の消灯を抑止していれば解除する
-        self._restore_volume_once()
-        self._release_display_once()
+        # 2. 音量を戻す操作と、画面の消灯の抑止を解除する操作を積む
+        self._submit_restore()
+
+    def _submit_restore(self) -> None:
+        """下げた音量を戻す操作と、画面の消灯の抑止を解除する操作を積む。"""
+        self._volume_tasks.submit(self._restore_volume_once)
+        self._display_tasks.submit(self._release_display_once)
+
+    def _lower_volume_once(self, volume_percent: float, fade_sec: float) -> None:
+        """音量を下げ、下げる前の音量を持つ。既に下げていれば何もしない（音量のスレッドが実行する）。"""
+        if self._volume_before is not None:
+            return
+        self._fade_sec = fade_sec
+        try:
+            self._volume_before = self._lower_volume(volume_percent / PERCENT_DIVISOR, fade_sec)
+        except VolumeControlError as error:
+            # 音量を操作できなくても録音は止めない
+            logger.warning("音量を下げられなかった（%s）", error)
+
+    def _inhibit_display_once(self) -> None:
+        """画面の消灯を抑止する（画面の消灯のスレッドが実行する）。"""
+        try:
+            self._inhibit_display()
+        except DisplayInhibitError as error:
+            # 抑止できなくても録音は止めない
+            logger.warning("画面の消灯を抑止できなかった（%s）", error)
+        else:
+            self._display_inhibited = True
 
     def _restore_volume_once(self) -> None:
-        """下げる前の音量があれば戻し、持っていた音量を捨てる（戻すのは 1 回だけ）。"""
+        """下げる前の音量があれば戻し、持っていた音量を捨てる（戻すのは 1 回だけ。音量のスレッドが実行する）。"""
         if self._volume_before is None:
             return
         volume = self._volume_before
@@ -392,7 +438,7 @@ class Recorder:
             logger.warning("音量を戻せなかった（%s）", error)
 
     def _release_display_once(self) -> None:
-        """画面の消灯を抑止していれば解除する（解除は 1 回だけ）。"""
+        """画面の消灯を抑止していれば解除する（解除は 1 回だけ。画面の消灯のスレッドが実行する）。"""
         if not self._display_inhibited:
             return
         self._display_inhibited = False

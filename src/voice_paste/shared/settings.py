@@ -36,6 +36,7 @@ from tomlkit.exceptions import TOMLKitError
 
 from voice_paste.shared.errors import SettingsError
 from voice_paste.shared.os_kind import CURRENT_OS, OsKind
+from voice_paste.shared.timeouts import get_timeout, list_short_timeouts
 from voice_paste.shared.yaml_document import (
     changed_keys,
     delete_key,
@@ -176,8 +177,11 @@ URL_PATTERN: str = r"^https?://"
 ENDPOINT_TIMEOUT_MIN_SEC: float = 0.5
 """エンドポイントへ送信するときのタイムアウトの下限（秒）。"""
 
-ENDPOINT_TIMEOUT_MAX_SEC: float = 10
+ENDPOINT_TIMEOUT_MAX_SEC: float = 600
 """エンドポイントへ送信するときのタイムアウトの上限（秒）。"""
+
+NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE: LiteralString = "nested_timeout_too_short"
+"""外側の待ちが内側の待ちより短いときの ValidationError の種類。理由の文に内側の待ちの秒数を `inner` として持つ。"""
 
 AI_CHAT_ID: str = "ai_chat"
 """前のバージョンの AI チャットの出力先の ID。読み込むときにカスタムプリセットへ読み替える。"""
@@ -221,6 +225,11 @@ def _field(
     return info
 
 
+def timeout_field(description: str) -> FieldInfo:
+    """0 より大きい秒数で、再起動してから効くタイムアウトの項目を作る。"""
+    return _field(f"{description}（0 より大きい秒数）", reload=RELOAD_RESTART, gt=0)
+
+
 def _group(description: str) -> FieldInfo:
     """入れ子の設定のまとまりの項目を作る（既定値は持たない）。"""
     info: FieldInfo = Field(description=description)
@@ -252,6 +261,13 @@ class EngineSettingsBase(_SettingsModel):
         """
         return []
 
+    def stop_wait_sec(self) -> float:
+        """エンジンを止める関数が戻るまでの、待ちの最大の秒数を返却する。
+
+        基底は止めるものを持たないため 0。待つエンジンの設定が、自分のタイムアウトから計算して上書きする。
+        """
+        return 0.0
+
 
 class TranscriptionSettings(_SettingsModel):
     """使用するエンジン。エンジンごとの設定は build_settings_model がエンジンの名前の項目として追加する。"""
@@ -264,6 +280,23 @@ class TranscriptionSettings(_SettingsModel):
 
 
 # === 録音・ホットキー・キーボード ===
+
+
+class RecordingTimeouts(_SettingsModel):
+    """録音の終わりを待つ上限（秒）。"""
+
+    fade_stop_sec: Annotated[
+        float, timeout_field("進行中の音量のフェードを打ち切った後に、終わりを待つ上限")
+    ]
+    display_release_sec: Annotated[
+        float,
+        timeout_field(
+            "画面の消灯の抑止の子プロセスを終わらせた後と、強制終了の後の、それぞれの終わりを待つ上限"
+        ),
+    ]
+    segment_stop_sec: Annotated[
+        float, timeout_field("連続録音を停止した後に、区切りのスレッドの終わりを待つ上限")
+    ]
 
 
 class RecordingSettings(_SettingsModel):
@@ -304,6 +337,16 @@ class RecordingSettings(_SettingsModel):
             reload=RELOAD_IMMEDIATE,
         ),
     ]
+    timeouts: Annotated[RecordingTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
+
+
+class HotkeyTimeouts(_SettingsModel):
+    """ホットキーの受付の終わりを待つ上限（秒）。"""
+
+    stop_sec: Annotated[
+        float, timeout_field("ホットキーの受付を停止した後に、スレッドの終わりを待つ上限")
+    ]
+    gsettings_sec: Annotated[float, timeout_field("gsettings のコマンド 1 回の終わりを待つ上限")]
 
 
 class HotkeySettings(_SettingsModel):
@@ -312,6 +355,15 @@ class HotkeySettings(_SettingsModel):
     start: Annotated[str, _field("録音開始", reload=RELOAD_IMMEDIATE)]
     pause: Annotated[str, _field("録音の一時停止・再開", reload=RELOAD_IMMEDIATE)]
     cancel: Annotated[str, _field("録音の取り消し", reload=RELOAD_IMMEDIATE)]
+    timeouts: Annotated[HotkeyTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
+
+
+class KeyboardTimeouts(_SettingsModel):
+    """キーの送信の前の確認を待つ上限（秒）。"""
+
+    focused_window_sec: Annotated[
+        float, timeout_field("貼り付け先のウィンドウを確認するコマンドの終わりを待つ上限")
+    ]
 
 
 class KeyboardSettings(_SettingsModel):
@@ -320,6 +372,7 @@ class KeyboardSettings(_SettingsModel):
     paste_key: Annotated[
         str, _field("貼り付けのキーの組み合わせ（pynput の書式）", reload=RELOAD_IMMEDIATE)
     ]
+    timeouts: Annotated[KeyboardTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
 
 
 # === 出力先 ===
@@ -443,6 +496,20 @@ class ContinuousSettings(_SettingsModel):
     ]
 
 
+class DiarizationTimeouts(_SettingsModel):
+    """話者分離ワーカーを待つ上限（秒）。"""
+
+    ready_sec: Annotated[
+        float, timeout_field("話者分離ワーカーが準備を終えるまで待つ上限。モデルの取得を含む")
+    ]
+    result_sec: Annotated[
+        float, timeout_field("話者分離ワーカーへ音声を送信してから、結果を受け取るまで待つ上限")
+    ]
+    stop_sec: Annotated[
+        float, timeout_field("標準入力を閉じた後と terminate の後の、それぞれの終わりを待つ上限")
+    ]
+
+
 class DiarizationSettings(_SettingsModel):
     """話者分離ワーカーを止める使用されない時間。"""
 
@@ -455,6 +522,7 @@ class DiarizationSettings(_SettingsModel):
             le=1440,
         ),
     ]
+    timeouts: Annotated[DiarizationTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
 
 
 class LineBreaksSettings(_SettingsModel):
@@ -471,6 +539,39 @@ class LineBreaksSettings(_SettingsModel):
     ]
 
 
+class ApiTimeouts(_SettingsModel):
+    """API サーバーの開始・停止と、返送の応答を待つ上限（秒）。"""
+
+    start_sec: Annotated[float, timeout_field("API サーバーが待ち受けを始めるまで待つ上限")]
+    stop_grace_sec: Annotated[
+        int,
+        _field(
+            "API サーバーを停止するときに、処理中の要求と開いたままの接続の終わりを待つ秒数（1 以上）",
+            reload=RELOAD_RESTART,
+            ge=1,
+        ),
+    ]
+    stop_sec: Annotated[
+        float, timeout_field("API サーバーのスレッドの終わりを待つ上限。停止の猶予以上にする")
+    ]
+    callback_sec: Annotated[float, timeout_field("コールバック先への 1 回の返送の応答を待つ上限")]
+
+
+class WebTimeouts(_SettingsModel):
+    """外の端末の画面が応答を待つ上限（秒）。"""
+
+    request_sec: Annotated[float, timeout_field("情報を取得する要求の応答を待つ上限")]
+    upload_sec: Annotated[
+        float, timeout_field("音声の送信を始めてから、受け付けの応答を受け取るまで待つ上限")
+    ]
+
+
+class ApiWebSettings(_SettingsModel):
+    """外の端末の画面へ引き渡す設定。"""
+
+    timeouts: Annotated[WebTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
+
+
 class ApiSettings(_SettingsModel):
     """API の待ち受けのポートと、返送を許すホスト、連続録音の設定。"""
 
@@ -485,6 +586,8 @@ class ApiSettings(_SettingsModel):
         json_schema_extra={"reload": RELOAD_RESTART},
     )
     continuous: Annotated[ContinuousSettings, _group("連続録音の区切りと上限時間")]
+    timeouts: Annotated[ApiTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
+    web: Annotated[ApiWebSettings, _group("外の端末の画面へ引き渡す設定")]
     allowed_web_origins: list[str] = Field(
         description=(
             "外の端末に許す Origin。`/web/` の下へ要求を送ってよいブラウザのオリジン"
@@ -693,6 +796,33 @@ class EdgePhraseSettings(_SettingsModel):
         return text
 
 
+class ServiceTimeouts(_SettingsModel):
+    """常駐サービスの起動と終了で待つ上限（秒）。"""
+
+    previous_exit_sec: Annotated[
+        float,
+        timeout_field(
+            "起動したときに、前の常駐サービスの終わりを待つ上限。終了処理の待ちの最も長い 1 件以上にする"
+        ),
+    ]
+    startup_cancel_sec: Annotated[
+        float, timeout_field("起動の途中で終わるときに、配線のスレッドの終わりを待つ上限")
+    ]
+    timer_stop_sec: Annotated[float, timeout_field("実行中の定期の処理の終わりを待つ上限")]
+    quit_listener_stop_sec: Annotated[
+        float, timeout_field("終了の依頼を受け付けるスレッドの終わりを待つ上限")
+    ]
+    quit_request_read_sec: Annotated[
+        float, timeout_field("終了の依頼の接続を受けてから、内容が届くまで待つ上限")
+    ]
+
+
+class ServiceSettings(_SettingsModel):
+    """常駐サービスの起動と終了の設定。"""
+
+    timeouts: Annotated[ServiceTimeouts, _group("タイムアウト（設定画面には欄を出さない）")]
+
+
 class Settings(_SettingsModel):
     """3 レイヤーを重ねた設定の全体。項目ごとに範囲・説明・再起動が要るかのマーカーを持つ。"""
 
@@ -754,6 +884,7 @@ class Settings(_SettingsModel):
     api: Annotated[ApiSettings, _group("待ち受けのポート・返送を許すホスト")]
     diarization: Annotated[DiarizationSettings, _group("話者分離ワーカーを止める使用されない時間")]
     line_breaks: Annotated[LineBreaksSettings, _group("改行する無音の長さ")]
+    service: Annotated[ServiceSettings, _group("常駐サービスの起動と終了のタイムアウト")]
     presets: list[SerializeAsAny[PresetBase]] = Field(
         description="カスタムプリセットの一覧。種類ごとの並びが、設定画面のタブと録音の画面のボタンの並びになる",
         json_schema_extra={"reload": RELOAD_IMMEDIATE},
@@ -765,6 +896,10 @@ class Settings(_SettingsModel):
 
     preset_models: ClassVar[Mapping[str, type[PresetBase]]] = {}
     """プリセットの種類 → 設定のモデル。build_settings_model が組み立てたモデルに入る。"""
+
+    def list_engine_settings(self) -> list[EngineSettingsBase]:
+        """登録したエンジンの設定を、登録の順に返却する。"""
+        return [engine for _name, engine in _engine_settings(self.transcription)]
 
     @field_validator(EDGE_PHRASES_FIELD_NAME)
     @classmethod
@@ -787,6 +922,25 @@ class Settings(_SettingsModel):
             msg = f"出力先の ID が重なる（{', '.join(duplicated)}）"
             raise ValueError(msg)
         return outputs
+
+    @model_validator(mode="after")
+    def _outer_timeouts_must_cover_inner(self) -> Settings:
+        """外側の待ちが内側の待ちより短くないことを確かめる（外側が先に時間切れになると、内側の上限が効かない）。"""
+        line_errors: list[InitErrorDetails] = [
+            {
+                "type": PydanticCustomError(
+                    NESTED_TIMEOUT_TOO_SHORT_ERROR_TYPE,
+                    "内側の待ち（{inner} 秒）以上にしてください",
+                    {"inner": f"{inner_sec:g}"},
+                ),
+                "loc": tuple(key.split(".")),
+                "input": get_timeout(self, key).sec,
+            }
+            for key, inner_sec in list_short_timeouts(self)
+        ]
+        if line_errors:
+            raise ValidationError.from_exception_data(type(self).__name__, line_errors)
+        return self
 
     @model_validator(mode="after")
     def _names_and_hotkeys_must_not_overlap(self) -> Settings:
@@ -1433,13 +1587,16 @@ def load_default_settings(
     return _validate(model, read_defaults(defaults_file, os_kind=os_kind), paths=(defaults_file,))
 
 
-def load_settings(paths: AppPaths, model: type[Settings]) -> Settings:
-    """既定値 → 環境の値 → checkout の上書きの順に重ねて model で検証する。環境の値が無く settings.toml があれば、先に移す。"""
+def load_settings(paths: AppPaths, model: type[Settings], *, migrate: bool = True) -> Settings:
+    """既定値 → 環境の値 → checkout の上書きの順に重ねて model で検証する。
+
+    環境の値が無く settings.toml があれば、先に移す。migrate が偽なら移さず、どのファイルも書き込まない。
+    """
     # 1. 既定値を読む
     defaults = read_defaults(paths.defaults_file)
 
     # 2. 環境の値が無く settings.toml があれば、先に移す
-    if not paths.settings_file.exists() and paths.legacy_settings_file.exists():
+    if migrate and not paths.settings_file.exists() and paths.legacy_settings_file.exists():
         migrate_settings_toml(paths.legacy_settings_file, paths.settings_file, defaults)
 
     # 3. 環境の値と checkout の上書きを読む（無いファイルは空。checkout の上書きを読まない起動は飛ばす）

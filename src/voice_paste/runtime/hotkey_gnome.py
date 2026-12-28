@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from voice_paste.runtime.single_instance_linux import LinuxSingleInstanceLock
+    from voice_paste.shared.timeouts import TimeoutLimit
 
 logger = logging.getLogger(__name__)
 
@@ -100,24 +101,24 @@ def validate_gnome_hotkeys(hotkeys: Iterable[str]) -> None:
             raise HotkeyError(msg) from error
 
 
-def _run_gsettings(*args: str) -> str:
-    """gsettings を呼んで標準出力を返す。0 以外で終わるか見つからなければ例外（CalledProcessError・OSError）が出る。"""
+def _run_gsettings(timeout_sec: float, *args: str) -> str:
+    """gsettings を呼んで標準出力を返す。0 以外で終わるか、上限を過ぎるか、見つからなければ例外（SubprocessError・OSError）が出る。"""
     result = subprocess.run(  # noqa: S603 引数を配列で渡し、シェルを通さない
-        [GSETTINGS, *args], check=True, capture_output=True, text=True
+        [GSETTINGS, *args], check=True, capture_output=True, text=True, timeout=timeout_sec
     )
     return result.stdout
 
 
-def _read_paths() -> list[str]:
+def _read_paths(timeout_sec: float) -> list[str]:
     """カスタムショートカットのパスの一覧を gsettings から読む。"""
-    output = _run_gsettings("get", MEDIA_KEYS_SCHEMA, "custom-keybindings").strip()
+    output = _run_gsettings(timeout_sec, "get", MEDIA_KEYS_SCHEMA, "custom-keybindings").strip()
     return list(ast.literal_eval(output.removeprefix(EMPTY_PATH_LIST_PREFIX)))
 
 
-def _write_paths(paths: list[str]) -> None:
+def _write_paths(paths: list[str], timeout_sec: float) -> None:
     """カスタムショートカットのパスの一覧を gsettings へ書く。"""
     value = repr(paths) if paths else f"{EMPTY_PATH_LIST_PREFIX}[]"
-    _run_gsettings("set", MEDIA_KEYS_SCHEMA, "custom-keybindings", value)
+    _run_gsettings(timeout_sec, "set", MEDIA_KEYS_SCHEMA, "custom-keybindings", value)
 
 
 def _others(paths: list[str]) -> list[str]:
@@ -141,8 +142,11 @@ def _guard(handler: Callable[[], None]) -> Callable[[], None]:
 class GnomeShortcutListener:
     """設定のホットキーを GNOME のカスタムショートカットへ登録し、押されたら配線された関数を呼ぶ。録音セッションは import しない。"""
 
-    def __init__(self, name: str, lock: LinuxSingleInstanceLock) -> None:
-        """排他の名前と単一インスタンスの排他を受け、排他の on_hotkey に _dispatch を渡す。登録はまだしない。"""
+    def __init__(
+        self, name: str, lock: LinuxSingleInstanceLock, command_timeout: TimeoutLimit
+    ) -> None:
+        """排他の名前と単一インスタンスの排他と gsettings の 1 回の終わりを待つ上限を受け、排他の on_hotkey に _dispatch を渡す。登録はまだしない。"""
+        self._command_timeout = command_timeout
         self._name = name
         self._bindings: dict[str, Callable[[], None]] = {}
         self._accelerators: dict[str, str] = {}
@@ -166,11 +170,10 @@ class GnomeShortcutListener:
             # 3. 前の起動の残りと張り直す前の登録を外した一覧を書き戻し、ショートカットごとの値と一覧を書く（伝えない間は外したままにする）
             try:
                 self._register(accelerators, write_own=not self._suspended)
-            except (subprocess.CalledProcessError, OSError) as error:
+            except (subprocess.SubprocessError, OSError) as error:
                 # 書いた登録を外してから断る（押したキーを GNOME が受けてアプリへ届けない登録を残さない）
                 self._remove_own()
-                reason = getattr(error, "stderr", None) or error
-                msg = f"GNOME のショートカットを登録できません（{reason}）"
+                msg = f"GNOME のショートカットを登録できません（{self._describe(error)}）"
                 raise HotkeyError(msg) from error
 
             # 4. 包んだ関数と、登録し直すためのアクセラレーターを持つ
@@ -209,21 +212,22 @@ class GnomeShortcutListener:
             # 伝える: 持っている組で登録し直す（失敗しても送出せず、ログに書き込む）
             try:
                 self._register(self._accelerators, write_own=True)
-            except (subprocess.CalledProcessError, OSError) as error:
+            except (subprocess.SubprocessError, OSError) as error:
                 self._remove_own()
                 logger.exception(
                     "ショートカットを登録し直せなかった（%s）",
-                    getattr(error, "stderr", None) or error,
+                    self._describe(error),
                 )
 
     def _register(self, accelerators: dict[str, str], *, write_own: bool) -> None:
         """常駐サービスの前の登録を一覧から外し、write_own ならショートカットごとの値を書いて一覧へ加える。"""
-        others = _others(_read_paths())
-        _write_paths(others)
+        timeout_sec = self._command_timeout.sec
+        others = _others(_read_paths(timeout_sec))
+        _write_paths(others, timeout_sec)
         # 伝えない間は一覧へ加えない
         if write_own:
             own = self._write_shortcuts(accelerators)
-            _write_paths([*others, *own])
+            _write_paths([*others, *own], timeout_sec)
 
     def _write_shortcuts(self, accelerators: dict[str, str]) -> list[str]:
         """ホットキーごとにショートカットの name・command・binding を書き、書いたパスを返す。"""
@@ -232,19 +236,29 @@ class GnomeShortcutListener:
             path = f"{CUSTOM_KEYBINDING_PATH_PREFIX}{index}/"
             schema = f"{CUSTOM_KEYBINDING_SCHEMA}:{path}"
             command = shlex.join([sys.executable, "-m", SEND_HOTKEY_MODULE, self._name, hotkey])
-            _run_gsettings("set", schema, "name", f"voice-paste {hotkey}")
-            _run_gsettings("set", schema, "command", command)
-            _run_gsettings("set", schema, "binding", accelerator)
+            _run_gsettings(
+                self._command_timeout.sec, "set", schema, "name", f"voice-paste {hotkey}"
+            )
+            _run_gsettings(self._command_timeout.sec, "set", schema, "command", command)
+            _run_gsettings(self._command_timeout.sec, "set", schema, "binding", accelerator)
             paths.append(path)
         return paths
 
-    @staticmethod
-    def _remove_own() -> None:
+    def _remove_own(self) -> None:
         """常駐サービスの登録を一覧から外す。外せなければ WARNING のログを書く（終了の片付けと、登録の失敗の巻き戻しで呼ぶため）。"""
         try:
-            _write_paths(_others(_read_paths()))
-        except (subprocess.CalledProcessError, OSError) as error:
-            logger.warning("GNOME のショートカットの登録を外せなかった（%s）", error)
+            timeout_sec = self._command_timeout.sec
+            _write_paths(_others(_read_paths(timeout_sec)), timeout_sec)
+        except (subprocess.SubprocessError, OSError) as error:
+            logger.warning(
+                "GNOME のショートカットの登録を外せなかった（%s）", self._describe(error)
+            )
+
+    def _describe(self, error: Exception) -> str:
+        """gsettings の失敗の理由を、上限を過ぎたなら上限値と設定のキー、それ以外は標準エラーか例外で表す。"""
+        if isinstance(error, subprocess.TimeoutExpired):
+            return f"gsettings が {self._command_timeout} 以内に終わらない"
+        return str(getattr(error, "stderr", None) or error)
 
     def _dispatch(self, hotkey: str) -> None:
         """押されたホットキーの関数を呼ぶ。登録していないホットキーと、止めた後に受けたホットキーでは何もしない。"""

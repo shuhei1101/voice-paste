@@ -20,15 +20,10 @@ if TYPE_CHECKING:
     from pydantic import SecretStr
 
     from voice_paste.integrations.openai.settings import OpenAISettings
+    from voice_paste.shared.timeouts import TimeoutLimit
     from voice_paste.shared.types import ProgressFn
 
 logger = logging.getLogger(__name__)
-
-OPENAI_TIMEOUT_SEC: float = 600.0
-"""1 回の送信で読み込み・書き込み・接続のプールからの取得のそれぞれを待つ上限（公式の SDK の既定と同じ）。"""
-
-OPENAI_CONNECT_TIMEOUT_SEC: float = 5.0
-"""1 回の送信で接続を待つ上限（公式の SDK の既定と同じ）。"""
 
 OPENAI_PROMPT_ID: str = "openai-transcribe"
 """keywords[] を受けないモデルへ prompt で渡す手がかりのプロンプトファイルの ID。"""
@@ -80,13 +75,17 @@ class OpenAITranscriber:
         *,
         settings: OpenAISettings,
         api_key: SecretStr,
+        connect_timeout: TimeoutLimit,
+        response_timeout: TimeoutLimit,
         sleep: Callable[[float], None] = time.sleep,
         uniform: Callable[[float, float], float] = random.uniform,  # noqa: S311 再試行の待ち時間の揺らぎで、暗号用途ではない
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        """モデル・言語・ベース URL と API キーを受ける。sleep・uniform・transport はテストで差し替える。"""
+        """モデル・言語・ベース URL と API キーと、接続・応答を待つ上限を受ける。sleep・uniform・transport はテストで差し替える。"""
         self._settings = settings
         self._api_key = api_key
+        self._connect_timeout = connect_timeout
+        self._response_timeout = response_timeout
         self._sleep = sleep
         self._uniform = uniform
         self._transport = transport
@@ -117,8 +116,8 @@ class OpenAITranscriber:
 
         started = time.perf_counter()
         attempt = 0
-        # 待つ上限は公式の SDK の既定にそろえる（省くと httpx の既定の 5 秒が掛かる）
-        timeout = httpx.Timeout(OPENAI_TIMEOUT_SEC, connect=OPENAI_CONNECT_TIMEOUT_SEC)
+        # 応答の上限は、読み込み・書き込み・接続のプールからの取得のそれぞれに掛かる
+        timeout = httpx.Timeout(self._response_timeout.sec, connect=self._connect_timeout.sec)
         with httpx.Client(
             timeout=timeout, follow_redirects=False, transport=self._transport
         ) as client:
@@ -127,7 +126,7 @@ class OpenAITranscriber:
                     response = client.post(url, headers=headers, data=form, files=files)
                 except httpx.TransportError as error:
                     # タイムアウト・接続できない: 回数の上限までなら待って送信し直す
-                    failure = type(error).__name__
+                    failure = self._describe_transport_error(error)
                     retry_after = None
                 else:
                     if response.status_code == HTTP_OK:
@@ -214,6 +213,14 @@ class OpenAITranscriber:
             msg = "OpenAI API の応答を読めません"
             raise EngineError(msg)
         return text.strip()
+
+    def _describe_transport_error(self, error: httpx.TransportError) -> str:
+        """届かなかった理由を例外の種類で表す。時間切れなら、待った側の上限値と設定のキーを添える。"""
+        name = type(error).__name__
+        if not isinstance(error, httpx.TimeoutException):
+            return name
+        is_connect = isinstance(error, httpx.ConnectTimeout)
+        return f"{name}・{self._connect_timeout if is_connect else self._response_timeout}"
 
     @staticmethod
     def _describe_failure(response: httpx.Response) -> str:

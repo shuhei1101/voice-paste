@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from voice_paste.shared.timeouts import TimeoutLimit
+
 logger = logging.getLogger(__name__)
 
 INSTANCE_HASH_LENGTH: int = 16
@@ -122,8 +124,9 @@ class SingleInstanceLock:
     ミューテックスは取ったスレッド（メインスレッド）で放す。
     """
 
-    def __init__(self, mutex: int, quit_event: int) -> None:
-        """取ったミューテックスと終了の依頼のイベントを受け、待つスレッドを始める。"""
+    def __init__(self, mutex: int, quit_event: int, listener_stop_timeout: TimeoutLimit) -> None:
+        """取ったミューテックスと終了の依頼のイベントと、待つスレッドの終わりを待つ上限を受け、待つスレッドを始める。"""
+        self._listener_stop_timeout = listener_stop_timeout
         self._mutex = mutex
         self._quit_event = quit_event
         self._stop_event: int = _kernel32().CreateEventW(None, False, False, None)
@@ -154,7 +157,12 @@ class SingleInstanceLock:
         self._released = True
         # 名前付きの終了の依頼のイベントは立てず、自分専用の停止のイベントでスレッドを抜けさせる
         _kernel32().SetEvent(self._stop_event)
-        self._thread.join()
+        self._thread.join(self._listener_stop_timeout.sec)
+        # 終わらない場合も排他を放し、次の常駐サービスが起動できるようにする
+        if self._thread.is_alive():
+            logger.warning(
+                "終了の依頼を待つスレッドが %s 待っても終わらない", self._listener_stop_timeout
+            )
         _kernel32().ReleaseMutex(self._mutex)
         for handle in (self._mutex, self._quit_event, self._stop_event):
             _kernel32().CloseHandle(handle)
@@ -218,7 +226,9 @@ def _wait_for_release(mutex: int, name: str, timeout_sec: float) -> bool:
     return False
 
 
-def acquire_single_instance(name: str, timeout_sec: float) -> SingleInstanceLock:
+def acquire_single_instance(
+    name: str, timeout: TimeoutLimit, *, listener_stop_timeout: TimeoutLimit
+) -> SingleInstanceLock:
     """名前付きのミューテックスを取る。取られていれば終了の依頼のイベントで前のプロセスに終わるよう頼み、放されるのを待ってから取る。"""
     # 1. 名前付きのミューテックスを作る（無ければ作った側が持つ）
     mutex = _kernel32().CreateMutexW(None, True, _mutex_name(name))
@@ -231,13 +241,13 @@ def acquire_single_instance(name: str, timeout_sec: float) -> SingleInstanceLock
     if already_exists:
         # ある: 終わるよう頼み、放されるのを上限まで待つ
         try:
-            released = _wait_for_release(mutex, name, timeout_sec)
+            released = _wait_for_release(mutex, name, timeout.sec)
         except StartupError:
             _kernel32().CloseHandle(mutex)
             raise
         if not released:
             _kernel32().CloseHandle(mutex)
-            msg = f"前の常駐サービスが {timeout_sec} 秒たっても終わらない"
+            msg = f"前の常駐サービスが {timeout} 待っても終わらない"
             raise StartupError(msg)
 
     # 3. 自分の終了の依頼のイベントを作り、立ったまま残っていた依頼を削除する
@@ -251,4 +261,4 @@ def acquire_single_instance(name: str, timeout_sec: float) -> SingleInstanceLock
 
     # 4. 終了の依頼を待つスレッドを始める
     logger.info("単一インスタンスを確保した（%s）", name)
-    return SingleInstanceLock(mutex, quit_event)
+    return SingleInstanceLock(mutex, quit_event, listener_stop_timeout)

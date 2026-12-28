@@ -119,6 +119,7 @@ functions:
     process: |-
       1. haas_asr と torch を import し、load_model(args.model, device=args.device, dtype=…) で読み込む（dtype は `auto` ならそのまま、ほかは getattr(torch, args.dtype)）
          - `[INFO]` モデルを読み込んだ（モデル・計算の精度・装置・かかった秒）
+         - 読み込みの後に gc.collect() → gc.freeze() の順で呼び、読み込み済みのオブジェクトを以後の回収対象から除外する（time_chunks の後の回収にかかる時間を短くするため）
       2. 次の関数を HaasEngine にまとめる
 
          | 関数 | 呼ぶ処理 |
@@ -129,52 +130,78 @@ functions:
          | build_vocabulary | haas_asr.Vocabulary(words, alpha=alpha) |
          | embed_speaker | haas_asr.embed_speaker(model, samples)。モデルの has_speaker_condition が真のときだけ関数にし、偽か属性が無いモデル（Haas-ja-v1.0）は None |
 
+         transcribe_chunks と time_chunks は、復号の設定を戻す処理を含む全体を _pause_gc で囲む。time_chunks は、_pause_gc を抜けた後（例外の場合も）に gc.collect() を呼び、不要になった CUDA グラフとメモリプールを解放する
+
       3. supports_mode は、モデルの modes に intended があるかにする（modes の属性が無いモデルは偽）
     unit_tests:
       - name: test_load_engine
         case: 正常
         summary: 引数と調整の値を haas_asr に引き渡す
         condition: ServerArgs(model="x/model", dtype="float32", device="cpu")。作った split_audio・transcribe_chunks を batch_size=8・chunk_sec=15 の TranscribeOptions で呼ぶ
-        mock: haas_asr（sys.modules に差し替える）・torch
+        mock: haas_asr（sys.modules に差し替える）・torch・gc.freeze
         expected: load_model に x/model・device=cpu・dtype=torch.float32 が渡る。split_at_quiet_points に chunk_seconds=15、transcribe に batch_size=8 が渡る。HaasEngine の dtype が "float32"
       - name: test_load_engine_when_auto
         case: 正常
         summary: auto はそのまま引き渡す
         condition: ServerArgs(dtype="auto")
-        mock: haas_asr・torch
+        mock: haas_asr・torch・gc.freeze
         expected: load_model に dtype="auto" が渡る
       - name: test_load_engine_time_chunks
         case: 正常
         summary: 文字ごとの時刻を組み、復号の設定を戻す
         condition: 'model.transcribe が timestamp["char"] に {char: ["晴"], start: 0.4}・{char: ["れ。"], start: 0.6} を持つ仮説を 1 つ返却する。作った time_chunks を区切り 1 つで呼ぶ'
-        mock: haas_asr・torch・model（transcribe・cfg・change_decoding_strategy）
+        mock: haas_asr・torch・model（transcribe・cfg・change_decoding_strategy）・gc.freeze
         expected: CharTimes(text="晴れ。", starts=[0.4, 0.6, 0.6]) だけ。model.transcribe に timestamps=True が渡り、change_decoding_strategy が compute_timestamps が偽の設定で呼ばれる
       - name: test_load_engine_time_chunks_when_failed
         case: 異常
         summary: 時刻つきの復号が失敗しても復号の設定を戻す
         condition: model.transcribe が RuntimeError を送出する
-        mock: haas_asr・torch・model
+        mock: haas_asr・torch・model・gc.freeze
         expected: RuntimeError がそのまま送出され、change_decoding_strategy が compute_timestamps が偽の設定で呼ばれる
         exception: 時刻つきの復号が失敗する
       - name: test_load_engine_when_mode_and_speaker
         case: 正常
         summary: '表記と話者を両方の呼び出しに適用する'
         condition: 'modes が ["verbatim", "intended"]・has_speaker_condition が真のモデル。作った transcribe_chunks・time_chunks を mode=intended の TranscribeOptions と話者の特徴量で呼ぶ'
-        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker（sys.modules に差し替える）・torch・model'
+        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker（sys.modules に差し替える）・torch・model・gc.freeze'
         expected: 'supports_mode が真、embed_speaker が関数。haas_asr.transcribe に mode=intended と speaker が渡り、use_mode と use_speaker が同じ値で呼ばれた中で model.transcribe が呼ばれる'
       - name: test_load_engine_when_verbatim
         case: 正常
         summary: '逐語表記は表記を指定しない'
         condition: '上と同じモデル。mode=verbatim・話者なしで transcribe_chunks・time_chunks を呼ぶ'
-        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker・torch・model'
+        mock: 'haas_asr・haas_asr.modes・haas_asr.speaker・torch・model・gc.freeze'
         expected: 'haas_asr.transcribe に mode=None・speaker=None が渡り、use_mode と use_speaker が None で呼ばれる'
       - name: test_load_engine_when_features_missing
         case: 正常
         summary: '機能の属性が無いモデルでも読み込める'
         condition: 'modes と has_speaker_condition の属性がどちらも無いモデル'
-        mock: 'haas_asr・torch・model'
+        mock: 'haas_asr・torch・model・gc.freeze'
         expected: '例外を送出せず、supports_mode が偽、embed_speaker が None'
-    status: planned
+      - name: test_load_engine_freezes_loaded_objects
+        case: 正常
+        summary: 読み込みの後に回収してから、回収対象から除外する
+        condition: ServerArgs(dtype="auto") で load_engine を呼ぶ
+        mock: haas_asr・torch・gc.collect・gc.freeze（呼ばれた順を記録する）
+        expected: load_model・gc.collect・gc.freeze の順に 1 回ずつ呼ばれる
+      - name: test_load_engine_pauses_gc
+        case: 正常
+        summary: 文字起こしの間は自動のガベージコレクションを止める
+        condition: 自動のガベージコレクションが有効な状態で、作った transcribe_chunks・time_chunks を区切り 1 つで呼ぶ
+        mock: haas_asr・torch・model（transcribe・change_decoding_strategy。呼ばれた時点の gc.isenabled() を記録する）・gc.freeze
+        expected: haas_asr.transcribe・model.transcribe・change_decoding_strategy の時点で gc.isenabled() が偽。どちらの関数も、戻った後は真
+      - name: test_load_engine_time_chunks_collects
+        case: 正常
+        summary: 時刻つきの復号の後に、不要になったグラフを回収する
+        condition: 作った transcribe_chunks・time_chunks を順に 1 回ずつ呼ぶ
+        mock: haas_asr・torch・model・gc.freeze・gc.collect（load_engine が戻った後に差し替え、呼ばれた時点の順と gc.isenabled() を記録する）
+        expected: load_engine が戻った後の呼び出しは、transcribe_chunks で 0 回、time_chunks で 1 回。time_chunks では change_decoding_strategy の後に呼ばれ、その時点の gc.isenabled() が真
+      - name: test_load_engine_time_chunks_collects_when_failed
+        case: 異常
+        summary: 時刻つきの復号が失敗しても回収し、自動のガベージコレクションを戻す
+        condition: model.transcribe が RuntimeError を送出する
+        mock: haas_asr・torch・model・gc.freeze・gc.collect（load_engine が戻った後に差し替える）
+        expected: RuntimeError がそのまま送出される。load_engine が戻った後の gc.collect の呼び出しが 1 回で、gc.isenabled() が真
+        exception: 時刻つきの復号が失敗する
   - name: main
     title: サーバーの入口
     kind: 関数
@@ -260,6 +287,47 @@ functions:
         item: flows[異常系（起こしている最中の異常終了）]
         type: requires
         when: 異常終了した場合に記録へ残る順番を確認するとき。
+  - name: _pause_gc
+    title: 自動のガベージコレクションの一時停止
+    kind: 関数
+    container: haas_server/src/haas_server/main.py
+    usecase: 録音を文字に起こす
+    scope: internal
+    summary: with で囲んだ間、Python の自動のガベージコレクションを止める
+    side_effects: プロセス全体の自動のガベージコレクションの有効・無効を変える
+    returns:
+      type: Generator[None]
+      description: '@contextmanager を付ける。with に引き渡す値は無い'
+    process: |
+      1. gc.isenabled() で今の状態を取得する
+      2. gc.disable() で止める
+      3. 囲んだ処理を実行する
+      4. 終了した後（例外の場合も）、1 で有効だった場合のみ gc.enable() で戻す
+    unit_tests:
+      - name: test_pause_gc
+        case: 正常
+        summary: 囲んだ間のみ止める
+        condition: 自動のガベージコレクションが有効な状態で囲む
+        mock: なし
+        expected: 囲んだ中の gc.isenabled() が偽、抜けた後が真
+      - name: test_pause_gc_when_disabled
+        case: 正常
+        summary: 元から無効なら有効にしない
+        condition: gc.disable() を呼んだ状態で囲む
+        mock: なし
+        expected: 抜けた後も gc.isenabled() が偽
+      - name: test_pause_gc_when_failed
+        case: 異常
+        summary: 囲んだ処理が失敗しても戻す
+        condition: 囲んだ中で RuntimeError を送出する
+        mock: なし
+        expected: RuntimeError がそのまま送出され、gc.isenabled() が真
+        exception: 囲んだ処理が失敗する
+    refs:
+      - to: LIB-30
+        item: issues[CUDA グラフの記録中のガベージコレクションで異常終了]
+        type: requires
+        when: 自動のガベージコレクションを止める理由と、止める範囲を確認するとき。
 refs:
   - to: SC-5
     type: references
@@ -307,6 +375,8 @@ notes:
     | _record_stderr | faulthandler・dup2・crash・標準エラー | 文字起こしワーカーと話者分離ワーカーの worker.py の faulthandler.enable（スタックトレースのみ。標準エラー出力は親プロセスが受ける） | 別に新規作成する。サーバーは voice_paste と別の Python の環境で動き import できず、標準エラー出力を受ける親プロセスも無い |
     | STDERR_FILE・STDERR_FD | stderr・log | LOG_FILE（別のファイル） | 別に新規作成する。LOG_FILE は書き込みの途中で切り替わるため、同じファイルにできない |
     | 記録の大きさの上限 | max_bytes・上限 | LOG_MAX_BYTES | 既存を使用する。ログの 1 世代の大きさという意味が同じ |
+    | _pause_gc | gc・garbage・ガベージ・contextmanager・pause・一時停止 | 無し（pause は録音の一時停止のみ。haas_asr・NeMo にも復号の間のみ止める関数は無い） | 別に新規作成する |
+  自動のガベージコレクション: gc.disable()・gc.enable() はプロセス全体に作用する。transcribe_chunks と time_chunks は app.py の model_lock の中で 1 件ずつ呼ばれるため、停止と再開は重ならない。embed_speaker は CUDA グラフを記録しないため、_pause_gc で囲まない。異常終了の再現には GPU と haas_asr が要るため、単体テストでは停止の範囲と回収の呼び出しのみを確認する。gc.freeze() は pytest のプロセス全体のオブジェクトを回収対象から除外し、以後のテストに残るため、load_engine を呼ぶ単体テストと結合テストは全て差し替える。
 lead: 起動の引数を読み込み、モデルを読み込んでから 127.0.0.1 で待ち受ける処理を受け持ち、Haas のサーバーの起動の引数やモデルを変えるときに参照する。
 tags:
   - name: topic:起動
@@ -316,3 +386,4 @@ tags:
   - name: tool:haas-asr
   - name: topic:ログ
   - name: topic:クラッシュ
+  - name: tool:cuda

@@ -1,11 +1,12 @@
-"""haas_server/main.py（parse_args・load_engine・main・_record_stderr）の単体テスト。"""
+"""haas_server/main.py（parse_args・load_engine・main・_record_stderr・_pause_gc）の単体テスト。"""
 
 from __future__ import annotations
 
+import gc
 import logging
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, NoReturn
 from unittest.mock import MagicMock
@@ -13,7 +14,8 @@ from unittest.mock import MagicMock
 import pytest
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
+    from contextlib import AbstractContextManager
     from pathlib import Path
 
 
@@ -97,7 +99,7 @@ def test_parse_args_when_dtype_invalid() -> None:
 
 @pytest.fixture
 def fake_haas_asr(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    """haas_asr と torch を sys.modules の偽物に差し替える。"""
+    """haas_asr と torch を sys.modules の偽物に差し替え、gc.freeze を何もしない関数にする。"""
     haas_asr = MagicMock(name="haas_asr")
     torch = SimpleNamespace(
         bfloat16="torch.bfloat16", float16="torch.float16", float32="torch.float32"
@@ -106,6 +108,8 @@ def fake_haas_asr(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     monkeypatch.setitem(sys.modules, "haas_asr.modes", haas_asr.modes)
     monkeypatch.setitem(sys.modules, "haas_asr.speaker", haas_asr.speaker)
     monkeypatch.setitem(sys.modules, "torch", torch)
+    # 本物は pytest のプロセスにある全てのオブジェクトを回収対象から除外し、以後のテストに残る
+    monkeypatch.setattr(gc, "freeze", lambda: None)
     return haas_asr
 
 
@@ -286,6 +290,201 @@ def test_load_engine_when_features_missing(fake_haas_asr: MagicMock) -> None:
     # 検証
     assert engine.supports_mode is False
     assert engine.embed_speaker is None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GcRecording:
+    """文字起こしの処理が呼ばれた順の、処理の名前と、その時点の自動のガベージコレクションの有効・無効。"""
+
+    states: list[tuple[str, bool]] = field(default_factory=list)
+
+    def recorder(self, name: str, result: object = None) -> Callable[..., object]:
+        """呼ばれた時点の状態を記録し、result を返却する関数を作る。"""
+
+        def record(*_args: object, **_kwargs: object) -> object:
+            """名前と状態を記録する。"""
+            self.states.append((name, gc.isenabled()))
+            return result
+
+        return record
+
+
+@pytest.fixture
+def restore_gc() -> Iterator[None]:
+    """自動のガベージコレクションを有効にして始め、終わりに元の状態へ戻す。"""
+    enabled = gc.isenabled()
+    gc.enable()
+
+    yield
+
+    if enabled:
+        gc.enable()
+    else:
+        gc.disable()
+
+
+@pytest.fixture
+def gc_recording(fake_haas_asr: MagicMock, restore_gc: None) -> GcRecording:
+    """文字起こしの処理が呼ばれた時点の、自動のガベージコレクションの状態を記録する。"""
+    recording = GcRecording()
+    model = _model_with_features(fake_haas_asr)
+    fake_haas_asr.configure_mock(
+        **{"transcribe.side_effect": recording.recorder("transcribe_chunks", [])}
+    )
+    model.configure_mock(
+        **{
+            "transcribe.side_effect": recording.recorder("time_chunks", []),
+            "change_decoding_strategy.side_effect": recording.recorder("change_decoding_strategy"),
+        }
+    )
+    return recording
+
+
+@pytest.mark.usefixtures("restore_gc")
+def test_load_engine_freezes_loaded_objects(
+    fake_haas_asr: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """読み込みの後に回収してから、回収対象から除外する（正常系）。"""
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備
+    recording = GcRecording()
+    fake_haas_asr.configure_mock(
+        **{"load_model.side_effect": recording.recorder("load_model", SimpleNamespace())}
+    )
+    monkeypatch.setattr(gc, "collect", recording.recorder("collect", 0))
+    monkeypatch.setattr(gc, "freeze", recording.recorder("freeze"))
+
+    # 実行
+    load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+
+    # 検証
+    assert recording.states == [("load_model", True), ("collect", True), ("freeze", True)]
+
+
+def test_load_engine_pauses_gc(gc_recording: GcRecording) -> None:
+    """文字起こしの間は自動のガベージコレクションを止める（正常系）。"""
+    import numpy as np
+    from haas_server.app import TranscribeOptions
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備
+    chunks = [np.zeros(16000, dtype=np.float32)]
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+
+    # 実行
+    engine.transcribe_chunks(chunks, None, None, TranscribeOptions())
+    enabled_after_transcribe = gc.isenabled()
+    engine.time_chunks(chunks, None, TranscribeOptions())
+    enabled_after_time = gc.isenabled()
+
+    # 検証
+    assert gc_recording.states == [
+        ("transcribe_chunks", False),
+        ("time_chunks", False),
+        ("change_decoding_strategy", False),
+    ]
+    assert enabled_after_transcribe is True
+    assert enabled_after_time is True
+
+
+def test_load_engine_time_chunks_collects(
+    gc_recording: GcRecording, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """時刻つきの復号の後に、不要になったグラフを回収する（正常系）。"""
+    import numpy as np
+    from haas_server.app import TranscribeOptions
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備（読み込みの後の回収を数えないよう、load_engine が戻った後に差し替える）
+    chunks = [np.zeros(16000, dtype=np.float32)]
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+    monkeypatch.setattr(gc, "collect", gc_recording.recorder("collect", 0))
+
+    # 実行
+    engine.transcribe_chunks(chunks, None, None, TranscribeOptions())
+    engine.time_chunks(chunks, None, TranscribeOptions())
+
+    # 検証
+    assert gc_recording.states == [
+        ("transcribe_chunks", False),
+        ("time_chunks", False),
+        ("change_decoding_strategy", False),
+        ("collect", True),
+    ]
+
+
+def test_load_engine_time_chunks_collects_when_failed(
+    fake_haas_asr: MagicMock, gc_recording: GcRecording, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """時刻つきの復号が失敗しても回収し、自動のガベージコレクションを戻す（異常系）。"""
+    import numpy as np
+    from haas_server.app import TranscribeOptions
+    from haas_server.main import ServerArgs, load_engine
+
+    # 準備（読み込みの後の回収を数えないよう、load_engine が戻った後に差し替える）
+    chunks = [np.zeros(16000, dtype=np.float32)]
+    engine = load_engine(ServerArgs(port=47824, model="x/model", dtype="auto", device="cuda"))
+    monkeypatch.setattr(gc, "collect", gc_recording.recorder("collect", 0))
+    fake_haas_asr.configure_mock(
+        **{"load_model.return_value.transcribe.side_effect": RuntimeError("時刻つきの復号に失敗")}
+    )
+
+    # 実行・検証
+    with pytest.raises(RuntimeError, match="時刻つきの復号に失敗"):
+        engine.time_chunks(chunks, None, TranscribeOptions())
+    assert gc_recording.states == [("change_decoding_strategy", False), ("collect", True)]
+    assert gc.isenabled() is True
+
+
+def _pause_gc() -> AbstractContextManager[None]:
+    """自動のガベージコレクションを止める with の対象を作る。"""
+    import haas_server.main as main_module
+
+    return main_module._pause_gc()  # pyright: ignore[reportPrivateUsage] 単体テストの対象
+
+
+@pytest.mark.usefixtures("restore_gc")
+def test_pause_gc() -> None:
+    """囲んだ間のみ止める（正常系）。"""
+    # 実行
+    with _pause_gc():
+        enabled_inside = gc.isenabled()
+
+    # 検証
+    assert enabled_inside is False
+    assert gc.isenabled() is True
+
+
+@pytest.mark.usefixtures("restore_gc")
+def test_pause_gc_when_disabled() -> None:
+    """元から無効なら有効にしない（正常系）。"""
+    # 準備
+    gc.disable()
+
+    # 実行
+    with _pause_gc():
+        enabled_inside = gc.isenabled()
+
+    # 検証
+    assert enabled_inside is False
+    assert gc.isenabled() is False
+
+
+@pytest.mark.usefixtures("restore_gc")
+def test_pause_gc_when_failed() -> None:
+    """囲んだ処理が失敗しても戻す（異常系）。"""
+
+    def fail_inside() -> None:
+        """囲んだ中で失敗する。"""
+        with _pause_gc():
+            msg = "囲んだ処理に失敗"
+            raise RuntimeError(msg)
+
+    # 実行・検証
+    with pytest.raises(RuntimeError, match="囲んだ処理に失敗"):
+        fail_inside()
+    assert gc.isenabled() is True
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -1,0 +1,42 @@
+結合テスト（計画書の実行範囲の表の範囲。全 pass）
+TL-2 の実行場所はランナーだが、GitHub Actions は 2027-01-01 まで利用制限中でジョブが開始されないため、手元の個別実行（run_one）で実行した。
+並列数は 1（TL-2 は parallelism を持たない）。WSL の共有経由の実行を避けるため、8afa931 の内容を Windows のフォルダに展開して実行した。
+
+$ .venv/Scripts/python.exe -m pytest tests/integration/haas_server/test_health.py tests/integration/haas_server/test_shutdown.py tests/integration/haas_server/test_transcribe.py -v -p no:cacheprovider
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.1.1, pluggy-1.7.0 -- C:\Users\shuhe\AppData\Local\Temp\vp460\.venv\Scripts\python.exe
+rootdir: C:\Users\shuhe\AppData\Local\Temp\vp460
+configfile: pyproject.toml
+plugins: anyio-4.15.1, platformdirs-4.13.3, timeout-2.4.0
+collecting ... collected 27 items
+
+tests/integration/haas_server/test_health.py::test_normal PASSED         [  3%]
+tests/integration/haas_server/test_health.py::test_error_when_origin_not_allowed PASSED [  7%]
+tests/integration/haas_server/test_shutdown.py::test_normal PASSED       [ 11%]
+tests/integration/haas_server/test_shutdown.py::test_normal_when_transcribing PASSED [ 14%]
+tests/integration/haas_server/test_shutdown.py::test_error_when_origin_not_allowed PASSED [ 18%]
+tests/integration/haas_server/test_transcribe.py::test_normal PASSED     [ 22%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_longer_than_30_seconds PASSED [ 25%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_no_vocabulary PASSED [ 29%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_browser_audio PASSED [ 33%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_audio_unreadable PASSED [ 37%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[empty_written] PASSED [ 40%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_array] PASSED [ 44%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_vocabulary_invalid[not_json] PASSED [ 48%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_transcription_failed PASSED [ 51%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[host] PASSED [ 55%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_origin_not_allowed[origin] PASSED [ 59%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_tuning_values PASSED [ 62%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[batch_size_zero] PASSED [ 66%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_tuning_value_invalid[guard_yes] PASSED [ 70%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_timestamp_transcription_failed PASSED [ 74%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_mode_and_speaker_audio PASSED [ 77%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_model_lacks_features PASSED [ 81%]
+tests/integration/haas_server/test_transcribe.py::test_normal_when_alpha_zero PASSED [ 85%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[not_audio] PASSED [ 88%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[too_short] PASSED [ 92%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_speaker_audio_unusable[too_long] PASSED [ 96%]
+tests/integration/haas_server/test_transcribe.py::test_error_when_server_crashed PASSED [100%]
+
+============================= 27 passed in 10.09s =============================
+exit 0

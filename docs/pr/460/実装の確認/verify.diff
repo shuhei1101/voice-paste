@@ -1,0 +1,54 @@
+--- a/verify.py
++++ b/verify.py
+@@ -12,7 +12,7 @@
+ 
+ import numpy as np
+ 
+-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "haas_server/src"))
++sys.path.insert(0, os.environ["HAAS_SRC"])
+ RATE = 16_000
+ NEVER = 10**9
+ WORDS = {"Claude": ["クロード"], "Haas": ["ハース"], "PyTorch": ["パイトーチ"]}
+@@ -41,6 +41,7 @@
+         self.at_start = self.at_end = 0
+         self.only_capture = False
+         self.collect_sec = []
++        self.stale = None
+ 
+     def alive(self):
+         return sum(ref() is not None for ref in self.pools)
+@@ -69,6 +70,8 @@
+                 watch.captures += 1
+                 watch.at_start = watch.alive()
+                 if watch.armed:
++                    # 不要になった復号のオブジェクトを、記録中に循環参照のみから参照される状態にする
++                    watch.stale = None
+                     print(f"記録の開始: 残っているプール {watch.at_start}・自動の回収 {gc.isenabled()}", flush=True)
+                     gc.set_threshold(1, 1, 1)
+             before(self)
+@@ -133,14 +136,22 @@
+     speech = np.load(f"{work}/speech.npy")
+     chunk = [speech[: RATE * 8]]
+     vocabulary = engine.build_vocabulary(WORDS, options.alpha) if path == "vocab" else None
++    import haas_asr
++
++    model = engine.transcribe_chunks.__closure__[engine.transcribe_chunks.__code__.co_freevars.index("model")].cell_contents
+     ok = 0
+     for number in range(int(count)):
+         # 不要になる復号のオブジェクトを若い世代に残すため、準備の間は回収を発生させず、回避策も適用しない
+         gc.set_threshold(NEVER)
+         watch.armed = False
+-        engine.time_chunks(chunk, None, options)
+-        if path == "time":
+-            engine.transcribe_chunks(chunk, None, None, options)
++        # しきい値を上げた後に作り直し、復号のオブジェクトを若い世代に残す
++        model.change_decoding_strategy(model.cfg.decoding, verbose=False)
++        transcribe(chunk, None, None, options)
++        cycle = [model.decoding]
++        cycle.append(cycle)
++        watch.stale = cycle
++        del cycle
++        model.change_decoding_strategy(model.cfg.decoding, verbose=False)
+         captures, watch.collected = watch.captures, []
+         watch.armed = True
+         if path == "time":

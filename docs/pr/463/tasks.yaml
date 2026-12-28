@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T19:13:57.626303+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: 設定の設計書（CFG-1）の `settings[].file` を修正する
+    updated_by: planner
+    updated_at: '2026-12-28T19:16:27.149749+00:00'
   - process: インターフェース定義設計
     status: skipped
     reason: API・画面操作の入出力は変わらない

@@ -15,3 +15,13 @@ confirmations:
     approver: shuhei1101
     commit: 7bdbfe2
     thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070594076
+  - topic: 要件の「値」と「入れ子の待ち」の変更
+    decision: 下限値と、内側の上限の合計を条件から除外し、実測に少しの余裕を加えて、障害の発生時に待つ時間として妥当な値にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070930810
+  - topic: 返送・エンドポイント・OpenAI の接続のタイムアウトの短縮
+    decision: 返送とエンドポイントを 5 秒、OpenAI の接続を 10 秒に短縮する。エンドポイントの設定の上限 600 秒と、OpenAI の応答 600 秒は維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365

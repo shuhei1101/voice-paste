@@ -500,7 +500,7 @@ settings:
     title: エンドポイントへ送信するときのタイムアウトの秒数
     file: settings.yaml
     type: float（秒）
-    default: '60'
+    default: '5'
     description: エンドポイントへ送信の種類の全てのプリセットで使用する。この秒数で届かなければ再送せず、届けられなかったことを通知する。
     reload: immediate
     allowed: 0.5〜600

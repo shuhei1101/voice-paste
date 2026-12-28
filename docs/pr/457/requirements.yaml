@@ -53,7 +53,9 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: '既存の NFR-8・10・14・15・16・26・27・31・32・35・36・40 の決定値と根拠を新基準で再導出し、実測の無い値に計測の作業を記載する。NFR-8 の性能の目標とタイムアウトを分ける。NFR-15 の内訳の各行に、対応する設定のキーと回数を記載する。NFR-20 に、画面側の待ちとの関係を記載する。次の要件を新規に追加する: ブラウザからの音声の送信のタイムアウト、ブラウザの要求（エンジンの情報・結果の取得など）の応答のタイムアウト、文字起こしワーカーの無出力の時間、話者分離ワーカーの結果のタイムアウト、起動時の文字起こしワーカーの準備の待ち時間'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: タイムアウトの設定のキー・既定値・範囲・入れ子の制約を追加し、エンドポイントのタイムアウトの既定値と範囲を更新する
@@ -63,31 +65,45 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: ランナーでの実行の待機の上限を、変更後の workflow の値から再導出する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/常駐アプリ/guide-app-start.yaml
     new: false
     change: 前の常駐アプリの終了を待つ 61 秒の記載を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/常駐アプリ/guide-app-settings.yaml
     new: false
     change: タイムアウトを設定ファイルで変更する方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/録音/guide-record-preset.yaml
     new: false
     change: エンドポイントのタイムアウトの既定 1.5 秒と上限 10 秒の記載を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/ほかのシステムとの連携/guide-integration-record.yaml
     new: false
     change: 返送を再送するまでの 1.5 秒と、話者分離の準備の上限 140 秒の記載を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/外の端末/guide-remote-record.yaml
     new: false
     change: 話者分離の準備の上限 140 秒の記載を更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
   - page: docs/guide/文字の補正/guide-correction-glossary-claude-code.yaml
     new: false
     change: プラグインの環境変数の例に、接続用のトークンを取得する待ちのタイムアウトの指定方法と、指定できる範囲を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:58:25.090197+00:00'
 scope_out:
   - item: 録音の上限時間・周期の間隔・再送の回数と間隔・操作の間隔の見直し
     reason: 待ちの上限ではなく、要望の対象であるタイムアウトに該当しない

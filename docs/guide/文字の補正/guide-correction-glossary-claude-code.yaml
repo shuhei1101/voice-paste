@@ -108,6 +108,16 @@ tips:
     body: |-
       トークンの設定は要りません。常駐アプリを再起動してトークンが変わっても、プラグインが接続のたびに読み込みます。
       ツールごとの引数と返却する内容は [voice-paste の MCP](id:MCP-1) にあります。
+  - title: 接続用のトークンの取得を待つ時間を変更する
+    body: |-
+      WSL から Windows の常駐アプリへ接続する場合、トークンの場所を Windows のコマンドで調べます。
+      既定では 5 秒で打ち切ります。処理が遅い端末では、`~/.claude/settings.json` の `env` で 1〜8 秒の整数に変更できます。
+
+      ```json
+      {
+        "env": { "VOICE_PASTE_WINDOWS_COMMAND_TIMEOUT_SEC": "8" }
+      }
+      ```
 troubleshooting:
   - problem: '`/mcp` で接続に失敗する'
     solution: 常駐アプリが起動していない。起動してから、`/mcp` で接続し直す

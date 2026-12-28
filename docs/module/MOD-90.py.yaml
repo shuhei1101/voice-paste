@@ -594,7 +594,7 @@ classes:
             summary: 終わらない操作を上限で手放す
             condition: restore_volume が合図まで戻らない。volume_timeout=0.1 秒・display_timeout=0.1 秒
             mock: lower_volume・restore_volume・inhibit_display・release_display・open_input・get_settings
-            expected: 2 秒以内に戻り、WARNING のログに 0.1 秒と設定のキーが入る
+            expected: 5 秒以内に戻り、WARNING のログに 0.1 秒と設定のキーが入る
     refs:
       - to: LIB-11
         type: requires

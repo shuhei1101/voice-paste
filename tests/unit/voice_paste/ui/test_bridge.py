@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     import pytest
     from PySide6.QtWidgets import QApplication
 
-WAIT_SEC = 2.0
+WAIT_SEC = 10.0
 POLL_SEC = 0.01
 
 

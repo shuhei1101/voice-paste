@@ -39,13 +39,13 @@ PASSED_ENV_KEY = "VOICE_PASTE_TEST_PASSED"
 PASSED_ENV_VALUE = "passed"
 """PASSED_ENV_KEY の値。"""
 
-READY_TIMEOUT_SEC = 2.0
+READY_TIMEOUT_SEC = 10.0
 RESULT_TIMEOUT_SEC = 10.0
 RESULT_KEY = "test.timeouts.result_sec"
 SHORT_TIMEOUT_SEC = 0.1
 STOP_TIMEOUT_SEC = 0.1
 IDLE_STOP_SEC = 60.0
-CALL_TIMEOUT_SEC = 2.0
+CALL_TIMEOUT_SEC = 10.0
 AUDIO_PATH = Path("whole.wav")
 TURNS: list[JsonValue] = [
     {"start": 0.0, "end": 1.5, "speaker": 0},

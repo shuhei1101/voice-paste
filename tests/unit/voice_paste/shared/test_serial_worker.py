@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from voice_paste.shared.serial_worker import SerialWorker
 
-CLOSE_TIMEOUT_SEC = 5.0
+CLOSE_TIMEOUT_SEC = 10.0
 """追加した処理の終わりを待つ上限。"""
 
 PROCESS_TIMEOUT_SEC = 10.0

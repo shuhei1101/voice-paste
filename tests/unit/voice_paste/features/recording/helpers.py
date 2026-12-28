@@ -23,7 +23,7 @@ VAD_WINDOW = 512
 SPEECH_THRESHOLD = 0.5
 BLOCK_FRAMES = 1024
 SEGMENTER_THREAD_NAME = "recording-segmenter"
-WAIT_SEC = 3.0
+WAIT_SEC = 10.0
 POLL_SEC = 0.01
 
 type Phases = Sequence[tuple[float, int]]

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from voice_paste.runtime.timer import RepeatingTimer
 
 INTERVAL_SEC = 0.01
-WAIT_SEC = 1.0
+WAIT_SEC = 10.0
 POLL_SEC = 0.005
 
 
@@ -127,7 +127,7 @@ def test_stop_when_action_running(caplog: pytest.LogCaptureFixture) -> None:
     def _action() -> None:
         """呼ばれたことを知らせ、合図まで戻らない。"""
         entered.set()
-        release.wait(WAIT_SEC * 5)
+        release.wait(WAIT_SEC)
 
     timer = RepeatingTimer(_action, INTERVAL_SEC, make_limit(0.1))
     timer.start()

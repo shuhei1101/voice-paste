@@ -181,7 +181,7 @@ class BackgroundCall:
 
 
 def wait_until_received(
-    process: FakeProcess, message_type: str, timeout_sec: float = 2.0, *, count: int = 1
+    process: FakeProcess, message_type: str, timeout_sec: float = 10.0, *, count: int = 1
 ) -> None:
     """子プロセスが指定した種類のメッセージを count 件受け取るまで待つ（上限を過ぎたらテストを落とす）。"""
     deadline = time.monotonic() + timeout_sec

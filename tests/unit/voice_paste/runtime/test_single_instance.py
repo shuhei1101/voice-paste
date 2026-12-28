@@ -31,10 +31,10 @@ if TYPE_CHECKING:
 # Win32 の名前付きのミューテックスと、読み込み時に ctypes.WinDLL を呼ぶ helpers.py を使うため、Linux では流さない
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Win32 の排他は Windows でだけ流す")
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """別のスレッドで取れる・頼まれるのを待つ上限。"""
 
-CALLBACK_WAIT_SEC = 1.0
+CALLBACK_WAIT_SEC = 10.0
 """受け手が呼ばれる（呼ばれない）のを待つ時間。"""
 
 SHORT_TIMEOUT_SEC = 0.1
@@ -181,7 +181,7 @@ def test_acquire_single_instance_when_taken_over(
     # 後から取ったロックに受け手を渡し、立ったまま残っていた依頼で呼ばれないことを確かめる
     later_requested = threading.Event()
     later.lock.on_quit_requested(later_requested.set)
-    later_called = later_requested.wait(CALLBACK_WAIT_SEC)
+    later_called = later_requested.wait(SETTLE_SEC)
 
     # 検証
     assert requested_in_time

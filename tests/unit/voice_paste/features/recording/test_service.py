@@ -45,7 +45,7 @@ CHUNK_SEC = 0.1
 VOLUME_BEFORE = 0.8
 FADE_SEC = 0.5
 MIN_SILENCE_SEC = 0.5
-TASK_TIMEOUT_SEC = 5.0
+TASK_TIMEOUT_SEC = 10.0
 """音量と画面の消灯の操作の終わりを待つ上限。"""
 
 

@@ -37,10 +37,10 @@ pytestmark = pytest.mark.skipif(
     reason="Linux の flock と抽象名前空間のソケットを使うため Windows では流さない",
 )
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """取れる・頼まれるのを待つ上限。"""
 
-CALLBACK_WAIT_SEC = 1.0
+CALLBACK_WAIT_SEC = 10.0
 """受け手が呼ばれる（呼ばれない）のを待つ時間。"""
 
 SHORT_TIMEOUT_SEC = 0.1

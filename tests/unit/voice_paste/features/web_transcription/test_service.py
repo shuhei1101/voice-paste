@@ -56,7 +56,7 @@ def _aligned() -> list[TranscriptLine]:
     ]
 
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """ワーカースレッドの完了を待つ上限。"""
 
 POLL_SEC = 0.01

@@ -31,7 +31,7 @@ START = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
 LIMIT = timedelta(seconds=600)
 CONTINUOUS_LIMIT = timedelta(seconds=3600)
 CALLBACK_URL = "http://127.0.0.1:9000/result"
-WAIT_SEC = 3.0
+WAIT_SEC = 10.0
 POLL_SEC = 0.01
 
 

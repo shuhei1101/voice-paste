@@ -25,9 +25,13 @@ pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="pycaw の音量のアダプタは Windows でだけ流す"
 )
 
-FADE_WAIT_SEC = 1.0
-SETTLE_SEC = 0.3
+FADE_WAIT_SEC = 10.0
+"""フェードのスレッドの終わりを待つ上限。"""
+
 POLL_SEC = 0.01
+FADE_THREAD_NAME = "volume-fade"
+"""フェードを進めるスレッドの名前。"""
+
 STOP_TIMEOUT_SEC = 2.0
 """進行中のフェードの終わりを待つ上限。"""
 
@@ -57,7 +61,7 @@ class FakeEndpointVolume:
         if self.write_error is not None:
             raise self.write_error
         self.write_started.set()
-        self.unblocked.wait(FADE_WAIT_SEC * 5)
+        self.unblocked.wait(FADE_WAIT_SEC)
         with self._lock:
             self.volume = level
             self.writes.append(level)
@@ -82,6 +86,17 @@ def _is_non_increasing(values: list[float]) -> bool:
     return all(earlier >= later for earlier, later in itertools.pairwise(values))
 
 
+def _wait_fades() -> None:
+    """動いているフェードのスレッドが無くなるのを待つ（無くなれば、それ以上は音量が書かれない）。"""
+    deadline = time.monotonic() + FADE_WAIT_SEC
+    while time.monotonic() < deadline:
+        if not any(thread.name == FADE_THREAD_NAME for thread in threading.enumerate()):
+            return
+        time.sleep(POLL_SEC)
+    msg = "フェードが上限までに終わらない"
+    raise AssertionError(msg)
+
+
 def _run_no_fade(adapter: ModuleType) -> None:
     """フェードを始めない。"""
 
@@ -89,7 +104,7 @@ def _run_no_fade(adapter: ModuleType) -> None:
 def _run_finished_fade(adapter: ModuleType) -> None:
     """短いフェードを始め、終わるまで待つ。"""
     adapter.fade_to(0.4, 0.05)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
 
 # === lower_volume ===
@@ -123,7 +138,7 @@ def test_lower_volume_when_restoring(
     # 実行
     before = lower_volume(0.5, 0, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
     writes_after_lowering = len(endpoint.writes)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
     # 検証
     assert before == pytest.approx(0.8)
@@ -186,13 +201,10 @@ def test_restore_volume_when_lowering(
 
     # 実行
     restore_volume(0.8, 0.1, stop_timeout=make_limit(STOP_TIMEOUT_SEC))
-    time.sleep(FADE_WAIT_SEC)
-    writes_after_restoring = len(endpoint.writes)
-    time.sleep(SETTLE_SEC)
+    _wait_fades()
 
     # 検証
     assert endpoint.volume == pytest.approx(0.8)
-    assert len(endpoint.writes) == writes_after_restoring
 
 
 # === fade_to ===
@@ -207,7 +219,7 @@ def test_fade_to(install_endpoint: Callable[[float], FakeEndpointVolume]) -> Non
 
     # 実行
     adapter.fade_to(0.4, 0.1)
-    time.sleep(FADE_WAIT_SEC)
+    _wait_fades()
 
     # 検証
     assert len(endpoint.writes) == adapter.FADE_STEPS

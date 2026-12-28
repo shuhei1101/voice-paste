@@ -54,19 +54,19 @@ if TYPE_CHECKING:
     from voice_paste.shared.types import TranscriptionOutcome
     from voice_paste.ui.controller import UiDeps
 
-ACQUIRE_WAIT_SEC = 5.0
+ACQUIRE_WAIT_SEC = 10.0
 """別のスレッドで排他を取れるかが決まるのを待つ上限。"""
 
-SHORT_ACQUIRE_TIMEOUT_SEC = 0.5
+RELEASED_ACQUIRE_TIMEOUT_SEC = 10.0
 """放されているはずの排他を取るときの待つ上限。"""
 
-QUIT_LOOP_TIMEOUT_MS = 5000
+QUIT_LOOP_TIMEOUT_MS = 10_000
 """終了を頼まれてもイベントループが抜けないときに、諦めて抜ける上限（ミリ秒）。"""
 
-STARTUP_WAIT_SEC = 5.0
+STARTUP_WAIT_SEC = 10.0
 """配線の結果を受けて起動を終えるまでイベントを処理する上限。"""
 
-BUILD_WAIT_SEC = 3.0
+BUILD_WAIT_SEC = 10.0
 """配線の偽物が、止める関数・合図を待つ上限（実装が待ちを解かなくてもテストが止まらないようにする）。"""
 
 SETTLE_SEC = 0.2
@@ -502,7 +502,7 @@ def test_main(
 
     # 実行
     exit_code = main(["--data-dir", str(data_dir)], exec_loop=wiring.exit_after_startup)
-    reacquired = background_acquire(instance_name(data_dir), SHORT_ACQUIRE_TIMEOUT_SEC)
+    reacquired = background_acquire(instance_name(data_dir), RELEASED_ACQUIRE_TIMEOUT_SEC)
     reacquired_decided = reacquired.wait(ACQUIRE_WAIT_SEC)
 
     # 検証

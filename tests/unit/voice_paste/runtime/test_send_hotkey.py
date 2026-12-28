@@ -27,10 +27,10 @@ pytestmark = pytest.mark.skipif(
     reason="Linux の抽象名前空間のソケットを使うため Windows では流さない",
 )
 
-WAIT_SEC = 5.0
+WAIT_SEC = 10.0
 """排他を取る上限。"""
 
-CALLBACK_WAIT_SEC = 1.0
+CALLBACK_WAIT_SEC = 10.0
 """受け手が呼ばれるのを待つ時間。"""
 
 

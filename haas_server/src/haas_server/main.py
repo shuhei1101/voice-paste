@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import copy
 import faulthandler
+import gc
 import importlib
 import logging
 import os
 import sys
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
@@ -22,7 +24,7 @@ from haas_server.app import DtypeName, HaasEngine, ModeName, TranscribeOptions, 
 from haas_server.sentences import CharTimes
 
 if TYPE_CHECKING:
-    from collections.abc import Container
+    from collections.abc import Container, Iterator
     from contextlib import AbstractContextManager
 
     import numpy as np
@@ -202,6 +204,22 @@ def parse_args(argv: list[str]) -> ServerArgs:
     )
 
 
+@contextmanager
+def _pause_gc() -> Iterator[None]:
+    """囲んだ間、Python の自動のガベージコレクションを止める。
+
+    CUDA グラフの記録中に、不要になったグラフのメモリプールが回収されると、プロセスが異常終了する。
+    """
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        # 元から無効だった場合は、無効のままにする
+        if enabled:
+            gc.enable()
+
+
 def load_engine(args: ServerArgs) -> HaasEngine:
     """haas_asr を import して起動の引数のモデルを読み込み、HaasEngine にする。"""
     # haas_asr・torch は Windows の環境・テスト・lint の環境に無いため、ここでだけ読み、haas_asr は _HaasAsr の型で受ける
@@ -221,6 +239,9 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         args.device,
         time.perf_counter() - started,
     )
+    # 読み込み済みのオブジェクトを走査の対象から除外し、time_chunks の後の回収を短い時間で終える
+    gc.collect()
+    gc.freeze()
 
     def split_audio(samples: np.ndarray, options: TranscribeOptions) -> list[tuple[int, int]]:
         """上限の長さを超える音声を静かな箇所で区切る。"""
@@ -238,34 +259,40 @@ def load_engine(args: ServerArgs) -> HaasEngine:
         options: TranscribeOptions,
     ) -> list[str]:
         """区切りごとの音声を Vocabulary・guard・表記・話者の特徴量でまとめて起こす。"""
-        return haas_asr.transcribe(
-            model,
-            chunks,
-            batch_size=options.batch_size,
-            vocabulary=vocabulary,
-            guard=options.guard,
-            mode=_mode_of(options),
-            speaker=speaker,
-        )
+        with _pause_gc():
+            return haas_asr.transcribe(
+                model,
+                chunks,
+                batch_size=options.batch_size,
+                vocabulary=vocabulary,
+                guard=options.guard,
+                mode=_mode_of(options),
+                speaker=speaker,
+            )
 
     def time_chunks(
         chunks: list[np.ndarray], speaker: object | None, options: TranscribeOptions
     ) -> list[CharTimes]:
         """区切りごとの音声を Vocabulary 無しで起こし、文字と文字ごとの始まりの時刻を返却する。"""
         try:
-            # model.transcribe は表記と話者を受けないため、transcribe_chunks と同じ指定で囲む
-            with (
-                haas_modes.use_mode(model, _mode_of(options)),
-                haas_speaker.use_speaker(model, speaker),
-            ):
-                hypotheses = model.transcribe(
-                    chunks, batch_size=options.batch_size, verbose=False, timestamps=True
-                )
+            with _pause_gc():
+                try:
+                    # model.transcribe は表記と話者を受けないため、transcribe_chunks と同じ指定で囲む
+                    with (
+                        haas_modes.use_mode(model, _mode_of(options)),
+                        haas_speaker.use_speaker(model, speaker),
+                    ):
+                        hypotheses = model.transcribe(
+                            chunks, batch_size=options.batch_size, verbose=False, timestamps=True
+                        )
+                finally:
+                    # timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため戻す
+                    decoding = copy.deepcopy(model.cfg.decoding)
+                    decoding.compute_timestamps = False
+                    model.change_decoding_strategy(decoding, verbose=False)
         finally:
-            # timestamps=True は復号の設定に残り、次の Vocabulary つきの復号が時刻を組めずに失敗するため戻す
-            decoding = copy.deepcopy(model.cfg.decoding)
-            decoding.compute_timestamps = False
-            model.change_decoding_strategy(decoding, verbose=False)
+            # 復号の設定の変更で不要になった CUDA グラフとメモリプールを、記録中でない時点で解放する
+            gc.collect()
         return [_char_times(hypothesis) for hypothesis in hypotheses]
 
     def build_vocabulary(words: dict[str, list[str]], alpha: float) -> object:

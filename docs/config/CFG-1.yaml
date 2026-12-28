@@ -500,10 +500,10 @@ settings:
     title: エンドポイントへ送信するときのタイムアウトの秒数
     file: settings.yaml
     type: float（秒）
-    default: '1.5'
+    default: '60'
     description: エンドポイントへ送信の種類の全てのプリセットで使用する。この秒数で届かなければ再送せず、届けられなかったことを通知する。
     reload: immediate
-    allowed: 0.5〜10
+    allowed: 0.5〜600
     status: implemented
     refs:
       - to: NFR-1
@@ -915,8 +915,326 @@ settings:
       - to: IF-1
         type: requires
         when: 『ブラウザの音声を文字に起こす』の区切りの決まりと突き合わせるとき。
+  - key: transcription.local_whisper.timeouts.first_ready_sec
+    title: 文字起こしワーカーの起動時の準備のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 常駐アプリの起動時に、文字起こしワーカーが準備を終えるまで待つ上限。モデルの取得を含む。過ぎたら、起動の失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: transcription.local_whisper.timeouts.ready_sec
+    title: 文字起こしワーカーの再起動時の準備のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 再起動した文字起こしワーカーが準備を終えるまで待つ上限。過ぎたら、その録音を文字起こしの失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[文字起こしワーカーの立て直しの時間]
+        type: requires
+        when: 『非機能要件』の要件「文字起こしワーカーの立て直しの時間」の決定値を確認する場合。
+  - key: transcription.local_whisper.timeouts.output_idle_sec
+    title: 文字起こしワーカーの無出力の時間
+    file: settings.yaml
+    type: float（秒）
+    description: 文字起こし中に、進み具合か結果が途絶えてから、応答しないと判定するまでの時間。過ぎたら、ワーカーを停止し、その録音を文字起こしの失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: transcription.local_whisper.timeouts.stop_sec
+    title: 文字起こしワーカーの終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 標準入力を閉じた後と、terminate の後に、文字起こしワーカーの終了をそれぞれ待つ上限。過ぎたら、次の停止の方法へ進む。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[文字起こしワーカーの終わりを待つ時間]
+        type: requires
+        when: 『非機能要件』の要件「文字起こしワーカーの終わりを待つ時間」の決定値を確認する場合。
+  - key: transcription.openai.timeouts.connect_sec
+    title: OpenAI の接続のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: OpenAI API への 1 回の送信で、接続を待つ上限。過ぎたら再送する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[OpenAIの文字起こしのタイムアウトと再送]
+        type: requires
+        when: 『非機能要件』の要件「OpenAIの文字起こしのタイムアウトと再送」の決定値を確認する場合。
+  - key: transcription.openai.timeouts.response_sec
+    title: OpenAI の応答のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: OpenAI API への 1 回の送信で、読み込み・書き込み・接続プールからの取得をそれぞれ待つ上限。過ぎたら再送する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[OpenAIの文字起こしのタイムアウトと再送]
+        type: requires
+        when: 『非機能要件』の要件「OpenAIの文字起こしのタイムアウトと再送」の決定値を確認する場合。
+  - key: transcription.haas.timeouts.start_sec
+    title: Haas のサーバーの起動のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: Haas のサーバーを起動してから、応答するまで待つ上限。常駐アプリの起動時に過ぎたら、ローカルの Whisper へ切り替える。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[Haasのサーバーの起動の待ち時間]
+        type: requires
+        when: 『非機能要件』の要件「Haasのサーバーの起動の待ち時間」の決定値を確認する場合。
+  - key: transcription.haas.timeouts.connect_sec
+    title: Haas のサーバーの接続のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: Haas のサーバーへの接続と、応答の確認・停止の要求の応答を待つ上限。起動を待つ間の応答の確認は、起動のタイムアウトの残り時間に収める。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[Haasの文字起こしのタイムアウト]
+        type: requires
+        when: 『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認する場合。
+  - key: transcription.haas.timeouts.response_sec
+    title: Haas の文字起こしのタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: Haas のサーバーが文字起こしの結果を返却するまで待つ上限。過ぎたら、再送せずに文字起こしの失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[Haasの文字起こしのタイムアウト]
+        type: requires
+        when: 『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認する場合。
+  - key: diarization.timeouts.ready_sec
+    title: 話者分離ワーカーの準備のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 話者分離ワーカーが準備を終えるまで待つ上限。モデルの取得を含む。過ぎたら、その依頼を失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[話者分離ワーカーの準備を待つ時間]
+        type: requires
+        when: 『非機能要件』の要件「話者分離ワーカーの準備を待つ時間」の決定値を確認する場合。
+  - key: diarization.timeouts.result_sec
+    title: 話者分離の結果のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 話者分離ワーカーへ音声を送信してから、結果を受け取るまで待つ上限。過ぎたら、ワーカーを停止し、その依頼を失敗にする。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: diarization.timeouts.stop_sec
+    title: 話者分離ワーカーの終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 標準入力を閉じた後と、terminate の後に、話者分離ワーカーの終了をそれぞれ待つ上限。過ぎたら、次の停止の方法へ進む。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[話者分離ワーカーの終わりを待つ時間]
+        type: requires
+        when: 『非機能要件』の要件「話者分離ワーカーの終わりを待つ時間」の決定値を確認する場合。
+  - key: recording.timeouts.fade_stop_sec
+    title: 音量のフェードの終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 進行中のフェードを打ち切った後に、終了を待つ上限。過ぎたら、待たずに音量の操作を続ける。Linux では使用しない。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: recording.timeouts.display_release_sec
+    title: 画面の消灯の抑止の解除のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 抑止の子プロセスを終わらせた後と、強制終了の後に、終了をそれぞれ待つ上限。Windows では使用しない。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: recording.timeouts.segment_stop_sec
+    title: 連続録音の区切りの終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 連続録音を停止した後に、区切りのスレッドの終了を待つ上限。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: hotkeys.timeouts.stop_sec
+    title: ホットキーの受付の終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: ホットキーの受付を停止した後に、スレッドの終了を待つ上限。過ぎたら、スレッドを手放して続ける。画面のスレッドで待つため、延長すると設定画面を開く操作が遅くなる。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[ホットキーの受付の終わりを待つ時間]
+        type: requires
+        when: 『非機能要件』の要件「ホットキーの受付の終わりを待つ時間」の決定値を確認する場合。
+  - key: hotkeys.timeouts.gsettings_sec
+    title: GNOME のショートカットの登録のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: '`gsettings` のコマンド 1 回の終了を待つ上限。Wayland のセッションでのみ使用する。'
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: keyboard.timeouts.focused_window_sec
+    title: 貼り付け先のウィンドウの確認のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: Wayland のセッションで、フォーカスしているウィンドウを確認するコマンドの終了を待つ上限。過ぎたら、設定の貼り付けのキーを送信する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: api.timeouts.start_sec
+    title: API サーバーの開始のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: API サーバーが待ち受けを始めるまで待つ上限。過ぎたら、API を使用できないことを通知して起動を続ける。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: api.timeouts.stop_grace_sec
+    title: API サーバーの停止の猶予
+    file: settings.yaml
+    type: int（秒）
+    description: API サーバーを停止するときに、処理中の要求と開いたままの接続の終了を待つ時間。過ぎたら、接続を切断する。
+    reload: restart
+    allowed: '>= 1'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[API サーバーの停止の猶予]
+        type: requires
+        when: 『非機能要件』の要件「API サーバーの停止の猶予」の決定値を確認する場合。
+  - key: api.timeouts.stop_sec
+    title: API サーバーの停止のタイムアウト
+    file: settings.yaml
+    type: float（秒）| null
+    description: API サーバーのスレッドの終了を待つ上限。`null` の場合は、停止の猶予から計算する（補足『入れ子の待ちの計算』）。
+    reload: restart
+    allowed: null か、停止の猶予以上の値
+    status: planned
+    default: 'null'
+  - key: api.timeouts.callback_sec
+    title: 返送のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: コールバック先への 1 回の返送で、応答を待つ上限。過ぎたら再送する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+    refs:
+      - to: NFR-1
+        item: requirements[返送のタイムアウトと再送]
+        type: requires
+        when: 『非機能要件』の要件「返送のタイムアウトと再送」の決定値を確認する場合。
+  - key: api.web.timeouts.request_sec
+    title: 外の端末の画面の応答のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 外の端末の画面が、エンジンの情報・プリセットの一覧・結果を取得する要求の応答を待つ上限。画面の配信時に渡し、画面の再読み込みで反映する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: api.web.timeouts.upload_sec
+    title: 外の端末の画面の送信のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 外の端末の画面が、音声の送信を始めてから、受け付けの応答を受け取るまで待つ上限。過ぎたら送信の失敗にする。画面の配信時に渡し、画面の再読み込みで反映する。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: service.timeouts.previous_exit_sec
+    title: 前の常駐サービスの終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）| null
+    description: 起動したときに、前の常駐サービスが終了するまで待つ上限。過ぎたら、新しい常駐サービスの起動を中止する。`null` の場合は、内側の待ちから計算する（補足『入れ子の待ちの計算』）。
+    reload: restart
+    allowed: null か、内側の待ちの合計以上の値
+    status: planned
+    default: 'null'
+    refs:
+      - to: NFR-1
+        item: requirements[前の常駐サービスの終わりを待つ時間]
+        type: requires
+        when: 『非機能要件』の要件「前の常駐サービスの終わりを待つ時間」の決定値を確認する場合。
+  - key: service.timeouts.startup_cancel_sec
+    title: 起動の取り消しのタイムアウト
+    file: settings.yaml
+    type: float（秒）| null
+    description: 起動の途中で終了するときに、エンジンを停止した後の配線の終了を待つ上限。`null` の場合は、内側の待ちから計算する（補足『入れ子の待ちの計算』）。
+    reload: restart
+    allowed: null か、内側の待ちの合計以上の値
+    status: planned
+    default: 'null'
+  - key: service.timeouts.timer_stop_sec
+    title: 定期の処理の終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 終了するときに、実行中の定期の処理（古い履歴とログの削除など）の終了を待つ上限。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: service.timeouts.quit_listener_stop_sec
+    title: 終了の依頼の受付の終了のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 排他を解放する前に、終了の依頼を受け付けるスレッドの終了を待つ上限。
+    reload: restart
+    allowed: '> 0'
+    status: planned
+  - key: service.timeouts.quit_request_read_sec
+    title: 終了の依頼の受信のタイムアウト
+    file: settings.yaml
+    type: float（秒）
+    description: 終了の依頼の接続を受けてから、内容が届くまで待つ上限。過ぎたら接続を閉じる。Windows では使用しない。
+    reload: restart
+    allowed: '> 0'
+    status: planned
 notes:
   反映の列の読み方: '`immediate` は設定画面で保存すると動いている常駐アプリに有効になる項目。`settings.yaml`・`settings.local.yaml` を直接書き換えたときは、どの項目も再起動まで有効にならない（起動時に 1 度だけ読む）。'
+  タイムアウトのキー: |
+    タイムアウトは、待つ相手を持つまとまりの `timeouts` に配置する。
+    設定画面には表示しない（`preset_options.endpoint.timeout_sec` を除く）。
+    時間切れのエラーとログには、上限値と、ここに記載したキーを含める。
+  入れ子の待ちの計算: |
+    `null` を既定にするキーは、内側の待ちの合計に余裕 50% を加え、60 秒の倍数に切り上げて計算する。
+    内側の待ちのキーを変更すると、計算の結果も変わる。
+    値を指定した場合は、内側の待ちの合計を下回る値を、設定の確認で拒否する。
+
+    | キー | 内側の待ち |
+    | --- | --- |
+    | `api.timeouts.stop_sec` | `api.timeouts.stop_grace_sec` |
+    | `service.timeouts.startup_cancel_sec` | 配線のスレッドに残る待ち。`transcription.haas.timeouts.connect_sec` と `transcription.local_whisper.timeouts.stop_sec` の大きい方 |
+    | `service.timeouts.previous_exit_sec` | 前の常駐サービスが終了を始めてから、排他を解放するまでの待ち。通常の終了と、起動の途中での終了の大きい方 |
+
+    `service.timeouts.previous_exit_sec` は、排他を取る前に設定から計算する。
+    前の常駐サービスは変更前の設定で動いている場合があるため、現在の設定からの計算と、既定値からの計算の大きい方にする。
+    設定を読み込めない場合は、既定値から計算した値で待ち、排他を取った後に、設定を読み込めない起動として扱う。
 overrides:
   - file: config/defaults.yaml（os_overrides.linux）
     key: hotkeys.cancel
@@ -967,3 +1285,4 @@ tags:
   - name: topic:登録音声
   - name: topic:表記
   - name: topic:フィラー
+  - name: topic:タイムアウト

@@ -1,0 +1,17 @@
+confirmations:
+  - topic: 返送とエンドポイントへの送信のタイムアウト
+    decision: どちらも既定を 60 秒にし、エンドポイントの設定の上限を 600 秒にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274
+  - topic: OpenAI の接続のタイムアウト
+    decision: 5 秒から 60 秒に延長し、応答の 600 秒は維持する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593626
+  - topic: 追加するタイムアウトの設定を設定画面に表示するか
+    decision: '`settings.yaml` でのみ変更可能にし、設定画面には表示しない（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 7bdbfe2
+    thread: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070594076

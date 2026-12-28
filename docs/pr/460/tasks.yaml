@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T16:03:04.985501+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: グラフの記録中のガベージコレクションによる異常終了の再現と、回避の案の効果・GPU メモリの使用量の測定
+    updated_by: planner
+    updated_at: '2026-12-28T17:29:06.758924+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖を変えないため

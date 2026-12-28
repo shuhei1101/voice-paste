@@ -83,7 +83,7 @@ def test_get_timeout_when_all_keys(
     limits = [get_timeout(default_settings, key) for key in keys]
 
     # 検証
-    assert len(limits) == 28
+    assert len(limits) == 29
     assert all(limit.sec > 0 for limit in limits)
 
 

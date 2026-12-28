@@ -553,6 +553,16 @@ files:
     related:
       - to: src/voice_paste/integrations/whisper/client.py
         type: tests
+  - path: unit/voice_paste/integrations/whisper/test_settings.py
+    description: "ローカルの Whisper のエンジンの設定のモデルを検証する単体テストを受け持ち、そのエンジンの設定のキーを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:設定
+      - topic:タイムアウト
+      - tool:faster-whisper
+    related:
+      - to: src/voice_paste/integrations/whisper/settings.py
+        type: tests
   - path: unit/voice_paste/integrations/whisper/test_worker.py
     description: "モデルを読み込み、標準入力で受けた録音を 1 件ずつ文字に起こす文字起こしワーカーの本体を検証する単体テストを受け持ち、ローカルの文字起こしの処理を変えるときに参照する。"
     tags:
@@ -758,6 +768,24 @@ files:
       - tool:pydantic
     related:
       - to: src/voice_paste/shared/settings.py
+        type: tests
+  - path: unit/voice_paste/shared/test_timeouts.py
+    description: "タイムアウトの値と設定のキーの組・入れ子の待ちの大小の確認・設定画面に出さないキーの導出を検証する単体テストを受け持ち、タイムアウトの扱いを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:タイムアウト
+      - topic:設定
+    related:
+      - to: src/voice_paste/shared/timeouts.py
+        type: tests
+  - path: unit/voice_paste/shared/test_serial_worker.py
+    description: "渡された処理を 1 本のデーモンスレッドで順に実行するワーカーを検証する単体テストを受け持ち、呼び出し元を待たせずに順序を保つ処理を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:スレッド
+      - topic:ワーカー
+    related:
+      - to: src/voice_paste/shared/serial_worker.py
         type: tests
   - path: unit/voice_paste/shared/test_prompts.py
     description: "プロンプトファイルを読み込み、変数を入れて注入する本文を描く処理を検証する単体テストを受け持ち、プロンプトの描き方を変えるときに参照する。"
@@ -1687,6 +1715,12 @@ files:
     tags:
       - topic:testing
       - topic:プロセス
+  - path: "support/timeouts.py"
+    name: "タイムアウトの上限の補助"
+    description: "テストで使用する、待つ上限の秒数と設定のキーの組を作る補助を受け持ち、待つ上限を引数で受ける処理のテストを追加・変更するときに参照する。"
+    tags:
+      - topic:testing
+      - topic:タイムアウト
   - path: "support/real_service.py"
     name: "本物の常駐サービスの起動と API の呼び出しの補助"
     description: "実機の非機能要件テストが使う本物の常駐サービスの起動と API の呼び出しを受け持ち、実機のテストの常駐サービスの扱いを変えるときに参照する。"

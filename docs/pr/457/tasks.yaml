@@ -35,17 +35,19 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:56:47.642520+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:00:43.153722+00:00'
   - process: モック作成
     status: skipped
     reason: 追加する設定を設定画面に表示しない案を推奨とし、画面の変更は既存の補助文の秒数のみのため。表示する案に決定した場合は todo に戻す
     updated_by: planner
     updated_at: '2026-12-28T04:56:47.642520+00:00'
   - process: データ設計
-    status: skipped
-    reason: 変わるデータは設定のキーのみで、設定の設計書（CFG-1）で扱う
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-28T04:56:47.642520+00:00'
+    updated_at: '2026-12-28T05:00:50.181837+00:00'
+    note: 設定の設計書（CFG-1）にタイムアウトのキーを追加する
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
@@ -71,7 +73,7 @@ tasks:
     status: todo
   - process: ドキュメント修正
     status: todo
-    note: NFR-1・CFG-1・TP-1 と使い方の手順書。詳細は更新ドキュメントの表を参照する
+    note: NFR-1・TP-1 と使い方の手順書。詳細は更新ドキュメントの表を参照する
   - process: 単体テスト作成
     status: todo
   - process: 実装

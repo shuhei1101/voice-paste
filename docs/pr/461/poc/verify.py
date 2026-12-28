@@ -2,7 +2,7 @@
 
 使い方（haas_server の環境の python で実行する）:
   verify.py prepare {音声のフォルダ} {haas_server.log} {作業フォルダ}
-  verify.py repro {作業フォルダ} {経路 plain|vocab|time} {回避 none|pause} {回数}
+  verify.py repro {作業フォルダ} {経路 plain|vocab|time} {回避 none|pause|freeze} {回数}
   verify.py long {作業フォルダ} {none|pause|collect|freeze|capture} {plain|vocab} {要求の数} {繰り返し} {出力の名前}
   verify.py speaker {作業フォルダ}
 """
@@ -135,12 +135,12 @@ def repro(work, path, guard, count):
     vocabulary = engine.build_vocabulary(WORDS, options.alpha) if path == "vocab" else None
     ok = 0
     for number in range(int(count)):
-        # 不要になる復号のオブジェクトを若い世代に残すため、準備の間は回収を発生させない
+        # 不要になる復号のオブジェクトを若い世代に残すため、準備の間は回収を発生させず、回避策も適用しない
         gc.set_threshold(NEVER)
         watch.armed = False
-        timed(chunk, None, options)
+        engine.time_chunks(chunk, None, options)
         if path == "time":
-            transcribe(chunk, None, None, options)
+            engine.transcribe_chunks(chunk, None, None, options)
         captures, watch.collected = watch.captures, []
         watch.armed = True
         if path == "time":

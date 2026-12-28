@@ -27,7 +27,7 @@ files:
 settings:
   - key: transcription.engine
     title: 使う文字起こしのエンジン
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'local_whisper' | 'openai' | 'haas'"
     default: local_whisper
     description: '`local_whisper` は文字起こしワーカー（faster-whisper）で、`openai` は OpenAI API で、`haas` は WSL の中の Haas の文字起こしのサーバーで文字を起こす。`local_whisper` は `local-whisper` の extra を含めて作った環境でだけ動く。`haas` は起動のときにサーバーへ接続できなければ、終了まで `local_whisper` で起こす。選べる値は `src/voice_paste/features/transcription/registry.py` の ENGINES に登録したエンジンの名前。'
@@ -164,7 +164,7 @@ settings:
     allowed: 0〜1
   - key: recording.keep_display_on
     title: 録音中に画面を暗くしないか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: '`true` のとき、録音を始めてから確定・取り消し・失敗で録音を終えるまで、画面の消灯とアイドルによるスリープを抑止する（Windows はスクリーンセーバーも動かない）。抑止できない場合（Linux で GNOME のセッションでない場合など）は、録音を続けてログに理由を書き込む。'
@@ -174,7 +174,7 @@ settings:
       環境ごとの値: 'Windows・Linux（Xorg と Wayland の GNOME のセッション）とも同じ既定値で、設定画面に出す'
   - key: recording.lower_volume
     title: 録音中に音量を下げるか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: '`true` のとき、録音を始める前にシステム音量を下げ、録音を終えたら戻す。'
@@ -182,7 +182,7 @@ settings:
     status: implemented
   - key: recording.volume_percent
     title: 録音中の音量の割合
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（%）
     default: '50'
     description: 録音中のシステム音量を、録音前の音量に対する割合で指定する（50 は半分）。
@@ -193,7 +193,7 @@ settings:
       環境ごとの値: Linux では使用せず、設定画面にも出さない（settings.yaml の値は保つ）
   - key: recording.fade_sec
     title: 音量を変えるときの秒数
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     default: '0.5'
     description: 音量を下げるときと戻すときにかける秒数。
@@ -204,7 +204,7 @@ settings:
       環境ごとの値: Linux では使用せず、設定画面にも出さない（settings.yaml の値は保つ）
   - key: recording.cancel_grace_sec
     title: 取り消しの猶予の秒数
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     default: '5.0'
     description: 録音を始めてからこの秒数の間に取り消すと、録音の画面をすぐ閉じ、録音はこの秒数が経ってから捨てる。0 にすると、取り消したその場で捨てる。
@@ -213,7 +213,7 @@ settings:
     allowed: '>= 0'
   - key: recording.hide_window
     title: 録音中に画面を出さないか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'false'
     description: '`true` のとき、録音の画面も文字起こし中の表示も出さず、トレイとホットキーだけで操作する。'
@@ -221,7 +221,7 @@ settings:
     status: implemented
   - key: hotkeys.start
     title: 録音開始のホットキー
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（pynput の GlobalHotKeys 形式）
     default: <ctrl>+<alt>+d
     description: 待機中に録音を始める。
@@ -229,7 +229,7 @@ settings:
     status: implemented
   - key: hotkeys.pause
     title: 録音を一時停止するホットキー
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（pynput の GlobalHotKeys 形式）
     default: <ctrl>+<alt>+z
     description: 録音を一時停止・再開する。
@@ -237,7 +237,7 @@ settings:
     status: implemented
   - key: hotkeys.cancel
     title: 録音の取り消しのホットキー
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（pynput の GlobalHotKeys 形式）
     default: <ctrl>+<alt>+q
     description: 録音を確定せずに捨てる。
@@ -245,7 +245,7 @@ settings:
     status: implemented
   - key: keyboard.paste_key
     title: 貼り付けに送信するキー
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（pynput の GlobalHotKeys 形式）
     default: <ctrl>+v
     description: 貼り付け先へ送信する貼り付けのキーの組み合わせ。Linux の Xorg のセッションと、拡張 Focused Window D-Bus を入れた Wayland のセッションでは、貼り付け先が端末アプリのときだけこのキーに代えて Ctrl+Shift+V を送信する。
@@ -253,7 +253,7 @@ settings:
     status: implemented
   - key: outputs[].id
     title: 出力先の ID
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'paste_and_send' | 'paste_only' | 'copy_only'"
     default: 3 件（paste_and_send・paste_only・copy_only の順）
     description: 出力先の一覧の 1 件がどの出力先かを表す。一覧の中で重ならない。`id = "ai_chat"` の項目は、読み込むときに送信先（`targets[]`）をブラウザ添付種類のカスタムプリセットへ読み替えて除外する。
@@ -269,7 +269,7 @@ settings:
     status: implemented
   - key: outputs[].hotkey
     title: 出力先で確定するホットキー
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（pynput の GlobalHotKeys 形式）
     default: 'paste_and_send: <ctrl>+<alt>+d / paste_only: <ctrl>+<alt>+v / copy_only: <ctrl>+<alt>+c'
     description: |-
@@ -331,7 +331,7 @@ settings:
     status: deprecated
   - key: history.enabled
     title: 履歴に残すか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: 録音の WAV と起こした文字を履歴に残すか。
@@ -339,7 +339,7 @@ settings:
     status: implemented
   - key: history.retention_days
     title: 履歴を残す日数
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int（日）
     default: '1'
     description: この日数より前の日付の履歴を、起動時と常駐中に削除する。
@@ -348,7 +348,7 @@ settings:
     allowed: '>= 1'
   - key: logging.level
     title: ログに書くレベル
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR'"
     default: INFO
     description: ログに書き込むレベル。
@@ -356,7 +356,7 @@ settings:
     status: implemented
   - key: logging.retention_days
     title: ログを残す日数
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int（日）
     default: '7'
     description: この日数より前の日付のログを、起動時と常駐中に削除する。
@@ -365,7 +365,7 @@ settings:
     allowed: '>= 1'
   - key: ui.topmost
     title: 画面を最前面に表示するか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: 録音の画面と文字起こし中の表示を最前面に出すか。
@@ -373,7 +373,7 @@ settings:
     status: implemented
   - key: ui.position
     title: 画面を表示する位置
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'"
     default: center
     description: 録音の画面と文字起こし中の表示を出す位置。
@@ -381,7 +381,7 @@ settings:
     status: implemented
   - key: ui.follow_cursor
     title: カーソルのあるモニターに画面を表示するか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: '`true` のとき、マウスカーソルのあるモニターに画面を出す。'
@@ -389,7 +389,7 @@ settings:
     status: implemented
   - key: ui.wave_gain
     title: 録音の画面の波形の感度
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float
     default: '4'
     description: 波形の振れの大きさ。大きいほど小さい声でも大きく振れる。
@@ -398,7 +398,7 @@ settings:
     allowed: '> 0'
   - key: glossary_path
     title: 用語集の CSV の場所
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string（パス）
     default: （無し。settings.yaml と同じフォルダの yogo.csv）
     description: 用語集の CSV の場所。`glossaries` が空のときだけ読み、この CSV を 1 つ目の用語集として扱う（名前は CSV のファイル名から拡張子を除いたもの）。キーが無いときは settings.yaml と同じフォルダの `yogo.csv` を使用する。設定画面で保存すると `glossaries` へ書き込み、このキーは削除する。
@@ -406,7 +406,7 @@ settings:
     status: implemented
   - key: api.port
     title: API を待ち受けるポート
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int
     default: '47823'
     description: 127.0.0.1 で待ち受けるポート。Claude Code が接続する MCP サーバー（`/mcp`）も同じポートで待ち受けるため、変えた場合はプラグインの環境変数にも同じ値を指定する。
@@ -415,7 +415,7 @@ settings:
     allowed: 1024〜65535
   - key: api.allowed_callback_hosts
     title: 返送を許すホスト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: list[string]
     default: '[]'
     description: loopback のほかに、起こした文字の返送を許すホスト。
@@ -515,7 +515,7 @@ settings:
         when: "『設定のエンドポイントへ送信する』の入出力とフローと突き合わせるとき。"
   - key: api.continuous.min_silence_sec
     title: 連続録音を区切る無音の長さ
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     default: '2.0'
     description: API で始めた連続録音で、話し声の後にこの秒数以上無音が続いたところで区間を区切る。
@@ -529,7 +529,7 @@ settings:
     status: implemented
   - key: api.continuous.session_limit_sec
     title: 連続録音の録音セッションの上限時間
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int（秒）
     default: '14400'
     description: API で始めた連続録音を、完了が来ないまま開始からこの秒数が経ったところで打ち切る。
@@ -553,7 +553,7 @@ settings:
     status: implemented
   - key: ui.theme
     title: 画面の明暗
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'system' | 'light' | 'dark'"
     default: system
     description: 全ての画面（録音の画面・文字起こし中の表示・設定画面・ダイアログ・トレイのメニュー）の明暗。`system` は Windows の明暗に従い、常駐中に Windows の明暗が変わると画面も切り替わる。`light`・`dark` は Windows の明暗によらずその配色にする。
@@ -562,7 +562,7 @@ settings:
     status: implemented
   - key: ui.show_hotkeys
     title: 録音の画面のボタンにホットキーを表示するか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: '`true` のとき、録音の画面の一時停止・再開・取り消し・出力先の確定・カスタムプリセットのボタンの名前の下にホットキーを出す。`false` のときは名前だけを出す。ホットキーの受付は変えない。文字起こし中の表示のボタンは `ui.transcribing_show_hotkeys` で決める。'
@@ -587,7 +587,7 @@ settings:
     allowed: settings.yaml のフォルダからの相対パスか、絶対パス。設定画面の保存は、settings.yaml のフォルダの下の場所を相対パス（区切りは `/`。例 `glossaries/glossary_1.csv`・`yogo.csv`）で、それ以外を絶対パスで書き込む
   - key: active_glossary
     title: 補正に使う用語集
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string
     default: （無し。1 つ目の用語集）
     description: 補正に使用する用語集の名前（`glossaries[].name`）。`glossary_presets` のキーが無い settings.yaml でだけ読み、この用語集（キーが無いとき・名前が一覧に無いときは 1 つ目の用語集）だけを使用する「既定」のプリセットを作る。設定画面で保存すると `glossary_presets`・`active_glossary_preset` へ書き込み、このキーは削除する。
@@ -629,7 +629,7 @@ settings:
     status: implemented
   - key: ui.transcribing_show_hotkeys
     title: 文字起こし中の表示のボタンにホットキーを表示するか
-    file: settings.yaml
+    file: config/defaults.yaml
     type: bool
     default: 'true'
     description: '`true` のとき、文字起こし中の表示の出力先の切り替えのボタンの名前の下にホットキーを出す。`false` のときは名前だけを出す。ホットキーでの切り替えは変えない。'
@@ -639,7 +639,7 @@ settings:
     status: implemented
   - key: edge_phrases[].text
     title: 文頭・文末から削除する文言
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string
     default: （キーが無いときは既定の一覧。上から「チャンネル登録*」「ご視聴ありがとうございました」「ありがとうございました」で、位置は全て `end`）
     description: 起こした文字の文頭・文末に一致したときに削除する文言。書き込んだ文字との完全な一致で、`*` は 0 文字以上の任意の文字列に一致する（端の `*` は行の端まで）。`edge_phrases` の並びの上から順に適用する。`edge_phrases` のキーが無い settings.yaml は既定の一覧として読み込む。キーがあって空の一覧なら何も削除しない
@@ -656,7 +656,7 @@ settings:
     status: implemented
   - key: edge_phrases[].position
     title: 文言を当てる位置
-    file: settings.yaml
+    file: config/defaults.yaml
     type: "'start' | 'end' | 'both'"
     default: end
     description: その行の文言を適用する位置。`start` は文頭（1 行目の先頭）、`end` は文末（最後の行の末尾）、`both` はその両方。設定画面では「文頭」「文末」「両方」と出す
@@ -665,7 +665,7 @@ settings:
     status: implemented
   - key: api.allowed_web_origins
     title: 外の端末に許す Origin
-    file: settings.yaml
+    file: config/defaults.yaml
     type: list[string]
     default: '[]'
     description: '`/web/` の下へ要求を送信してよいブラウザのオリジン（`https://{ゲートウェイの公開のサブドメイン}` の形式）。`/web/` の下の要求は、Origin が無いか、この一覧にあるときだけ通す。空なら外の端末の画面から送信できない'
@@ -703,7 +703,7 @@ settings:
     status: implemented
   - key: active_glossary_preset
     title: 補正に使う用語集のプリセット
-    file: settings.yaml
+    file: config/defaults.yaml
     type: string
     default: （無し。1 つ目の用語集のプリセット）
     description: 補正に使用する用語集のプリセットの名前（`glossary_presets[].name`）。ホットキー・トレイ・ブラウザの音声の録音と、`glossary_preset` を指定しない API の録音がこのプリセットで補正する。キーが無いとき・名前が一覧に無いときは 1 つ目のプリセットを使用する。
@@ -892,7 +892,7 @@ settings:
     reason: ファイルが移動・削除されても起動と保存を止めないため、設定の読み込みではファイルを確認しない
   - key: diarization.idle_stop_minutes
     title: 話者分離ワーカーを止める使用されない時間
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int（分）
     default: '30'
     description: 最後の分離の処理を終えてからこの分数がたったら、話者分離ワーカーのプロセスを止めて GPU のメモリを空ける。次に話者分離を指定した依頼で起動し直す。
@@ -904,7 +904,7 @@ settings:
         when: 『使用されない話者分離ワーカーを止める』の入出力とフローと突き合わせるとき。
   - key: line_breaks.min_silence_sec
     title: 改行する無音の長さ
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     default: '1.0'
     description: 改行を指定した依頼で、この秒数以上の無音の位置で改行する。
@@ -1015,7 +1015,7 @@ settings:
         when: 『非機能要件』の要件「Haasの文字起こしのタイムアウト」の決定値を確認する場合。
   - key: diarization.timeouts.ready_sec
     title: 話者分離ワーカーの準備のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 話者分離ワーカーが準備を終えるまで待つ上限。モデルの取得を含む。過ぎたら、その依頼を失敗にする。
     reload: restart
@@ -1027,14 +1027,14 @@ settings:
         when: 『非機能要件』の要件「話者分離ワーカーの準備を待つ時間」の決定値を確認する場合。
   - key: diarization.timeouts.result_sec
     title: 話者分離の結果のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 話者分離ワーカーへ音声を送信してから、結果を受け取るまで待つ上限。過ぎたら、ワーカーを停止し、その依頼を失敗にする。
     reload: restart
     allowed: '> 0'
   - key: diarization.timeouts.stop_sec
     title: 話者分離ワーカーの終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 標準入力を閉じた後と、terminate の後に、話者分離ワーカーの終了をそれぞれ待つ上限。過ぎたら、次の停止の方法へ進む。
     reload: restart
@@ -1046,28 +1046,28 @@ settings:
         when: 『非機能要件』の要件「話者分離ワーカーの終わりを待つ時間」の決定値を確認する場合。
   - key: recording.timeouts.fade_stop_sec
     title: 音量のフェードの終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 進行中のフェードを打ち切った後に、終了を待つ上限。過ぎたら、待たずに音量の操作を続ける。Linux では使用しない。
     reload: restart
     allowed: '> 0'
   - key: recording.timeouts.display_release_sec
     title: 画面の消灯の抑止の解除のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 抑止の子プロセスを終わらせた後と、強制終了の後に、終了をそれぞれ待つ上限。Windows では使用しない。
     reload: restart
     allowed: '> 0'
   - key: recording.timeouts.segment_stop_sec
     title: 連続録音の区切りの終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 連続録音を停止した後に、区切りのスレッドの終了を待つ上限。
     reload: restart
     allowed: '> 0'
   - key: hotkeys.timeouts.stop_sec
     title: ホットキーの受付の終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: ホットキーの受付を停止した後に、スレッドの終了を待つ上限。過ぎたら、スレッドを手放して続ける。画面のスレッドで待つため、延長すると設定画面を開く操作が遅くなる。
     reload: restart
@@ -1079,28 +1079,28 @@ settings:
         when: 『非機能要件』の要件「ホットキーの受付の終わりを待つ時間」の決定値を確認する場合。
   - key: hotkeys.timeouts.gsettings_sec
     title: GNOME のショートカットの登録のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: '`gsettings` のコマンド 1 回の終了を待つ上限。Wayland のセッションでのみ使用する。'
     reload: restart
     allowed: '> 0'
   - key: keyboard.timeouts.focused_window_sec
     title: 貼り付け先のウィンドウの確認のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: Wayland のセッションで、フォーカスしているウィンドウを確認するコマンドの終了を待つ上限。過ぎたら、設定の貼り付けのキーを送信する。
     reload: restart
     allowed: '> 0'
   - key: api.timeouts.start_sec
     title: API サーバーの開始のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: API サーバーが待ち受けを始めるまで待つ上限。過ぎたら、API を使用できないことを通知して起動を続ける。
     reload: restart
     allowed: '> 0'
   - key: api.timeouts.stop_grace_sec
     title: API サーバーの停止の猶予
-    file: settings.yaml
+    file: config/defaults.yaml
     type: int（秒）
     description: API サーバーを停止するときに、処理中の要求と開いたままの接続の終了を待つ時間。過ぎたら、接続を切断する。
     reload: restart
@@ -1112,14 +1112,14 @@ settings:
         when: 『非機能要件』の要件「API サーバーの停止の猶予」の決定値を確認する場合。
   - key: api.timeouts.stop_sec
     title: API サーバーの停止のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: API サーバーのスレッドの終了を待つ上限。内側の待ちとの関係は、補足『入れ子の待ち』に記載する。
     reload: restart
     allowed: 停止の猶予以上の値
   - key: api.timeouts.callback_sec
     title: 返送のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: コールバック先への 1 回の返送で、応答を待つ上限。過ぎたら再送する。
     reload: restart
@@ -1131,21 +1131,21 @@ settings:
         when: 『非機能要件』の要件「返送のタイムアウトと再送」の決定値を確認する場合。
   - key: api.web.timeouts.request_sec
     title: 外の端末の画面の応答のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 外の端末の画面が、エンジンの情報・プリセットの一覧・結果を取得する要求の応答を待つ上限。画面の配信時に渡し、画面の再読み込みで反映する。
     reload: restart
     allowed: '> 0'
   - key: api.web.timeouts.upload_sec
     title: 外の端末の画面の送信のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 外の端末の画面が、音声の送信を始めてから、受け付けの応答を受け取るまで待つ上限。過ぎたら送信の失敗にする。画面の配信時に渡し、画面の再読み込みで反映する。
     reload: restart
     allowed: '> 0'
   - key: service.timeouts.previous_exit_sec
     title: 前の常駐サービスの終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 起動したときに、前の常駐サービスが終了するまで待つ上限。過ぎたら、新しい常駐サービスの起動を中止する。内側の待ちとの関係は、補足『入れ子の待ち』に記載する。
     reload: restart
@@ -1157,28 +1157,28 @@ settings:
         when: 『非機能要件』の要件「前の常駐サービスの終わりを待つ時間」の決定値を確認する場合。
   - key: service.timeouts.startup_cancel_sec
     title: 起動の取り消しのタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 起動の途中で終了するときに、エンジンを停止した後の配線の終了を待つ上限。
     reload: restart
     allowed: '> 0'
   - key: service.timeouts.timer_stop_sec
     title: 定期の処理の終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 終了するときに、実行中の定期の処理（古い履歴とログの削除など）の終了を待つ上限。
     reload: restart
     allowed: '> 0'
   - key: service.timeouts.quit_listener_stop_sec
     title: 終了の依頼の受付の終了のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 排他を解放する前に、終了の依頼を受け付けるスレッドの終了を待つ上限。
     reload: restart
     allowed: '> 0'
   - key: service.timeouts.quit_request_read_sec
     title: 終了の依頼の受信のタイムアウト
-    file: settings.yaml
+    file: config/defaults.yaml
     type: float（秒）
     description: 終了の依頼の接続を受けてから、内容が届くまで待つ上限。過ぎたら接続を閉じる。Windows では使用しない。
     reload: restart
@@ -1200,6 +1200,7 @@ notes:
 
     `service.timeouts.previous_exit_sec` は、排他を取る前に設定から取得する。
     設定を読み込めない場合は固定の値で待ち、排他を取った後に、設定を読み込めない起動として扱う。
+  ファイルの列の読み方: '`config/defaults.yaml` は、同ファイルの `os_overrides` 以外にキーがある項目。`settings.yaml` は、それ以外の項目。どちらの項目も、端末での値の変更は `settings.yaml` で行う。'
 overrides:
   - file: config/defaults.yaml（os_overrides.linux）
     key: hotkeys.cancel

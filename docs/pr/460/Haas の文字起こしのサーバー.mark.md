@@ -121,7 +121,9 @@ gc.collect()  # 不要になったグラフとプールを、記録中でない�
 | 実装したコードでの異常終了の確認 | 2026-12-29 に、GPU（RTX 5070）で確認した。不要になった復号のオブジェクトを残し、グラフの記録中に自動のガベージコレクションを発生させる条件で、修正前の `main.py`（`develop`）は 3 経路の各 1 回とも `c10::Error` で異常終了し、修正後の `main.py` は 3 経路の各 20 回とも異常終了しなかった |
 | 長い音声の確認 | 修正後の `main.py` で、1 要求ごとに `transcribe_chunks` → `time_chunks` を呼ぶ 748 要求を、Vocabulary なし・ありとも最後まで完了した。記録中の回収は 0 回で、GPU メモリの確保量は一定（最大 2,338 MiB・2,382 MiB） |
 | 結果の一致 | 50 要求の文字と時刻は、Vocabulary なし・ありとも、PoC の回避なしの結果と一致した |
-| 確認の方法 | PoC の検証コードを、実装した `load_engine` の関数をそのまま呼ぶように変更して実行した。HTTP の要求は経由していない |
+| 確認の方法 | PoC の [verify.py](https://github.com/shuhei1101/voice-paste/blob/2adfbd6f/docs/pr/461/poc/verify.py) を、実装した `load_engine` の関数をそのまま呼ぶように変更して実行した（変更点は `実装の確認/verify.diff`）。HTTP の要求は経由していない |
+| 実行ごとの出力 | `実装の確認/results.txt`。初回の出力は残していないため、同じ条件で再実行した出力を配置した。上の表の値は、初回と再実行で一致した |
+| 748 要求の結果の比較 | PoC の結果とは比べていない。録音の履歴が PoC の後に増え、末尾から先頭へ戻って切り出す音声の内容が異なるため |
 
 ## テスト結果
 
@@ -152,6 +154,8 @@ lint は違反なし（`テスト結果/20261229032949_013f0e3_lint.log`）。
 | `docs/pr/460/テスト結果/20261229030149_09d0856_単体テスト.log` | R7 | - | - |
 | `docs/pr/460/テスト結果/20261229032949_013f0e3_lint.log` | R7 | - | - |
 | `docs/pr/460/テスト結果/20261229033814_013f0e3_単体テスト.log` | R7 | - | - |
+| `docs/pr/460/実装の確認/results.txt` | R7 | - | - |
+| `docs/pr/460/実装の確認/verify.diff` | R7 | - | - |
 | `docs/pr/460/要件.mark.md` | R7 | - | - |
 | `docs/pr/files.yml` | R7 | - | - |
 | `haas_server/src/haas_server/main.py` | R7 | `tests/integration/haas_server/test_health.py`・`tests/integration/haas_server/test_shutdown.py`・`tests/integration/haas_server/test_transcribe.py` | - |

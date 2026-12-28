@@ -154,6 +154,7 @@ lint は違反なし（`テスト結果/20261229032949_013f0e3_lint.log`）。
 | `docs/pr/460/テスト結果/20261229030149_09d0856_単体テスト.log` | R7 | - | - |
 | `docs/pr/460/テスト結果/20261229032949_013f0e3_lint.log` | R7 | - | - |
 | `docs/pr/460/テスト結果/20261229033814_013f0e3_単体テスト.log` | R7 | - | - |
+| `docs/pr/460/テスト結果/20261229040325_8afa931_結合テスト.log` | R7 | - | - |
 | `docs/pr/460/実装の確認/results.txt` | R7 | - | - |
 | `docs/pr/460/実装の確認/verify.diff` | R7 | - | - |
 | `docs/pr/460/要件.mark.md` | R7 | - | - |
@@ -163,3 +164,13 @@ lint は違反なし（`テスト結果/20261229032949_013f0e3_lint.log`）。
 | `tests/unit/haas_server/test_main.py` | R7 | - | - |
 
 <!-- /table -->
+
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/integration/haas_server/test_health.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_health.py) | 全実行 | 実行のみ | ✓ | 2 件 pass<br>`テスト結果/20261229040325_8afa931_結合テスト.log` |
+| [tests/integration/haas_server/test_shutdown.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_shutdown.py) | 全実行 | 実行のみ | ✓ | 3 件 pass。同上のログ |
+| [tests/integration/haas_server/test_transcribe.py](https://github.com/shuhei1101/voice-paste/blob/develop/tests/integration/haas_server/test_transcribe.py) | 全実行 | 実行のみ | ✓ | 22 件 pass。同上のログ |
+
+lint のログ（013f0e3）の後に、`docs/pr/460/` の外の変更は無い。

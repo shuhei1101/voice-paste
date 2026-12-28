@@ -220,7 +220,8 @@ class FakeModel:
             "haas_asr.speaker": SimpleNamespace(use_speaker=_use_speaker),
             "torch": ModuleType("torch"),
         }
-        with patch.dict(sys.modules, modules):
+        # 本物の gc.freeze は pytest のプロセスにある全てのオブジェクトを回収対象から除外し、以後のテストに残る
+        with patch.dict(sys.modules, modules), patch("gc.freeze"):
             return load_engine(args)
 
 

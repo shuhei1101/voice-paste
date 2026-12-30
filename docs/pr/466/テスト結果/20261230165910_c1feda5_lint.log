@@ -1,0 +1,113 @@
+Resolved 122 packages in 8ms
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 150 files, 404 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
+524 files already formatted
+All checks passed!
+updated undefined with 1818 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+EXIT 0
+
+=== フロントエンド（d4db55d） ===
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'jsdom@31.3.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'stylelint@18.2.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'stylelint-config-recommended@19.1.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'stylelint-config-standard@41.1.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'w3c-xmlserializer@6.0.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'write-file-atomic@8.0.0',
+npm warn EBADENGINE   required: { node: '^22.22.2 || ^24.15.0 || >=26.0.0' },
+npm warn EBADENGINE   current: { node: 'v24.14.0', npm: '11.9.0' }
+npm warn EBADENGINE }
+
+added 340 packages, and audited 341 packages in 2m
+
+100 packages are looking for funding
+  run `npm fund` for details
+
+11 vulnerabilities (10 moderate, 1 critical)
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+
+> typecheck
+> tsc -p tsconfig.json
+
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3250 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-6Tpk2cwH.css    269.59 kB │ gzip:  39.72 kB
+src/voice_paste/server/web/assets/index-DSQ9oen3.js     555.52 kB │ gzip: 173.03 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.18s
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
+LINT 0

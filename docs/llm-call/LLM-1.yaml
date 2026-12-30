@@ -31,7 +31,12 @@ notes:
     - `hint` を単語に分けて `keywords[]` に指定する
     - `language`（取得元は `CFG-1#settings[transcription.openai.language]`）を `languages[]` に指定する
 
+    `<`・`>` を含む単語は、OpenAI API が要求ごと拒むため `keywords[]` に入れない。
+    `prompt` も受け付けるが、同じ単語をつないだ文は `keywords[]` 以上の手がかりにならないため送信しない。
+
     それ以外のモデルは、`language` を `language`、プロンプトを描いた本文を `prompt` に指定する。
+
+    有効な単語が無いときは、`keywords[]`・`prompt` を送信しない。
 tags:
   - name: topic:llm
     main: true

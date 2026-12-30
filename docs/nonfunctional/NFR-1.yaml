@@ -1541,6 +1541,20 @@ requirements:
       - part: API サーバーの待ち受けの開始
         value: 5 秒
         notes: '`api.timeouts.start_sec`。実運用の起動全体は 1.4 秒（Haas の起動が不要な場合）'
+  - id: NFR-54
+    name: 画面の操作の応答時間
+    english_name: ui_operation_response
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '0.5'
+    unit: 秒
+    rationale: |-
+      画面が停止したと感じさせない応答の目標で、実測が無いため仮に置く。
+      待ちのタイムアウトは設定で変わるため、目標の根拠にしない。
+      録音の開始・確定・取り消しの経路の待ち（音量のフェードの終わりと、画面の消灯の抑止の解除）は、画面のスレッドで実行しない。
+    measurement: 録音の開始・確定・取り消しを引き渡した直後に `QTimer` で積んだイベントが処理されるまでの時間を測る
+    status: planned
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

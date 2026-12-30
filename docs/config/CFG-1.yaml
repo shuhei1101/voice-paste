@@ -17,7 +17,7 @@ files:
       git で管理する。
       3 レイヤーの 1 つ目で、エンジンの設定（`transcription.{エンジン}`）とプリセットの種類のオプション（`preset_options.{種類}`）を除く全てのキーを持つ（欠けていれば起動時に設定を読み込めない扱い）。
       エンジンの設定の既定値は `src/voice_paste/integrations/{エンジン}/settings.py` が持つ。
-      オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py`  が持つ。
+      オプションの既定値は `src/voice_paste/features/outputs/{種類}/settings.py` が持つ。
       どちらも設定のモデルで、どのレイヤーにも無いキーを補う。
       OS ごとに違う既定値は、エンジンの設定のキーでも `os_overrides` に持つ（`transcription.local_whisper.device`・`compute_type`）。
       `os_overrides` の中は動いている OS の分だけを共通の既定値に重ねる（表はキーごと、一覧は丸ごと）。
@@ -72,10 +72,9 @@ settings:
     description: |-
       録音を文字に起こすエンジン
     allowed: |-
-      `local_whisper` は文字起こしワーカー（faster-whisper）、`openai` は OpenAI API、`haas` は WSL の中の Haas の文字起こしのサーバーで起こす。
-      `local_whisper` は `local-whisper` の extra を含めて作った環境でだけ動く。
-      `haas` は起動のときにサーバーへ接続できなければ、終了まで `local_whisper` で起こす。
-      選べる値は `src/voice_paste/features/transcription/registry.py` の ENGINES に登録したエンジンの名前。
+      - `local_whisper`: 文字起こしワーカー（faster-whisper）。extra の `local-whisper` を含めて作った環境で選べる
+      - `openai`: OpenAI API
+      - `haas`: WSL の中の Haas の文字起こしのサーバー
     reload: restart
     status: implemented
   - key: transcription.local_whisper.model
@@ -197,10 +196,6 @@ settings:
     file: config/defaults.yaml
     type: bool
     description: "`true` のとき、録音中に画面の消灯とアイドルによるスリープを抑止する"
-    allowed: |-
-      抑止するのは、録音を始めてから確定・取り消し・失敗で録音を終えるまで（Windows はスクリーンセーバーも動かない）。
-      抑止できない場合（Linux で GNOME のセッションでない場合など）は、録音を続けてログに理由を書き込む。
-      Windows・Linux（Xorg と Wayland の GNOME のセッション）とも同じ既定値で、設定画面に出す
     reload: immediate
     status: implemented
   - key: recording.lower_volume
@@ -218,8 +213,7 @@ settings:
     reload: immediate
     status: implemented
     allowed: |-
-      0〜100。
-      Linux では使用せず、設定画面にも出さない（settings.yaml の値は保つ）
+      0〜100
   - key: recording.fade_sec
     title: 音量を変えるときの秒数
     file: config/defaults.yaml
@@ -228,8 +222,7 @@ settings:
     reload: immediate
     status: implemented
     allowed: |-
-      >= 0。
-      Linux では使用せず、設定画面にも出さない（settings.yaml の値は保つ）
+      >= 0
   - key: recording.cancel_grace_sec
     title: 取り消しの猶予の秒数
     file: config/defaults.yaml
@@ -272,7 +265,6 @@ settings:
     type: string（pynput の GlobalHotKeys 形式）
     description: |-
       貼り付け先へ送信する貼り付けのキーの組み合わせ
-    allowed: Linux の Xorg のセッションと、拡張 Focused Window D-Bus を入れた Wayland のセッションでは、貼り付け先が端末アプリのときだけこのキーに代えて Ctrl+Shift+V を送信する。
     reload: immediate
     status: implemented
   - key: outputs[].id
@@ -281,8 +273,7 @@ settings:
     type: "'paste_and_send' | 'paste_only' | 'copy_only'"
     description: 出力先の一覧の 1 件がどの出力先かを表す
     allowed: |-
-      一覧の中で重ならない。
-      `id = "ai_chat"` の項目は、読み込むときに送信先（`targets[]`）をブラウザ添付種類のカスタムプリセットへ読み替えて除外する。
+      一覧の中で重ならない
     reload: immediate
     status: implemented
   - key: outputs[].enabled
@@ -298,20 +289,17 @@ settings:
     type: string（pynput の GlobalHotKeys 形式）
     description: |-
       録音の画面でこの出力先として確定する
-    allowed: 固定の出力先で確定した録音の文字起こし中は、届ける出力先をこの出力先へ切り替える（録音開始と同じキーでも録音を始めない）。
     reload: immediate
     status: implemented
   - key: outputs[].enter_delay_sec
     title: 貼り付けてから送信するまでの秒数
     file: settings.yaml
     type: float（秒）
-    description: paste_and_send だけが持つ
+    description: 貼り付けてから Enter を送信するまで待つ秒数。paste_and_send だけが持つ
     reload: immediate
     status: implemented
     allowed: |-
-      >= 0。
-      貼り付けてから Enter を送信するまで待つ秒数。
-      ブラウザ添付種類の、Enter まで送信するプリセットでも使用する。
+      >= 0
   - key: outputs[].open_delay_sec
     title: AI チャットを開いてから貼り付けるまでの秒数
     file: settings.yaml
@@ -415,10 +403,9 @@ settings:
     type: string（パス）
     description: |-
       用語集の CSV の場所
-    allowed: |-
-      `glossaries` が空のときだけ読み、この CSV を 1 つ目の用語集として扱う（名前は CSV のファイル名から拡張子を除いたもの）。
-      設定画面で保存すると `glossaries` へ書き込み、このキーは削除する。
-    missing: "キーが無いときは settings.yaml と同じフォルダの `yogo.csv` を使用する。"
+    missing: |-
+      `glossaries` が空のときだけ読み込む。
+      キーが無いときは settings.yaml と同じフォルダの `yogo.csv` を使用する。
     reload: immediate
     status: implemented
   - key: api.port
@@ -429,8 +416,7 @@ settings:
     reload: restart
     status: implemented
     allowed: |-
-      1024〜65535。
-      Claude Code が接続する MCP サーバー（`/mcp`）も同じポートで待ち受けるため、変えた場合はプラグインの環境変数にも同じ値を指定する。
+      1024〜65535
   - key: api.allowed_callback_hosts
     title: 返送を許すホスト
     file: config/defaults.yaml
@@ -445,9 +431,8 @@ settings:
     description: |-
       プリセットの届け方
     allowed: |-
-      `browser` はブラウザ添付（URL をアプリのウィンドウで開いて貼り付ける）、`endpoint` はエンドポイントへ送信（URL へ JSON で POST する）。
-      設定画面は種類ごとのタブに分けて並べ、録音の画面は browser・endpoint の順に、それぞれ `presets[]` の並びで出す。
-      選べる値と種類の並びは `src/voice_paste/features/outputs/registry.py` の PRESET_KINDS の登録の値と並び。
+      - `browser`: ブラウザ添付（URL をアプリのウィンドウで開いて貼り付ける）
+      - `endpoint`: エンドポイントへ送信（URL へ JSON で POST する）
     reload: immediate
     status: implemented
   - key: presets[].title
@@ -489,18 +474,16 @@ settings:
     title: 貼り付けた後に Enter まで送信するか
     file: settings.yaml
     type: bool
-    description: browser だけが持つ
-    allowed: "`true` なら貼り付けてから `outputs[paste_and_send].enter_delay_sec` の秒数を待って Enter を送信し、`false` なら貼り付けで止める。"
+    description: 貼り付けた後に Enter まで送信するか。browser だけが持つ
     reload: immediate
     status: implemented
   - key: presets[].authorization
     title: 送信先へ付ける Authorization ヘッダー
     file: settings.yaml
     type: string
-    description: endpoint だけが持つ
+    description: '`Authorization` ヘッダーにそのまま入れる値。空なら付けない。endpoint だけが持つ'
     allowed: |-
-      空でなければ `Authorization` ヘッダーにそのまま入れて送信する（例 `Bearer {トークン}`）。
-      空なら付けない。
+      `Authorization` ヘッダーの値（例 `Bearer {トークン}`）か空
     secret: true
     reload: immediate
     status: implemented
@@ -565,14 +548,11 @@ settings:
     file: settings.yaml
     type: list['ctrl' | 'alt' | 'shift']
     description: |-
-      paste_and_send だけが持つ
+      Enter と一緒に押す修飾キー。空なら Enter だけを送信する。paste_and_send だけが持つ
     missing: 空として読み込む
     reload: immediate
     allowed: |-
-      'ctrl'・'alt'・'shift' の値だけ。並びと重なりは問わず、押す順は Ctrl・Alt・Shift に統一する。
-      貼り付けて `enter_delay_sec` の秒数を待った後、並べた修飾キーを押したまま Enter を送信する。
-      空なら Enter だけを送信する。
-      ブラウザ添付種類の、Enter まで送信するプリセットには適用しない。
+      'ctrl'・'alt'・'shift' の値だけ。並びと重なりは問わず、押す順は Ctrl・Alt・Shift に統一する
     status: implemented
   - key: ui.theme
     title: 画面の明暗
@@ -581,8 +561,8 @@ settings:
     description: |-
       全ての画面（録音の画面・文字起こし中の表示・設定画面・ダイアログ・トレイのメニュー）の明暗
     allowed: |-
-      `system` は Windows の明暗に従い、常駐中に Windows の明暗が変わると画面も切り替わる。
-      `light`・`dark` は Windows の明暗によらずその配色にする。
+      - `system`: OS の明暗に従う
+      - `light`・`dark`: OS の明暗によらず、その配色にする
     reload: immediate
     missing: 項目が無い `settings.yaml` は `system` として読み込む
     status: implemented
@@ -591,10 +571,6 @@ settings:
     file: config/defaults.yaml
     type: bool
     description: "`true` のとき、録音の画面の一時停止・再開・取り消し・出力先の確定・カスタムプリセットのボタンの名前の下にホットキーを出す"
-    allowed: |-
-      `false` のときは名前だけを出す。
-      ホットキーの受付は変えない。
-      文字起こし中の表示のボタンは `ui.transcribing_show_hotkeys` で決める。
     reload: immediate
     missing: 項目が無い `settings.yaml` は `true` として読み込む
     status: implemented
@@ -615,17 +591,12 @@ settings:
     reload: immediate
     status: implemented
     allowed: |-
-      settings.yaml のフォルダからの相対パスか、絶対パス。
-      設定画面の保存は、settings.yaml のフォルダの下の場所を相対パス（区切りは `/`。例 `glossaries/glossary_1.csv`・`yogo.csv`）で、それ以外を絶対パスで書き込む
-      相対パスは settings.yaml のフォルダから読み込む。
-      設定画面で追加した用語集の CSV は、settings.yaml と同じフォルダの `glossaries/glossary_{n}.csv`（n は 1 からの連番。フォルダに残っているファイルの番号は使用しない）に作る。
-      一覧から削除しても CSV のファイルは削除しない。
+      settings.yaml のフォルダからの相対パスか、絶対パス
   - key: active_glossary
     title: 補正に使う用語集
     file: config/defaults.yaml
     type: string
     description: "補正に使用する用語集の名前（`glossaries[].name`）"
-    allowed: "設定画面で保存すると `glossary_presets`・`active_glossary_preset` へ書き込み、このキーは削除する。"
     missing: "`glossary_presets` のキーが無い settings.yaml でだけ読み、この用語集（キーが無いとき・名前が一覧に無いときは 1 つ目の用語集）だけを使用する「既定」のプリセットを作る。"
     reload: immediate
     status: deprecated
@@ -649,8 +620,7 @@ settings:
     description: 文字起こしに引き渡す、間違えやすい単語の正しい表記の並び
     reload: immediate
     allowed: |-
-      1 つの単語は空にできず、読点（、）・句点（。）・改行を含められない。有効なプリセットの単語をつないだ長さは UTF-8 で 222 バイト以下。
-      有効なプリセットの単語を一覧の上から順に読点（、）でつなぎ、faster-whisper の `hotwords` に引き渡す。
+      1 つの単語は空にできず、読点（、）・句点（。）・改行を含められない。有効なプリセットの単語をつないだ長さは UTF-8 で 222 バイト以下
     status: implemented
     refs:
       - to: LIB-8
@@ -668,9 +638,6 @@ settings:
     file: config/defaults.yaml
     type: bool
     description: "`true` のとき、文字起こし中の表示の出力先の切り替えのボタンの名前の下にホットキーを出す"
-    allowed: |-
-      `false` のときは名前だけを出す。
-      ホットキーでの切り替えは変えない。
     reload: immediate
     missing: |-
       前のバージョンの `settings.toml` を移すとき、この項目が無ければ `ui.show_hotkeys` の値で移す（`ui.show_hotkeys` も無ければ `true`）。
@@ -686,10 +653,8 @@ settings:
     missing: "`edge_phrases` のキーが無い settings.yaml は既定の一覧として読み込む。"
     reload: immediate
     allowed: |-
-      1 文字以上（前後の空白を除いて）。`*` だけの文言は入れられない（文頭・文末の行を丸ごと削除するため）。
-      書き込んだ文字との完全な一致で、`*` は 0 文字以上の任意の文字列に一致する（端の `*` は行の端まで）。
-      `edge_phrases` の並びの上から順に適用する。
-      キーがあって空の一覧なら何も削除しない
+      1 文字以上（前後の空白を除いて）。
+      `*` は 0 文字以上の任意の文字列を表す。`*` だけの文言は入れられない（文頭・文末の行を丸ごと削除するため）。
     refs:
       - to: SC-9
         item: "scenarios[正常シナリオ（文頭・文末の決まった文言を消す）]"
@@ -706,9 +671,9 @@ settings:
     description: その行の文言を適用する位置
     reload: immediate
     allowed: |-
-      `start` / `end` / `both`。
-      `start` は文頭（1 行目の先頭）、`end` は文末（最後の行の末尾）、`both` はその両方。
-      設定画面では「文頭」「文末」「両方」と出す
+      - `start`: 文頭（1 行目の先頭）
+      - `end`: 文末（最後の行の末尾）
+      - `both`: 両方
     status: implemented
   - key: api.allowed_web_origins
     title: 外の端末に許す Origin
@@ -716,9 +681,7 @@ settings:
     type: list[string]
     description: "`/web/` の下へ要求を送信してよいブラウザのオリジン（`https://{ゲートウェイの公開のサブドメイン}` の形式）"
     allowed: |-
-      `scheme://host[:port]` の形式のオリジン。末尾の `/` とパスを付けない。
-      `/web/` の下の要求は、Origin が無いか、この一覧にあるときだけ通す。
-      空なら外の端末の画面から送信できない
+      `scheme://host[:port]` の形式のオリジン。末尾の `/` とパスを付けない
     reload: restart
     status: implemented
     refs:
@@ -739,8 +702,7 @@ settings:
       「既定」は、`active_glossary` の用語集（無ければ 1 つ目の用語集。用語集が無ければ空）だけを使用する。
     reload: immediate
     allowed: |-
-      1 文字以上（前後の空白を除いて）。ほかの用語集のプリセットと同じ名前にできない（大文字と小文字は区別する）。
-      `POST /sessions` の `glossary_preset` でもこの名前で指す。
+      1 文字以上（前後の空白を除いて）。ほかの用語集のプリセットと同じ名前にできない（大文字と小文字は区別する）
     status: implemented
     refs:
       - to: IF-10
@@ -754,19 +716,13 @@ settings:
     description: "そのプリセットで補正に使用する用語集の名前（`glossaries[].name`）の並び"
     reload: immediate
     allowed: |-
-      `glossaries[].name` にある名前。同じ名前を 2 回並べられない。
-      補正は、この並びの順・用語集の中の行の順に、オンの行を 1 本の並びとして続けて当て、前の行で置き換えた結果へ次の行を適用する。
-      空なら何も置き換えない。
-      読み込めない CSV の用語集は飛ばし、残りの用語集で補正する。
-      一覧に無い名前は読み込むときに除外する。
-      用語集を一覧から削除すると、その名前を全てのプリセットから除外し、用語集の名前を変えるとプリセットの指す名前も変える。
+      `glossaries[].name` にある名前。同じ名前を 2 回並べられない
     status: implemented
   - key: active_glossary_preset
     title: 補正に使う用語集のプリセット
     file: config/defaults.yaml
     type: string
     description: "補正に使用する用語集のプリセットの名前（`glossary_presets[].name`）"
-    allowed: "ホットキー・トレイ・ブラウザの音声の録音と、`glossary_preset` を指定しない API の録音がこのプリセットで補正する。"
     missing: キーが無いとき・名前が一覧に無いときは 1 つ目のプリセットを使用する。
     reload: immediate
     status: implemented
@@ -786,8 +742,7 @@ settings:
     description: "ショートカットで切り替える先の用語集のプリセットの名前（`glossary_presets[].name`）"
     reload: immediate
     allowed: |-
-      `glossary_presets[].name` にある名前。
-      プリセットの名前を変えると新しい名前を指し、プリセットを削除するとその行を削除する。
+      `glossary_presets[].name` にある名前
     status: implemented
   - key: transcription.openai.model
     title: OpenAI のモデル
@@ -795,9 +750,6 @@ settings:
     type: string
     description: |-
       OpenAI API の文字起こしに使用するモデル
-    allowed: |-
-      `gpt-transcribe` で始まるモデルは、手がかりを `keywords[]`、言語を `languages[]` で引き渡す。
-      それ以外のモデル（`gpt-4o-mini-transcribe` など）は、`prompt`・`language` で引き渡す。
     reload: restart
     status: implemented
   - key: transcription.openai.language
@@ -821,8 +773,7 @@ settings:
     type: string
     description: "常駐アプリが `wsl.exe -d {値}` で Haas の文字起こしのサーバーを起動するディストリビューションの名前"
     allowed: |-
-      空なら `-d` を付けず、WSL の既定のディストリビューションで起動する。
-      `transcription.engine` が `haas` のときだけ使う。
+      WSL のディストリビューションの名前か、空（WSL の既定のディストリビューション）
     reload: restart
     status: implemented
   - key: transcription.haas.port
@@ -833,9 +784,7 @@ settings:
       Haas の文字起こしのサーバーが WSL の中の 127.0.0.1 で待ち受けるポート
     reload: restart
     allowed: |-
-      1024〜65535。`api.port` と同じ番号にできない。
-      常駐アプリは起動のときにサーバーへこのポートを引き渡し、`http://127.0.0.1:{ポート}` へ接続する。
-      `transcription.engine` が `haas` のときだけ使う。
+      1024〜65535。`api.port` と同じ番号にできない
     status: implemented
   - key: hint_presets[].readings
     title: 表記のヒントの語の読み
@@ -845,11 +794,7 @@ settings:
     missing: キーが無い settings.yaml は、全ての単語が読みを持たないものとして読み込む。
     reload: immediate
     allowed: |-
-      空の一覧か、`words` と同じ長さ。読みはひらがな・カタカナ・長音符（ー）だけか空文字。同じプリセットの同じ単語に違う読みを持てない（片方が空なら持てる）。有効なヒントの長さ（222 バイト）に数えない。
-      空文字はその単語に読みが無いことを表す。
-      エンジンが `haas` のときだけ、単語の表記と読みの組を Haas の Vocabulary に引き渡す。
-      読みの無い単語は表記だけを引き渡す。
-      `local_whisper`・`openai` は読みを使用しない。
+      空の一覧か、`words` と同じ長さ。読みはひらがな・カタカナ・長音符（ー）だけか空文字。同じプリセットの同じ単語に違う読みを持てない（片方が空なら持てる）。有効なヒントの長さ（222 バイト）に数えない
     status: implemented
     reason: 読みの確認の失敗を、単語と同じく `readings[{m}]` の場所で読みの欄へ出すため、単語をキーにした対応ではなく単語と同じ並びの一覧にした
   - key: transcription.haas.model
@@ -860,10 +805,7 @@ settings:
       Haas の文字起こしのサーバーが起動のときに読み込むモデル
     reload: restart
     allowed: |-
-      前後の空白を除いて空でない。
-      Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。
-      常駐アプリがサーバーを起動するときの引数で引き渡す。
-      起動の前から動いているサーバーが違う値ならトレイで通知し、そのサーバーのまま起こす。
+      Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。前後の空白を除いて空でない
     status: implemented
   - key: transcription.haas.dtype
     title: Haas の計算の精度
@@ -871,8 +813,7 @@ settings:
     type: "'auto' | 'bfloat16' | 'float16' | 'float32'"
     description: モデルを読み込むときの計算の精度（haas_asr.load_model の dtype）
     allowed: |-
-      `auto` は GPU では bfloat16、CPU では float32。
-      公開された精度と速さは bfloat16 で測られている。
+      `auto` は、GPU では bfloat16、CPU では float32
     reload: restart
     status: implemented
   - key: transcription.haas.device
@@ -891,9 +832,7 @@ settings:
       これ以下の長さの音声は区切らず一度に、超える音声は静かな箇所で区切って（split_at_quiet_points）起こす
     reload: immediate
     allowed: |-
-      1.0〜60.0。
-      Haas-ja-v1.0 が学習した発話は約 30 秒までで、v1.5 も同じ値で PoC の全件を起こせた。
-      文字起こしのたびに要求で引き渡す。
+      1.0〜60.0
     status: implemented
   - key: transcription.haas.batch_size
     title: Haas でまとめて起こす数
@@ -902,9 +841,7 @@ settings:
     description: 区切った音声をいくつまとめて起こすか（haas_asr の batch_size）
     reload: immediate
     allowed: |-
-      1〜256。
-      既定は PoC で約 176 秒の音声を 0.18 秒で起こした値。
-      変えると紙一重の箇所の結果がまれに変わる。
+      1〜256
     status: implemented
   - key: transcription.haas.alpha
     title: Haas の手がかりの強さ
@@ -914,10 +851,7 @@ settings:
       表記のヒントの単語をどれだけ強く優先するか（haas_asr.Vocabulary の alpha）
     reload: immediate
     allowed: |-
-      0.0〜10.0。
-      上げると聞き逃した単語を検出しやすくなるが、言っていない単語を書き込むことも増える。
-      単語が無いときは使用しない。
-      0.0 は手がかりを指定せずに起こす。
+      0.0〜10.0。0.0 は手がかりを指定せずに起こす
     status: implemented
   - key: transcription.haas.guard
     title: Haas の手がかりの採否の守り
@@ -965,9 +899,8 @@ settings:
     description: |-
       起こした文字の表記
     allowed: |-
-      `verbatim`（逐語表記）は話したとおりに、`intended`（意図表記）はフィラーを除いて起こす（言い直しは残ることがある）。
-      全ての音声に適用し、文字起こしのたびに要求で引き渡す。
-      表記の選択を持たないモデル（Haas-ja-v1.0）では `intended` を使用せず、サーバーがログに警告を残す。
+      - `verbatim`: 逐語表記（話したとおりに起こす）
+      - `intended`: 意図表記（フィラーを除いて起こす。言い直しは残ることがある）
     reload: immediate
   - key: transcription.haas.focus_audio
     title: Haas のフォーカスモードの登録音声
@@ -977,11 +910,8 @@ settings:
       フォーカスモードで優先する話者の声のみを録音した音声ファイルのパス（常駐アプリが動く OS のパス）
     reload: immediate
     allowed: |-
-      空か、PyAV で読み込める 0.5〜60 秒の音声ファイルの絶対パス。前後の空白と引用符（"）は除く。設定画面は、値を変えて保存する場合のみファイルを確認する。
-      空ならフォーカスモードを使用しない。
-      この端末のマイク録音（連続録音の区間を含む）を起こすたびに読み込んで要求で引き渡し、話者分離を指定した録音・指定した音声ファイル・ブラウザの音声には使用しない。
-      読み込めない場合は警告をログに残し、フォーカスモードを使用せずに起こす。
-      フォーカスモードを持たないモデル（Haas-ja-v1.0）では使用せず、サーバーがログに警告を残す。
+      PyAV で読み込める 0.5〜60 秒の音声ファイルの絶対パスか、空（フォーカスモードを使用しない）。
+      前後の空白と引用符（"）は除く。
     reason: ファイルが移動・削除されても起動と保存を止めないため、設定の読み込みではファイルを確認しない
   - key: diarization.idle_stop_minutes
     title: 話者分離ワーカーを止める使用されない時間

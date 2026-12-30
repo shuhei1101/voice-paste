@@ -1,4 +1,5 @@
 id: LLM-1
+visibility: internal
 title: OpenAI API の文字起こし
 lead: 確定した録音を OpenAI API の文字起こしへ送信し、手がかりの単語を添えて起こした文字を受け取る。
 component: ARCH-1#subsystems[desktop-app]

@@ -1,0 +1,21 @@
+docs:
+  - page: files.yml
+    new: false
+    change: typings/ 配下の .pyi 15 件の行を追加する
+    status: todo
+  - page: src/files.yml
+    new: false
+    change: splitter.py・decode.py・diarization/ の 4 件の計 6 件の行を追加する
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: test_splitter.py・test_decode.py・diarization/ の 2 件・worker_fakes.py の計 5 件の行を追加する
+    status: todo
+  - page: docs/llm-call/LLM-1.yaml
+    new: false
+    change: visibility を追加する
+    status: todo
+scope_out:
+  - item: 中身が空の __init__.py・画像・音声・動画・モデルのファイルの行の追加
+    reason: check_project の索引の同期で欠けに数えられず、検索する中身を持たないため対応しない
+    plan: none

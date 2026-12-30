@@ -1,14 +1,16 @@
 ルール索引の切り替え:
-  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリから voice-paste を除外し、変更後の設計書のスキーマと規約『V字モデル』を案内するエントリの対象に voice-paste を追加して、knowledge の develop へ直コミットする。voice-paste のスキーマのタグの変更と同時に有効にするため、マージの直前に実施する。変更する本物の対象は、origin の knowledge の develop の `rules.yaml` と、端末の rule-inject が参照する `/home/shuhei2441/repo/knowledge/.claude/worktrees/develop`。索引は、ほかのリポジトリの移行でも更新されるため、完全一致ではなく、voice-paste の条件の有無と操作の照合で判定し、ほかのエントリの追加・変更を許容する。Git の履歴から戻せるため、バックアップは取得しない。切り戻しは、追加した条件のみを取り除く"
+  説明: "knowledge の `rules.yaml` で、`design-schemas/v16.0.2` を指定する 40 エントリから voice-paste を除外し、変更後の設計書のスキーマと規約『V字モデル』を案内するエントリの対象に voice-paste を追加して、knowledge の develop へ直コミットする。voice-paste のスキーマのタグの変更と同時に有効にするため、マージの直前に実施する。変更する本物の対象は、origin の knowledge の develop の `rules.yaml` と、端末の rule-inject が参照する `/home/shuhei2441/repo/knowledge/.claude/worktrees/develop`。索引は、ほかのリポジトリの移行でも更新されるため、完全一致ではなく、voice-paste の条件の有無と操作の照合で判定し、ほかのエントリの追加・変更を許容する。Git の履歴から戻せるため、バックアップは取得しない。複製したリポジトリでの実行・確認・再実行・切り戻しの結果は `複製での実行.log` に残した。切り戻しは、追加した条件のみを取り除く。`write_docs` の `source` を省略した呼び出しには、切り替えの後も変更前の文書が案内される（knowledge#815 で対応する）"
   タグ: [ルール索引, スキーマ]
   実行者: planner
   時期: マージの前
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: ルール索引の切り替え/疎通確認.py
+  実行: ルール索引の切り替え/実行.py
+  確認: ルール索引の切り替え/確認.py
+  切り戻し: ルール索引の切り替え/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: "端末が参照する `rules.yaml` を、設計書の種類ごとのパス・文書の種類・文書 ID と実装ファイルの操作で照合する。voice-paste の操作には `ref` の指定が無い文書のみ、未移行のリポジトリの操作には `design-schemas/v16.0.2` の文書のみが案内され、rule-inject の案内は変わらない。端末の `rules.yaml` が origin の develop と一致する"
+  事前の実行: 対象外
+  確認の範囲: 目的の全て
   状態: todo

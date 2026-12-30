@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-30T07:12:20.865305+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: 設計書の移行の全て。既定値の理由などのコメントの追加と、単体テスト・lint の確認を含む
+    status: done
+    note: 設計書の移行の全て
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:15.066869+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 動作を変更しないため

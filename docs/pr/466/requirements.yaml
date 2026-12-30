@@ -2,99 +2,147 @@ docs:
   - page: project-index.yaml
     new: false
     change: スキーマの ref を v17.0.0 に変更し、nav から削除したページを除外して、新規の分類の設計書を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/module
     new: false
     change: ファイル単位の設計書 159 件を削除し、分類の設計書 13 件と目次を v17.0.0 のスキーマに合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/module/MOD-466-1.yaml
     new: true
     change: 外の端末の画面の分類の設計書を作成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/module/MOD-466-2.yaml
     new: true
     change: 補正の分類の設計書を作成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: default と廃止された項目を削除し、長文を修正する。overrides の file と key を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/scenario
     new: false
     change: 文字数の超過と長文を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/interface
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/screen
     new: false
     change: 廃止された項目・長文・文字数の超過を修正し、MOD-24 を指す action_ref と、削除した設計書を指す refs を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/library
     new: false
     change: 廃止された項目・長文・文字数の超過と、LIB-46 のリンクを修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 長文・文字数の超過と、削除した設計書を指す refs を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/layout
     new: false
     change: 文字数の超過を修正し、モジュール構成のフォルダの naming を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: 廃止された項目・長文・文字数の超過を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
-    change: 廃止された項目・長文を修正する
-    status: todo
+    change: 廃止された項目・長文を修正し、テスト実行方法から画面の起動の手順を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/er
     new: false
     change: 長文と、ER-2 の削除した設計書を指す refs を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/external-api
     new: false
     change: 廃止された項目・長文を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/data
     new: false
     change: スキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/mcp-server/MCP-1.yaml
     new: false
     change: スキーマの違反を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/llm-call/LLM-1.yaml
     new: false
     change: スキーマの違反と、削除した設計書を指す refs を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/guide
     new: false
     change: 手順書 23 件のスキーマの URL を v17.0.0 に更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: content/prompts
     new: false
     change: プロンプト 2 件のスキーマの URL を v17.0.0 に更新する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: src/files.yml
     new: false
     change: implements の参照先を分類の設計書に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: files.yml
     new: false
     change: implements の参照先を分類の設計書に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: haas_server/src/files.yml
     new: false
     change: implements の参照先を分類の設計書に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:38:13.649251+00:00'
 scope_out:
   - item: knowledge の rules.yaml にある、変更前のタグの固定の解除
     reason: 全リポジトリの移行の完了後に実施する必要があり、knowledge#816 として起票済みのため

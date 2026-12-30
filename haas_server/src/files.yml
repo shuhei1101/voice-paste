@@ -18,6 +18,7 @@ files:
       - topic:モデル
       - topic:サーバー
       - tool:haas-asr
+      - tool:pytorch
     related:
       - to: ARCH-1
         type: implements

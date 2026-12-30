@@ -785,10 +785,6 @@ requirements:
       設定の `hotkeys.timeouts.stop_sec` の既定値
     measurement: Windows の実機で、pynput の GlobalHotKeys を始めてから stop し、join が戻るまでの時間を 100 回測る
     overflow: 上限を過ぎたら WARNING のログを書き込み、スレッドを手放して進む
-    refs:
-      - to: MOD-5
-        type: references
-        when: "『常駐アプリ / ホットキーと画面』のスレッドの決まりを確認するとき。"
     status: planned
   - id: NFR-27
     name: OpenAIの文字起こしのタイムアウトと再送

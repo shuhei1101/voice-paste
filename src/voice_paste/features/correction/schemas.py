@@ -1,4 +1,7 @@
-"""影響の確認のツールの引数 changes の入力の型。"""
+"""影響の確認のツールの引数 changes の入力の型。
+
+綴りの違う項目を無視せずに断るため、全てのモデルを `extra="forbid"` にする。
+"""
 
 from __future__ import annotations
 

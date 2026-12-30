@@ -1055,15 +1055,6 @@ entries:
           - MCP-{number}.yaml
           - index.yaml
       - type: folder
-        name: module
-        contents: モジュール構成の設計書
-        content_types:
-          - design_doc
-        naming:
-          - MOD-{number}.yaml
-          - MOD-{pr}-{number}.yaml
-          - index.yaml
-      - type: folder
         name: nonfunctional
         contents: 非機能要件の設計書
         content_types:

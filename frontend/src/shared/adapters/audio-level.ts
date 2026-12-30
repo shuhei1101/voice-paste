@@ -8,7 +8,7 @@ const FFT_SIZE = 2048;
 /** 波の値の無音 */
 const SILENCE = 128;
 
-/** 開いた音量の取得の操作 */
+/** 開いた音量の取得の操作（iPhone の Safari での動作は未確認） */
 export type AudioLevelMeter = {
   /** 今の音量（0〜1）。取得が止まっていれば null */
   read: () => number | null;

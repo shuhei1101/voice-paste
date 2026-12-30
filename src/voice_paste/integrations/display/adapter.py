@@ -33,6 +33,7 @@ class _ReasonContext(ctypes.Structure):
 
 # 電源要求のハンドルを守るロック
 _lock = threading.Lock()
+# 要求はスレッドではなくハンドルに紐づくため、録音を始めたスレッドが終わっても抑止は続き、プロセスが終わると OS が解く
 # 持っている電源要求のハンドル。抑止していなければ None（inhibit_display と release_display だけが触る）
 _handle: int | None = None
 # 型を設定した kernel32（_kernel32 が初回に作る）

@@ -602,24 +602,6 @@ nav:
         - group: MCP サーバー
           items:
             - auto: {document: mcp_server}
-        - group: モジュール構成
-          items:
-            - page: module/MOD-12
-            - page: module/MOD-1
-            - page: module/MOD-5
-            - page: module/MOD-3
-            - page: module/MOD-13
-            - page: module/MOD-10
-            - page: module/MOD-466-2
-            - page: module/MOD-7
-            - page: module/MOD-4
-            - page: module/MOD-8
-            - page: module/MOD-6
-            - page: module/MOD-14
-            - page: module/MOD-116
-            - page: module/MOD-98
-            - page: module/MOD-466-1
-            - auto: {document: module}
         - group: 画面設計
           items:
             - page: screen/SCR-1

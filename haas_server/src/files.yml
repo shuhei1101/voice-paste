@@ -6,17 +6,11 @@ files:
       - topic:api
       - topic:サーバー
       - tool:fastapi
-    related:
-      - to: MOD-98
-        type: implements
   - path: haas_server/audio.py
     description: "受けた音声を PyAV で 16 kHz モノラルの配列に復号する処理を受け持ち、受け付ける音声の形式を変えるときに参照する。"
     tags:
       - topic:音声
       - tool:av
-    related:
-      - to: MOD-98
-        type: implements
   - path: haas_server/main.py
     description: "起動の引数を読み込み、モデルを読み込んでから 127.0.0.1 で待ち受ける処理を受け持ち、Haas のサーバーの起動の引数やモデルを変えるときに参照する。"
     tags:
@@ -25,8 +19,6 @@ files:
       - topic:サーバー
       - tool:haas-asr
     related:
-      - to: MOD-98
-        type: implements
       - to: ARCH-1
         type: implements
       - to: ER-2
@@ -37,9 +29,6 @@ files:
       - topic:文字起こし
       - topic:時刻
       - topic:サーバー
-    related:
-      - to: MOD-98
-        type: implements
   - path: "haas_server/__init__.py"
     name: "Haas の文字起こしのサーバーのパッケージの入口"
     description: "WSL の中で Haas-ja-v1.5 のモデルを持ち音声を文字に起こすサーバーのパッケージの入口を受け持ち、サーバーのモジュールの置き場所を確かめるときに参照する。"

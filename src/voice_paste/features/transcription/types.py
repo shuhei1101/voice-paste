@@ -110,7 +110,10 @@ class EngineSpec:
     """起こしている途中の進み（on_progress）を通知するか。"""
 
     supports_diarize: bool
-    """話者分離（TranscriptionOptions.diarize）を指定できるか。偽のエンジンへの指定は check_options が断る。"""
+    """話者分離（TranscriptionOptions.diarize）を指定できるか。偽のエンジンへの指定は check_options が断る。
+
+    話者分離・改行は音声を区切ってからエンジンへ引き渡すため、区切った音声を受けられないエンジンのみ偽にする。
+    """
 
     supports_line_breaks: bool
     """改行（TranscriptionOptions.line_breaks）を指定できるか。偽のエンジンへの指定は check_options が断る。"""

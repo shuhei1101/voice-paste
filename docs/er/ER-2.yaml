@@ -264,10 +264,6 @@ tables:
         source: DATA-15#fields[-]
         type: なし
         description: 空のファイル。flock の対象にするだけ
-    refs:
-      - to: MOD-12
-        type: references
-        when: "『常駐アプリ / 起動と配線』の構成を確認するとき。"
     status: planned
   - name: ~/.local/state/voice-paste/haas_server.log
     title: Haas の文字起こしのサーバーのログ
@@ -285,10 +281,6 @@ tables:
     scale: 1 MB を 3 世代（RotatingFileHandler）
     retention: 世代を超えた分を削除する
     deletion: RotatingFileHandler が古い世代を削除する。常駐アプリの保持期間の削除の対象にしない
-    refs:
-      - to: MOD-98
-        type: references
-        when: "『Haas の文字起こしのサーバー / サーバー』の構成を確認するとき。"
     status: planned
   - name: ~/.local/state/voice-paste/haas_server_stderr.log
     title: Haas の文字起こしのサーバーの標準エラー出力の記録
@@ -318,10 +310,6 @@ tables:
         source: DATA-19#fields[startups[].stack_trace]
         type: string
         description: 複数の行。異常終了した起動のみが持ち、その起動の記録の最後に続く
-    refs:
-      - to: MOD-98
-        type: references
-        when: 『Haas の文字起こしのサーバー / サーバー』の構成を確認するとき。
 tags:
   - name: topic:ファイル
     main: true

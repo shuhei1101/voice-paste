@@ -65,7 +65,7 @@ def release_display_linux(*, timeout: TimeoutLimit) -> None:
         process = _process
         _process = None
 
-        # 1. 先に終わっていれば、GNOME のセッションでない等で抑止できていなかった
+        # 1. 先に終わっていれば、GNOME のセッションでない等で抑止できていなかった（録音の開始を遅らせないよう、ここで検出する）
         returncode = process.poll()
         if returncode is not None:
             stderr = (

@@ -123,7 +123,7 @@ elements:
     visible_when: 固定の出力先で確定した録音で、その出力先の `outputs[].enabled` がオンのとき
     enabled_when: 録音セッションが transcribing の間。届け始めた後（delivering）は押しても切り替えず、表示も変えない
     source: Session.output_id（今の出力先にマーカーを付ける）
-    target: 届ける出力先の差し替え（押したボタンの出力先の ID。入り口はモジュール構成『録音セッション』）
+    target: 届ける出力先の差し替え（押したボタンの出力先の ID）
     action: |-
       今の出力先のマーカーと貼り付けの案内を切り替えた先に変える。
       設定でオンの固定の出力先ごとに設定の並びで 1 つずつ、等しい幅で横に並べる。

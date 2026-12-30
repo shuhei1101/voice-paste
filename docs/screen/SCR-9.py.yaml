@@ -7,7 +7,8 @@ elements:
     kind: pane
     position: 窓
     description: |-
-      設定画面の窓。
+      設定画面の窓
+    display_format: |-
       ウィンドウのタイトルは「voice-paste の設定」。
       左にまとまりのメニュー、右に欄、下にフッターを配置する。
       窓の閉じる・Esc は「キャンセル」と同じ。
@@ -25,10 +26,7 @@ elements:
     kind: list
     position: 窓 > 左
     description: |-
-      まとまりを選ぶと、右の欄をそのまとまりに切り替える。
-      切り替えても入れた値は削除しない。
-      並び: ショートカット・出力先・ブラウザ添付・エンドポイントへ送信・ホットキー・録音・文字起こし・表記のヒント・用語集・ハルシネーション・画面・履歴とログ・API の順。
-      既定は出力先（トレイの「用語集の設定…」は用語集、「ショートカットの設定…」はショートカット）
+      まとまりを選ぶと、右の欄をそのまとまりに切り替える
     retained_state:
       - what: 選んだまとまり
         store: memory
@@ -37,7 +35,11 @@ elements:
     io: input
     visible_when: 常時
     initial_value: 出力先
-    action: 右の欄を選んだまとまりに切り替える
+    action: |-
+      右の欄を選んだまとまりに切り替える。
+      切り替えても入れた値は削除しない。
+      並び: ショートカット・出力先・ブラウザ添付・エンドポイントへ送信・ホットキー・録音・文字起こし・表記のヒント・用語集・ハルシネーション・画面・履歴とログ・API の順。
+      既定は出力先（トレイの「用語集の設定…」は用語集、「ショートカットの設定…」はショートカット）
     width: |-
       160px を下限にし、最も長い項目の文字幅に余白を加えた幅（縦のスクロールバーが出ているときはその幅も加える）が収まらないときだけ広げる。
       横のスクロールバーは出さない（Linux のフォントでは「エンドポイントへ送信」が 160px に収まらない。Windows は縦のスクロールバーが出ていなければ 160px のままで、実測は 155px）
@@ -45,7 +47,7 @@ elements:
     id: error_summary
     kind: alert
     position: 窓 > 右 > 上
-    description: 保存できなかったことと修正する欄の件数、欄ごとのエラーを並べる。各行はその欄へのリンクで、押すとその欄のまとまり（文字起こしのエンジンの欄はそのエンジンのタブも）へ切り替えて欄へフォーカスを移す。出したときにフォーカスを一覧へ移す
+    description: 保存できなかったことと修正する欄の件数、欄ごとのエラーを並べる
     label: 保存できませんでした。{件数} 件の欄を修正してください。
     visible_when: 保存を押して確かめに通らない欄があったとき。入力の途中では出さない
     display_format: |-
@@ -55,11 +57,70 @@ elements:
       用語集の欄は「用語集 {一覧の何件目か} 件目の名前」「用語集 {一覧の何件目か} 件目の {何行目か} 行目の誤変換」。
       表記のヒントの欄は「有効なヒントの長さ」「プリセット {一覧の何件目か} 件目の名前」「プリセット {一覧の何件目か} 件目の {何つ目か} つ目の単語」「プリセット {一覧の何件目か} 件目の {何つ目か} つ目の単語の読み」。
       ハルシネーションの欄は「ハルシネーションの {何行目か} 行目の文言」
+      各行はその欄へのリンクで、押すとその欄のまとまり（文字起こしのエンジンの欄はそのエンジンのタブも）へ切り替えて欄へフォーカスを移す。
+      出したときにフォーカスを一覧へ移す
   - name: 設定の欄
     id: field_{key}
     kind: input
     position: 窓 > 右 > まとまり
-    description: 設定のキー 1 つの欄。設定のモデルの項目から組み立て、欄の名前（設定の設計書の論理名を画面向けにしたもの）と、欄の右に設定のキーを等幅で出す。まとまりと部品は補足の「まとまりと欄」
+    description: 設定のキー 1 つの欄。設定のモデルの項目から組み立てる
+    display_format: |-
+      | まとまり | キー | 欄の部品 |
+      | --- | --- | --- |
+      | ショートカット | `glossary_preset_hotkeys[]`（hotkey・preset） | 見出しの行（見出しと行の追加ボタン）と、ショートカットの一覧 |
+      | 出力先 | `outputs[].enabled`（paste_and_send・paste_only・copy_only） | チェックボックス。右に `outputs[].hotkey` のホットキーの欄 |
+      | 出力先（送信するまでの間） | `outputs[paste_and_send].enter_delay_sec` | 数値の欄。補助文「「貼り付けて送信」と、「ブラウザ添付」の Enter まで送信するプリセットで使用する。」 |
+      | 出力先（Enter と一緒に押す修飾キー） | `outputs[paste_and_send].enter_modifiers` | 欄の名前「Enter と一緒に押す修飾キー」の下の行に、「Ctrl」「Alt」「Shift」のチェックボックスを横に並べる（オンにしたものを一覧に入れる） |
+      | ブラウザ添付（カスタムプリセット） | `presets[]` のうち `kind = "browser"` の enabled・title・url・send_enter・hotkey | プリセットの一覧 |
+      | ブラウザ添付（オプション） | `preset_options.browser.open_delay_sec` | 数値の欄。補助文「貼り付けてから Enter を送信するまでの秒数は「出力先」の値を使用する。」 |
+      | エンドポイントへ送信（カスタムプリセット） | `presets[]` のうち `kind = "endpoint"` の enabled・title・url・authorization・hotkey | プリセットの一覧 |
+      | エンドポイントへ送信（オプション） | `preset_options.endpoint.timeout_sec` | 数値の欄（0.5 刻み）。補助文「既定は 5 秒で、600 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。」 |
+      | ホットキー | `hotkeys.start`・`hotkeys.pause`・`hotkeys.cancel`・`keyboard.paste_key` | ホットキーの欄 |
+      | 録音 | `recording.keep_display_on` | チェックボックス。まとまりの先頭に配置する。欄の名前「録音中に画面を暗くしない」。補助文「オンにすると、録音を始めてから終えるまで、PC の画面が自動で暗くならず、スクリーンセーバーも動かない。録音を終えると OS の設定どおりに戻る。」。Windows と Linux のどちらでも出す（モック `docs/mock/pages/settings/292/a-group-top/`） |
+      | 録音 | `recording.lower_volume`・`recording.hide_window` | チェックボックス |
+      | 録音 | `recording.volume_percent` | つまみ（0〜100、右に %） |
+      | 録音 | `recording.fade_sec` | 数値の欄 |
+      | 録音 | `recording.cancel_grace_sec` | 数値の欄。`recording.fade_sec` の下に配置する。補助文「録音を始めてからこの秒数の間に取り消すと、録音の画面をすぐ閉じ、録音はこの秒数が経ってから捨てる。0 にすると、取り消したその場で捨てる。」 |
+      | 文字起こし | `transcription.engine` | 選択の欄。選択肢は「ローカルの Whisper」（`local_whisper`）・「OpenAI API」（`openai`）・「Haas（WSL）」（`haas`）。まとまりの先頭に配置し、下にエンジンのタブを配置する |
+      | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.model` | 選択の欄 |
+      | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.device`・`transcription.local_whisper.compute_type` | ラジオボタン |
+      | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.language` | 文字の欄 |
+      | 文字起こし（ローカルの Whisper のタブ・詳しい調整） | `transcription.local_whisper` の cpu_threads・num_workers・beam_size・best_of・temperature・no_speech_threshold・vad_threshold・vad_min_speech_ms・vad_min_silence_ms | 数値の欄 |
+      | 文字起こし（ローカルの Whisper のタブ・詳しい調整） | `transcription.local_whisper` の condition_on_previous_text・vad_filter | チェックボックス |
+      | 文字起こし（OpenAI API のタブ） | `transcription.openai.model`・`transcription.openai.language`・`transcription.openai.base_url` | 文字の欄。補助文「文字起こしのエンジンが OpenAI API のときに使う。API キーはここでは入れず、環境変数 OPENAI_API_KEY か、settings.yaml と同じフォルダの secrets/openai_api_key に置く。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.distribution` | 文字の欄。欄の名前「WSL のディストリビューション」。補助文「文字起こしのエンジンが Haas（WSL）のときに使う。WSL2 のネットワークを mirrored にし、このディストリビューションにサーバーの環境を作っておく。空なら WSL の既定のディストリビューションを使う。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.port` | 数値の欄。欄の名前「サーバーのポート」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.model` | 文字の欄。欄の名前「モデル」。補助文「Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.dtype` | ラジオボタン（自動・bfloat16・float16・float32）。欄の名前「計算の精度」。補助文「自動は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.device` | 文字の欄。欄の名前「装置」。補助文「cuda・cuda:{番号}・cpu のどれか。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.mode` | ラジオボタン（残す（逐語表記）・除く（意図表記））。装置の欄の下に配置する。欄の名前「フィラーの扱い」。補助文「フィラーは「えーと」「あのー」などの言葉。除く場合も、言い直しは残ることがある。モデルが Haas-ja-v1.0 のときは、残したまま起こす。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.focus_audio` | 文字の欄。フィラーの扱いの欄の下に配置する。欄の名前「フォーカスモードの登録音声」。補助文「自分の声だけを録音した 0.5〜60 秒の音声ファイルのパスを入れると、この PC のマイクの録音で、その声を優先して起こす。話者分離を指定した録音・音声ファイル・ブラウザから送信した音声には使わない。空なら使わない。モデルが Haas-ja-v1.0 のときは使えない。」。パスの前後の空白と引用符（"）は除いて保存する（エクスプローラーの「パスのコピー」は引用符を付ける） |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.alpha` | 数値の欄（0.1 刻み）。欄の名前「手がかりの強さ」。補助文「表記のヒントの単語をどれだけ強く優先するか。上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.guard` | チェックボックス。欄の名前「手がかりの採否を確認する」。補助文「手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.short_audio_limit_sec` | 数値の欄。欄の名前「一度に起こす長さの上限（秒）」。補助文「これより長い音声は静かな箇所で区切って起こす。モデルが学習した発話は約 30 秒まで。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.chunk_sec`・`transcription.haas.search_sec`・`transcription.haas.window_sec` | 数値の欄。欄の名前「区切る長さ（秒）」「静かな箇所を探す幅（秒）」「静かさを測る窓（秒）」。`chunk_sec` の補助文「区切る位置は、この長さの前後でいちばん静かな箇所にずらす。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.separator` | 文字の欄。欄の名前「区切りをつなぐ文字」。補助文「既定は空（日本語は単語の間を空けない）。」 |
+      | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.batch_size` | 数値の欄。欄の名前「まとめて起こす数」。補助文「長い音声の区切りをいくつまとめて起こすか。変えると紙一重の箇所の結果がまれに変わる。」 |
+      | 表記のヒント | `hint_presets[]`（name・words・readings・enabled） | 有効なヒントの長さと、ヒントのプリセットの一覧 |
+      | 用語集 | `glossary_presets[]`（name・glossaries）・`active_glossary_preset` | 用語集のプリセットの一覧と、選んだプリセットの使用する用語集の表 |
+      | 用語集 | `glossaries[]`（name・path）と、用語集の CSV の行（誤変換・正しい表記・オン・オフ） | 用語集の一覧と、選んだ用語集の行の表 |
+      | ハルシネーション | `edge_phrases[]`（text・position） | 文言の一覧 |
+      | 画面 | `ui.theme` | ラジオボタン（Windows の設定に従う・ライト・ダーク）。欄の名前は「画面の明暗」で、まとまりの先頭に配置する |
+      | 画面 | `ui.topmost`・`ui.follow_cursor` | チェックボックス |
+      | 画面 | `ui.position` | ラジオボタン（中央・左上・右上・左下・右下） |
+      | 画面 | `ui.wave_gain` | 数値の欄 |
+      | 画面 | `ui.show_hotkeys`・`ui.transcribing_show_hotkeys` | チェックボックス。まとまりの末尾に、録音の画面・文字起こし中の表示の順で配置する |
+      | 履歴とログ | `history.enabled` | チェックボックス |
+      | 履歴とログ | `history.retention_days`・`logging.retention_days` | 数値の欄 |
+      | 履歴とログ | `logging.level` | ラジオボタン |
+      | API | `api.port` | 数値の欄 |
+      | API | `api.allowed_callback_hosts` | 複数行の文字の欄（1 行 = 1 ホスト） |
+      | API | `api.allowed_web_origins` | 複数行の文字の欄（1 行 = 1 オリジン）。`api.allowed_callback_hosts` の後ろに配置する |
+      | API（連続録音） | `api.continuous.min_silence_sec`・`api.continuous.session_limit_sec` | 数値の欄 |
+      | API（話者分離・改行） | `diarization.idle_stop_minutes`・`line_breaks.min_silence_sec` | 数値の欄。まとまりの末尾に配置する |
+
+      欄の部品は設定のモデルの型から決める（bool → チェックボックス、リテラルの列挙 → ラジオボタンか選択の欄、int・float → 数値の欄、str → 文字の欄、ホットキーの型 → ホットキーの欄）。
+      上の表は欄の並びと、型からは決まらない部品（つまみ・プリセットの一覧・用語集のプリセットの一覧と使用する用語集の表・用語集の一覧と行の表・ヒントのプリセットの一覧・文言の一覧）を決める。
     retained_state:
       - what: 入れた値
         store: none
@@ -75,7 +136,10 @@ elements:
 
       `transcription.engine` の選択肢「Haas（WSL）」も Linux では出さない（settings.yaml の値が haas のときだけ、値を黙って変えないように出す）。
       タイムアウトの設定のキー（設定の設計書の `timeouts` の下のキー）の欄は、どの OS でも出さず、保存しても settings.yaml のその値を変えない
-    constraints: 設定の設計書の「許す値や範囲」
+    constraints: |-
+      設定の設計書の「許す値や範囲」。
+      設定のモデルの項目から組み立て、欄の名前（設定の設計書の論理名を画面向けにしたもの）と、欄の右に設定のキーを等幅で出す。
+      まとまりと部品は表示形式の表に従う
     initial_value: 設定の値
     source: Settings.{キー}
     target: Settings.{キー}（保存で settings.yaml へ書き込む）
@@ -96,7 +160,8 @@ elements:
     kind: input
     position: 窓 > 右 > 出力先・ホットキー・ブラウザ添付・エンドポイントへ送信
     description: |-
-      押すと入力待ちになり、次に押したキーの組み合わせが入る。
+      押すと入力待ちになり、次に押したキーの組み合わせが入る
+    constraints: |-
       入力待ちの間に押したキーは、登録済みのホットキーと同じ組み合わせでも録音・確定・一時停止・取り消し・ショートカットに伝えない（Linux の Wayland のセッションでは、入力待ちの間だけ GNOME の登録を除外する）。
       Tab と Esc は欄の移動と画面の取り消しに残し、組み合わせには入れない。
       欄の幅を超える組み合わせは欄の中で横に流す
@@ -165,34 +230,39 @@ elements:
     id: save_and_restart_button
     kind: button
     position: 窓 > フッター > 右
-    description: 保存のボタンと同じく確認してから settings.yaml へ書き込み、設定画面を閉じて常駐アプリを再起動する。確認に通らなければ書き込まず、エラーの一覧を出す
+    description: 保存のボタンと同じく確認してから settings.yaml へ書き込み、設定画面を閉じて常駐アプリを再起動する
     label_display: text_only
     confirm: none
     label: 保存して再起動
     visible_when: 再起動のメッセージを出しているとき
-    action: 保存して再起動する
+    action: |-
+      保存して再起動する。
+      確認に通らなければ書き込まず、エラーの一覧を出す
   - name: 保存ボタン
     id: save_button
     kind: button
     position: 窓 > フッター > 右端
     description: |-
-      全ての欄を設定のモデルで確認し、ホットキーを受け付けられることも確認してから settings.yaml へ書き込み、設定画面を開いたまま保存したメッセージを出す。
+      全ての欄を確認してから settings.yaml へ書き込み、設定画面を開いたまま保存したメッセージを出す
+    label_display: text_only
+    confirm: none
+    label: 保存
+    visible_when: 常時
+    action: |-
+      確認して保存し、開いたまま保存したメッセージを出す。
+      設定のモデルの確認に加えて、ホットキーを受け付けられることも確認する。
       入れた値・選んでいたまとまり・欄のフォーカスは保つ。
       反映が immediate の設定（出力先のオン・オフ・`ui.*` を含む）は動いている常駐アプリに適用し、ホットキーも保存した時点で新しい設定で受付を張り直す。
       保存した値を「変えていない」の基準にし、保存の後に欄を変えずに閉じると変えた値を捨てる確認を出さない。
       書き込めたら、前の保存で出したエラーの一覧と欄の下のエラーを非表示にする。
       通らなければ書き込まず、エラーの一覧と欄の下のエラーを出し、入れた値は削除しない
-    label_display: text_only
-    confirm: none
-    label: 保存
-    visible_when: 常時
-    action: 確認して保存し、開いたまま保存したメッセージを出す
   - name: プリセットの一覧
     id: preset_list_{kind}
     kind: list
     position: 窓 > 右 > ブラウザ添付・エンドポイントへ送信 > カスタムプリセット
     description: |-
-      そのタブの種類のプリセットを 1 件ずつ、全ての欄を開いたまとまりで縦に追加する。
+      そのタブの種類のプリセットを 1 件ずつ、全ての欄を開いたまとまりで縦に追加する
+    constraints: |-
       まとまりの頭に有効の切り替え・タイトル・上へ・下へ・削除のボタンを並べ、下にタイトル・URL・種類ごとの欄・確定のホットキーの欄を配置する。
       見出しは「カスタムプリセット」。
       並べ替え: 上へ・下へのボタンで、同じ種類の中だけで並べ替える。
@@ -223,7 +293,8 @@ elements:
     kind: toggle
     position: 窓 > 右 > プリセットの一覧 > まとまりの頭 > 左
     description: |-
-      プリセットを有効・無効に切り替える。
+      プリセットを有効・無効に切り替える
+    constraints: |-
       切り替えの右に今の状態を文字で出す（色だけで伝えない）。
       読み上げの名前は状態を含まない「{タイトル}を有効にする」（タイトルが空なら「プリセット {そのタブの中の何件目か} 件目を有効にする」。エラーの一覧の呼び方とそろえる）にし、状態はスイッチのオン・オフで伝える。
       無効のプリセットは録音の画面に出さず、ホットキーも登録しない
@@ -413,19 +484,25 @@ elements:
     id: preset_hotkey_clear_{n}
     kind: button
     position: 窓 > 右 > プリセットの一覧 > まとまり > プリセットのホットキーの欄の右
-    description: プリセットのホットキーの欄を空にする（ホットキーの欄は押したキーが入るため、キーだけでは空にできない）。読み上げの名前は「{タイトル}のホットキーを空にする」（タイトルが空なら「プリセット {何件目か} 件目の…」）
+    description: プリセットのホットキーの欄を空にする（ホットキーの欄は押したキーが入るため、キーだけでは空にできない）
     disabled_reason: 薄くするだけで理由は出さない（欄に「なし」が出ていて空であることが分かる）
     label_display: text_only
     confirm: none
     label: 空にする
     visible_when: プリセットごと
     enabled_when: ホットキーの欄が空でないとき
-    action: ホットキーの欄を空にする（空の欄は「なし」を出す）
+    action: |-
+      ホットキーの欄を空にする（空の欄は「なし」を出す）。
+      読み上げの名前は「{タイトル}のホットキーを空にする」（タイトルが空なら「プリセット {何件目か} 件目の…」）
   - name: 用語集の一覧
     id: glossary_list
     kind: table
     position: 窓 > 右 > 用語集 > 用語集の一覧
-    description: 用語集を 1 行ずつ並べる。列は「名前」「使うプリセット」「行」と削除ボタン。行の表を出している用語集の行は、背景を変えて示す。見出しは「用語集の一覧」。読み上げの表の名前は「用語集の一覧」
+    description: 用語集を 1 行ずつ並べる
+    constraints: |-
+      列は「名前」「使うプリセット」「行」と削除ボタン。
+      行の表を出している用語集の行は、背景を変えて示す。
+      見出しは「用語集の一覧」。
     retained_state:
       - what: 並びと各行の値
         store: none
@@ -448,13 +525,13 @@ elements:
         item: "settings[glossaries[].name]"
         type: references
         when: "『設定: 常駐アプリ』の設定「glossaries[].name」の既定値と意味を確認するとき。"
+    accessible_name: 用語集の一覧
   - name: 補正に使う用語集の選択
     id: glossary_active_{n}
     kind: radio
     position: 窓 > 右 > 用語集 > 用語集の一覧 > 行 > 左
     description: |-
-      補正に使用する用語集を 1 つ選ぶ。
-      補正に使用するプリセットの選択に置き換える（[#173](https://github.com/shuhei1101/voice-paste/issues/173)）
+      補正に使用する用語集を 1 つ選ぶ
     retained_state:
       - what: 入れた値
         store: none
@@ -466,7 +543,9 @@ elements:
     options: 一覧の用語集のうち 1 つだけ。複数は選べない
     source: Settings.active_glossary
     target: Settings.active_glossary（選んだ用語集の名前）
-    action: 選んだ用語集の削除ボタンを無効にし、前に選んでいた用語集の削除ボタンを有効にする
+    action: |-
+      選んだ用語集の削除ボタンを無効にし、前に選んでいた用語集の削除ボタンを有効にする。
+      補正に使用するプリセットの選択に置き換える（[#173](https://github.com/shuhei1101/voice-paste/issues/173)）
     status: removed
     refs:
       - to: CFG-1
@@ -477,12 +556,15 @@ elements:
     id: glossary_pick_{n}
     kind: button
     position: 窓 > 右 > 用語集 > 用語集の一覧 > 行 > 名前
-    description: 押すと、その用語集の名前の欄と行の表を下に出す。長い名前は 1 行に収めて末尾を省く。設定画面を開いたときは、補正に使用するプリセットの 1 つ目の用語集（使用する用語集が無ければ一覧の 1 件目）の行の表を出している
+    description: 押すと、その用語集の名前の欄と行の表を下に出す
     label_display: text_only
     confirm: none
     label: '{名前}（名前が空なら「（名前未入力）」）'
     visible_when: 用語集ごと
-    action: 下の用語集の行を、押した用語集のものに切り替える。切り替えても入れた値は削除しない
+    action: |-
+      下の用語集の行を、押した用語集のものに切り替える。切り替えても入れた値は削除しない。
+      長い名前は 1 行に収めて末尾を省く。
+      設定画面を開いたときは、補正に使用するプリセットの 1 つ目の用語集（使用する用語集が無ければ一覧の 1 件目）の行の表を出している
     status: planned
   - name: 用語集の行の数
     id: glossary_count_{n}
@@ -498,10 +580,7 @@ elements:
     kind: button
     position: 窓 > 右 > 用語集 > 用語集の一覧 > 行 > 右端
     description: |-
-      用語集を一覧から削除し、その用語集を使用しているプリセットの使用する用語集からも除外する。
-      保存するまで settings.yaml には書き込まず、キャンセルで戻せる。
-      CSV のファイルは削除しない。
-      行の表を出している用語集を削除したら、一覧の 1 件目の行の表を出す
+      用語集を一覧から削除し、その用語集を使用しているプリセットの使用する用語集からも除外する
     disabled_reason: 最後の 1 件は薄くし、フォーカスを受けてツールチップ「最後の用語集は削除できません」を出す
     label_display: icon_only
     confirm: none
@@ -509,7 +588,11 @@ elements:
     accessible_name: '{名前}を削除（名前が空なら「名前未入力の用語集を削除」）'
     tooltip: '{名前}を削除（名前が空なら「名前未入力の用語集を削除」）'
     visible_when: 用語集ごと
-    action: 用語集を一覧と全てのプリセットの使用する用語集から削除する
+    action: |-
+      用語集を一覧と全てのプリセットの使用する用語集から削除する。
+      保存するまで settings.yaml には書き込まず、キャンセルで戻せる。
+      CSV のファイルは削除しない。
+      行の表を出している用語集を削除したら、一覧の 1 件目の行の表を出す
     enabled_when: 用語集が一覧に 2 件以上あるとき。最後の 1 件のボタンは薄くして押しても何も起きないようにし、フォーカスは受けてツールチップ「最後の用語集は削除できません」を出す
   - name: 用語集の追加ボタン
     id: add_glossary_button
@@ -535,7 +618,7 @@ elements:
     id: glossary_name_{n}
     kind: input
     position: 窓 > 右 > 用語集 > 用語集の行 > 見出しの下
-    description: 用語集の名前。入れた値を一覧の名前のボタンと行の見出し、プリセットの使用する用語集の表にも出す。名前を変えると、プリセットの使用する用語集が指す名前も変える。名前を変える操作はこの欄だけで行う
+    description: 用語集の名前
     retained_state:
       - what: 入れた値
         store: none
@@ -547,7 +630,11 @@ elements:
     visible_when: 行の表を出している用語集
     required: true
     min_length: 1
-    constraints: ほかの用語集と同じ名前にできない（前後の空白を除いて比べる）
+    constraints: |-
+      ほかの用語集と同じ名前にできない（前後の空白を除いて比べる）。
+      入れた値を一覧の名前のボタンと行の見出し、プリセットの使用する用語集の表にも出す。
+      名前を変えると、プリセットの使用する用語集が指す名前も変える。
+      名前を変える操作はこの欄だけで行う
     initial_value: 設定の値（追加した用語集は空）
     source: Settings.glossaries[].name
     target: Settings.glossaries[].name（前後の空白を除く）
@@ -561,7 +648,10 @@ elements:
     id: glossary_entries
     kind: table
     position: 窓 > 右 > 用語集 > 用語集の行 > 誤変換を削除する行の説明の下
-    description: 行の表を出している用語集の行を並べる。列は「使う」「誤変換」「正しい表記」と削除ボタン。読み上げの表の名前は「用語集の行（上の行から順に置き換える）」。幅の狭い窓では表を横に流さず、列の幅を詰める
+    description: 行の表を出している用語集の行を並べる
+    constraints: |-
+      列は「使う」「誤変換」「正しい表記」と削除ボタン。
+      幅の狭い窓では表を横に流さず、列の幅を詰める
     retained_state:
       - what: 並びと各行の値
         store: none
@@ -584,11 +674,13 @@ elements:
         item: "settings[glossaries[].path]"
         type: references
         when: "『設定: 常駐アプリ』の設定「glossaries[].path」の既定値と意味を確認するとき。"
+    accessible_name: 用語集の行（上の行から順に置き換える）
   - name: 行を使うの切り替え
     id: glossary_entry_on_{n}
     kind: checkbox
     position: 窓 > 右 > 用語集 > 用語集の行の表 > 行 > 左
-    description: その行を補正に使用するかを切り替える。オフの行は、誤変換と正しい表記の文字を薄くして取り消し線を引く（色だけで伝えない）。読み上げの名前は「{何行目か} 行目を補正に使う」
+    description: その行を補正に使用するかを切り替える
+    constraints: オフの行は、誤変換と正しい表記の文字を薄くして取り消し線を引く（色だけで伝えない）。
     retained_state:
       - what: 入れた値
         store: none
@@ -600,6 +692,7 @@ elements:
     source: その用語集の CSV の行のオン・オフ
     target: その用語集の CSV の行のオン・オフ
     status: implemented
+    accessible_name: "{何行目か} 行目を補正に使う"
   - name: 誤変換の欄
     id: glossary_entry_wrong_{n}
     kind: input
@@ -685,13 +778,14 @@ elements:
     kind: label
     position: 窓 > 右 > 用語集 > 用語集の行 > 名前の欄の下
     description: |-
-      行の表の代わりに、その用語集の CSV を読み込めなかったことと理由を伝える。
-      読み込めない用語集も一覧には出し、名前を変える・プリセットの使用する用語集に追加する・一覧から削除するはできる。
-      行は編集できず、保存してもその CSV には触れない
+      行の表の代わりに、その用語集の CSV を読み込めなかったことと理由を伝える
     label: この用語集の CSV を読めませんでした（{理由}）。保存しても、この CSV は書き換えません。
     io: output
     visible_when: 行の表を出している用語集の CSV を、設定画面を開いたときに読み込めなかったとき
-    display_format: '{理由} は「ファイルを開けません（{OS のエラー}）」「文字コードが UTF-8 ではありません」「見出しに「誤変換」「正しい表記」の列がありません」「CSV の書式が正しくありません（{csv のエラー}）」のどれか'
+    display_format: |-
+      {理由} は「ファイルを開けません（{OS のエラー}）」「文字コードが UTF-8 ではありません」「見出しに「誤変換」「正しい表記」の列がありません」「CSV の書式が正しくありません（{csv のエラー}）」のどれか。
+      読み込めない用語集も一覧には出し、名前を変える・プリセットの使用する用語集に追加する・一覧から削除するはできる。
+      行は編集できず、保存してもその CSV には触れない
     reason: 読み込めない原因は CSV 1 つの側にあるので、設定画面は開き、ほかの用語集とほかのまとまりは今までどおり使えるようにする。空の用語集として出すと、行を追加して保存したときに元の CSV を上書きして中身を失う
     status: implemented
   - name: 表記のヒントの説明
@@ -708,19 +802,20 @@ elements:
     kind: progress
     position: 窓 > 右 > 表記のヒント > プリセットの一覧の上
     description: |-
-      有効なプリセットの単語を一覧の上から順に読点（、）でつないだ長さを、バーと数字で出す。
-      単語を追加・編集・削除する、有効・無効を切り替える、プリセットを追加・削除するたびに数え直す。
-      上限を超えたらバーと数字を赤にし、超過したバイト数を文字で添える（色だけで伝えない）。
-      入力の途中で変わるのはこの行だけで、エラー文は保存を押した後に出す。
-      上限は 222 バイト（日本語でおよそ 74 文字）。
-      単語の間の読点（、）も数える。
+      有効なプリセットの単語を一覧の上から順に読点（、）でつないだ長さを、バーと数字で出す
     overflow:
       type: wrap
       max_length: 30
     label: 有効なヒントの長さ
     io: output
     visible_when: 表記のヒントのまとまりを選んだとき
-    display_format: 「{今の長さ} / 222 バイト」。上限を超えたら「{今の長さ} / 222 バイト（{超えた分} バイト超過）」。長さは UTF-8 のバイト数で、単語の間の読点も数える
+    display_format: |-
+      「{今の長さ} / 222 バイト」。上限を超えたら「{今の長さ} / 222 バイト（{超えた分} バイト超過）」。長さは UTF-8 のバイト数で、単語の間の読点も数える。
+      単語を追加・編集・削除する、有効・無効を切り替える、プリセットを追加・削除するたびに数え直す。
+      上限を超えたらバーと数字を赤にし、超過したバイト数を文字で添える（色だけで伝えない）。
+      入力の途中で変わるのはこの行だけで、エラー文は保存を押した後に出す。
+      上限は 222 バイト（日本語でおよそ 74 文字）。
+      単語の間の読点（、）も数える。
     source: Settings.hint_presets[]（enabled が true のものの words）
     status: implemented
     refs:
@@ -733,9 +828,9 @@ elements:
     kind: list
     position: 窓 > 右 > 表記のヒント > 有効なヒントの長さの下
     description: |-
-      ヒントのプリセットを 1 件ずつ、全ての欄を開いたまとまりで縦に追加する（カスタムプリセットの一覧と同じ形）。
+      ヒントのプリセットを 1 件ずつ、全ての欄を開いたまとまりで縦に追加する（カスタムプリセットの一覧と同じ形）
+    constraints: |-
       まとまりの頭に有効の切り替え・名前・単語の数と長さ・上へ・下へ・削除のボタンを並べ、下に名前の欄と単語の欄を配置する。
-      読み上げの名前は「表記のヒントのプリセット（上から順に単語をつなぐ）」。
       並べ替え: 上へ・下へのボタンで並べ替える。
       既定は設定の並びで、追加したプリセットは末尾
     retained_state:
@@ -753,6 +848,7 @@ elements:
         item: "settings[hint_presets[].name]"
         type: references
         when: "『設定: 常駐アプリ』の設定「hint_presets[].name」の既定値と意味を確認するとき。"
+    accessible_name: 表記のヒントのプリセット（上から順に単語をつなぐ）
   - name: ヒントのプリセットが無いときの案内
     id: hint_preset_empty
     kind: label
@@ -767,7 +863,8 @@ elements:
     kind: toggle
     position: 窓 > 右 > ヒントのプリセットの一覧 > まとまりの頭 > 左
     description: |-
-      プリセットを有効・無効に切り替える。
+      プリセットを有効・無効に切り替える
+    constraints: |-
       切り替えの右に今の状態を文字で出す。
       無効のプリセットの単語は、用語集のオフの行と同じく文字を薄くして取り消し線を引き、有効なヒントの長さに数えない。
       読み上げの名前は「{名前}を有効にする」（名前が空なら「プリセット {一覧の何件目か} 件目を有効にする」）
@@ -793,10 +890,14 @@ elements:
     id: hint_preset_size_{n}
     kind: label
     position: 窓 > 右 > ヒントのプリセットの一覧 > まとまりの頭 > 名前の右
-    description: そのプリセットの単語の数と、そのプリセットの単語だけを読点でつないだ長さ。単語を追加・編集・削除するたびに数え直す。無効のプリセットでも出す。頭の名前は 1 行に収めて末尾を省き、全文は名前の欄で読み込める
+    description: そのプリセットの単語の数と、そのプリセットの単語だけを読点でつないだ長さ
     io: output
     visible_when: プリセットごと
-    display_format: '「{単語の数} 単語・{長さ} バイト」。例: 「6 単語・86 バイト」'
+    display_format: |-
+      「{単語の数} 単語・{長さ} バイト」。例: 「6 単語・86 バイト」。
+      単語を追加・編集・削除するたびに数え直す。
+      無効のプリセットでも出す。
+      頭の名前は 1 行に収めて末尾を省き、全文は名前の欄で読み込める
     status: implemented
   - name: ヒントのプリセットの名前の欄
     id: hint_preset_name_{n}
@@ -828,7 +929,7 @@ elements:
     id: hint_word_{n}_{m}
     kind: input
     position: 窓 > 右 > ヒントのプリセットの一覧 > まとまり > 単語
-    description: 単語 1 つの欄。単語の欄・読みの欄・削除ボタンを 1 行に並べ、上から下が単語の順になる。窓の幅によらず 1 列に追加する。欄より長い単語は欄の中で横に流す。読み上げの名前は「{何つ目か} つ目の単語」
+    description: 単語 1 つの欄
     retained_state:
       - what: 入れた値
         store: none
@@ -839,7 +940,11 @@ elements:
     visible_when: 単語ごと
     required: true
     min_length: 1
-    constraints: 読点（、）・句点（。）・改行を含められない
+    constraints: |-
+      読点（、）・句点（。）・改行を含められない。
+      単語の欄・読みの欄・削除ボタンを 1 行に並べ、上から下が単語の順になる。
+      窓の幅によらず 1 列に追加する。
+      欄より長い単語は欄の中で横に流す。
     initial_value: 設定の値（追加した単語は空）
     source: Settings.hint_presets[].words[]
     target: Settings.hint_presets[].words[]（前後の空白を除く）
@@ -852,6 +957,7 @@ elements:
         item: "settings[hint_presets[].words]"
         type: references
         when: "『設定: 常駐アプリ』の設定「hint_presets[].words」の既定値と意味を確認するとき。"
+    accessible_name: "{何つ目か} つ目の単語"
   - name: ヒントの単語の削除ボタン
     id: hint_word_remove_{n}_{m}
     kind: button
@@ -956,7 +1062,10 @@ elements:
     id: saved_notice
     kind: label
     position: 窓 > フッターの上
-    description: 「保存」で書き込めたことを伝える。反映が restart の欄が開いたときの値から変わっていれば、その件数と再起動するまで前の値で動くことを添え、右に今すぐ再起動のボタンを出す。読み上げにも伝える（role=status）
+    description: 「保存」で書き込めたことを伝える
+    display_format: |-
+      反映が restart の欄が開いたときの値から変わっていれば、その件数と再起動するまで前の値で動くことを添え、右に今すぐ再起動のボタンを出す。
+      読み上げにも伝える（role=status）
     label: 保存しました。（反映が restart の欄が変わっているとき「「再起動で反映」の設定 {件数} 件は、再起動するまで前の値で動きます。」を続ける）
     visible_when: 「保存」で確認に通って書き込めた後。欄を変えると非表示にする
     refs:
@@ -986,9 +1095,9 @@ elements:
     kind: table
     position: 窓 > 右 > ハルシネーション > 説明の下
     description: |-
-      文頭・文末から削除する文言を 1 行ずつ、適用する順に並べる。
+      文頭・文末から削除する文言を 1 行ずつ、適用する順に並べる
+    constraints: |-
       列は「つまみ」「文言」「位置」と削除ボタン。
-      読み上げの表の名前は「文頭・文末から削除する文言（上の行から順に当てる）」。
       行を動かしたら、動かした先を「{何行目か} 行目へ動かしました」と読み上げに伝える。
       幅の狭い窓では 1 行を上下 2 つに分け、上に文言の欄、下に位置と削除ボタンを配置する
     retained_state:
@@ -1011,24 +1120,24 @@ elements:
         when: "『設定: 常駐アプリ』の設定「edge_phrases[].text」の既定値と意味を確認するとき。"
     reason: 並べ替えをつまみにした（確認ログ）
     status: implemented
+    accessible_name: 文頭・文末から削除する文言（上の行から順に当てる）
   - name: 行のつまみ
     id: edge_phrase_grip_{n}
     kind: drag_handle
     position: 窓 > 右 > ハルシネーション > 文言の一覧 > 行 > 左端
-    description: 掴んで上下へ動かし、離した位置へ行を移す。マウスを重ねるとツールチップ「掴んで動かす」を出す。フォーカスは受けず、キーボードでは文言の欄の Alt+↑ / Alt+↓ で同じように動かす
+    description: 掴んで上下へ動かし、離した位置へ行を移す
     visible_when: 行ごと
-    action: 行を離した位置へ動かす
+    action: |-
+      行を離した位置へ動かす。
+      マウスを重ねるとツールチップ「掴んで動かす」を出す。
+      フォーカスは受けず、キーボードでは文言の欄の Alt+↑ / Alt+↓ で同じように動かす
     status: implemented
   - name: 文言の欄
     id: edge_phrase_text_{n}
     kind: input
     position: 窓 > 右 > ハルシネーション > 文言の一覧 > 行
     description: |-
-      文頭・文末から削除する文言。
-      `*` は任意の文字列に一致する。
-      欄で Alt+↑ / Alt+↓ を押すと行を 1 つ上へ・下へ動かし、フォーカスは動かした行の文言の欄に残す（先頭で Alt+↑、末尾で Alt+↓ は何もしない）。
-      欄より長い文言は欄の中で横に流す。
-      読み上げの名前は「{何行目か} 行目の文言」
+      文頭・文末から削除する文言
     retained_state:
       - what: 入れた値
         store: none
@@ -1037,7 +1146,11 @@ elements:
     io: input_output
     type: 文字列
     visible_when: 行ごと
-    constraints: '`*` だけにできない。空の行は保存で捨てる'
+    constraints: |-
+      `*` だけにできない。空の行は保存で捨てる。
+      `*` は任意の文字列に一致する。
+      欄で Alt+↑ / Alt+↓ を押すと行を 1 つ上へ・下へ動かし、フォーカスは動かした行の文言の欄に残す（先頭で Alt+↑、末尾で Alt+↓ は何もしない）。
+      欄より長い文言は欄の中で横に流す。
     initial_value: 設定の値（追加した行は空）
     source: Settings.edge_phrases[].text
     target: Settings.edge_phrases[].text（前後の空白を除く）
@@ -1047,6 +1160,7 @@ elements:
         type: references
         when: "『設定: 常駐アプリ』の設定「edge_phrases[].text」の既定値と意味を確認するとき。"
     status: implemented
+    accessible_name: "{何行目か} 行目の文言"
   - name: 位置の選択
     id: edge_phrase_position_{n}
     kind: select
@@ -1117,11 +1231,11 @@ elements:
     kind: table
     position: 窓 > 右 > 用語集 > 用語集のプリセット
     description: |-
-      用語集のプリセットを 1 行ずつ並べる。
+      用語集のプリセットを 1 行ずつ並べる
+    constraints: |-
       列は「補正に使う」「名前」「用語集」と削除ボタン。
       使用する用語集の表を出しているプリセットの行は、背景を変えて示す。
       見出しは「用語集のプリセット」。
-      読み上げの表の名前は「用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）」
     retained_state:
       - what: 並びと各行の値
         store: none
@@ -1141,6 +1255,7 @@ elements:
         type: references
         when: "『設定: 常駐アプリ』の設定「glossary_presets[].name」の既定値と意味を確認するとき。"
     status: planned
+    accessible_name: 用語集のプリセットの一覧（補正に使うプリセットを 1 つ選ぶ）
   - name: 補正に使うプリセットの選択
     id: glossary_preset_active_{n}
     kind: radio
@@ -1184,7 +1299,7 @@ elements:
     id: glossary_preset_remove_{n}
     kind: button
     position: 窓 > 右 > 用語集 > 用語集のプリセットの一覧 > 行 > 右端
-    description: プリセットを一覧から削除する。削除したプリセットの表を出していたときは、補正に使用するプリセットの表を出す。読み上げ名は「{名前}を削除」（名前が空なら「名前未入力のプリセットを削除」）
+    description: プリセットを一覧から削除する
     disabled_reason: 薄くし、フォーカスを受けてツールチップ「補正に使うプリセットは削除できません」を出す
     label_display: icon_only
     confirm: none
@@ -1192,7 +1307,10 @@ elements:
     accessible_name: '{名前}を削除（名前が空なら「名前未入力のプリセットを削除」）'
     tooltip: '{名前}を削除（名前が空なら「名前未入力のプリセットを削除」）'
     enabled_when: 補正に使用するプリセットでないとき。無効のときはツールチップ「補正に使うプリセットは削除できません」を出す
-    action: プリセットを一覧から削除する（保存するまで settings.yaml へは書き込まない）
+    action: |-
+      プリセットを一覧から削除する（保存するまで settings.yaml へは書き込まない）。
+      削除したプリセットの表を出していたときは、補正に使用するプリセットの表を出す。
+      読み上げ名は「{名前}を削除」（名前が空なら「名前未入力のプリセットを削除」）
   - name: 用語集のプリセットの追加ボタン
     id: add_glossary_preset_button
     kind: button
@@ -1238,10 +1356,10 @@ elements:
     kind: table
     position: 窓 > 右 > 用語集 > 用語集のプリセットの用語集 > 名前の欄の下
     description: |-
-      プリセットが使用する用語集を適用する順に並べる。
+      プリセットが使用する用語集を適用する順に並べる
+    constraints: |-
       列は「つまみ」「順」「用語集」「行」と外すボタン。
       並べ替えはつまみを掴むか、行の外すボタンにフォーカスして Alt+↑ / Alt+↓。
-      読み上げの表の名前は「プリセットで使う用語集（上の用語集から順に当てる）」
     retained_state:
       - what: 並びと各行の値
         store: none
@@ -1260,6 +1378,7 @@ elements:
         type: references
         when: "『設定: 常駐アプリ』の設定「glossary_presets[].glossaries」の既定値と意味を確認するとき。"
     status: planned
+    accessible_name: プリセットで使う用語集（上の用語集から順に当てる）
   - name: 使う用語集のつまみ
     id: glossary_preset_glossary_grip_{n}
     kind: drag_handle
@@ -1345,11 +1464,7 @@ elements:
     kind: input
     position: 窓 > 右 > ヒントのプリセットの一覧 > まとまり > 単語 > 単語の欄の右
     description: |-
-      その単語の読みの欄。
-      エンジンが Haas（WSL）のときだけ文字起こしに使用するが、エンジンによらず出して保存する。
-      単語の欄より短くし（幅は単語 3 : 読み 2）、単語の欄と同じ高さで並べる。
-      何に使用するかは表記のヒントの説明に出す。
-      読み上げの名前は「{何つ目か} つ目の単語の読み」
+      その単語の読みの欄
     retained_state:
       - what: 入れた値
         store: none
@@ -1359,7 +1474,11 @@ elements:
     type: 文字列
     visible_when: 単語ごと
     required: false
-    constraints: ひらがな・カタカナ・長音符（ー）だけ
+    constraints: |-
+      ひらがな・カタカナ・長音符（ー）だけ。
+      エンジンが Haas（WSL）のときだけ文字起こしに使用するが、エンジンによらず出して保存する。
+      単語の欄より短くし（幅は単語 3 : 読み 2）、単語の欄と同じ高さで並べる。
+      何に使用するかは表記のヒントの説明に出す。
     initial_value: 設定の値（読みの無い単語と追加した単語は空）
     source: Settings.hint_presets[].readings[]（単語と同じ並び）
     target: Settings.hint_presets[].readings[]（前後の空白を除く。全ての単語の読みが空なら空の一覧）
@@ -1369,6 +1488,7 @@ elements:
         item: "settings[hint_presets[].readings]"
         type: references
         when: "『設定: 常駐アプリ』の設定「hint_presets[].readings」の既定値と意味を確認するとき。"
+    accessible_name: "{何つ目か} つ目の単語の読み"
   - name: ヒントの単語と読みの列の見出し
     id: hint_words_head_{n}
     kind: label
@@ -1382,7 +1502,7 @@ elements:
     id: engine_tabs
     kind: tabs
     position: 窓 > 右 > 文字起こし > エンジンの選択の欄の下
-    description: 文字起こしのエンジンごとの欄をタブに分け、選んだタブのエンジンの欄だけを出す。エンジンの選択に関係なく、どのタブの欄も変えて保存できる。タブを切り替えても入れた値は削除しない。←→ で隣のタブへ、Home・End で先頭・末尾のタブへ移る
+    description: 文字起こしのエンジンごとの欄をタブに分け、選んだタブのエンジンの欄だけを出す
     retained_state:
       - what: 選んだタブ
         store: memory
@@ -1401,7 +1521,11 @@ elements:
     io: input
     visible_when: 文字起こしのまとまりを選んだとき。動いている OS で全ての欄を出さないエンジンのタブは出さない（Linux の Haas（WSL））
     initial_value: 設定画面を開いたときの `transcription.engine` のエンジンのタブ
-    action: 選んだタブのエンジンの欄に切り替える。エンジンの選択の欄を変えても、出しているタブは替えない
+    action: |-
+      選んだタブのエンジンの欄に切り替える。エンジンの選択の欄を変えても、出しているタブは替えない。
+      エンジンの選択に関係なく、どのタブの欄も変えて保存できる。
+      タブを切り替えても入れた値は削除しない。
+      ←→ で隣のタブへ、Home・End で先頭・末尾のタブへ移る
     refs:
       - to: CFG-1
         item: "settings[transcription.engine]"
@@ -1438,11 +1562,11 @@ elements:
     kind: table
     position: 窓 > 右 > ショートカット > 見出しの行の下
     description: |-
-      用語集のプリセットを切り替えるショートカットを 1 行ずつ並べる。
+      用語集のプリセットを切り替えるショートカットを 1 行ずつ並べる
+    constraints: |-
       列は「キーの組み合わせ」「切り替える用語集のプリセット」と削除ボタン。
       トレイの「ショートカットの設定…」で追加した行は、背景を変えて示す。
       一覧の下に補助文「押すと、補正に使用する用語集のプリセットを切り替えます。ほかのホットキーと同じ組み合わせは登録できません。」を出す。
-      読み上げの表の名前は「用語集のプリセットを切り替えるショートカットの一覧」
     retained_state:
       - what: 並びと各行の値
         store: none
@@ -1462,6 +1586,7 @@ elements:
         type: references
         when: "『設定: 常駐アプリ』の設定「glossary_preset_hotkeys[].hotkey」の既定値と意味を確認するとき。"
     status: planned
+    accessible_name: 用語集のプリセットを切り替えるショートカットの一覧
   - name: ショートカットのキーの欄
     id: shortcut_hotkey_{n}
     kind: input
@@ -1488,7 +1613,8 @@ elements:
     id: shortcut_preset_{n}
     kind: select
     position: 窓 > 右 > ショートカットの一覧 > 行 > キーの欄の右
-    description: キーを押したときに切り替える用語集のプリセットを選ぶ。選択肢は用語集のプリセットの一覧の名前（画面で追加・名前を変えたプリセットも保存の前から選べる）。読み上げの名前は「{何行目か} 行目の切り替える用語集のプリセット」
+    description: キーを押したときに切り替える用語集のプリセットを選ぶ
+    constraints: 選択肢は用語集のプリセットの一覧の名前（画面で追加・名前を変えたプリセットも保存の前から選べる）。
     retained_state:
       - what: 入れた値
         store: none
@@ -1506,6 +1632,7 @@ elements:
         type: references
         when: "『設定: 常駐アプリ』の設定「glossary_preset_hotkeys[].preset」の既定値と意味を確認するとき。"
     status: planned
+    accessible_name: "{何行目か} 行目の切り替える用語集のプリセット"
   - name: ショートカットの行の削除ボタン
     id: shortcut_remove_{n}
     kind: button
@@ -1523,15 +1650,16 @@ elements:
     kind: button
     position: 窓 > 右 > ショートカット > 見出しの行 > 見出しの右
     description: |-
-      ショートカットの一覧の末尾に行を 1 つ追加し、キーの欄にフォーカスを移す。
-      追加した行のキーの欄の初期値は、Windows は `Ctrl+Alt+S`、Linux は `Super+Alt+G`（ほかのホットキーか、ほかの行が同じ組み合わせを使用しているときは空）。
-      切り替える用語集のプリセットの初期値は、補正に使うプリセットの選択（画面の今の選択）。
-      トレイの「ショートカットの設定…」で開いたときも、このボタンと同じ行を追加する
+      ショートカットの一覧の末尾に行を 1 つ追加し、キーの欄にフォーカスを移す
     label_display: text_only
     confirm: none
     label: 行追加
     visible_when: ショートカットのまとまりを選んだとき
-    action: 行を追加する
+    action: |-
+      行を追加する。
+      追加した行のキーの欄の初期値は、Windows は `Ctrl+Alt+S`、Linux は `Super+Alt+G`（ほかのホットキーか、ほかの行が同じ組み合わせを使用しているときは空）。
+      切り替える用語集のプリセットの初期値は、補正に使うプリセットの選択（画面の今の選択）。
+      トレイの「ショートカットの設定…」で開いたときも、このボタンと同じ行を追加する
     status: planned
   - name: ショートカットが無いときの文
     id: shortcut_empty
@@ -1735,74 +1863,17 @@ notes:
   設定のレイヤー: |-
     設定の値は、既定値 `config/defaults.yaml` → 環境の値 `settings.yaml` → checkout の上書き `settings.local.yaml` を重ねた値である。
     詳細はシナリオ 設定を変える の補足『設定のレイヤー』にある。
-  まとまりと欄: |-
-    | まとまり | キー | 欄の部品 |
-    | --- | --- | --- |
-    | ショートカット | `glossary_preset_hotkeys[]`（hotkey・preset） | 見出しの行（見出しと行の追加ボタン）と、ショートカットの一覧 |
-    | 出力先 | `outputs[].enabled`（paste_and_send・paste_only・copy_only） | チェックボックス。右に `outputs[].hotkey` のホットキーの欄 |
-    | 出力先（送信するまでの間） | `outputs[paste_and_send].enter_delay_sec` | 数値の欄。補助文「「貼り付けて送信」と、「ブラウザ添付」の Enter まで送信するプリセットで使用する。」 |
-    | 出力先（Enter と一緒に押す修飾キー） | `outputs[paste_and_send].enter_modifiers` | 欄の名前「Enter と一緒に押す修飾キー」の下の行に、「Ctrl」「Alt」「Shift」のチェックボックスを横に並べる（オンにしたものを一覧に入れる） |
-    | ブラウザ添付（カスタムプリセット） | `presets[]` のうち `kind = "browser"` の enabled・title・url・send_enter・hotkey | プリセットの一覧 |
-    | ブラウザ添付（オプション） | `preset_options.browser.open_delay_sec` | 数値の欄。補助文「貼り付けてから Enter を送信するまでの秒数は「出力先」の値を使用する。」 |
-    | エンドポイントへ送信（カスタムプリセット） | `presets[]` のうち `kind = "endpoint"` の enabled・title・url・authorization・hotkey | プリセットの一覧 |
-    | エンドポイントへ送信（オプション） | `preset_options.endpoint.timeout_sec` | 数値の欄（0.5 刻み）。補助文「既定は 5 秒で、600 秒まで入れられる。この秒数で届かなければ、再送せずにトレイで通知する。」 |
-    | ホットキー | `hotkeys.start`・`hotkeys.pause`・`hotkeys.cancel`・`keyboard.paste_key` | ホットキーの欄 |
-    | 録音 | `recording.keep_display_on` | チェックボックス。まとまりの先頭に配置する。欄の名前「録音中に画面を暗くしない」。補助文「オンにすると、録音を始めてから終えるまで、PC の画面が自動で暗くならず、スクリーンセーバーも動かない。録音を終えると OS の設定どおりに戻る。」。Windows と Linux のどちらでも出す（モック `docs/mock/pages/settings/292/a-group-top/`） |
-    | 録音 | `recording.lower_volume`・`recording.hide_window` | チェックボックス |
-    | 録音 | `recording.volume_percent` | つまみ（0〜100、右に %） |
-    | 録音 | `recording.fade_sec` | 数値の欄 |
-    | 録音 | `recording.cancel_grace_sec` | 数値の欄。`recording.fade_sec` の下に配置する。補助文「録音を始めてからこの秒数の間に取り消すと、録音の画面をすぐ閉じ、録音はこの秒数が経ってから捨てる。0 にすると、取り消したその場で捨てる。」 |
-    | 文字起こし | `transcription.engine` | 選択の欄。選択肢は「ローカルの Whisper」（`local_whisper`）・「OpenAI API」（`openai`）・「Haas（WSL）」（`haas`）。まとまりの先頭に配置し、下にエンジンのタブを配置する |
-    | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.model` | 選択の欄 |
-    | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.device`・`transcription.local_whisper.compute_type` | ラジオボタン |
-    | 文字起こし（ローカルの Whisper のタブ） | `transcription.local_whisper.language` | 文字の欄 |
-    | 文字起こし（ローカルの Whisper のタブ・詳しい調整） | `transcription.local_whisper` の cpu_threads・num_workers・beam_size・best_of・temperature・no_speech_threshold・vad_threshold・vad_min_speech_ms・vad_min_silence_ms | 数値の欄 |
-    | 文字起こし（ローカルの Whisper のタブ・詳しい調整） | `transcription.local_whisper` の condition_on_previous_text・vad_filter | チェックボックス |
-    | 文字起こし（OpenAI API のタブ） | `transcription.openai.model`・`transcription.openai.language`・`transcription.openai.base_url` | 文字の欄。補助文「文字起こしのエンジンが OpenAI API のときに使う。API キーはここでは入れず、環境変数 OPENAI_API_KEY か、settings.yaml と同じフォルダの secrets/openai_api_key に置く。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.distribution` | 文字の欄。欄の名前「WSL のディストリビューション」。補助文「文字起こしのエンジンが Haas（WSL）のときに使う。WSL2 のネットワークを mirrored にし、このディストリビューションにサーバーの環境を作っておく。空なら WSL の既定のディストリビューションを使う。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.port` | 数値の欄。欄の名前「サーバーのポート」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.model` | 文字の欄。欄の名前「モデル」。補助文「Hugging Face Hub のモデルの名前か、WSL の中の .nemo ファイルのパス。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.dtype` | ラジオボタン（自動・bfloat16・float16・float32）。欄の名前「計算の精度」。補助文「自動は GPU では bfloat16、CPU では float32。公開された精度と速さは bfloat16 で測られている。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.device` | 文字の欄。欄の名前「装置」。補助文「cuda・cuda:{番号}・cpu のどれか。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.mode` | ラジオボタン（残す（逐語表記）・除く（意図表記））。装置の欄の下に配置する。欄の名前「フィラーの扱い」。補助文「フィラーは「えーと」「あのー」などの言葉。除く場合も、言い直しは残ることがある。モデルが Haas-ja-v1.0 のときは、残したまま起こす。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.focus_audio` | 文字の欄。フィラーの扱いの欄の下に配置する。欄の名前「フォーカスモードの登録音声」。補助文「自分の声だけを録音した 0.5〜60 秒の音声ファイルのパスを入れると、この PC のマイクの録音で、その声を優先して起こす。話者分離を指定した録音・音声ファイル・ブラウザから送信した音声には使わない。空なら使わない。モデルが Haas-ja-v1.0 のときは使えない。」。パスの前後の空白と引用符（"）は除いて保存する（エクスプローラーの「パスのコピー」は引用符を付ける） |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.alpha` | 数値の欄（0.1 刻み）。欄の名前「手がかりの強さ」。補助文「表記のヒントの単語をどれだけ強く優先するか。上げると聞き逃した単語を検出しやすくなるが、話していない単語を出力することも増える。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.guard` | チェックボックス。欄の名前「手がかりの採否を確認する」。補助文「手がかりなしでも起こし、ヒントの単語が丸ごと入った変化だけを採用する。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.short_audio_limit_sec` | 数値の欄。欄の名前「一度に起こす長さの上限（秒）」。補助文「これより長い音声は静かな箇所で区切って起こす。モデルが学習した発話は約 30 秒まで。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.chunk_sec`・`transcription.haas.search_sec`・`transcription.haas.window_sec` | 数値の欄。欄の名前「区切る長さ（秒）」「静かな箇所を探す幅（秒）」「静かさを測る窓（秒）」。`chunk_sec` の補助文「区切る位置は、この長さの前後でいちばん静かな箇所にずらす。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.separator` | 文字の欄。欄の名前「区切りをつなぐ文字」。補助文「既定は空（日本語は単語の間を空けない）。」 |
-    | 文字起こし（Haas（WSL）のタブ） | `transcription.haas.batch_size` | 数値の欄。欄の名前「まとめて起こす数」。補助文「長い音声の区切りをいくつまとめて起こすか。変えると紙一重の箇所の結果がまれに変わる。」 |
-    | 表記のヒント | `hint_presets[]`（name・words・readings・enabled） | 有効なヒントの長さと、ヒントのプリセットの一覧 |
-    | 用語集 | `glossary_presets[]`（name・glossaries）・`active_glossary_preset` | 用語集のプリセットの一覧と、選んだプリセットの使用する用語集の表 |
-    | 用語集 | `glossaries[]`（name・path）と、用語集の CSV の行（誤変換・正しい表記・オン・オフ） | 用語集の一覧と、選んだ用語集の行の表 |
-    | ハルシネーション | `edge_phrases[]`（text・position） | 文言の一覧 |
-    | 画面 | `ui.theme` | ラジオボタン（Windows の設定に従う・ライト・ダーク）。欄の名前は「画面の明暗」で、まとまりの先頭に配置する |
-    | 画面 | `ui.topmost`・`ui.follow_cursor` | チェックボックス |
-    | 画面 | `ui.position` | ラジオボタン（中央・左上・右上・左下・右下） |
-    | 画面 | `ui.wave_gain` | 数値の欄 |
-    | 画面 | `ui.show_hotkeys`・`ui.transcribing_show_hotkeys` | チェックボックス。まとまりの末尾に、録音の画面・文字起こし中の表示の順で配置する |
-    | 履歴とログ | `history.enabled` | チェックボックス |
-    | 履歴とログ | `history.retention_days`・`logging.retention_days` | 数値の欄 |
-    | 履歴とログ | `logging.level` | ラジオボタン |
-    | API | `api.port` | 数値の欄 |
-    | API | `api.allowed_callback_hosts` | 複数行の文字の欄（1 行 = 1 ホスト） |
-    | API | `api.allowed_web_origins` | 複数行の文字の欄（1 行 = 1 オリジン）。`api.allowed_callback_hosts` の後ろに配置する |
-    | API（連続録音） | `api.continuous.min_silence_sec`・`api.continuous.session_limit_sec` | 数値の欄 |
-    | API（話者分離・改行） | `diarization.idle_stop_minutes`・`line_breaks.min_silence_sec` | 数値の欄。まとまりの末尾に配置する |
-
-    欄の部品は設定のモデルの型から決める（bool → チェックボックス、リテラルの列挙 → ラジオボタンか選択の欄、int・float → 数値の欄、str → 文字の欄、ホットキーの型 → ホットキーの欄）。
-    上の表は欄の並びと、型からは決まらない部品（つまみ・プリセットの一覧・用語集のプリセットの一覧と使用する用語集の表・用語集の一覧と行の表・ヒントのプリセットの一覧・文言の一覧）を決める。
   マーカーの見え方: |-
     チェックボックス（`checkbox`）・ラジオボタン（`radio`）・選択欄の開くマーカーは、Qt の既定の描き方に任せず、アプリのスタイルシートで描く。
-    明暗のどちらの組でも同じ色の役割で描き、マーカーと背景の明るさの比を 3:1 以上にする。
+    マーカーと背景の明るさの比を 3:1 以上にする。
 
     | 対象 | 見た目 |
     | --- | --- |
     | オフのチェックボックス・選んでいないラジオボタン | 16px のインジケーター（チェックボックスは角を 4px 丸めた四角、ラジオボタンは丸）を `text_muted` の線で描く。マウスを重ねると線を `accent_fg` にする |
     | オンのチェックボックス | インジケーターを `accent_fg` で塗り、`surface` の色でチェックを描く |
     | 選んだラジオボタン | 線を `accent_fg` にし、中に `accent_fg` の 8px の点を描く |
-    | 使用できないチェックボックス・ラジオボタン | 線を `border` にし、名前を `text_muted` にする。オンのチェックボックスはインジケーターを `border` で塗り、チェックを `text_muted` で描く。選んだラジオボタンは丸の中を塗らず、点を `text_muted` で描く |
-    | フォーカス | マーカーと名前の組を `accent_fg` の 1px の枠線で囲む（クリックでフォーカスが移ったときも出す） |
+    | 使用できないチェックボックス・ラジオボタン | 線を `border` にし、名前を `text_muted` にする。オンのチェックは `border` で塗り、`text_muted` で描く。選んだラジオボタンは丸の中を塗らず、点を `text_muted` で描く |
+    | フォーカス | マーカーと名前の組を `accent_fg` の 1px の枠線で囲む |
     | マーカーと名前の間・ラジオボタンの選択肢の間 | マーカーと名前の間は 8px、ラジオボタンの選択肢の間は 20px |
     | 選択欄の開くマーカー | 欄の右端に別の枠線を持たせず、`text_muted` の線の V 字を配置する |
 

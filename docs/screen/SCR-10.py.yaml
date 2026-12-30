@@ -7,13 +7,7 @@ elements:
     kind: pane
     position: 窓
     description: |-
-      録音の画面の窓。
-      `ui.follow_cursor` がオンならカーソルのあるモニター、オフなら主のモニターの `ui.position` の位置に出す。
-      `ui.topmost` がオンなら `Qt.WindowStaysOnTopHint` で「常に手前に表示」でないほかのウィンドウより上に残す。
-      出したときはフォーカスを取らず、窓を押したときに前面になってフォーカスを取る。
-      タスクバーに出ない枠なしの窓のまま、見出しの行をつかんで動かす。
-      動かした位置はその回だけ使い、次の録音は設定の位置に出す。
-      面は `color.*.surface`、外側の縁は `color.*.frame` の 1px の線で描き、白い背景・黒い背景のアプリの上でも窓の範囲が分かるようにする（`*` は `ui.theme` で決まる明暗）
+      録音の画面の窓
     retained_state:
       - what: 窓の位置（見出しの行で動かした位置）
         store: memory
@@ -23,6 +17,12 @@ elements:
       確定・取り消し・× で閉じ、前面を貼り付け先へ戻す。
       「隠す」でその回だけ隠し、前面を貼り付け先へ戻す。
       隠した窓は、トレイのアイコンの左クリック・トレイの「録音の画面を表示」・録音開始のホットキー（同じホットキーの出力先が無いとき）で、隠す前の位置にフォーカスを取らずに戻す
+      `ui.follow_cursor` がオンならカーソルのあるモニター、オフなら主のモニターの `ui.position` の位置に出す。
+      `ui.topmost` がオンなら `Qt.WindowStaysOnTopHint` で「常に手前に表示」でないほかのウィンドウより上に残す。
+      出したときはフォーカスを取らず、窓を押したときに前面になってフォーカスを取る。
+      タスクバーに出ない枠なしの窓のまま、見出しの行をつかんで動かす。
+      動かした位置はその回だけ使い、次の録音は設定の位置に出す。
+      面は `color.*.surface`、外側の縁は `color.*.frame` の 1px の線で描き、白い背景・黒い背景のアプリの上でも窓の範囲が分かるようにする（`*` は `ui.theme` で決まる明暗）
     source: UiBridge.notified（state_changed）
     refs:
       - to: CFG-1
@@ -94,7 +94,6 @@ elements:
     confirm: none
     label: 一時停止 [hotkeys.pause]
     visible_when: 状態が recording のとき
-    action_ref: MOD-24#classes[SessionManager].methods[pause]
     refs:
       - to: CFG-1
         item: "settings[ui.show_hotkeys]"
@@ -109,7 +108,6 @@ elements:
     confirm: none
     label: 再開 [hotkeys.pause]
     visible_when: 状態が paused のとき
-    action_ref: MOD-24#classes[SessionManager].methods[resume]
     refs:
       - to: CFG-1
         item: "settings[ui.show_hotkeys]"
@@ -125,7 +123,6 @@ elements:
     label: 取り消し [hotkeys.cancel]
     visible_when: 常時
     action: 窓を閉じる
-    action_ref: MOD-24#classes[SessionManager].methods[cancel]
     refs:
       - to: CFG-1
         item: "settings[ui.show_hotkeys]"
@@ -136,18 +133,18 @@ elements:
     kind: button
     position: 窓 > 波形の下 > 出力先の並び
     description: |-
-      出力先を選んで録音を確定し、文字起こし中の表示へ移る。
-      一時停止中でも確定できる。
-      設定でオンの出力先（`paste_and_send`・`paste_only`・`copy_only`）ごとに設定の並びで 1 つずつ、見出しを付けずに操作の行の下へ出し、オンのうち一番上のものを主の操作にする。
-      名前の下にその出力先のホットキーを出す。
-      並び: `outputs[]` の並び（paste_and_send・paste_only・copy_only）のうちオンのもの
+      出力先を選んで録音を確定し、文字起こし中の表示へ移る
     label_display: text_only
     confirm: none
     label: 貼り付けて送信 / 貼り付けのみ / コピーのみ
     visible_when: その出力先の `outputs[].enabled` がオンのとき
     target: SessionManager.complete.output_id（押したボタンの出力先の ID）
-    action: 窓を閉じる
-    action_ref: MOD-24#classes[SessionManager].methods[complete]
+    action: |-
+      窓を閉じる。
+      一時停止中でも確定できる。
+      設定でオンの出力先（`paste_and_send`・`paste_only`・`copy_only`）ごとに設定の並びで 1 つずつ、見出しを付けずに操作の行の下へ出し、オンのうち一番上のものを主の操作にする。
+      名前の下にその出力先のホットキーを出す。
+      並び: `outputs[]` の並び（paste_and_send・paste_only・copy_only）のうちオンのもの
     refs:
       - to: CFG-1
         item: "settings[outputs[].enabled]"
@@ -176,7 +173,14 @@ elements:
     kind: button
     position: 窓 > カスタムプリセット
     description: |-
-      プリセットを選んで録音を確定し、文字起こし中の表示へ移る。
+      プリセットを選んで録音を確定し、文字起こし中の表示へ移る
+    label_display: text_only
+    confirm: none
+    label: '{プリセットのタイトル} [プリセットのホットキー]'
+    visible_when: そのプリセットの `presets[].enabled` がオンのとき
+    target: SessionManager.complete（押したボタンのプリセット）
+    action: |-
+      窓を閉じる。
       一時停止中でも確定できる。
       種類によらず同じボタンにする。
       有効なプリセットごとに 1 つずつ出し、3 件ずつ横に並べて 4 件目から次の行へ折り返す（種類の境目でも行を変えない）。
@@ -184,13 +188,6 @@ elements:
       名前の下にホットキーを省略せずに出し、空のプリセットはタイトルだけを同じ行のボタンと高さを統一して上下の中央に出す。
       並び: `presets[]` のうち `kind` が browser のものを並びのまま出し、続けて endpoint のものを並びのまま出す。
       無効のものは出さない
-    label_display: text_only
-    confirm: none
-    label: '{プリセットのタイトル} [プリセットのホットキー]'
-    visible_when: そのプリセットの `presets[].enabled` がオンのとき
-    target: SessionManager.complete（押したボタンのプリセット）
-    action: 窓を閉じる
-    action_ref: MOD-24#classes[SessionManager].methods[complete]
     refs:
       - to: CFG-1
         item: "settings[presets[].title]"
@@ -216,28 +213,30 @@ elements:
     kind: drag_handle
     position: 窓 > 見出し
     description: |-
-      状態の表示・経過時間・隠すと×のボタンを並べる行。
+      状態の表示・経過時間・隠すと×のボタンを並べる行
+    visible_when: 常時
+    action: |-
+      ドラッグで窓を動かし、放した位置に配置する。
       左端にドラッグのハンドルを配置し、行のどこをつかんでも窓をドラッグで動かせる（隠す・× の上はつかめない）。
       かざすと行に面が付き、ドラッグのハンドルが濃くなり、カーソルが移動の形状になる。
       動かしている間も録音と経過時間は止めない
-    visible_when: 常時
-    action: ドラッグで窓を動かし、放した位置に配置する
   - name: 隠すのボタン
     id: hide_button
     kind: button
     position: 窓 > 見出し > 右端
     description: |-
-      その回だけ録音の画面を隠す。
-      横線（最小化の形状）のアイコンで、枠を持たずに見出しの行の中で目立たせない。
-      隠しても録音セッションの状態・録音・経過時間は止めず、ホットキーの一時停止・取り消し・確定はそのまま有効になる。
-      かざすと戻し方を添えた説明を出す（終わりの括弧の中は、録音開始と同じホットキーの出力先がある設定では「トレイのアイコンで戻す」、無い設定では「トレイのアイコンか {hotkeys.start} で戻す」）
+      その回だけ録音の画面を隠す
     label_display: icon_only
     confirm: none
     icon: minus
     accessible_name: 録音の画面を非表示にする
     tooltip: 録音の画面を非表示にする（トレイのアイコンで再表示） / 録音の画面を非表示にする（トレイのアイコンか [hotkeys.start] で再表示）
     visible_when: 常時
-    action: 窓を隠し、前面を貼り付け先へ戻す
+    action: |-
+      窓を隠し、前面を貼り付け先へ戻す。
+      横線（最小化の形状）のアイコンで、枠を持たずに見出しの行の中で目立たせない。
+      隠しても録音セッションの状態・録音・経過時間は止めず、ホットキーの一時停止・取り消し・確定はそのまま有効になる。
+      かざすと戻し方を添えた説明を出す（終わりの括弧の中は、録音開始と同じホットキーの出力先がある設定では「トレイのアイコンで戻す」、無い設定では「トレイのアイコンか {hotkeys.start} で戻す」）
     refs:
       - to: CFG-1
         item: "settings[hotkeys.start]"
@@ -251,17 +250,17 @@ elements:
     kind: button
     position: 窓 > 見出し > 右端
     description: |-
-      「取り消し」のボタンと同じく、録音を捨てて窓を閉じ、待機中に戻す（確認を挟まない）。
-      隠すのボタンの右に配置し、押し違えないよう 2 つの間を空けて縦の区切りの線を配置する。
-      かざすと「取り消し」のボタンと同じ警告の色になり、取り消しのホットキーを添えた説明を出す
+      「取り消し」のボタンと同じく、録音を捨てて窓を閉じ、待機中に戻す（確認を挟まない）
     label_display: icon_only
     confirm: none
     icon: x
     accessible_name: 取り消し
     tooltip: 取り消し [hotkeys.cancel]
     visible_when: 常時
-    action: 窓を閉じる
-    action_ref: MOD-24#classes[SessionManager].methods[cancel]
+    action: |-
+      窓を閉じる。
+      隠すのボタンの右に配置し、押し違えないよう 2 つの間を空けて縦の区切りの線を配置する。
+      かざすと「取り消し」のボタンと同じ警告の色になり、取り消しのホットキーを添えた説明を出す
     refs:
       - to: CFG-1
         item: "settings[hotkeys.cancel]"
@@ -274,10 +273,6 @@ refs:
   - to: SC-8
     type: references
     when: "『録音する』の流れと突き合わせるとき。"
-  - to: MOD-32
-    item: "classes[UiBridge]"
-    type: references
-    when: "『常駐アプリ / ホットキーと画面 / bridge.py』のクラス「UiBridge」のメソッドと属性を確認するとき。"
 notes:
   ホットキー: ボタンと同じ操作は、どこにフォーカスがあってもホットキーで行える（`HotkeyListener`）。窓のキーボードの操作は持たず、窓を押してフォーカスを取った後に Tab で移ったときだけフォーカスの枠線を出す
   ボタンのホットキーの出し方: |-

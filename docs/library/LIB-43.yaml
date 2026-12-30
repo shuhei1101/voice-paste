@@ -135,5 +135,6 @@ verification:
 tags:
   - name: tool:transformers
     main: true
+  - name: tool:pytorch
   - name: topic:話者分離
   - name: topic:モデル

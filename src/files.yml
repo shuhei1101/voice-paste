@@ -188,6 +188,19 @@ files:
       - topic:文字起こし
       - topic:時刻
       - topic:vad
+  - path: "voice_paste/features/transcription/splitter.py"
+    name: "音声の区切り"
+    description: "音声を話者の変わり目と無音の位置で区切り、区切った音声を一時のフォルダへ書き込む処理を受け持ち、区切る位置や最短の長さを変えるときに参照する。"
+    tags:
+      - topic:文字起こし
+      - topic:音声
+      - topic:話者分離
+      - topic:無音
+      - topic:話し声
+      - tool:numpy
+    related:
+      - to: NFR-1
+        type: see_also
   - path: voice_paste/features/transcription/types.py
     description: "文字起こしのエンジン 1 つの関数型と、エンジンの登録の行・起動に引き渡す依存の型を受け持ち、エンジンを追加するときに参照する。"
     tags:
@@ -279,6 +292,18 @@ files:
       - topic:ブラウザ
       - topic:ジョブ
       - topic:型
+  - path: "voice_paste/integrations/audio/decode.py"
+    name: "音声のデコード"
+    description: "音声のファイルを PyAV で開き、話し声の判定と話者分離のモデルが受け取る形式の配列へ変換する処理を受け持ち、音声の読み込みやサンプルレートを変えるときに参照する。"
+    tags:
+      - topic:音声
+      - topic:話し声
+      - topic:話者分離
+      - tool:av
+      - tool:numpy
+    related:
+      - to: LIB-4
+        type: see_also
   - path: voice_paste/integrations/audio/probe.py
     description: "受けた音声を PyAV で開いて形式・秒数・大きさを読み込む処理を受け持ち、受け付ける音声の確認を変えるときに参照する。"
     tags:
@@ -794,6 +819,49 @@ files:
       - topic:パッケージ
       - topic:ブラウザ
       - tool:edge
+  - path: "voice_paste/integrations/diarization/__init__.py"
+    name: "話者分離のパッケージの入口"
+    description: "話者分離ワーカーと常駐アプリ側の窓口のパッケージの入口を受け持ち、話者分離ワーカーと窓口のモジュールの置き場所を確かめるときに参照する。"
+    tags:
+      - topic:パッケージ
+      - topic:話者分離
+      - topic:ワーカー
+  - path: "voice_paste/integrations/diarization/client.py"
+    name: "話者分離ワーカーの窓口"
+    description: "話者分離ワーカーの子プロセスの起動・音声の引き渡し・落ちたときの再起動・使用されないときの停止を受け持ち、話者分離の呼び出しやワーカーの停止を変えるときに参照する。"
+    tags:
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:子プロセス
+      - topic:標準入出力
+      - topic:タイムアウト
+      - topic:リトライ
+      - tool:pydantic
+  - path: "voice_paste/integrations/diarization/protocol.py"
+    name: "話者分離ワーカーとのメッセージの型"
+    description: "常駐アプリと話者分離ワーカーが標準入出力でやり取りする 1 行の JSON の型を受け持ち、メッセージの種類や中身を変えるときに参照する。"
+    tags:
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:標準入出力
+      - topic:型
+      - tool:json
+      - tool:pydantic
+  - path: "voice_paste/integrations/diarization/worker.py"
+    name: "話者分離ワーカーの本体"
+    description: "話者分離のモデルを読み込み、標準入力で受け取った音声を話者ごとの時間の範囲に分ける子プロセスの本体を受け持ち、話者分離の処理やモデルの読み込みを変えるときに参照する。"
+    tags:
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:子プロセス
+      - topic:標準入出力
+      - topic:モデル
+      - tool:transformers
+      - tool:pytorch
+      - tool:pydantic
+    related:
+      - to: ARCH-1
+        type: implements
   - path: "voice_paste/integrations/display/adapter.py"
     name: "Windows の画面の消灯の抑止"
     description: "Windows の電源要求の API で録音の間の画面の消灯とスリープを抑止する処理を受け持ち、Windows での消灯の抑止を変えるときに参照する。"

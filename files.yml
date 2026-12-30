@@ -1025,6 +1025,190 @@ files:
     tags:
       - tool:typescript
       - topic:型
+  - path: "typings/comtypes.pyi"
+    name: "comtypes の型の宣言"
+    description: "COM の初期化・終了と COM の失敗の例外の型を受け持ち、型検査の対象にする comtypes の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:windows
+      - tool:comtypes
+      - tool:basedpyright
+    related:
+      - to: LIB-5
+        type: see_also
+  - path: "typings/evdev/__init__.pyi"
+    name: "evdev の型の宣言"
+    description: "仮想の入力の機器（UInput）への書き込みの型を受け持ち、型検査の対象にする evdev の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:キーボード
+      - topic:linux
+      - tool:evdev
+      - tool:basedpyright
+    related:
+      - to: LIB-6
+        type: see_also
+  - path: "typings/evdev/ecodes.pyi"
+    name: "evdev のキーのコードの型の宣言"
+    description: "入力のイベントの種類とキーのコードの定数の型を受け持ち、Wayland の貼り付けで送信するキーを変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:キーボード
+      - topic:定数
+      - topic:linux
+      - tool:evdev
+      - tool:basedpyright
+    related:
+      - to: LIB-6
+        type: see_also
+  - path: "typings/faster_whisper/__init__.pyi"
+    name: "faster-whisper の型の宣言"
+    description: "Whisper のモデルの読み込みと文字起こしの引数・区間の型を受け持ち、文字起こしワーカーが使用する faster-whisper の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:文字起こし
+      - topic:ワーカー
+      - tool:faster-whisper
+      - tool:basedpyright
+    related:
+      - to: LIB-8
+        type: see_also
+  - path: "typings/httpx2.pyi"
+    name: "httpx2 の型の宣言"
+    description: "starlette の TestClient が型検査で参照する httpx2 を httpx の型で代わりに宣言する処理を受け持ち、TestClient の型検査が失敗したときに参照する。"
+    tags:
+      - topic:型
+      - topic:testing
+      - tool:httpx
+      - tool:basedpyright
+    related:
+      - to: LIB-9
+        type: see_also
+  - path: "typings/onnxruntime/__init__.pyi"
+    name: "onnxruntime の型の宣言"
+    description: "推論のセッションとその設定の型を受け持ち、話し声の判定が使用する onnxruntime の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:話し声
+      - tool:onnxruntime
+      - tool:basedpyright
+    related:
+      - to: LIB-15
+        type: see_also
+  - path: "typings/pycaw/__init__.pyi"
+    name: "pycaw のパッケージの型の宣言"
+    description: "pycaw のパッケージの型の宣言の入口を受け持ち、型検査の対象にする pycaw のモジュールを追加するときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:音量
+      - topic:windows
+      - tool:pycaw
+      - tool:basedpyright
+    related:
+      - to: LIB-17
+        type: see_also
+  - path: "typings/pycaw/pycaw.pyi"
+    name: "pycaw の音量の操作の型の宣言"
+    description: "既定の再生デバイスとマスター音量の取得・設定の型を受け持ち、録音中の音量の操作が使用する pycaw の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:音量
+      - topic:windows
+      - tool:pycaw
+      - tool:basedpyright
+    related:
+      - to: LIB-17
+        type: see_also
+  - path: "typings/scipy/__init__.pyi"
+    name: "scipy のパッケージの型の宣言"
+    description: "scipy のパッケージの型の宣言の入口を受け持ち、型検査の対象にする scipy のモジュールを追加するときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - tool:scipy
+      - tool:basedpyright
+    related:
+      - to: LIB-26
+        type: see_also
+  - path: "typings/scipy/io/__init__.pyi"
+    name: "scipy の入出力のパッケージの型の宣言"
+    description: "scipy の入出力のパッケージから WAV の読み書きのモジュールを公開する型の宣言を受け持ち、型検査の対象にする入出力のモジュールを追加するときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:音声
+      - tool:scipy
+      - tool:basedpyright
+    related:
+      - to: LIB-26
+        type: see_also
+  - path: "typings/scipy/io/wavfile.pyi"
+    name: "scipy の WAV の読み書きの型の宣言"
+    description: "WAV の読み込みと書き込みの型を受け持ち、録音の保存やテストの音声が使用する scipy の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:音声
+      - topic:ファイル
+      - tool:scipy
+      - tool:basedpyright
+    related:
+      - to: LIB-26
+        type: see_also
+  - path: "typings/scipy/signal.pyi"
+    name: "scipy の信号処理の型の宣言"
+    description: "音声のサンプルレートの変換の型を受け持ち、サンプルレートの変換に使用する scipy の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:音声
+      - tool:scipy
+      - tool:basedpyright
+    related:
+      - to: LIB-26
+        type: see_also
+  - path: "typings/sounddevice.pyi"
+    name: "sounddevice の型の宣言"
+    description: "マイクの入力のストリームとコールバックが受け取るフラグの型を受け持ち、録音が使用する sounddevice の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:録音
+      - topic:マイク
+      - topic:コールバック
+      - tool:sounddevice
+      - tool:basedpyright
+    related:
+      - to: LIB-27
+        type: see_also
+  - path: "typings/torch/__init__.pyi"
+    name: "PyTorch の型の宣言"
+    description: "テンソル・勾配を記録しない範囲・CUDA を使用できるかの確認の型を受け持ち、話者分離ワーカーが使用する PyTorch の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:話者分離
+      - topic:ワーカー
+      - tool:pytorch
+      - tool:basedpyright
+    related:
+      - to: LIB-43
+        type: see_also
+  - path: "typings/transformers/__init__.pyi"
+    name: "transformers の型の宣言"
+    description: "話者分離のモデルと前処理の読み込み・実行の型を受け持ち、話者分離ワーカーが使用する transformers の API を変えるときに参照する。"
+    tags:
+      - topic:型
+      - topic:パッケージ
+      - topic:話者分離
+      - topic:モデル
+      - topic:ワーカー
+      - tool:transformers
+      - tool:basedpyright
+    related:
+      - to: LIB-43
+        type: see_also
   - path: "version.ini"
     name: "常駐アプリのバージョン"
     description: "リリースした常駐アプリのバージョンを受け持ち、リリースでバージョンを上げるときに参照する。"

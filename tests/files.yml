@@ -1806,6 +1806,21 @@ files:
       - topic:testing
       - topic:単体テスト
       - topic:エンジン
+  - path: "unit/voice_paste/features/transcription/test_splitter.py"
+    name: "音声の区切りの単体テスト"
+    description: "音声を話者の変わり目と無音の位置で区切る処理を検証する単体テストを受け持ち、区切る位置や最短の長さを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:文字起こし
+      - topic:音声
+      - topic:話者分離
+      - topic:無音
+      - topic:話し声
+      - tool:numpy
+    related:
+      - to: src/voice_paste/features/transcription/splitter.py
+        type: tests
   - path: "unit/voice_paste/features/recording/helpers.py"
     name: "録音の単体テストの偽物と音の組み立て"
     description: "話し声の判定の偽物と音の組み立てを持つ録音の単体テストの補助を受け持ち、録音の単体テストの部品を変えるときに参照する。"
@@ -1821,6 +1836,47 @@ files:
       - topic:testing
       - topic:単体テスト
       - topic:録音セッション
+  - path: "unit/voice_paste/integrations/audio/test_decode.py"
+    name: "音声のデコードの単体テスト"
+    description: "音声のファイルのサンプルレートとチャンネルの変換・開けない音声・長さの上限を検証する単体テストを受け持ち、音声の読み込みを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:音声
+      - topic:上限
+      - tool:av
+      - tool:numpy
+      - tool:scipy
+    related:
+      - to: src/voice_paste/integrations/audio/decode.py
+        type: tests
+  - path: "unit/voice_paste/integrations/diarization/test_client.py"
+    name: "話者分離ワーカーの窓口の単体テスト"
+    description: "話者分離ワーカーの起動・再起動・時間切れ・使用されないときの停止を子プロセスの偽物で検証する単体テストを受け持ち、話者分離の呼び出しやワーカーの停止を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:子プロセス
+      - topic:タイムアウト
+      - topic:リトライ
+    related:
+      - to: src/voice_paste/integrations/diarization/client.py
+        type: tests
+  - path: "unit/voice_paste/integrations/diarization/test_worker.py"
+    name: "話者分離ワーカーの本体の単体テスト"
+    description: "話者分離ワーカーの設定の受け取り・モデルの読み込みの失敗・話者分離の応答を検証する単体テストを受け持ち、ワーカーの処理やメッセージの扱いを変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:話者分離
+      - topic:ワーカー
+      - topic:標準入出力
+      - topic:モデル
+    related:
+      - to: src/voice_paste/integrations/diarization/worker.py
+        type: tests
   - path: "unit/voice_paste/integrations/display/test_adapter.py"
     name: "Windows の画面の消灯の抑止の単体テスト"
     description: "電源要求の関数の呼び出しを記録する偽物で、Windows の消灯の抑止と解除を検証する単体テストを受け持ち、Windows での消灯の抑止を変えるときに参照する。"
@@ -1843,6 +1899,17 @@ files:
     related:
       - to: src/voice_paste/integrations/display/adapter_linux.py
         type: tests
+  - path: "unit/voice_paste/integrations/worker_fakes.py"
+    name: "ワーカーの子プロセスの偽物"
+    description: "文字起こしワーカーと話者分離ワーカーの窓口の単体テストで使用する子プロセスの偽物を受け持ち、偽物の応答や待ち方を変えるときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:ワーカー
+      - topic:子プロセス
+      - topic:標準入出力
+      - topic:文字起こし
+      - topic:話者分離
   - path: "unit/voice_paste/runtime/helpers.py"
     name: "単一インスタンスの単体テストの補助"
     description: "単一インスタンスの単体テスト用の Win32 の道具と、別のスレッドで排他を取る補助を受け持ち、単一インスタンスの単体テストの部品を変えるときに参照する。"

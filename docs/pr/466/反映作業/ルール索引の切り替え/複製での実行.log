@@ -1,0 +1,35 @@
+==> 置き換えた箇所
+/home/shuhei2441/repo/knowledge/.claude/worktrees/develop -> 複製したクローン
+origin -> 複製した bare リポジトリ
+==> 実行
+前提確認: ok
+切り替えた索引の照合: ok（254 件の操作）
+検証: ok
+ルール索引の書き換え: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 確認
+案内される文書: ok（254 件の操作）
+origin の索引: ok
+終了コード: 0
+==> 実行（再実行）
+前提確認: ok
+切り替えた索引の照合: ok（254 件の操作）
+検証: ok
+ルール索引の書き換え: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
+==> 切り戻し
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: changed
+端末の worktree への取り込み: changed
+終了コード: 0
+==> 切り戻し（再実行）
+前提確認: ok
+検証: ok
+ルール索引の書き戻し: skipped
+端末の worktree への取り込み: skipped
+終了コード: 0
+==> 切り戻しの後の比較
+rules.yaml: ok（元の内容と一致）

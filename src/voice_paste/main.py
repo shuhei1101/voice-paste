@@ -984,6 +984,7 @@ def build_engine(deps: EngineDeps) -> tuple[EngineFn, Callable[[], None], Engine
             msg = f"文字起こしのエンジンを準備できませんでした: {error}"
             raise StartupError(msg) from error
         # 切り戻す先がある: 通知の文があれば通知して、切り戻す先を起動する
+        # 終了まで元のエンジンへ戻さない（Haas とローカルの Whisper のモデルを、同時に GPU へ読み込まないため）
         logger.warning(
             "文字起こしのエンジンを切り戻す（%s → %s: %s）", spec.name, spec.fallback, error
         )

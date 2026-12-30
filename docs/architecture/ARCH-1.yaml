@@ -154,7 +154,10 @@ repository:
 subsystems:
   - name: 常駐アプリ
     scope: desktop-app
-    role: ショートカットから起動する 1 つの常駐サービス。ホットキー・トレイ・API のどの入口からも同じ録音セッション（録音 → 文字起こし → 補正 → 出力先）を同時に 1 つだけ動かし、画面とトレイを出す（ローカルの文字起こしは文字起こしワーカーに任せる）。Claude Code へ、用語集の参照と編集を MCP で提供する
+    role: |-
+      ショートカットから起動する 1 つの常駐サービス。
+      ホットキー・トレイ・API のどの入口からも同じ録音セッション（録音 → 文字起こし → 補正 → 出力先）を同時に 1 つだけ動かし、画面とトレイを出す（ローカルの文字起こしは文字起こしワーカーに任せる）。
+      Claude Code へ、用語集の参照と編集を MCP で提供する
     runtime: Python 3.14
     runs_on: ユーザーの端末（Windows。Linux は Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）
   - name: 文字起こしワーカー
@@ -164,7 +167,9 @@ subsystems:
     runs_on: ユーザーの端末（Windows か Linux。常駐アプリが起動し、落ちたら再起動する）
   - name: Haas の文字起こしのサーバー
     scope: haas-server
-    role: WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。設定のエンジンが haas のときに常駐アプリが起動し、異常終了した場合は録音の送信の失敗で検知してその場で再起動し、終了・再起動で止める
+    role: |-
+      WSL の中で Haas-ja-v1.5 のモデルを持ち、常駐アプリから HTTP で受けた音声を文字に起こす。
+      設定のエンジンが haas のときに常駐アプリが起動し、異常終了した場合は録音の送信の失敗で検知してその場で再起動し、終了・再起動で止める
     runtime: Python 3.11
     runs_on: ユーザーの端末の WSL2（Ubuntu・NVIDIA GPU。ネットワークは mirrored のモード）
   - name: CI
@@ -175,7 +180,9 @@ subsystems:
     reason: 手元の端末のメモリと CPU を使用せずに全件を回すため、ランナーで動かす。起動は手動（`workflow_dispatch`）だけにし、push・PR を契機にしない
   - name: 話者分離ワーカー
     scope: diarization-worker
-    role: 常駐アプリの子プロセスとして transformers で話者分離のモデル（Nemotron-3-Diarization）を持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。話者分離を指定した最初の依頼で起動し、使用されない時間が設定の分数続いたら止める
+    role: |-
+      常駐アプリの子プロセスとして transformers で話者分離のモデル（Nemotron-3-Diarization）を持ち、標準入出力の JSON Lines で受けた音声を話者ごとの時間の範囲に分ける。
+      話者分離を指定した最初の依頼で起動し、使用されない時間が設定の分数続いたら止める
     runtime: Python 3.14
     runs_on: ユーザーの端末（Windows か Linux。常駐アプリが起動し、落ちたら次の依頼で 1 回だけ再起動する）
 lead: voice-paste のサブシステムと、ユーザー・貼り付け先のアプリ・文字起こしのモデルの取得元との境界。
@@ -184,30 +191,29 @@ external_systems:
     purpose: faster-whisper と話者分離のモデルの取得（手元に無いときだけ）
     direction: 受信のみ
     protocol: HTTPS（faster-whisper が取得する）
-    notes:
-      事前確認: 文字起こしワーカーの起動時に、モデルを読み込めることを確認する（手元に無ければその時点で取得する）。
     detail: API-1#
+    reason: "事前確認: 文字起こしワーカーの起動時に、モデルを読み込めることを確認する（手元に無ければその時点で取得する）。"
   - name: Microsoft Edge
     purpose: ブラウザ添付のプリセットで確定したときに、プリセットの URL の画面を開く
     direction: 送信のみ
     protocol: 子プロセスの起動（`--app={URL}`）
-    notes:
-      事前確認: 不要。開けなかったときはそのボタンの操作だけが失敗し、音声入力には影響しない。
     detail: LIB-2#
+    reason: "事前確認: 不要（開けなかったときはそのボタンの操作だけが失敗し、音声入力には影響しない）"
   - name: API の呼び出し元
     purpose: 同じ端末のほかのプロセスが録音を開始・停止・完了し、指定したエンドポイントで起こした文字を受け取る
     direction: 双方向
     protocol: HTTP（127.0.0.1・Bearer のトークン。返送は呼び出し元のエンドポイントへ POST）
-    notes:
-      事前確認: 起動時に API の待ち受けを始められたか（uvicorn の started）を確認し、始められなければトレイで通知してホットキーだけで続ける。コールバック先は開始の要求を受けたときに許されるホストかを確認する。届くかは返送のたびに確認し、届かなくても常駐アプリを止めない。
     detail: IF-10#
+    reason: |-
+      事前確認: 起動時に API の待ち受けを始められたか（uvicorn の started）を確認し、始められなければトレイで通知してホットキーだけで続ける。
+      コールバック先は開始の要求を受けたときに許されるホストかを確認する。
+      届くかは返送のたびに確認し、届かなくても常駐アプリを止めない。
   - name: 設定の送信先のエンドポイント
     purpose: ホットキー・トレイから始めた録音を「エンドポイントへ送信」種類のカスタムプリセットで確定したときに、起こした文字を受け取る
     direction: 送信のみ
     protocol: HTTP / HTTPS の POST（プリセットの URL。任意で `Authorization` ヘッダー）
-    notes:
-      事前確認: 不要。届くかは送信するたびに確認し、届かなければトレイで通知して常駐アプリを止めない。
     detail: IF-7#
+    reason: "事前確認: 不要（届くかは送信するたびに確認し、届かなければトレイで通知して常駐アプリを止めない）"
   - name: ゲートウェイ（shuhdev-gateway）
     purpose: 外の端末のブラウザの要求を、Cloudflare Access で認証してから 127.0.0.1 の API の `/web/` の下へ中継する
     direction: 双方向
@@ -223,9 +229,8 @@ external_systems:
         item: "requirements[ブラウザの本文の上限]"
         type: requires
         when: "『非機能要件』の要件「ブラウザの本文の上限」の決定値を確認するとき。"
-    notes:
-      事前確認: 常駐アプリはゲートウェイへ問い合わせない（受ける側のため）。公開の登録は反映作業『ゲートウェイへの登録』で行い、外の端末から `/web/` が画面を返却することで確認する。
     status: planned
+    reason: "事前確認: 常駐アプリはゲートウェイへ問い合わせない（受ける側のため）。公開の登録は反映作業『ゲートウェイへの登録』で行い、外の端末から `/web/` が画面を返却することで確認する。"
   - name: OpenAI API
     purpose: 設定のエンジンが openai のときに、録音とブラウザの音声を文字に起こす（文字起こしワーカーの代わり）
     direction: 双方向
@@ -244,44 +249,41 @@ external_systems:
         when: "『非機能要件』の要件「OpenAIの文字起こしの料金」の決定値を確認するとき。"
     status: planned
   - name: Focused Window D-Bus（GNOME Shell の拡張）
-    purpose: Linux の Wayland のセッションで、貼り付けのキーを送信する直前にフォーカスしているウィンドウの wm_class を読み込み、端末アプリかを見分ける
+    purpose: Linux の Wayland のセッションで、フォーカスしているウィンドウが端末アプリかを見分ける
+    reason: |-
+      事前確認: 不要（読み込めない（拡張が無い・無効）ときは設定の貼り付けのキーを送信し、貼り付けを止めない）
+      貼り付けのキーを送信する直前に、ウィンドウの wm_class を読み込む。
     direction: 双方向
     protocol: D-Bus（セッションバス。`gdbus call` を子プロセスで起動する）
     detail: LIB-1#
-    notes:
-      事前確認: 不要。読み込めない（拡張が無い・無効）ときは設定の貼り付けのキーを送信し、貼り付けを止めない。
     status: planned
   - name: Windows の電源要求の API
     purpose: 録音中に画面を暗くしない設定がオンのとき、録音の間だけ画面の消灯とアイドルによるスリープを抑止する
     direction: 送信のみ
     protocol: kernel32.dll の関数（ctypes）
     detail: LIB-33#
-    notes:
-      事前確認: 不要。抑止できないときは警告をログに残して録音を続ける。
     status: planned
+    reason: "事前確認: 不要（抑止できないときは警告をログに残して録音を続ける）"
   - name: gnome-session-inhibit
     purpose: Linux の GNOME のセッション（Xorg・Wayland）で、録音中に画面を暗くしない設定がオンのとき、録音の間だけアイドル（画面の消灯）を抑止する
     direction: 送信のみ
     protocol: 子プロセスの起動（`gnome-session-inhibit --inhibit idle ... cat`。標準入力のパイプを閉じると終わる）
     detail: LIB-32#
-    notes:
-      事前確認: 不要。起動できないとき・GNOME のセッションでないときは、警告をログに残して録音を続ける（GNOME のセッションでないことは、子プロセスが先に終わっていたことで録音を終えたときに検出する）。
     status: planned
+    reason: "事前確認: 不要（起動できないとき・GNOME のセッションでないときは、警告をログに残して録音を続ける（GNOME のセッションでないことは、子プロセスが先に終わっていたことで録音を終えたときに検出する））"
   - name: GitHub Actions
     purpose: テスト実行方法の実行場所が `runner` の層の全件を、ランナーで回す workflow の実行
     direction: 双方向
     protocol: HTTPS（`gh workflow run` で `workflow_dispatch` を起動し、`gh run download` で成果物のログを取得する）
     detail: IF-15#
     cost: 無料（公開リポジトリの標準のランナー `windows-latest`）
-    notes:
-      事前確認: '`run_runner` を起動する前に `gh auth status` で認証を確認する。ランナーで回せないとき（障害・無料枠の使い切り）は手元の全件実行で回す。'
+    reason: "事前確認: `run_runner` を起動する前に `gh auth status` で認証を確認する。ランナーで回せないとき（障害・無料枠の使い切り）は手元の全件実行で回す。"
   - name: Claude Code
     purpose: 会話で気付いた音声入力の誤認識を、ユーザーの確認を取って用語集へ登録する。用語集の参照・影響の確認・書き込みのツールを呼ぶ
     direction: 双方向
     protocol: MCP の Streamable HTTP（127.0.0.1 の API と同じポートの `/mcp`・Bearer のトークン）。常駐アプリは受けて応答を返却するだけで、自分からは接続しない
     detail: SC-20#
-    notes:
-      事前確認: 不要。常駐アプリは Claude Code へ問い合わせない（受ける側のため）。接続できるかは Claude Code が接続のたびに確認し、接続できなくても常駐アプリの動作には影響しない。
+    reason: "事前確認: 不要（常駐アプリは Claude Code へ問い合わせない（受ける側のため）。接続できるかは Claude Code が接続のたびに確認し、接続できなくても常駐アプリの動作には影響しない）"
 constraints: |-
   - Windows で動かす（トレイ・ホットキー・クリップボード・キー入力・システムの音量を Windows の機能で扱う）
   - Linux（Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）でも起動できる。OS で分かれる実装は配線で選び、Linux ではシステムの音量を変えず、ローカルの文字起こしの既定は CPU にする
@@ -317,6 +319,9 @@ crosscutting: |-
 
   <!-- /table -->
 
-  - トークンは起動のたびに作り直し、ポートと一緒に JSON（`port`・`token`）でトークンのファイルへ書き込む。場所は Windows が `%LOCALAPPDATA%\voice-paste\api_token`、Linux が `~/.local/share/voice-paste/api_token`。呼び出し元はこのファイルを参照する
-  - 断る応答は RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返却する。MCP のツールに届いた後に断る場合は、ツールの実行エラー（`isError: true`）で返却する
+  - トークンは起動のたびに作り直し、ポートと一緒に JSON（`port`・`token`）でトークンのファイルへ書き込む。
+    場所は Windows が `%LOCALAPPDATA%\voice-paste\api_token`、Linux が `~/.local/share/voice-paste/api_token`。
+    呼び出し元はこのファイルを参照する
+  - 断る応答は RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返却する。
+    MCP のツールに届いた後に断る場合は、ツールの実行エラー（`isError: true`）で返却する
   - 起こした文字は、`/sessions` では応答で返却せず、開始で指定されたコールバック先へ送信する。`/web/` の下では、ジョブの ID で取得する

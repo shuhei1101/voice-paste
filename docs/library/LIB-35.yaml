@@ -17,7 +17,10 @@ official_url: https://github.com/astral-sh/setup-uv
 docs_url: https://github.com/astral-sh/setup-uv#readme
 verification:
   state: 済
-  detail: astral-sh/setup-uv@v10.3.3 で、E2E テスト tests/e2e/workflow/test_test_yml.py の 5 件と、単体・結合テストの層の全件実行の全てで、step「uv を入れる」が success になり、続く `uv sync --frozen` と `uv run` が動くことを確認した。メジャーバージョンのタグ `v10` は公開されておらず、ジョブの準備で `unable to find version v10` になることも確認した
+  detail: |-
+    astral-sh/setup-uv@v10.3.3 で、E2E テスト tests/e2e/workflow/test_test_yml.py の 5 件と、単体・結合テストの層の全件実行の全てで、
+    step「uv を入れる」が success になり、続く `uv sync --frozen` と `uv run` が動くことを確認した。
+    メジャーバージョンのタグ `v10` は公開されておらず、ジョブの準備で `unable to find version v10` になることも確認した
   date: '2026-11-15'
 version:
   current: v10.3.3

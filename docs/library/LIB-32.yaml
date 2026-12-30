@@ -13,7 +13,11 @@ catalogs:
       - name: gnome-session-inhibit --inhibit idle --app-id {名前} --reason {理由} {COMMAND}
         kind: コマンド
         purpose: 録音の間、GNOME のセッションのアイドル（画面の消灯・画面のロック・アイドルによるサスペンド）を抑止する
-        description: gnome-session の `Inhibit()` を呼んでから COMMAND を起動し、COMMAND が終わるまで抑止を持ち続け、終わると抑止を解いて自分も終わる。常駐アプリは COMMAND に `cat` を指定し、`cat` の標準入力を常駐アプリとのパイプにする。パイプを閉じると（解除・常駐アプリの終了・強制終了のどれでも）`cat` が終わり、抑止が解ける。`--inhibit-only` は COMMAND を起動せず待ち続け、自分からは終わらないため使用しない
+        description: |-
+          gnome-session の `Inhibit()` を呼んでから COMMAND を起動し、COMMAND が終わるまで抑止を持ち続け、終わると抑止を解いて自分も終わる。
+          常駐アプリは COMMAND に `cat` を指定し、`cat` の標準入力を常駐アプリとのパイプにする。
+          パイプを閉じると（解除・常駐アプリの終了・強制終了のどれでも）`cat` が終わり、抑止が解ける。
+          `--inhibit-only` は COMMAND を起動せず待ち続け、自分からは終わらないため使用しない
         returns:
           - name: 終了コード
             type: int
@@ -32,7 +36,12 @@ upstream: GNOME/gnome-session
 verification:
   state: 済
   date: '2026-11-13'
-  detail: 'PoC [#293](https://github.com/shuhei1101/voice-paste/pull/293) で、Ubuntu 24.04 の VM の Xorg のセッションに SSH でつなぎ、`gnome-session-inhibit --inhibit idle --app-id voice-paste --reason recording cat` を、起動したスレッドが終わった後も生かした。抑止中は `--list` に `voice-paste: recording (idle)` が 1 件載り、パイプを閉じる・子プロセスの強制終了・親の `kill -9` のどれでも `No inhibitors` に戻った（[検証コード](https://github.com/shuhei1101/voice-paste/blob/93b1ef1/poc/keep-display-on/linux_inhibit.py)）。Wayland のセッションは、同じ gnome-session の API のため Xorg の結果で代えた'
+  detail: |-
+    PoC [#293](https://github.com/shuhei1101/voice-paste/pull/293) で、Ubuntu 24.04 の VM の Xorg のセッションに SSH でつないで確認した。
+    `gnome-session-inhibit --inhibit idle --app-id voice-paste --reason recording cat` は、起動したスレッドが終わった後も生きていた。
+    抑止中は `--list` に `voice-paste: recording (idle)` が 1 件載り、パイプを閉じる・子プロセスの強制終了・親の `kill -9` のどれでも `No inhibitors` に戻った。
+    [検証コード](https://github.com/shuhei1101/voice-paste/blob/93b1ef1/poc/keep-display-on/linux_inhibit.py)。
+    Wayland のセッションは、同じ gnome-session の API のため Xorg の結果で代えた
 license: GPL-2.0-or-later（常駐アプリに同梱せず、子プロセスで起動するだけ）
 official_url: https://manpages.ubuntu.com/manpages/noble/man1/gnome-session-inhibit.1.html
 install: Ubuntu 24.04 の GNOME のデスクトップには gnome-session-bin として入っている。無い環境では起動できず、常駐アプリは画面の消灯を抑止せずに録音を続ける

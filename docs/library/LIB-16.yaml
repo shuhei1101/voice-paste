@@ -14,10 +14,12 @@ catalogs:
     entries:
       - name: user_config_dir
         kind: 関数
-        purpose: 環境の値の `settings.yaml`（と移す元の `settings.toml`）の配置先（Windows で roaming=True は `%APPDATA%\voice-paste`、Linux は `~/.config/voice-paste`）を取得する
+        purpose: "環境の値の `settings.yaml` と、移す元の `settings.toml` の配置先を取得する"
+        description: "Windows で roaming=True は `%APPDATA%\\voice-paste`、Linux は `~/.config/voice-paste` になる。"
       - name: user_data_dir
         kind: 関数
-        purpose: 履歴・ログ・一時の音声・トークンの配置先（Windows で `%LOCALAPPDATA%\voice-paste`、Linux は `~/.local/share/voice-paste`）を取得する
+        purpose: 履歴・ログ・一時の音声・トークンの配置先を取得する
+        description: "Windows は `%LOCALAPPDATA%\\voice-paste`、Linux は `~/.local/share/voice-paste` になる。"
 lead: OS ごとの慣習に沿った設定・データ・キャッシュの配置先を返却するライブラリ。
 purl: pkg:pypi/platformdirs
 dependency_scope: 必須
@@ -28,7 +30,14 @@ upstream: tox-dev/platformdirs
 verification:
   state: 済
   date: '2026-10-01'
-  detail: Windows（普段使いの venv の Python 3.14.3）で、一時フォルダへ `pip install --target` で入れた 4.12.2 を使用し、`user_config_dir("voice-paste", appauthor=False, roaming=True)` が `C:\Users\{ユーザー}\AppData\Roaming\voice-paste`（`%APPDATA%` の下）、`user_data_dir("voice-paste", appauthor=False)` が `C:\Users\{ユーザー}\AppData\Local\voice-paste`（`%LOCALAPPDATA%` の下）を返却することを確認した。venv には入れていない
+  detail: |-
+    Windows（普段使いの venv の Python 3.14.3）で、
+    一時フォルダへ `pip install --target` で入れた 4.12.2 を使用して確認した。
+    - `user_config_dir("voice-paste", appauthor=False, roaming=True)`:
+      `C:\Users\{ユーザー}\AppData\Roaming\voice-paste`（`%APPDATA%`）
+    - `user_data_dir("voice-paste", appauthor=False)`: `C:\Users\{ユーザー}\AppData\Local\voice-paste`（`%LOCALAPPDATA%`）
+
+    venv には入れていない
 license: MIT（商用利用可）
 official_url: https://github.com/tox-dev/platformdirs
 docs_url: https://platformdirs.readthedocs.io/

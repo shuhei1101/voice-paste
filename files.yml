@@ -142,9 +142,6 @@ files:
       - tool:mantine
       - tool:stylelint
       - topic:web
-    related:
-      - to: MOD-129
-        type: implements
   - path: "frontend/src/app/app-error-fallback.test.tsx"
     name: "描画のエラーの表示の単体テスト"
     description: "描画のエラーの表示の振る舞いを確かめる単体テストを受け持ち、描画のエラーの表示の振る舞いや期待値を変えるときに参照する。"
@@ -165,9 +162,6 @@ files:
       - tool:react
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-126
-        type: implements
   - path: "frontend/src/app/app.test.tsx"
     name: "外の端末の画面のアプリの単体テスト"
     description: "外の端末の画面のアプリの振る舞いを確かめる単体テストを受け持ち、外の端末の画面のアプリの振る舞いや期待値を変えるときに参照する。"
@@ -189,9 +183,6 @@ files:
       - tool:mantine
       - tool:tanstack-query
       - topic:web
-    related:
-      - to: MOD-125
-        type: implements
   - path: "frontend/src/app/query-client.ts"
     name: "外の端末の画面の QueryClient"
     description: "外の端末の画面で 1 つだけ使用する QueryClient を受け持ち、サーバーのデータの再取得や再試行の既定を変えるときに参照する。"
@@ -200,9 +191,6 @@ files:
       - tool:tanstack-query
       - topic:設定
       - topic:web
-    related:
-      - to: MOD-127
-        type: implements
   - path: "frontend/src/favicon.svg"
     name: "外の端末の画面のファビコン"
     description: "外の端末のブラウザのタブに出すマイクのアイコンを受け持ち、ファビコンの見た目を変えるときに参照する。"
@@ -228,9 +216,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-153
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx"
     name: "破棄の確認の単体テスト"
     description: "破棄の確認の振る舞いを確かめる単体テストを受け持ち、破棄の確認の振る舞いや期待値を変えるときに参照する。"
@@ -250,9 +235,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-154
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.module.css"
     name: "送信中のファイルの行の CSS Modules"
     description: "送信中のファイルの行のうち Mantine の部品の props で表せない見た目を受け持ち、送信中のファイルの行の見た目を変えるときに参照する。"
@@ -260,9 +242,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-149
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx"
     name: "送信中のファイルの行の単体テスト"
     description: "送信中のファイルの行の振る舞いを確かめる単体テストを受け持ち、送信中のファイルの行の振る舞いや期待値を変えるときに参照する。"
@@ -282,9 +261,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-149
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.module.css"
     name: "端末内の音声の行の CSS Modules"
     description: "端末内の音声の行のうち Mantine の部品の props で表せない見た目を受け持ち、端末内の音声の行の見た目を変えるときに参照する。"
@@ -292,9 +268,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-150
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx"
     name: "端末内の音声の行の単体テスト"
     description: "端末内の音声の行の振る舞いを確かめる単体テストを受け持ち、端末内の音声の行の振る舞いや期待値を変えるときに参照する。"
@@ -314,9 +287,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-150
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.module.css"
     name: "録音中の表示の CSS Modules"
     description: "録音中の表示のうち Mantine の部品の props で表せない見た目を受け持ち、録音中の表示の見た目を変えるときに参照する。"
@@ -324,9 +294,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-148
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx"
     name: "録音中の表示の単体テスト"
     description: "録音中の表示の振る舞いを確かめる単体テストを受け持ち、録音中の表示の振る舞いや期待値を変えるときに参照する。"
@@ -345,9 +312,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-148
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx"
     name: "録音中の波形の単体テスト"
     description: "録音中の波形の振る舞いを確かめる単体テストを受け持ち、録音中の波形の振る舞いや期待値を変えるときに参照する。"
@@ -367,9 +331,6 @@ files:
       - topic:波形
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-169
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx"
     name: "録音中の波形"
     description: "録音中の波形の部品（音量の定期的な取得・キャンバスへの描画・一時停止・動きを減らす設定・取得できない場合の非表示）を受け持ち、波形の動作を変えるときに参照する。"
@@ -379,9 +340,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-169
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx"
     name: "置換の確認の単体テスト"
     description: "置換の確認の振る舞いを確かめる単体テストを受け持ち、置換の確認の振る舞いや期待値を変えるときに参照する。"
@@ -401,9 +359,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-155
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx"
     name: "結果 1 件の折りたたみの単体テスト"
     description: "結果 1 件の折りたたみの高さを実ブラウザーで確認する単体テストを受け持ち、折りたたむ行数や高さの求め方を変えるときに参照する。"
@@ -421,9 +376,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-152
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.test.tsx"
     name: "結果 1 件の単体テスト"
     description: "結果 1 件の振る舞いを確かめる単体テストを受け持ち、結果 1 件の振る舞いや期待値を変えるときに参照する。"
@@ -443,9 +395,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-152
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/results-section.module.css"
     name: "結果の区画の CSS Modules"
     description: "結果の区画のうち Mantine の部品の props で表せない見た目を受け持ち、結果の区画の見た目を変えるときに参照する。"
@@ -453,9 +402,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-151
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/results-section.test.tsx"
     name: "結果の区画の単体テスト"
     description: "結果の区画の振る舞いを確かめる単体テストを受け持ち、結果の区画の振る舞いや期待値を変えるときに参照する。"
@@ -475,9 +421,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-151
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/send-options.test.tsx"
     name: "送信の指定の単体テスト"
     description: "送信の指定の振る舞いを確かめる単体テストを受け持ち、送信の指定の振る舞いや期待値を変えるときに参照する。"
@@ -497,9 +440,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-145
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx"
     name: "音声送信の区画の単体テスト（ブラウザー）"
     description: "実ブラウザーの偽のマイクで録音を破棄した後のフォーカスを確かめる単体テストを受け持ち、音声送信の区画と録音の部品のつながりを変えるときに参照する。"
@@ -530,9 +470,6 @@ files:
       - topic:部品
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-147
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/status-text.module.css"
     name: "状態の表示の CSS Modules"
     description: "状態の表示のうち Mantine の部品の props で表せない見た目を受け持ち、状態の表示の見た目を変えるときに参照する。"
@@ -540,9 +477,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-144
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx"
     name: "状態の表示の単体テスト"
     description: "状態の表示の振る舞いを確かめる単体テストを受け持ち、状態の表示の振る舞いや期待値を変えるときに参照する。"
@@ -562,9 +496,6 @@ files:
       - tool:mantine
       - tool:lucide
       - topic:web
-    related:
-      - to: MOD-144
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/constants.ts"
     name: "文字起こしの画面の定数"
     description: "文字起こしの画面の上限・間隔・端末に記録するキー・状態の文言の定数を受け持ち、送信や録音の上限、端末に記録するキーを変えるときに参照する。"
@@ -573,9 +504,6 @@ files:
       - topic:上限
       - topic:録音
       - topic:web
-    related:
-      - to: MOD-135
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/close-watcher.d.ts"
     name: "CloseWatcher の型の宣言"
     description: "TypeScript の DOM の型に無い CloseWatcher の型を受け持ち、戻る操作で閉じる処理の型を変えるときに参照する。"
@@ -600,9 +528,6 @@ files:
       - topic:ダイアログ
       - topic:フック
       - topic:web
-    related:
-      - to: MOD-141
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx"
     name: "プリセットの一覧の単体テスト"
     description: "プリセットの一覧の振る舞いを確かめる単体テストを受け持ち、プリセットの一覧の振る舞いや期待値を変えるときに参照する。"
@@ -621,9 +546,6 @@ files:
       - topic:フック
       - tool:tanstack-query
       - topic:web
-    related:
-      - to: MOD-156
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx"
     name: "端末内の音声の復元の単体テスト"
     description: "端末内の音声の復元の振る舞いを確かめる単体テストを受け持ち、端末内の音声の復元の振る舞いや期待値を変えるときに参照する。"
@@ -643,9 +565,6 @@ files:
       - topic:フック
       - tool:tanstack-query
       - topic:web
-    related:
-      - to: MOD-157
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts"
     name: "録音の単体テスト"
     description: "録音の振る舞いを確かめる単体テストを受け持ち、録音の振る舞いや期待値を変えるときに参照する。"
@@ -664,9 +583,6 @@ files:
       - topic:マイク
       - topic:フック
       - topic:web
-    related:
-      - to: MOD-139
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx"
     name: "結果の取得の単体テスト"
     description: "結果の取得の振る舞いを確かめる単体テストを受け持ち、結果の取得の振る舞いや期待値を変えるときに参照する。"
@@ -686,9 +602,6 @@ files:
       - topic:フック
       - tool:tanstack-query
       - topic:web
-    related:
-      - to: MOD-143
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx"
     name: "音声の送信の単体テスト"
     description: "音声の送信の振る舞いを確かめる単体テストを受け持ち、音声の送信の振る舞いや期待値を変えるときに参照する。"
@@ -708,9 +621,6 @@ files:
       - topic:フック
       - tool:tanstack-query
       - topic:web
-    related:
-      - to: MOD-142
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts"
     name: "画面の消灯の抑止の単体テスト"
     description: "画面の消灯の抑止の振る舞いを確かめる単体テストを受け持ち、画面の消灯の抑止の振る舞いや期待値を変えるときに参照する。"
@@ -730,9 +640,6 @@ files:
       - topic:録音
       - topic:フック
       - topic:web
-    related:
-      - to: MOD-140
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/queries.test.tsx"
     name: "文字起こしの画面のクエリの単体テスト"
     description: "文字起こしの画面のクエリの振る舞いを確かめる単体テストを受け持ち、文字起こしの画面のクエリの振る舞いや期待値を変えるときに参照する。"
@@ -752,9 +659,6 @@ files:
       - topic:プリセット
       - topic:エンジン
       - topic:web
-    related:
-      - to: MOD-138
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/send-rules.test.ts"
     name: "送信の指定とエラーの文言の規則の単体テスト"
     description: "送信の指定とエラーの文言の規則の振る舞いを確かめる単体テストを受け持ち、送信の指定とエラーの文言の規則の振る舞いや期待値を変えるときに参照する。"
@@ -774,9 +678,6 @@ files:
       - topic:プリセット
       - topic:オプション
       - topic:web
-    related:
-      - to: MOD-136
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/store.test.ts"
     name: "文字起こしの画面のストアの単体テスト"
     description: "文字起こしの画面のストアの振る舞いを確かめる単体テストを受け持ち、文字起こしの画面のストアの振る舞いや期待値を変えるときに参照する。"
@@ -796,9 +697,6 @@ files:
       - topic:状態
       - topic:保存
       - topic:web
-    related:
-      - to: MOD-137
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx"
     name: "外の端末の文字起こしの画面の単体テスト"
     description: "外の端末の文字起こしの画面の振る舞いを確かめる単体テストを受け持ち、外の端末の文字起こしの画面の振る舞いや期待値を変えるときに参照する。"
@@ -818,9 +716,6 @@ files:
       - tool:react
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-146
-        type: implements
   - path: "frontend/src/features/web-transcription/transcription/waveform.test.ts"
     name: "波形の描画の単体テスト"
     description: "波形の描画の振る舞いを確かめる単体テストを受け持ち、波形の描画の振る舞いや期待値を変えるときに参照する。"
@@ -839,9 +734,6 @@ files:
       - topic:波形
       - topic:録音
       - topic:web
-    related:
-      - to: MOD-168
-        type: implements
   - path: "frontend/src/main.tsx"
     name: "外の端末の画面の起点"
     description: "外の端末の画面の起点で、Mantine のスタイルを読み込んでアプリを描画し、画面の起動の順序を変えるときに参照する。"
@@ -851,9 +743,6 @@ files:
       - tool:react
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-124
-        type: implements
   - path: "frontend/src/shared/adapters/api-client.test.ts"
     name: "外の端末の画面の API の呼び出しの単体テスト"
     description: "外の端末の画面の API の呼び出しの振る舞いを確かめる単体テストを受け持ち、外の端末の画面の API の呼び出しの振る舞いや期待値を変えるときに参照する。"
@@ -873,9 +762,6 @@ files:
       - topic:アダプター
       - topic:送信
       - topic:web
-    related:
-      - to: MOD-130
-        type: implements
   - path: "frontend/src/shared/adapters/audio-level.browser.test.ts"
     name: "音量の取得の単体テスト"
     description: "音量の取得の振る舞いを確かめる単体テストを受け持ち、音量の取得の振る舞いや期待値を変えるときに参照する。"
@@ -897,9 +783,6 @@ files:
       - topic:マイク
       - topic:アダプター
       - topic:web
-    related:
-      - to: MOD-167
-        type: implements
   - path: "frontend/src/shared/adapters/browser-storage.test.ts"
     name: "端末の localStorage の読み書きの単体テスト"
     description: "端末の localStorage の読み書きの振る舞いを確かめる単体テストを受け持ち、端末の localStorage の読み書きの振る舞いや期待値を変えるときに参照する。"
@@ -918,9 +801,6 @@ files:
       - topic:保存
       - topic:アダプター
       - topic:web
-    related:
-      - to: MOD-132
-        type: implements
   - path: "frontend/src/shared/adapters/kept-audio-db.browser.test.ts"
     name: "端末内の音声の保存先の単体テスト"
     description: "端末内の音声の保存先の振る舞いを確かめる単体テストを受け持ち、端末内の音声の保存先の振る舞いや期待値を変えるときに参照する。"
@@ -940,9 +820,6 @@ files:
       - topic:音声
       - topic:アダプター
       - topic:web
-    related:
-      - to: MOD-131
-        type: implements
   - path: "frontend/src/shared/adapters/web-settings.test.ts"
     name: "画面へ引き渡された設定値の読み込みの単体テスト"
     description: "画面の HTML に埋め込まれた設定値の読み込みの振る舞いを確かめる単体テストを受け持ち、設定値の読み込みの振る舞いや期待値を変えるときに参照する。"
@@ -961,9 +838,6 @@ files:
       - topic:タイムアウト
       - topic:web
       - topic:アダプター
-    related:
-      - to: MOD-171
-        type: implements
   - path: "frontend/src/shared/lib/format.test.ts"
     name: "日時・長さ・大きさの表記の単体テスト"
     description: "日時・長さ・大きさの表記の振る舞いを確かめる単体テストを受け持ち、日時・長さ・大きさの表記の振る舞いや期待値を変えるときに参照する。"
@@ -981,9 +855,6 @@ files:
       - topic:書式
       - topic:日時
       - topic:web
-    related:
-      - to: MOD-133
-        type: implements
   - path: "frontend/src/shared/lib/logger.test.ts"
     name: "外の端末の画面のロガーの単体テスト"
     description: "外の端末の画面のロガーの振る舞いを確かめる単体テストを受け持ち、外の端末の画面のロガーの振る舞いや期待値を変えるときに参照する。"
@@ -1000,9 +871,6 @@ files:
     tags:
       - topic:ログ
       - topic:web
-    related:
-      - to: MOD-134
-        type: implements
   - path: "frontend/src/shared/styles/global.css"
     name: "外の端末の画面のページの背景色"
     description: "ページ（body）の背景色を、面（Paper）の色と分けて受け持ち、ページの背景色を変えるときに参照する。"
@@ -1010,9 +878,6 @@ files:
       - topic:スタイル
       - topic:色
       - topic:web
-    related:
-      - to: MOD-128
-        type: implements
   - path: "frontend/src/shared/styles/theme.module.css"
     name: "外の端末の画面のテーマの CSS Modules"
     description: "外の端末の画面のテーマのうち Mantine の部品の props で表せない見た目を受け持ち、外の端末の画面のテーマの見た目を変えるときに参照する。"
@@ -1020,9 +885,6 @@ files:
       - topic:スタイル
       - topic:web
       - tool:mantine
-    related:
-      - to: MOD-128
-        type: implements
   - path: "frontend/src/shared/styles/theme.ts"
     name: "外の端末の画面のテーマ"
     description: "外の端末の画面の Mantine のテーマ（色・文字・角丸・部品の既定）を 1 つだけ持ち、画面の見た目の値を変えるときに参照する。"
@@ -1032,9 +894,6 @@ files:
       - topic:色
       - tool:mantine
       - topic:web
-    related:
-      - to: MOD-128
-        type: implements
   - path: "frontend/src/testing/render.tsx"
     name: "画面の単体テストの描画の補助"
     description: "部品とフックを MantineProvider・QueryClientProvider で包んで描画する処理を受け持ち、画面の単体テストの描画の前提を変えるときに参照する。"
@@ -1065,9 +924,6 @@ files:
       - topic:web
       - tool:stylelint
       - tool:mantine
-    related:
-      - to: MOD-129
-        type: see_also
 
   - path: "haas_server/.basedpyright/baseline.json"
     name: "Haas の文字起こしのサーバーの basedpyright のベースライン"
@@ -1128,9 +984,6 @@ files:
       - topic:プラグイン
       - topic:トークン
       - tool:wsl
-    related:
-      - to: MOD-166
-        type: implements
   - path: "pyproject.toml"
     name: "常駐アプリのパッケージの定義"
     description: "常駐アプリの依存・エントリーポイント・静的検査の設定を受け持ち、依存や検査の設定を変えるときに参照する。"

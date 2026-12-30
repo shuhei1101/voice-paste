@@ -1,0 +1,14 @@
+
+> test
+> vitest run --run
+
+
+ RUN  v5.1.2 /home/shuhei2441/repo/voice-paste/.claude/worktrees/chore-docs-remove-file-module-design/frontend
+
+
+ Test Files  35 passed (35)
+      Tests  157 passed (157)
+   Start at  16:48:59
+   Duration  43.42s (environment 34%, import 31%, tests 23%, setup 7%, worker 4%, transform 1%)
+
+EXIT 0

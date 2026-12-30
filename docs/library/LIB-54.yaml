@@ -15,17 +15,25 @@ official_url: https://vitest.dev/
 docs_url: https://vitest.dev/config/
 verification:
   state: 済
-  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーと GitHub Actions のランナー（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で、jsdom（25 ファイル）とブラウザー（headless の Chromium・4 ファイル）の 2 つのプロジェクトが動き、29 ファイル・114 件が pass することを確認した
+  detail: |-
+    PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーと
+    GitHub Actions のランナー（[run 50071627666](https://github.com/shuhei1101/voice-paste/actions/runs/50071627666)）で確認した。
+    jsdom（25 ファイル）とブラウザー（headless の Chromium・4 ファイル）の 2 つのプロジェクトが動き、29 ファイル・114 件が pass する。
   date: '2026-12-17'
 version:
   current: 5.1.2
   latest: 5.1.2
   checked_on: '2026-12-16'
   source: package-lock.json
-  pinning: キャレット（vitest `^5.1.2`・@vitest/browser-playwright `^5.1.2`・jsdom `^31.3.0`・playwright `^1.66.0`）。vitest と @vitest/browser-playwright は同じバージョンにする
+  pinning: |-
+    キャレット（vitest `^5.1.2`・@vitest/browser-playwright `^5.1.2`・jsdom `^31.3.0`・playwright `^1.66.0`）。
+    vitest と @vitest/browser-playwright は同じバージョンにする
 selection:
   decision: React の外部規約の単体テスト（Vitest、ブラウザーの API を呼ぶモジュールは `*.browser.test.ts` を実ブラウザーで実行する）
-  consequences: ブラウザーのプロジェクトは Playwright の Chromium を別に入れる（`npx playwright install chromium`。Chromium のバージョンを固定するため playwright を devDependencies に明記する）
+  consequences: |-
+    ブラウザーのプロジェクトは Playwright の Chromium を別に入れる。
+    `npx playwright install chromium`。
+    Chromium のバージョンを固定するため playwright を devDependencies に明記する
 install: |-
   ```bash
   npm install --save-dev vitest@^5.1.2 @vitest/browser-playwright@^5.1.2 jsdom@^31.3.0 playwright@^1.66.0
@@ -37,7 +45,8 @@ catalogs:
     entries:
       - name: test.projects
         kind: 設定
-        purpose: jsdom のプロジェクト（`exclude` に `**/*.browser.test.ts`）とブラウザーのプロジェクト（`include` が `**/*.browser.test.ts`）を並べる
+        purpose: jsdom のプロジェクトと、ブラウザーのプロジェクトを並べる
+        description: "jsdom は `exclude` に、ブラウザーは `include` に `**/*.browser.test.ts` を指定する。"
         verification_state: docs_only
       - name: test.browser
         kind: 設定
@@ -57,8 +66,10 @@ catalogs:
         verification_state: docs_only
       - name: userEvent（vitest/browser）
         kind: 関数
-        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する（`import { userEvent } from "vitest/browser"`）
-        description: CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する
+        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する
+        description: |-
+          CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する。
+          `import { userEvent } from "vitest/browser"` で読み込む。
         verification_state: unverified
   - name: コマンド
     version: 5.1.2

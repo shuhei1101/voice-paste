@@ -27,13 +27,15 @@ catalogs:
     entries:
       - name: MCPServer
         kind: クラス（mcp.server.mcpserver）
-        purpose: 名前・instructions・ツールを持つ MCP サーバーを作る。`subscriptions=False` で、サーバーからの通知を待つ接続（`subscriptions/listen`）を提供しない
+        purpose: 名前・instructions・ツールを持つ MCP サーバーを作る
+        description: "`subscriptions=False` で、サーバーからの通知を待つ接続（`subscriptions/listen`）を提供しない"
       - name: MCPServer.tool
         kind: デコレーター
         purpose: 関数をツールとして登録する。`title`・`description`・`annotations`（ToolAnnotations）を指定する
       - name: MCPServer.streamable_http_app
         kind: メソッド
-        purpose: '`/mcp` のルートを持つ Starlette のアプリを作る。`routes` を今の FastAPI のアプリへ追加する（`/` への Mount は、今の API の 404・405 の応答を変えるため使用しない）'
+        purpose: "`/mcp` のルートを持つ Starlette のアプリを作る"
+        description: "`routes` を今の FastAPI のアプリへ追加する（`/` への Mount は、今の API の 404・405 の応答を変えるため使用しない）"
       - name: MCPServer.session_manager
         kind: 属性
         purpose: '`streamable_http_app` を呼んだ後に使用できる。`run()` を、組み込み先のアプリの lifespan で動かす'
@@ -54,7 +56,16 @@ verification:
   state: 済
   date: '2026-12-22'
   detail: |-
-    PR [#408](https://github.com/shuhei1101/voice-paste/pull/408) の PoC で、Windows の Python 3.14.3・fastapi 0.142.4・starlette 1.8.0・uvicorn 0.54.0 に mcp 2.4.0 を追加し、今の API のアプリへ `/mcp` のルートを組み込んだ。WSL の Claude Code 2.1.355 からのツールの呼び出し・サーバーの再起動の後の再接続・接続中の停止が成功し、今の API の 9 件の応答が変わらないことを確認した。Linux の Python で、ツールが送出した `ToolError` が `isError: true` になり、text の先頭に `Error executing tool {ツール名}: ` が付くこと、`CallToolResult` を返却すると structuredContent の有無を呼び出しごとに選べること、引数の判別子付きの union の誤りが SDK の英語の検証エラーになること、同期の関数のツールが AnyIO のワーカースレッドで並行に実行されること（0.3 秒のツールの同時の 2 回が 0.31 秒で終わる）を確認した
+    PR [#408](https://github.com/shuhei1101/voice-paste/pull/408) の PoC で確認した。
+    Windows の Python 3.14.3・fastapi 0.142.4・starlette 1.8.0・uvicorn 0.54.0 に mcp 2.4.0 を追加し、
+    今の API のアプリへ `/mcp` のルートを組み込んだ。
+    WSL の Claude Code 2.1.355 からのツールの呼び出し・サーバーの再起動の後の再接続・接続中の停止が成功し、今の API の 9 件の応答が変わらないことを確認した。
+    Linux の Python で確認した。
+    - ツールが送出した `ToolError` が `isError: true` になる
+    - text の先頭に `Error executing tool {ツール名}: ` が付く
+    - `CallToolResult` を返却すると structuredContent の有無を呼び出しごとに選べる
+    - 引数の判別子付きの union の誤りが SDK の英語の検証エラーになる
+    - 同期の関数のツールが AnyIO のワーカースレッドで並行に実行される（0.3 秒のツールの同時の 2 回が 0.31 秒で終わる）
 tags:
   - name: tool:mcp
     main: true

@@ -20,7 +20,8 @@ catalogs:
     entries:
       - name: layers
         kind: 設定
-        purpose: 層の向き（`main` → `server`・`ui` → `features` → `integrations`・`runtime` → `shared`）を検査する
+        purpose: 層の向きを検査する
+        description: "層の並びは `main` → `server`・`ui` → `features` → `integrations`・`runtime` → `shared`。"
       - name: independence
         kind: 設定
         purpose: feature どうし・出力先どうしが import しないことを検査する
@@ -34,7 +35,12 @@ upstream: seddonym/import-linter
 verification:
   state: 済
   date: '2026-10-01'
-  detail: WSL（Linux・Python 3.12）で、`src/voice_paste/` と同じ並びの空のパッケージに層の契約（`|` で並べた独立の層）と、ワイルドカードの independence の契約（ignore_imports で registry・service・types への import を除く）を書き込み、守られているとき KEPT、出力先どうしを import すると BROKEN になることを確認した
+  detail: |-
+    WSL（Linux・Python 3.12）で、`src/voice_paste/` と同じ並びの空のパッケージに、次の契約を書き込んだ。
+    - 層の契約（`|` で並べた独立の層）
+    - ワイルドカードの independence の契約（ignore_imports で registry・service・types への import を除く）
+
+    守られているとき KEPT、出力先どうしを import すると BROKEN になることを確認した
 license: BSD-2-Clause（商用利用可）
 official_url: https://github.com/seddonym/import-linter
 docs_url: https://import-linter.readthedocs.io/

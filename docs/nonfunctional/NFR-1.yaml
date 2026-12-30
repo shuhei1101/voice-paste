@@ -10,7 +10,19 @@ requirements:
     source_kind: ユーザー要望
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/1_%E7%9B%AE%E7%9A%84%E3%81%A8%E5%88%B6%E7%B4%84.md
     value: Windows・Linux（Ubuntu 24.04 の Xorg のセッションと Wayland のセッション）
-    rationale: '方針の制約（Windows のショートカットから起動する・録音と貼り付けは端末の OS の機能）。Linux は [#196 Linux（Ubuntu）で環境を作って常駐アプリを起動できるようにする](https://github.com/shuhei1101/voice-paste/issues/196) で起動までを対応し、Linux ではシステムの音量を変えない。Linux の起動の手段は起動のスクリプト（`voice-paste.sh`）とログイン時の自動起動の `.desktop` で、OS のパッケージ `xclip`・`libportaudio2`・`libxcb-cursor0` と、依存の `evdev` のビルドに使用する `gcc`・`linux-libc-dev` が要る（[#199 Ubuntu の Xorg のセッションで、起動から貼り付けまでを通し、Linux の起動の手段と手順を用意する](https://github.com/shuhei1101/voice-paste/issues/199)・#222）。Wayland のセッションは、貼り付けのキーと Enter を uinput の仮想のキーボードから送信するため、`/dev/uinput` の権限（udev の規則と `input` グループへの追加の後に再起動）が要る（[#200 Ubuntu の Wayland のセッションでも、ホットキーと貼り付けが働くようにする](https://github.com/shuhei1101/voice-paste/issues/200)）。Wayland のセッションで端末アプリへ Ctrl+Shift+V で貼り付けるには、GNOME Shell の拡張 Focused Window D-Bus が要る（無ければ設定の貼り付けのキーを送信する。[#223 Linux の Wayland のセッションで、端末アプリへの貼り付けのキーを Ctrl+Shift+V に替える](https://github.com/shuhei1101/voice-paste/issues/223)）。Mac は [#9 Linux・Mac でも動かせるようにする](https://github.com/shuhei1101/voice-paste/issues/9) で扱う'
+    rationale: |-
+      方針の制約（Windows のショートカットから起動する・録音と貼り付けは端末の OS の機能）。
+      Linux は [#196](https://github.com/shuhei1101/voice-paste/issues/196) で起動までを対応し、Linux ではシステムの音量を変えない。
+      Linux の起動の手段は起動のスクリプト（`voice-paste.sh`）とログイン時の自動起動の `.desktop` である。
+      OS のパッケージ `xclip`・`libportaudio2`・`libxcb-cursor0` と、
+      依存の `evdev` のビルドに使用する `gcc`・`linux-libc-dev` が要る
+      （[#199](https://github.com/shuhei1101/voice-paste/issues/199)・#222）。
+      Wayland のセッションは、貼り付けのキーと Enter を uinput の仮想のキーボードから送信するため、`/dev/uinput` の権限（udev の規則と `input` グループへの追加の後に再起動）が要る。
+      詳細は [#200](https://github.com/shuhei1101/voice-paste/issues/200) にある。
+      Wayland のセッションで端末アプリへ Ctrl+Shift+V で貼り付けるには、GNOME Shell の拡張 Focused Window D-Bus が要る。
+      無ければ設定の貼り付けのキーを送信する。
+      詳細は [#223](https://github.com/shuhei1101/voice-paste/issues/223) にある。
+      Mac は [#9](https://github.com/shuhei1101/voice-paste/issues/9) で扱う
   - id: NFR-2
     name: 入力方式
     english_name: input_method
@@ -35,23 +47,50 @@ requirements:
     source_kind: 制限なし
     value: '600'
     unit: 秒
-    rationale: '放置された録音セッションがホットキーと API を塞ぐのをこの時間で解く。文字起こしはローカルの Whisper だけで、録音の長さに外部の上限は無い。刷新前の履歴の録音の最長（特性テストの録音で 140.8 秒）の 4 倍を超え、貯める録音が 16 kHz・モノラル・16 bit で 19.2 MB に収まる 600 秒にする。API を作った [#19 セッションと API を作る](https://github.com/shuhei1101/voice-paste/issues/19) で、実機のマイクとシステム音量を使用する本物の録音機で確認した。上限を 3 秒に差し替えた録音セッションは、録音中は開始から 4.22 秒後・停止中は 3.05 秒後に打ち切られてコールバック先へ truncated が届き（上限から確認する間隔の 1 秒までの遅れ）、実機の WAV の大きさから求めた 600 秒分は 19.21〜19.23 MB で、根拠の 19.2 MB と合った（2026-10-02）。[#65 実機のマイクで録音するテストを消し、テストは録音のファイルを内部で渡して文字に起こせるかまでにする](https://github.com/shuhei1101/voice-paste/issues/65) で録音の入力を無音の WAV を実時間で供給するものに差し替えて再測定し、録音中は 3.05 秒・停止中は 3.03 秒で打ち切られ、600 秒分は 19.21・19.23 MB だった（2026-10-06）。決定値は 600 秒のままにする'
+    rationale: |-
+      放置された録音セッションがホットキーと API を塞ぐのをこの時間で解く。
+      文字起こしはローカルの Whisper だけで、録音の長さに外部の上限は無い。
+      刷新前の履歴の録音の最長（特性テストの録音で 140.8 秒）の 4 倍を超え、貯める録音が 16 kHz・モノラル・16 bit で 19.2 MB に収まる 600 秒にする。
+      API を作った [#19](https://github.com/shuhei1101/voice-paste/issues/19) で、実機のマイクとシステム音量を使用する本物の録音機で確認した。
+      上限を 3 秒に差し替えた録音セッションの実測は次のとおり（2026-10-02）。
+      - 録音中は開始から 4.22 秒後・停止中は 3.05 秒後に打ち切られてコールバック先へ truncated が届いた（上限から確認する間隔の 1 秒までの遅れ）
+      - 実機の WAV の大きさから求めた 600 秒分は 19.21〜19.23 MB で、根拠の 19.2 MB と合った
+
+      [#65](https://github.com/shuhei1101/voice-paste/issues/65) で、
+      録音の入力を無音の WAV を実時間で供給するものに差し替えて再測定した（2026-10-06）。
+      録音中は 3.05 秒・停止中は 3.03 秒で打ち切られ、600 秒分は 19.21・19.23 MB だった。
+      決定値は 600 秒のままにする
     overflow: 上限で打ち切り、録音を履歴に残してコールバック先へ truncated を送信する（上限で打ち切る）
-    measurement: 録音の入力を、テストの中で書き出した無音の WAV（16 kHz・モノラル・16 bit）を実時間で供給するものに、システム音量を何もしないものに差し替えた録音機で（実機のマイクを開かない）、上限時間を 3 秒に差し替えた SessionManager を上限のタイマーで回し、録音中と停止中の両方で打ち切られてコールバック先へ truncated が届くことを確認する。履歴の WAV の長さと大きさから 600 秒分の大きさを求め、根拠の 19.2 MB と 5% 以内で合うことを確認する。`--run-e2e` を付けて実行する（Windows 11）
+    measurement: |-
+      録音機を差し替え、実機のマイクを開かない。
+      - 録音の入力: テストの中で書き出した無音の WAV（16 kHz・モノラル・16 bit）を実時間で供給するもの
+      - システム音量: 何もしないもの
+
+      上限時間を 3 秒に差し替えた SessionManager を上限のタイマーで回す。
+      録音中と停止中の両方で打ち切られてコールバック先へ truncated が届くことを確認する。
+      履歴の WAV の長さと大きさから 600 秒分の大きさを求め、根拠の 19.2 MB と 5% 以内で合うことを確認する。
+      `--run-e2e` を付けて実行する（Windows 11）
     test_file: tests/nfr/test_api_session_limit.py
     tests:
       - name: test_api_session_limit_when_recording
         summary: 録音中のまま上限時間に達した録音セッションが打ち切られ、コールバック先へ truncated が届く
-        condition: 上限時間を 3 秒に差し替えた SessionManager を、録音の入力を無音の WAV を実時間で供給するものに、システム音量を何もしないものに差し替えた録音機と上限のタイマー（1 秒ごと）で動かし、API の録音セッションを始めて何もしない。コールバック先は 127.0.0.1 のテスト用のエンドポイント
+        condition: |-
+          上限時間を 3 秒に差し替えた SessionManager を、差し替えた録音機と上限のタイマー（1 秒ごと）で動かす。
+          - 録音の入力: 無音の WAV を実時間で供給するもの
+          - システム音量: 何もしないもの
+
+          API の録音セッションを始めて何もしない。
+          コールバック先は 127.0.0.1 のテスト用のエンドポイント。
+          --run-e2e が無い環境では skip する
         measurement: 開始から返送が届くまでの時間と、履歴の WAV の長さ・大きさから求めた 600 秒分の大きさを測る
         expected: 返送が上限時間（3 秒）以上、3 秒以内の遅れで届いて result=truncated で、600 秒分の大きさが 19.2 MB の 5% 以内
-        notes: --run-e2e が無い環境では skip する
       - name: test_api_session_limit_when_stopped
         summary: 停止中のまま上限時間に達した録音セッションも打ち切られ、コールバック先へ truncated が届く
-        condition: 上限時間を 3 秒に差し替えた同じ構成で、API の録音セッションを始めて 1 秒後に停止し、完了を呼ばない
+        condition: |-
+          上限時間を 3 秒に差し替えた同じ構成で、API の録音セッションを始めて 1 秒後に停止し、完了を呼ばない。
+          --run-e2e が無い環境では skip する
         measurement: 開始から返送が届くまでの時間と、履歴の WAV の長さ・大きさから求めた 600 秒分の大きさを測る
         expected: 返送が上限時間（3 秒）以上、3 秒以内の遅れで届いて result=truncated で、600 秒分の大きさが 19.2 MB の 5% 以内
-        notes: --run-e2e が無い環境では skip する
   - id: NFR-5
     name: API の開始の応答時間
     english_name: api_start_response_time
@@ -61,16 +100,33 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/2_%E5%93%81%E8%B3%AA%E7%9B%AE%E6%A8%99.md
     value: '500'
     unit: ミリ秒
-    rationale: '品質シナリオ 1。API が無かったため、刷新前（voice_paste_legacy）のホットキーを受けてから録音が始まるまでを読み替えた仮の値 500 ms を決定値にしていた。API を作った [#19 セッションと API を作る](https://github.com/shuhei1101/voice-paste/issues/19) で、本物の起動（実機のマイク・ローカルの Whisper）へ開始 → 停止 → 完了を 50 回続けて呼んで再測定した。開始の応答は最小 19.1 ms・中央値 20.8 ms・最大 46.8 ms で、決定値 500 ms を大きく下回り、50 回とも返送が届いた（起こした文字は空になる設定で測った。2026-10-02）。[#65 実機のマイクで録音するテストを消し、テストは録音のファイルを内部で渡して文字に起こせるかまでにする](https://github.com/shuhei1101/voice-paste/issues/65) で pytest のプロセスの中で配線し、録音の入力を無音の WAV に差し替えて再測定し、開始の応答は最小 1.9 ms・中央値 2.4 ms・最大 7.8 ms だった（2026-10-06）。決定値は 500 ms のままにする'
-    measurement: pytest のプロセスの中で build_handlers で配線し、録音の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かない）。build_fastapi で組み立てた app を 127.0.0.1 で待ち受けさせ、POST /sessions → 停止 → 完了を 50 回続けて呼び（返送が速く終わるよう vad_threshold = 1.0 の設定）、毎回の開始の応答時間を測る。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
+    rationale: |-
+      品質シナリオ 1。
+      API が無かったため、刷新前（voice_paste_legacy）のホットキーを受けてから録音が始まるまでを読み替えた仮の値 500 ms を決定値にしていた。
+      API を作った [#19](https://github.com/shuhei1101/voice-paste/issues/19) で、
+      本物の起動（実機のマイク・ローカルの Whisper）へ開始 → 停止 → 完了を 50 回続けて呼んで再測定した。
+      開始の応答は最小 19.1 ms・中央値 20.8 ms・最大 46.8 ms で、決定値 500 ms を大きく下回り、50 回とも返送が届いた（起こした文字は空になる設定で測った。2026-10-02）。
+      [#65](https://github.com/shuhei1101/voice-paste/issues/65) で、
+      pytest のプロセスの中で配線し、
+      録音の入力を無音の WAV に差し替えて再測定した（2026-10-06）。
+      開始の応答は最小 1.9 ms・中央値 2.4 ms・最大 7.8 ms だった。
+      決定値は 500 ms のままにする
+    measurement: |-
+      pytest のプロセスの中で build_handlers で配線し、録音の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かない）。
+      build_fastapi で組み立てた app を 127.0.0.1 で待ち受けさせる。
+      POST /sessions → 停止 → 完了を 50 回続けて呼び（コールバックが速く終わるよう vad_threshold = 1.0 の設定）、
+      毎回の開始の応答時間を測る。
+      `--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     test_file: tests/nfr/test_api_start_response_time.py
     tests:
       - name: test_api_start_response_time
         summary: 開始 → 停止 → 完了を 50 回続け、50 回ともコールバック先に文字が届き、開始の応答が決定値以内である
-        condition: pytest のプロセスの中で配線した常駐サービスを vad_threshold = 1.0 の設定で起動し、録音の入力に無音の WAV を供給しながら 0.3 秒録っては停止・完了を呼ぶことを 50 回続ける。コールバック先は 127.0.0.1 のテスト用のエンドポイント
+        condition: |-
+          pytest のプロセスの中で配線した常駐サービスを vad_threshold = 1.0 の設定で起動し、録音の入力に無音の WAV を供給しながら 0.3 秒録っては停止・完了を呼ぶことを 50 回続ける。
+          コールバック先は 127.0.0.1 のテスト用のエンドポイント。
+          --run-e2e が無い環境では skip する
         measurement: 毎回の POST /sessions の応答時間（ミリ秒）を測り、コールバック先に届いた件数と録音セッションの ID の重なりを数える
         expected: 返送が 50 件届いて全て result=transcribed で ID が重ならず、開始の応答時間の最大が 500 ms 以下
-        notes: --run-e2e が無い環境では skip する
   - id: NFR-6
     name: 処理中の開始へのエラーの応答時間
     english_name: busy_response_time
@@ -80,16 +136,33 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/2_%E5%93%81%E8%B3%AA%E7%9B%AE%E6%A8%99.md
     value: '1'
     unit: 秒
-    rationale: '品質シナリオ 6。API が無かったため、刷新前（voice_paste_legacy）の処理中のホットキーを受けて捨てるまでを読み替えた仮の値 1 秒を決定値にしていた。API を作った [#19 セッションと API を作る](https://github.com/shuhei1101/voice-paste/issues/19) で、本物の起動（実機のマイク）で API の録音セッションを処理中にしたまま開始を 20 回呼んで再測定した。409 の応答は最小 1.0 ms・最大 2.0 ms で、決定値 1 秒を大きく下回った（2026-10-02）。ホットキーの受付は新しい構成に無いため（[#21 画面・トレイ・ホットキーを新しい構成で作り直す](https://github.com/shuhei1101/voice-paste/issues/21)）、処理中は API で始めた録音セッションで測った。[#65 実機のマイクで録音するテストを消し、テストは録音のファイルを内部で渡して文字に起こせるかまでにする](https://github.com/shuhei1101/voice-paste/issues/65) で pytest のプロセスの中で配線し、録音の入力を無音の WAV に差し替えて再測定し、409 の応答は最小 1.0 ms・最大 1.6 ms だった（2026-10-06）。決定値は 1 秒のままにする'
-    measurement: pytest のプロセスの中で build_handlers で配線し、録音の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かない）。build_fastapi で組み立てた app を 127.0.0.1 で待ち受けさせ、API の開始で処理中にしたまま POST /sessions を 20 回呼び、409 の応答時間を測る。2 つ目の録音が始まらないことは、処理中の録音セッションを完了させた後のログで、録音セッションを始めたのが 1 回だけであることから確認する。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
+    rationale: |-
+      品質シナリオ 6。
+      API が無かったため、刷新前（voice_paste_legacy）の処理中のホットキーを受けて捨てるまでを読み替えた仮の値 1 秒を決定値にしていた。
+      API を作った [#19](https://github.com/shuhei1101/voice-paste/issues/19) で、
+      本物の起動（実機のマイク）で API の録音セッションを処理中にしたまま開始を 20 回呼んで再測定した。
+      409 の応答は最小 1.0 ms・最大 2.0 ms で、決定値 1 秒を大きく下回った（2026-10-02）。
+      ホットキーの受付は新しい構成に無いため（[#21](https://github.com/shuhei1101/voice-paste/issues/21)）、処理中は API で始めた録音セッションで測った。
+      [#65](https://github.com/shuhei1101/voice-paste/issues/65) で、
+      pytest のプロセスの中で配線し、
+      録音の入力を無音の WAV に差し替えて再測定した（2026-10-06）。
+      409 の応答は最小 1.0 ms・最大 1.6 ms だった。
+      決定値は 1 秒のままにする
+    measurement: |-
+      pytest のプロセスの中で build_handlers で配線し、録音の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かない）。
+      build_fastapi で組み立てた app を 127.0.0.1 で待ち受けさせ、API の開始で処理中にしたまま POST /sessions を 20 回呼び、409 の応答時間を測る。
+      2 つ目の録音が始まらないことは、処理中の録音セッションを完了させた後のログで、録音セッションを始めたのが 1 回だけであることから確認する。
+      `--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     test_file: tests/nfr/test_busy_response_time.py
     tests:
       - name: test_busy_response_time
         summary: 処理中に開始を呼ぶと 409 が決定値以内に返り、2 つ目の録音が始まらない
-        condition: pytest のプロセスの中で配線した常駐サービスを起動し、録音の入力に無音の WAV を供給しながら API の開始で処理中にしたまま、開始を 20 回呼ぶ。コールバック先は 127.0.0.1 のテスト用のエンドポイント
+        condition: |-
+          pytest のプロセスの中で配線した常駐サービスを起動し、録音の入力に無音の WAV を供給しながら API の開始で処理中にしたまま、開始を 20 回呼ぶ。コールバック先は 127.0.0.1 のテスト用のエンドポイント。
+          ホットキーの受付が新しい構成に入る [#21](https://github.com/shuhei1101/voice-paste/issues/21) までは、処理中を API で始めた録音セッションにする。
+          --run-e2e が無い環境では skip する
         measurement: 20 回の応答のステータスと応答時間（ミリ秒）を記録し、処理中の録音セッションを完了させた後に、常駐サービスのログで録音セッションを始めた回数を数える
         expected: 20 回とも 409 で、応答時間の最大が 1000 ms 以下。録音セッションを始めたのは 1 回だけで、処理中の録音セッションの返送が 1 件届く
-        notes: 'ホットキーの受付が新しい構成に入る [#21 画面・トレイ・ホットキーを新しい構成で作り直す](https://github.com/shuhei1101/voice-paste/issues/21) までは、処理中を API で始めた録音セッションにする。--run-e2e が無い環境では skip する'
   - id: NFR-7
     name: 話し終えてから貼り付くまでの時間
     english_name: paste_latency
@@ -99,15 +172,40 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/2_%E5%93%81%E8%B3%AA%E7%9B%AE%E6%A8%99.md
     value: '1.59'
     unit: 秒
-    rationale: '品質シナリオ 3（新しい構成の中央値が、刷新前の中央値以下）。刷新前を PR [#27 今のコードを voice_paste_legacy へ移し、刷新前の値を測って特性テストを固める](https://github.com/shuhei1101/voice-paste/issues/27) で測った録音（`20260930010513.wav`）は残っておらず、同じ条件で比べられないため、[#22 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/22) で履歴の約 10 秒の録音（`20261002212623`）・`.env` の `WHISPER_*`（large-v3・cuda・int8）・`resources/yogo.csv` で刷新前を `scripts/measure_legacy_latency.py` で再測定した。中央値 1,588 ms（20 回。最小 1,239 ms・最大 2,817 ms。2026-10-03、Windows 11・RTX 5070）を切り上げた値で、新しい構成の中央値がこの値以下になる。区間は録音を止めた時点から貼り付けのキーを押す直前までで、録音の保存・用語集の読み込み・文字起こし・補正・クリップボード・貼り付けの待ち（0.1 秒）を含み、録音中の画面・トレイ・履歴の保存は含まない。測った生の値は PR [#41 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/41) の docs/pr/41/テスト結果/ の非機能要件テストのログに残している'
-    measurement: 常駐中・ローカルの Whisper（GPU）・モデル読み込み済みで、約 10 秒話してホットキーで止めてから貼り付くまでを新旧それぞれ 20 回、実機で測る。新しい構成は build_handlers で配線した SessionManager を、マイクの入力と貼り付けのキーだけを差し替えて通し、刷新前と同じ録音・設定・用語集（`tests/nfr/fixtures/`）で測る。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
+    rationale: |-
+      品質シナリオ 3（新しい構成の中央値が、刷新前の中央値以下）。
+      刷新前を PR [#27](https://github.com/shuhei1101/voice-paste/issues/27) で測った録音（`20260930010513.wav`）は残っておらず、
+      同じ条件で比べられない。
+      そのため、[#22](https://github.com/shuhei1101/voice-paste/issues/22) で、刷新前を `scripts/measure_legacy_latency.py` で再測定した。
+      使用したのは、履歴の約 10 秒の録音（`20261002212623`）・`.env` の `WHISPER_*`（large-v3・cuda・int8）・`resources/yogo.csv` である。
+      中央値 1,588 ms（20 回。最小 1,239 ms・最大 2,817 ms。2026-10-03、Windows 11・RTX 5070）を切り上げた値で、新しい構成の中央値がこの値以下になる。
+      区間は録音を止めた時点から貼り付けのキーを押す直前までで、録音の保存・用語集の読み込み・文字起こし・補正・クリップボード・貼り付けの待ち（0.1 秒）を含み、録音中の画面・トレイ・履歴の保存は含まない。
+      測った生の値は、PR [#41](https://github.com/shuhei1101/voice-paste/issues/41) の docs/pr/41/テスト結果/ の非機能要件テストのログに残している
+    measurement: |-
+      常駐中・ローカルの Whisper（GPU）・モデル読み込み済みで、約 10 秒話してホットキーで止めてから貼り付くまでを新旧それぞれ 20 回、実機で測る。
+      新しい構成は build_handlers で配線した SessionManager を、マイクの入力と貼り付けのキーだけを差し替えて通し、刷新前と同じ録音・設定・用語集（`tests/nfr/fixtures/`）で測る。
+      `--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     tests:
       - name: test_paste_latency
         summary: 録音を止めてから貼り付けのキーを押す直前までの中央値が決定値以下である
-        condition: 固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda・int8）と用語集（`tests/nfr/fixtures/yogo.csv`。`config/yogo.sample.csv` と同じ）で build_handlers を一時フォルダの配置先で配線し、モデルの読み込みを待つ。マイクの入力（open_input）は、刷新前を再測定したのと同じ録音（`tests/nfr/fixtures/recordings/latency/20261002212623.wav`）の先頭 10 秒を 1024 フレームずつ引き渡すもの、音量の操作は何もしないもの、貼り付けのキー（send_paste）は押した時刻だけを記録するものに差し替える。ホットキーの入口で録音セッションを始め、録音が 10 秒分たまったら貼り付けのみ（paste_only）で確定する。先に捨てる 1 回の後、これを 20 回続ける
+        condition: |-
+          固めた設定と用語集で、build_handlers を一時フォルダの配置先で配線し、モデルの読み込みを待つ。
+          - 設定: `tests/nfr/fixtures/whisper.env` の large-v3・cuda・int8
+          - 用語集: `tests/nfr/fixtures/yogo.csv`（`config/yogo.sample.csv` と同じ）
+
+          次のとおり差し替える。
+          - マイクの入力（open_input）: 刷新前を再測定したのと同じ録音の先頭 10 秒を 1024 フレームずつ引き渡すもの
+            （`tests/nfr/fixtures/recordings/latency/20261002212623.wav`）
+          - 音量の操作: 何もしないもの
+          - 貼り付けのキー（send_paste）: 押した時刻だけを記録するもの
+
+          ホットキーの入口で録音セッションを始め、録音が 10 秒分たまったら貼り付けのみ（paste_only）で確定する。
+          先に捨てる 1 回の後、これを 20 回続ける。
+          クリップボードは実物を書き換えるため、測る前の文字を記録して測った後に戻す。
+          録音は特性テスト（test_transcription_parity）が検出しない `recordings/latency/` に配置する。
+          `--run-e2e` が無い環境・録音が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: SessionManager.complete を呼んだ時点から、差し替えた貼り付けのキーが押された時点までを time.perf_counter で測り、20 回の生の値と中央値・最小・最大を出す
         expected: 20 回とも貼り付けのキーが押され、中央値が 1.59 秒以下
-        notes: クリップボードは実物を書き換えるため、測る前の文字を記録して測った後に戻す。録音は特性テスト（test_transcription_parity）が検出しない `recordings/latency/` に配置する。`--run-e2e` が無い環境・録音が無い環境・GPU が無い環境（Linux を含む）では skip する
     test_file: tests/nfr/test_paste_latency.py
   - id: NFR-8
     name: 文字起こしワーカーの立て直しの時間
@@ -118,15 +216,21 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/2_%E5%93%81%E8%B3%AA%E7%9B%AE%E6%A8%99.md
     value: '30'
     unit: 秒
-    rationale: '品質シナリオ 4（ワーカーが落ちてから 30 秒以内に次の録音を受け付ける）の目標。ワーカーの起動からモデルの読み込みが終わるまでの実測は、モデルのファイルが OS のキャッシュに載る前の 1 回目が 17.68 秒、キャッシュ済みは中央値 5.09 秒・最大 5.50 秒だった（[#22 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/22)。2026-10-03、Windows 11・RTX 5070）。準備を待つ上限は、目標とは別に「文字起こしワーカーの準備を待つ時間」で決める'
+    rationale: |-
+      品質シナリオ 4（ワーカーが落ちてから 30 秒以内に次の録音を受け付ける）の目標。
+      ワーカーの起動からモデルの読み込みが終わるまでの実測は、モデルのファイルが OS のキャッシュに載る前の 1 回目が 17.68 秒、キャッシュ済みは中央値 5.09 秒・最大 5.50 秒だった。
+      詳細は [#22](https://github.com/shuhei1101/voice-paste/issues/22) にある。
+      2026-10-03、Windows 11・RTX 5070。
+      準備を待つ上限は、目標とは別に「文字起こしワーカーの準備を待つ時間」で決める
     measurement: 文字起こしの途中でワーカーを止め、常駐が止まらず録音が履歴に残り、決定値以内に次の録音を受け付けることを実機で測る
     tests:
       - name: test_worker_recovery_time
         summary: 新しい構成のワーカーの起動からモデルの読み込みが終わるまでが決定値以内である
-        condition: 固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で WhisperWorkerClient を作り、start → stop を 20 回続ける
+        condition: |-
+          固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で WhisperWorkerClient を作り、start → stop を 20 回続ける。
+          `tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 毎回の start（ワーカーの起動から ready を受けるまで）の時間（秒）を測り、生の値と中央値・最大を出す
         expected: 20 回とも ready を受け、最大が 30 秒以内
-        notes: '`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_worker_recovery_time.py
   - id: NFR-9
     name: 刷新の前後での起こした文字の一致
@@ -137,22 +241,34 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/blob/develop/docs/pr/12/%E6%96%B9%E9%87%9D%E6%B1%BA%E3%82%81/2_%E5%93%81%E8%B3%AA%E7%9B%AE%E6%A8%99.md
     value: '10'
     unit: 件
-    rationale: '品質シナリオ 2。履歴から選んだ長さの違う録音 10 件（3.0〜140.8 秒）で、補正後の文字が刷新前（voice_paste_legacy）が返却した文字と 10 件一致する。録音・用語集・設定・期待値は git 管理外の `tests/nfr/fixtures/` に配置する（作り方は PR [#27 今のコードを voice_paste_legacy へ移し、刷新前の値を測って特性テストを固める](https://github.com/shuhei1101/voice-paste/issues/27) の docs/pr/27/常駐アプリ.md の `## テスト結果`）'
-    measurement: '[#15 今のコードを voice_paste_legacy へ移し、刷新前の値を測って特性テストを固める](https://github.com/shuhei1101/voice-paste/issues/15) の特性テストを新しい構成で回す（一致しない件は差分を記録する）'
+    rationale: |-
+      品質シナリオ 2。
+      履歴から選んだ長さの違う録音 10 件（3.0〜140.8 秒）で、補正後の文字が刷新前（voice_paste_legacy）が返却した文字と 10 件一致する。
+      録音・用語集・設定・期待値は git 管理外の `tests/nfr/fixtures/` に配置する。
+      作り方は PR [#27](https://github.com/shuhei1101/voice-paste/issues/27) の docs/pr/27/常駐アプリ.md の `## テスト結果` にある
+    measurement: "[#15](https://github.com/shuhei1101/voice-paste/issues/15) の特性テストを新しい構成で回す（一致しない件は差分を記録する）"
     test_file: tests/nfr/test_transcription_parity.py
     tests:
       - name: test_transcription_parity_when_history_recordings
         summary: 履歴から選んだ録音を、固めた用語集と設定で起こして補正した文字が、刷新前の実装が同じ入力で返却した文字と一致する
-        condition: 履歴から選んでローカルのエンジンで起こした 10 件の録音と、コピーした時点で有効になっている用語集と `.env` の文字起こしの設定を `tests/nfr/fixtures/` へコピーし、その用語集と設定で新しい構成の文字起こし（文字起こしワーカーの窓口と transcribe、ローカルの Whisper（GPU））で起こし、新しい構成の補正（load_glossary・apply_glossary）で補正する。期待値は、同じ録音・用語集・設定で `voice_paste_legacy` が返却した文字を `tests/nfr/fixtures/` に固めたもの
+        condition: |-
+          次を `tests/nfr/fixtures/` へコピーする。
+          - 履歴から選んでローカルのエンジンで起こした 10 件の録音
+          - コピーした時点で有効になっている用語集と `.env` の文字起こしの設定
+
+          その用語集と設定で新しい構成の文字起こしで起こす（文字起こしワーカーの窓口と transcribe、ローカルの Whisper（GPU））。
+          新しい構成の補正（load_glossary・apply_glossary）で補正する。
+          期待値は、同じ録音・用語集・設定で `voice_paste_legacy` が返却した文字を `tests/nfr/fixtures/` に固めたもの。
+          Windows の GPU と `tests/nfr/fixtures/` の録音が要り、どちらかが無い環境（Linux を含む）では skip する。履歴の文字は録音を選ぶときの目安にだけ使う
         measurement: 10 件それぞれで、起こして補正した文字と固めた期待値を比べ、一致した件数を数える（一致しない件は差分を記録する）
         expected: 10 件中 10 件が一致する
-        notes: Windows の GPU と `tests/nfr/fixtures/` の録音が要り、どちらかが無い環境（Linux を含む）では skip する。履歴の文字は録音を選ぶときの目安にだけ使う
       - name: test_transcription_parity_when_correction_only
         summary: 用語集の補正だけを切り出し、決まった入力に決まった出力を返却する
-        condition: 誤変換を含む決まった入力の文字列と、`tests/nfr/fixtures/` へコピーした用語集を与え、新しい構成の補正（load_glossary・apply_glossary）で補正する。録音と Whisper は使用しない
+        condition: |-
+          誤変換を含む決まった入力の文字列と、`tests/nfr/fixtures/` へコピーした用語集を与え、新しい構成の補正（load_glossary・apply_glossary）で補正する。録音と Whisper は使用しない。
+          `tests/nfr/fixtures/` の用語集が無い環境では skip する
         measurement: 入力ごとに補正の関数を呼び、返った文字をあらかじめ決めた出力と比べる
         expected: すべての入力で、返った文字が決めた出力と完全に一致する
-        notes: '`tests/nfr/fixtures/` の用語集が無い環境では skip する'
   - id: NFR-10
     name: 返送のタイムアウトと再送
     english_name: callback_retry
@@ -160,9 +276,21 @@ requirements:
     external_constraint: エンドポイントは受け取ってから 1 秒以内に 2xx を返却する（インターフェース定義『呼び出し元へ返す』の取り決め）
     source_kind: ユーザー要望
     value: タイムアウト 5 秒・再送 3 回・間隔の基数 1 秒
-    rationale: '規約『資源の値の決め方』で導く。下流（呼び出し元のエンドポイント）は利用者ごとに違い実測できないため、公開仕様の値（インターフェース定義『呼び出し元へ返す』の取り決めの 1 秒）に、受け取る側の遅れの余裕を加える。待てる時間はユーザーの判断で確定した（[#457 の回答](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365)）。再送は 1 層だけで、回数に上限を設け、指数バックオフとフルジッター（再送の n 回目の前に、0 以上、基数 × 2^(n−1) 以下の乱数の秒数を待つ）にする。コールバック先の回復にかかる時間の実測が無いため、間隔の基数は仮に 1 秒とする。各回のタイムアウトと待ちの合計の間（最長 27 秒）は、返送中の録音セッションが残り、次の開始を 409 で断る。エンドポイントが 2xx を返却する前にタイムアウトすると同じ中身が再送される（エンドポイントは session_id で重複を見分ける取り決め）'
+    rationale: |-
+      規約『資源の値の決め方』で導く。
+      下流（呼び出し元のエンドポイント）は利用者ごとに違い実測できないため、公開仕様の値（インターフェース定義『呼び出し元へ返す』の取り決めの 1 秒）に、受け取る側の遅れの余裕を加える。
+      待てる時間はユーザーの判断で確定した（[#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365)）。
+      再送は 1 層だけで、回数に上限を設け、指数バックオフとフルジッター（再送の n 回目の前に、0 以上、基数 × 2^(n−1) 以下の乱数の秒数を待つ）にする。
+      コールバック先の回復にかかる時間の実測が無いため、間隔の基数は仮に 1 秒とする。
+      各回のタイムアウトと待ちの合計の間（最長 27 秒）は、返送中の録音セッションが残り、次の開始を 409 で断る。
+      エンドポイントが 2xx を返却する前にタイムアウトすると同じ中身が再送される（エンドポイントは session_id で重複を見分ける取り決め）
     overflow: 再送しても届かなければログに書き込んで終える（履歴は残る）
-    measurement: '結合テストで、127.0.0.1 のテスト用のエンドポイントが 1 秒待ってから 2xx を返却するときに再送されず 1 回で届くことを確認する。参考の実測（2026-10-02、Windows 11・Python 3.14.3・httpx 0.28.1）: 同じプロセスの 204 を返却するだけのエンドポイントへの POST は 15,000 回で p50 1.00 ms・p99.9 26.05 ms・最大 62.58 ms（loopback の往復の分だけで、エンドポイントの処理の時間を含まない）'
+    measurement: |-
+      結合テストで、127.0.0.1 のテスト用のエンドポイントが 1 秒待ってから 2xx を返却するときに再送されず 1 回で届くことを確認する。
+      参考の実測（2026-10-02、Windows 11・Python 3.14.3・httpx 0.28.1）は次のとおり。
+      同じプロセスの 204 を返却するだけのエンドポイントへの POST 15,000 回で、
+      p50 1.00 ms・p99.9 26.05 ms・最大 62.58 ms だった。
+      loopback の往復の分だけで、エンドポイントの処理の時間を含まない。
     breakdown:
       - part: エンドポイントが 2xx を返却するまでの取り決め
         value: 1 秒
@@ -207,9 +335,18 @@ requirements:
     tests:
       - name: test_output_extensibility
         summary: 試しの出力先を OUTPUTS の並びへの登録だけで追加すると、設定の読み書き・確定のホットキー・設定画面の欄・録音の画面のボタン・届けに乗る
-        condition: 'OUTPUTS の後ろに、試しの設定のモデル（ID try_output・hotkey <ctrl>+<alt>+t・delay_sec: float = 1.0）と handler・inject を持つ OutputSpec を追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。src/ のファイルは変えない'
+        condition: |-
+          OUTPUTS の後ろに、試しの設定のモデルと handler・inject を持つ OutputSpec を追加する。
+          試しの設定のモデルは、ID try_output・hotkey <ctrl>+<alt>+t・delay_sec: float = 1.0 を持つ。
+          追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。
+          src/ のファイルは変えない
         measurement: 既定の設定を一時フォルダに書き込んで再読み込みし、build_hotkey_bindings・設定画面・録音の画面（offscreen）・deliver にその設定を引き渡す
-        expected: 再読み込みした設定の outputs の最後が試しの出力先（delay_sec 1.0）、<ctrl>+<alt>+t がホットキーに登録され、設定画面に outputs[3].enabled・outputs[3].hotkey・outputs[3].delay_sec の欄があり、録音の画面に試しの出力先のボタンが出て、output_id=try_output で deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
+        expected: |-
+          再読み込みした設定の outputs の最後が試しの出力先（delay_sec 1.0）である。
+          <ctrl>+<alt>+t がホットキーに登録される。
+          設定画面に outputs[3].enabled・outputs[3].hotkey・outputs[3].delay_sec の欄があり、
+          録音の画面に試しの出力先のボタンが出る。
+          output_id=try_output で deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
   - id: NFR-13
     name: 音量の操作のライブラリの変化の検知
     english_name: volume_contract_detection
@@ -220,7 +357,9 @@ requirements:
     value: '100'
     unit: '%'
     rationale: 品質シナリオ 7。pycaw を == で固定し、バージョンを上げたら Windows の実機で契約テストを回して API の変化を全て検知する
-    measurement: 音量のアダプタの契約テスト（lower_volume・restore_volume の疎通テスト。`tests/external/voice_paste/integrations/volume/test_adapter.py`）を `--run-external` を付けて Windows の実機で回す
+    measurement: |-
+      音量のアダプタの契約テスト（lower_volume・restore_volume の疎通テスト）を `--run-external` を付けて Windows の実機で回す。
+      テストは `tests/external/voice_paste/integrations/volume/test_adapter.py` である。
   - id: NFR-14
     name: 文字起こしワーカーの終わりを待つ時間
     english_name: worker_stop_timeout
@@ -229,16 +368,24 @@ requirements:
     source_kind: 制限なし
     value: '5'
     unit: 秒
-    rationale: '常駐の終了時に標準入力を閉じてからワーカーが終わるまでと、terminate してから終わるまでを待つ時間。実測は中央値 0.26 秒・最大 0.81 秒だった（[#22 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/issues/22)。2026-10-03、Windows 11・RTX 5070）。規約『資源値の決め方』の「値の妥当性」で、ほかの処理と重なって遅くなる場合の余裕を加える。過ぎた場合は次の停止の方法へ進むのみで、データは失われない。設定の `transcription.local_whisper.timeouts.stop_sec` の既定値'
+    rationale: |-
+      常駐の終了時に標準入力を閉じてからワーカーが終わるまでと、terminate してから終わるまでを待つ時間。
+      実測は中央値 0.26 秒・最大 0.81 秒だった。
+      詳細は [#22](https://github.com/shuhei1101/voice-paste/issues/22) にある。
+      2026-10-03、Windows 11・RTX 5070。
+      規約『資源値の決め方』の「値の妥当性」で、ほかの処理と重なって遅くなる場合の余裕を加える。
+      過ぎた場合は次の停止の方法へ進むのみで、データは失われない。
+      設定の `transcription.local_whisper.timeouts.stop_sec` の既定値
     measurement: モデルを読み込んだワーカーの標準入力を閉じてからプロセスが終わるまでと、terminate から終わるまでを実機で測る
     overflow: 標準入力を閉じて待ちきれなければ terminate、さらに同じ時間待って終わらなければ kill する
     tests:
       - name: test_worker_stop_timeout
         summary: モデルを読み込んだワーカーが、標準入力を閉じてから決定値以内に終わる
-        condition: 固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で WhisperWorkerClient を start しては標準入力を閉じることを 20 回続ける
+        condition: |-
+          固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で WhisperWorkerClient を start しては標準入力を閉じることを 20 回続ける。
+          `tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 毎回、標準入力を閉じてからワーカーのプロセスが終わるまでの時間（秒）を測り、生の値と中央値・最大を出す
         expected: 20 回とも terminate せずに終わり、最大が 5 秒以内
-        notes: '`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_worker_stop_timeout.py
   - id: NFR-15
     name: 前の常駐サービスの終わりを待つ時間
@@ -248,8 +395,19 @@ requirements:
     source_kind: 制限なし
     value: '30'
     unit: 秒
-    rationale: 'ショートカットから起動したときに前の常駐サービスが動いていれば、終わるよう頼んで単一インスタンスの排他が放されるのを待つ上限。規約『資源値の決め方』の「値の妥当性」で、内側の上限を合計せず、処理全体の実測から決める。実測は、前が待機中なら最大 0.81 秒、モデルの読み込み中なら最大 12.64 秒（[#41 起動を作り直した新しい構成へ切り替える](https://github.com/shuhei1101/voice-paste/pull/41)。2026-10-03）、実運用は 4 回で最大 2.5 秒（2026-12-21〜12-26）だった。過ぎると新しい常駐サービスが起動を中止するため、最大の 2 倍以上にする。待つ間は、起動し直した利用者が、トレイも通知も無い状態で待つ。設定の `service.timeouts.previous_exit_sec` の既定値'
-    measurement: 実機で常駐サービスが動いている状態から同じ置き場所でもう 1 つ起動し、終わるよう頼んでから単一インスタンスの排他（Windows は名前付きミューテックス、Linux はロックファイルの flock）を取れるまでを測る。決定値は OS で分けない。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
+    rationale: |-
+      ショートカットから起動したときに前の常駐サービスが動いていれば、終わるよう頼んで単一インスタンスの排他が放されるのを待つ上限。
+      規約『資源値の決め方』の「値の妥当性」で、内側の上限を合計せず、処理全体の実測から決める。
+      実測は、前が待機中なら最大 0.81 秒、モデルの読み込み中なら最大 12.64 秒だった
+      （[#41](https://github.com/shuhei1101/voice-paste/pull/41)。2026-10-03）。
+      実運用は 4 回で最大 2.5 秒（2026-12-21〜12-26）だった。
+      過ぎると新しい常駐サービスが起動を中止するため、最大の 2 倍以上にする。
+      待つ間は、起動し直した利用者が、トレイも通知も無い状態で待つ。
+      設定の `service.timeouts.previous_exit_sec` の既定値
+    measurement: |-
+      実機で常駐サービスが動いている状態から同じ置き場所でもう 1 つ起動し、終わるよう頼んでから単一インスタンスの排他（Windows は名前付きミューテックス、Linux はロックファイルの flock）を取れるまでを測る。
+      決定値は OS で分けない。
+      `--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     overflow: 上限までに排他を取れなければ、新しいプロセスは起動に失敗した理由をログに書き込んで終わる（前のプロセスを番号で強制終了しない）
     breakdown:
       - part: 処理全体の実測の最大
@@ -264,16 +422,25 @@ requirements:
     tests:
       - name: test_single_instance_timeout
         summary: 常駐中に同じ置き場所でもう 1 つ起動すると、前の常駐サービスが終わり、決定値以内に後のプロセスが排他を取る
-        condition: 固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で `python -m voice_paste --data-dir {一時フォルダ}` を起動して待機中（トークンのファイルが書き込まれる）を待ち、同じ `--data-dir` でもう 1 つ起動する。これを 10 回続ける
+        condition: |-
+          固めた設定（`tests/nfr/fixtures/whisper.env` の large-v3・cuda）で、
+           `python -m voice_paste --data-dir {一時フォルダ}` を起動し、
+          待機中（トークンのファイルが書き込まれる）になるのを待つ。
+          同じ `--data-dir` でもう 1 つ起動する。
+          これを 10 回続ける。
+          `--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 後のプロセスのログの「前の常駐サービスに終わるよう頼んだ」から「単一インスタンスを確保した」までの時間（秒）を測り、生の値と中央値・最大を出す。前のプロセスが終わったことも確認する
         expected: 10 回とも前のプロセスが終わって後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 30 秒以内
-        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
       - name: test_single_instance_timeout_when_previous_starting
         summary: 前の常駐サービスがモデルの読み込み中でも、決定値以内に入れ替わり、常駐サービスが 0 個にならない
-        condition: 固めた設定で `python -m voice_paste --data-dir {一時フォルダ}` を起動し、ログに「単一インスタンスを確保した」が出た直後（トークンのファイルが書き込まれる前の、モデルの読み込み中）に同じ `--data-dir` でもう 1 つ起動する。これを 5 回続ける
+        condition: |-
+          固めた設定で `python -m voice_paste --data-dir {一時フォルダ}` を起動する。
+          ログに「単一インスタンスを確保した」が出た直後に、同じ `--data-dir` でもう 1 つ起動する。
+          直後は、トークンのファイルが書き込まれる前の、モデルの読み込み中を指す。
+          これを 5 回続ける。
+          `--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 後のプロセスのログの「前の常駐サービスに終わるよう頼んだ」から「単一インスタンスを確保した」までの時間（秒）を測り、生の値と中央値・最大を出す
         expected: 5 回とも後のプロセスが待機中になり、常駐サービスのプロセスが 1 つだけで、最大が 30 秒以内
-        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_single_instance_timeout.py
   - id: NFR-16
     name: エンドポイントへ送信するときのタイムアウト
@@ -284,7 +451,19 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365
     value: 既定 5 秒・設定できる範囲 0.5〜600 秒
     unit: 秒
-    rationale: '規約『資源の値の決め方』で導く。エンドポイントは利用者ごとに違い実測できないため、既定値は公開仕様の値（呼び出し元へ返却すると同じ取り決めの 1 秒）に、受け取る側の遅れの余裕を加える（「返送のタイムアウトと再送」と同じ導き方）。外のエンドポイントはこの取り決めを守らないので、設定で延ばせるようにする。上限はユーザーが待てる時間として 600 秒と決めた（[#457 の回答](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。ホットキー・トレイの録音は届け終えるまで待機中に戻らず、その間は次の録音を始められない。下限は、127.0.0.1 の往復だけの実測の最大 62.58 ms に余裕 50% を加算した約 94 ms を上回り、エンドポイントの処理の分も含めて誤って届かない扱いにならないよう、設定画面の欄の刻みと同じ 0.5 秒にする。届かなければ再送しない（インターフェース定義『設定のエンドポイントへ送信する』）'
+    rationale: |-
+      規約『資源の値の決め方』で導く。
+      エンドポイントは利用者ごとに違い実測できないため、既定値は公開仕様の値（呼び出し元へ返却すると同じ取り決めの 1 秒）に、受け取る側の遅れの余裕を加える（「返送のタイムアウトと再送」と同じ導き方）。
+      外のエンドポイントはこの取り決めを守らないので、設定で延ばせるようにする。
+      上限はユーザーが待てる時間として 600 秒と決めた（[#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。
+      ホットキー・トレイの録音は届け終えるまで待機中に戻らず、その間は次の録音を始められない。
+      下限は、127.0.0.1 の往復だけの実測の最大 62.58 ms に余裕 50% を加算した約 94 ms を上回り、エンドポイントの処理の分も含めて誤って届かない扱いにならないよう、設定画面の欄の刻みと同じ 0.5 秒にする。
+      届かなければ再送しない（インターフェース定義『設定のエンドポイントへ送信する』）
+      内訳「上限」の補足は次のとおり。
+      ユーザーが待てる時間（[#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。
+      届け終えるまで次の録音を始められない時間の上限
+      内訳「下限」の補足は次のとおり。
+      127.0.0.1 の往復の実測の最大 62.58 ms（「返送のタイムアウトと再送」の測り方）に余裕 50% を加算した約 94 ms を上回り、設定画面の欄の刻みとそろえる
     overflow: 設定の秒数で届かなければ再送せず DeliveryError にし、トレイで通知してログに理由を書き込む。範囲の外の値は設定の確認が断り、保存できない
     measurement: 結合テストで、127.0.0.1 のテスト用のエンドポイントが 1 秒待ってから 2xx を返却するときに既定の秒数で 1 回で届き、設定の秒数より遅く返却するときに DeliveryError になることを確認する
     breakdown:
@@ -296,10 +475,11 @@ requirements:
         notes: 「返送のタイムアウトと再送」と同じ値
       - part: 上限
         value: 600 秒
-        notes: 'ユーザーが待てる時間（[#457 の回答](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。届け終えるまで次の録音を始められない時間の上限'
+        notes: |-
+          根拠に記載する
       - part: 下限
         value: 0.5 秒
-        notes: 127.0.0.1 の往復の実測の最大 62.58 ms（「返送のタイムアウトと再送」の測り方）に余裕 50% を加算した約 94 ms を上回り、設定画面の欄の刻みとそろえる
+        notes: 根拠に記載する
   - id: NFR-17
     name: 連続録音の録音セッションの上限時間
     english_name: continuous_session_limit
@@ -309,17 +489,43 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/43
     value: '14400'
     unit: 秒
-    rationale: 呼び出し元が完了を呼ばないまま落ちても、マイクが開いたままホットキーと API を塞ぎ続けないように、この時間で解く。連続録音は区間ごとに切り出して手放すため、貯める録音は区間の最大の長さ（20 秒に前の余白を加算して 20.3 秒、0.65 MB）までで、録音セッションの長さでは増えない。そのため 1 回の録音向けの API の録音セッションの上限時間（600 秒）は適用せず、想定する使用方法（[#1 音声入力を固めるサービスへ作り直し、ほかのシステムから文字起こしを使えるようにする](https://github.com/shuhei1101/voice-paste/issues/1) のゲーム実況の配信で配信者の声を常時録音する）の 1 回の配信の長さを覆う 4 時間を既定にする。配信の長さは使用する側ごとに違うため、設定（api.continuous.session_limit_sec）で変えられる。履歴を残す設定では区間の録音が履歴に残り、4 時間話し続けると最大で 460 MB（16 kHz・モノラル・16 bit）になる（削除するのは履歴の保持日数）
+    rationale: |-
+      呼び出し元が完了を呼ばないまま落ちても、マイクが開いたままホットキーと API を塞ぎ続けないように、この時間で解く。
+      連続録音は区間ごとに切り出して手放すため、貯める録音は区間の最大の長さ（20 秒に前の余白を加算して 20.3 秒、0.65 MB）までで、録音セッションの長さでは増えない。
+      そのため 1 回の録音向けの API の録音セッションの上限時間（600 秒）は適用しない。
+      想定する使用方法は、ゲーム実況の配信で配信者の声を常時録音することである（[#1](https://github.com/shuhei1101/voice-paste/issues/1)）。
+      1 回の配信の長さを覆う 4 時間を既定にする。
+      配信の長さは使用する側ごとに違うため、設定（api.continuous.session_limit_sec）で変えられる。
+      履歴を残す設定では区間の録音が履歴に残り、4 時間話し続けると最大で 460 MB（16 kHz・モノラル・16 bit）になる（削除するのは履歴の保持日数）
     overflow: 上限で打ち切り、区間に切り出していない話し声を最後の区間として起こして届けた後、コールバック先へ truncated と区間の数を送信する（上限で打ち切る）
-    measurement: 録音の入力を、テストの中で書き出した WAV（話し声の後に無音が続く）を実時間で供給するものに、システム音量を何もしないものに差し替えた録音機で（実機のマイクを開かない）、連続録音の上限時間を 3 秒に差し替えた SessionManager を上限のタイマーで回し、打ち切られてコールバック先へ truncated と区間の数が届くことを確認する。`--run-e2e` を付けて実行する（Windows 11）
+    measurement: |-
+      録音機を差し替え、実機のマイクを開かない。
+      - 録音の入力: テストの中で書き出した WAV（話し声の後に無音が続く）を実時間で供給するもの
+      - システム音量: 何もしないもの
+
+      連続録音の上限時間を 3 秒に差し替えた SessionManager を上限のタイマーで回す。
+      打ち切られてコールバック先へ truncated と区間の数が届くことを確認する。
+      `--run-e2e` を付けて実行する（Windows 11）
     test_file: tests/nfr/test_continuous_session_limit.py
     tests:
       - name: test_continuous_session_limit
         summary: 完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く
-        condition: 連続録音の上限時間を 3 秒に差し替えた SessionManager を、録音の入力を 1 秒の話し声の後に無音が続く WAV を実時間で供給するものに、システム音量を何もしないものに差し替えた録音機と上限のタイマー（1 秒ごと）で動かし、continuous=true で API の録音セッションを始めて完了を呼ばない。コールバック先は 127.0.0.1 のテスト用のエンドポイント
+        condition: |-
+          連続録音の上限時間を 3 秒に差し替えた SessionManager を、差し替えた録音機と上限のタイマー（1 秒ごと）で動かす。
+          - 録音の入力:  1 秒の話し声の後に無音が続く WAV を実時間で供給するもの
+          - システム音量: 何もしないもの
+
+          continuous=true で API の録音セッションを始めて完了を呼ばない。
+          コールバック先は 127.0.0.1 のテスト用のエンドポイント。
+          --run-e2e が無い環境では skip する
         measurement: 開始から終わりの返送が届くまでの時間と、届いた返送の中身を記録する
-        expected: 終わりの返送が上限時間（3 秒）以上、上限時間 + 確認する間隔（1 秒）+ 区切ってから返送が届くまでの時間の決定値（4 秒）以内に届いて result=truncated・segment_count=1 で、その前に segment_number=1 の返送が届いている。続けて呼んだ開始が 202 になる
-        notes: --run-e2e が無い環境では skip する
+        expected: |-
+          終わりのコールバックが、次の範囲で届く。
+          - 上限時間（3 秒）以上
+          - 上限時間 + 確認する間隔（1 秒）+ 区切ってからコールバックが届くまでの時間の決定値（4 秒）以内
+
+          result=truncated・segment_count=1 で、その前に segment_number=1 のコールバックが届いている。
+          続けて呼んだ開始が 202 になる
     status: planned
   - id: NFR-18
     name: 区間の最大の長さ
@@ -330,17 +536,29 @@ requirements:
     source: LIB-8#
     value: '20'
     unit: 秒
-    rationale: '無音が来ないまま話し続けても、区切ってから返送が届くまでの時間の決定値（4 秒）に収まるように、この長さで区切る。PoC（[#80 PoC: 録音を止めずに Silero VAD で区切り、区間ごとの文字起こしが追いつくかを確かめる](https://github.com/shuhei1101/voice-paste/issues/80)）は 30 秒で区切り、28.3 秒の区間を区切ってから文字が出るまで 2.53 秒だったが、非機能要件テスト（[#78 API で連続して録音し、無音で区切った単位ごとに順に文字に起こして返送先へ渡す](https://github.com/shuhei1101/voice-paste/issues/78)、2026-10-10、Windows 11・RTX 5070）では 30.1 秒の区間が 3.24〜3.75 秒かかり、20 秒にすると 18〜19 秒の区間で 2.0〜3.5 秒だった。そのため 20 秒にする。区間の長さは、話し声の前の余白（SEGMENT_PAD_SEC、0.3 秒）を加算して最大 20.3 秒になり、Whisper の 1 窓（30 秒）に収まる。区切りが増える分、短い無音が無い所では言葉の途中で切れることが増える'
+    rationale: |-
+      無音が来ないまま話し続けても、区切ってから返送が届くまでの時間の決定値（4 秒）に収まるように、この長さで区切る。
+      PoC（[#80](https://github.com/shuhei1101/voice-paste/issues/80)）は 30 秒で区切った。
+      28.3 秒の区間を区切ってから文字が出るまで 2.53 秒だった。
+      非機能要件テスト（[#78](https://github.com/shuhei1101/voice-paste/issues/78)、2026-10-10、Windows 11・RTX 5070）では、
+      30.1 秒の区間が 3.24〜3.75 秒かかった。
+      20 秒にすると 18〜19 秒の区間で 2.0〜3.5 秒だった。
+      そのため 20 秒にする。
+      区間の長さは、話し声の前の余白（SEGMENT_PAD_SEC、0.3 秒）を加算して最大 20.3 秒になり、Whisper の 1 窓（30 秒）に収まる。
+      区切りが増える分、短い無音が無い所では言葉の途中で切れることが増える
     overflow: 直近の短い無音の中（無ければその位置）で区切る。言葉の途中で切れることがある
     measurement: 区切りの部品に、区切りの無音の長さに届かない間だけで 20 秒を超えて話し続けた録音を供給し、切り出した区間の長さを測る（文字起こしと実機のマイクは使用しない）
     test_file: tests/nfr/test_max_segment_length.py
     tests:
       - name: test_max_segment_length
         summary: 話し続けた録音から切り出した区間が、どれも決定値に前の余白を加算した長さ以下である
-        condition: 音声合成（Windows は SAPI、Linux は Open JTalk）で、文の間を 0.5 秒以下にして 45 秒以上読み上げ続けた WAV を作り、前に 1 秒の無音を挿入して（前の余白を区間に含めるため）、区切りの部品に録音の入力と同じ大きさの塊（160〜1024 フレーム）で実行する
+        condition: |-
+          音声合成（Windows は SAPI、Linux は Open JTalk）で、文の間を 0.5 秒以下にして 45 秒以上読み上げ続けた WAV を作る。
+          前に 1 秒の無音を挿入し（前の余白を区間に含めるため）、
+          区切りの部品に録音の入力と同じ大きさの塊（160〜1024 フレーム）で実行する。
+          Windows と Linux（Ubuntu 24.04 の Xorg）の両方で実行する
         measurement: 切り出した区間ごとの長さ（秒）を測る
         expected: 区間が 2 つ以上あり、どの区間の長さも 20.3 秒（決定値 + 前の余白 0.3 秒）以下
-        notes: Windows と Linux（Ubuntu 24.04 の Xorg）の両方で実行する
     status: planned
   - id: NFR-19
     name: 区切ってから返送が届くまでの時間
@@ -351,8 +569,19 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/78#discussion_r4237300832
     value: '4'
     unit: 秒
-    rationale: '区切った区間ごとに順に引き渡すことが要望（[#43 連続して録音し、無音で区切って順に文字に起こして渡す](https://github.com/shuhei1101/voice-paste/issues/43)）の中心で、話し終えてから文字が届くまでを使用する側が待たされないようにする。PoC（[#80 PoC: 録音を止めずに Silero VAD で区切り、区間ごとの文字起こしが追いつくかを確かめる](https://github.com/shuhei1101/voice-paste/issues/80)、2026-10-09、Windows 11・RTX 5070）の成功条件の 3 秒から始めたが、非機能要件テスト（[#78 API で連続して録音し、無音で区切った単位ごとに順に文字に起こして返送先へ渡す](https://github.com/shuhei1101/voice-paste/issues/78)、2026-10-10）で区間の最大の長さを 20 秒にしても、18〜19 秒の区間の文字起こしが話した中身で 2.0〜3.5 秒にばらつき、6 回のうち 2 回で 3 秒を超えた（最大 3.46 秒）。ばらつきは区間の長さでは抑えきれないため、測った最大に余裕を加算した 4 秒にする（ユーザーの回答）。区間の最大の長さ（20 秒）より十分に短く、前の区間を起こし終える前に次の区間がたまって待ちが伸びることはない（PoC で待ち行列は常に 1 以下）。コールバック先に届かず再送するときは、返送の最長（13 秒）まで後の区間が待つ（順を保つため）'
-    measurement: 常駐中・ローカルの Whisper（GPU）・モデル読み込み済みで、録音の入力だけを差し替えた連続録音に、無音で区切る話し声と最大の長さで区切る話し声を供給し、区切った時点からコールバック先に届いた時点までを区間ごとに測る。`--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
+    rationale: |-
+      区切った区間ごとに順に引き渡すことが要望（[#43](https://github.com/shuhei1101/voice-paste/issues/43)）の中心で、話し終えてから文字が届くまでを使用する側が待たされないようにする。
+      PoC（[#80](https://github.com/shuhei1101/voice-paste/issues/80)、2026-10-09、Windows 11・RTX 5070）の
+      成功条件の 3 秒から始めた。
+      非機能要件テスト（[#78](https://github.com/shuhei1101/voice-paste/issues/78)、2026-10-10）では、区間の最大の長さを 20 秒にしても、
+      18〜19 秒の区間の文字起こしが話した中身で 2.0〜3.5 秒にばらついた。
+      6 回のうち 2 回で 3 秒を超えた（最大 3.46 秒）。
+      ばらつきは区間の長さでは抑えきれないため、測った最大に余裕を加算した 4 秒にする（ユーザーの回答）。
+      区間の最大の長さ（20 秒）より十分に短く、前の区間を起こし終える前に次の区間がたまって待ちが伸びることはない（PoC で待ち行列は常に 1 以下）。
+      コールバック先に届かず再送するときは、返送の最長（13 秒）まで後の区間が待つ（順を保つため）
+    measurement: |-
+      常駐中・ローカルの Whisper（GPU）・モデル読み込み済みで、録音の入力だけを差し替えた連続録音に、無音で区切る話し声と最大の長さで区切る話し声を供給し、区切った時点からコールバック先に届いた時点までを区間ごとに測る。
+      `--run-e2e` を付けて実行する（Windows 11・NVIDIA GPU）
     breakdown:
       - part: 区切ってから文字が出るまで
         value: 3.43 秒
@@ -369,10 +598,15 @@ requirements:
     tests:
       - name: test_segment_callback_latency
         summary: 区切ってからその区間の返送が届くまでが、どの区間も決定値以内である
-        condition: build_handlers で配線した常駐サービスをローカルの Whisper（GPU）で起動し、モデルの読み込みを待つ。録音の入力は、音声合成（Windows は SAPI）で作った、区切りの無音の長さより長い間を挟んだ 5 文の後に 45 秒以上読み上げ続ける WAV を実時間で供給するものに差し替え、continuous=true で始めて供給し終えたら完了を呼ぶ。コールバック先は 127.0.0.1 のテスト用のエンドポイント
+        condition: |-
+          build_handlers で配線した常駐サービスをローカルの Whisper（GPU）で起動し、モデルの読み込みを待つ。
+          録音の入力は、音声合成（Windows は SAPI）で作った WAV を実時間で供給するものに差し替える。
+          WAV は、区切りの無音の長さより長い間を挟んだ 5 文の後に 45 秒以上読み上げ続ける。
+          continuous=true で始めて供給し終えたら完了を呼ぶ。
+          コールバック先は 127.0.0.1 のテスト用のエンドポイント。
+          最初の区間はワーカーの温まりで遅れるため、測る前に別の連続録音で 1 区間を起こして温める。完了で閉じた最後の区間は、完了を呼んだ時点から測る。--run-e2e が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 区切った時点（常駐サービスのログ）から、同じ通し番号の返送がエンドポイントに届いた時点までを time.perf_counter の時刻で区間ごとに測る
         expected: 全ての区間で 4 秒以下
-        notes: 最初の区間はワーカーの温まりで遅れるため、測る前に別の連続録音で 1 区間を起こして温める。完了で閉じた最後の区間は、完了を呼んだ時点から測る。--run-e2e が無い環境・GPU が無い環境（Linux を含む）では skip する
     status: planned
   - id: NFR-20
     name: ブラウザの要求の応答時間
@@ -383,7 +617,19 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/92
     value: '66'
     unit: 秒
-    rationale: '`/web/` の下の各要求は、ゲートウェイが打ち切る前に返却する。ゲートウェイの 83 秒（`upstream.header_timeout_sec`）は、利用者からの本文を受け取りながら応答のヘッダーを待つ時間で、端末から本文を送信し終えるまでの時間を含む（[relay.py](https://github.com/shuhei1101/shuhdev-gateway/blob/master/src/shuhdev_gateway/relay.py) の 102〜115 行目）。外部の上限から規約『資源の値の決め方』の安全率 20% を取得して 66 秒にする。常駐アプリの受け付けは一時のファイルに書き込んでキューに追加するだけで、文字起こしの時間を応答に含めない。PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で、127.0.0.1 へ直接 95 MiB を送信し、99,614,720 バイトを一時のファイルへコピーして 0.41 秒で 202 が返った（ゲートウェイは経由していない。2026-10-23）。そのため応答時間のほとんどは端末からのアップロードの時間で、ブラウザの本文の上限を 66 秒で送信しきるには端末の上りで約 12 Mbps（100,000,000 × 8 ÷ 66）が要る。画面で録った音声は 30 分・約 100 kbps で約 22.5 MB のため、上り約 2.7 Mbps で足りる。外の端末から一時的に使用する道具で、主な使用方法は画面で録る音声のため、本文の上限は下げず、遅い回線で大きなファイルを選んだときは送信失敗にする。画面の送信のタイムアウトは、ゲートウェイのエラーを先に受け取れるよう、83 秒より長くする（「ブラウザの音声の送信を待つ時間」）'
+    rationale: |-
+      `/web/` の下の各要求は、ゲートウェイが打ち切る前に返却する。
+      ゲートウェイの 83 秒（`upstream.header_timeout_sec`）は、利用者からの本文を受け取りながら応答のヘッダーを待つ時間で、端末から本文を送信し終えるまでの時間を含む。
+      [relay.py](https://github.com/shuhei1101/shuhdev-gateway/blob/master/src/shuhdev_gateway/relay.py) の 102〜115 行目。
+      外部の上限から規約『資源の値の決め方』の安全率 20% を取得して 66 秒にする。
+      常駐アプリの受け付けは一時のファイルに書き込んでキューに追加するだけで、文字起こしの時間を応答に含めない。
+      PR [#171](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で、
+      127.0.0.1 へ直接 95 MiB を送信した（ゲートウェイは経由していない。2026-10-23）。
+      99,614,720 バイトを一時のファイルへコピーして 0.41 秒で 202 が返った。
+      そのため応答時間のほとんどは端末からのアップロードの時間で、ブラウザの本文の上限を 66 秒で送信しきるには端末の上りで約 12 Mbps（100,000,000 × 8 ÷ 66）が要る。
+      画面で録った音声は 30 分・約 100 kbps で約 22.5 MB のため、上り約 2.7 Mbps で足りる。
+      外の端末から一時的に使用する道具で、主な使用方法は画面で録る音声のため、本文の上限は下げず、遅い回線で大きなファイルを選んだときは送信失敗にする。
+      画面の送信のタイムアウトは、ゲートウェイのエラーを先に受け取れるよう、83 秒より長くする（「ブラウザの音声の送信を待つ時間」）
     breakdown:
       - part: ゲートウェイの応答待ちの上限
         value: 83 秒
@@ -401,7 +647,9 @@ requirements:
         value: 約 12 Mbps
         notes: 100,000,000 バイト × 8 ÷ 66 秒。画面で録った 30 分（約 22.5 MB）は約 2.7 Mbps
     overflow: ゲートウェイが 504 で要求を打ち切り、画面は送信失敗を出して端末内の音声を残す（遅い回線で大きなファイルを選んだとき）
-    measurement: pytest のプロセスの中で配線した常駐サービスへ、本文の上限に近い音声を `POST /web/transcriptions` で送信し、202 が返るまでを測る。常駐アプリがブラウザの文字起こしを持たない OS（Linux）では skip する
+    measurement: |-
+      pytest のプロセスの中で配線した常駐サービスへ、本文の上限に近い音声を `POST /web/transcriptions` で送信し、202 が返るまでを測る。
+      常駐アプリがブラウザの文字起こしを持たない OS（Linux）では skip する
     test_file: tests/nfr/test_web_response_time.py
     tests:
       - name: test_web_response_time
@@ -419,7 +667,13 @@ requirements:
     source: https://developers.cloudflare.com/workers/platform/limits/#request-limits
     value: '100000000'
     unit: バイト未満
-    rationale: '本文の大きさは推定ではなくバイト数で正確に数えられるため、安全率を差し引かず、100 MB を 10 進の 100,000,000 バイトと読み込んで小さい方に統一する。multipart の境界とヘッダーも本文に含めて数える。PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で、127.0.0.1 へ直接送信した 95 MiB（99,614,720 バイト）を受け付けた（Cloudflare とゲートウェイは経由していない。2026-10-23）。上限に近い大きさをゲートウェイ越しに送信するには、ブラウザの要求の応答時間の内訳の上りの速さが要る'
+    rationale: |-
+      本文の大きさは推定ではなくバイト数で正確に数えられるため、安全率を差し引かず、100 MB を 10 進の 100,000,000 バイトと読み込んで小さい方に統一する。
+      multipart の境界とヘッダーも本文に含めて数える。
+      PR [#171](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で、
+      127.0.0.1 へ直接送信した 95 MiB（99,614,720 バイト）を受け付けた
+      （Cloudflare とゲートウェイは経由していない。2026-10-23）。
+      上限に近い大きさをゲートウェイ越しに送信するには、ブラウザの要求の応答時間の内訳の上りの速さが要る
     overflow: 413 の problem+json で断り、一時のファイルもジョブも作らない
     measurement: pytest のプロセスの中で配線した常駐サービスへ、上限の前後の大きさの本文を送信する。常駐アプリがブラウザの文字起こしを持たない OS（Linux）では skip する
     test_file: tests/nfr/test_web_body_limit.py
@@ -444,7 +698,9 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/92
     value: '30'
     unit: 分
-    rationale: 'Issue [#92 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを足す](https://github.com/shuhei1101/voice-paste/issues/92) の要望の値。Edge の AAC（約 100 kbps）で録っても 30 分で約 22.5 MB で、ブラウザの本文の上限に収まる'
+    rationale: |-
+      Issue [#92](https://github.com/shuhei1101/voice-paste/issues/92) の要望の値。
+      Edge の AAC（約 100 kbps）で録っても 30 分で約 22.5 MB で、ブラウザの本文の上限に収まる
     overflow: 画面が録音を止め、そこまでの音声を端末に残して送信する（ブラウザから音声を送信する の上限のシナリオ）
     measurement: E2E（ブラウザから音声を送信する の上限のシナリオ）で、画面の時計を進めて確認する
     status: planned
@@ -457,7 +713,11 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/92
     value: '32'
     unit: kbps（MediaRecorder の audioBitsPerSecond に引き渡す値）
-    rationale: 'Issue [#92 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを足す](https://github.com/shuhei1101/voice-paste/issues/92) の要望の値。実際のビットレートはブラウザが決め、PR [#171 外の端末のブラウザから音声を送って文字に起こす画面とエンドポイントを追加する](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で Edge の AAC は約 100 kbps になった（2026-10-23）。どのブラウザでも、画面の録音の上限時間の録音が本文の上限に収まればよい'
+    rationale: |-
+      Issue [#92](https://github.com/shuhei1101/voice-paste/issues/92) の要望の値。
+      実際のビットレートはブラウザが決める。
+      PR [#171](https://github.com/shuhei1101/voice-paste/issues/171) の PoC で Edge の AAC は約 100 kbps になった（2026-10-23）。
+      どのブラウザでも、画面の録音の上限時間の録音が本文の上限に収まればよい
     measurement: 実機の iPhone の Safari・iPad・Edge で 30 分録り、音声の大きさがブラウザの本文の上限未満であることを確認する
     status: planned
   - id: NFR-24
@@ -468,7 +728,9 @@ requirements:
     source_kind: 制限なし
     value: '10'
     unit: 件（文字起こし待ちと文字起こし中のジョブの合計）
-    rationale: 終わっていないジョブは音声を一時のファイルに持つため、ディスクの使用を本文の上限 × 10 件で最大 1 GB に抑える。使用するのは外の端末の利用者 1 人で、画面は 1 件ずつ録って送信するため、10 件を超えて待たせる使用方法は想定しない
+    rationale: |-
+      終わっていないジョブは音声を一時のファイルに持つため、ディスクの使用を本文の上限 × 10 件で最大 1 GB に抑える。
+      使用するのは外の端末の利用者 1 人で、画面は 1 件ずつ録って送信するため、10 件を超えて待たせる使用方法は想定しない
     overflow: 503 の problem+json で断り、画面は送信失敗を出して端末内の音声を残す
     measurement: 文字起こしのエンジンを止めたままにして音声を送信し続け、断られる件目を数える。常駐アプリがブラウザの文字起こしを持たない OS（Linux）では skip する
     test_file: tests/nfr/test_web_queue_limit.py
@@ -487,7 +749,11 @@ requirements:
     source_kind: 制限なし
     value: '100'
     unit: 件
-    rationale: 終わったジョブ（done・failed）は、画面が結果を取りに来るまで常駐サービスのメモリに持つ。画面を閉じて後で再度開いても取りに来られるように、時間では捨てず件数で古い順に捨てる。画面が残す結果の件数（10 件）の 10 倍にし、30 分の録音の文字（約 2 万字・約 60 KB）が 100 件でも約 6 MB に収まる。常駐サービスを再起動すると全て消える（起こした文字は PC の履歴に残る）
+    rationale: |-
+      終わったジョブ（done・failed）は、画面が結果を取りに来るまで常駐サービスのメモリに持つ。
+      画面を閉じて後で再度開いても取りに来られるように、時間では捨てず件数で古い順に捨てる。
+      画面が残す結果の件数（10 件）の 10 倍にし、30 分の録音の文字（約 2 万字・約 60 KB）が 100 件でも約 6 MB に収まる。
+      常駐サービスを再起動すると全て消える（起こした文字は PC の履歴に残る）
     overflow: いちばん古く終わったジョブを捨て、その結果の取得は 404 になる
     measurement: ジョブを 101 件終わらせ、最初のジョブと最後のジョブの結果を取りに行く。常駐アプリがブラウザの文字起こしを持たない OS（Linux）では skip する
     test_file: tests/nfr/test_web_finished_jobs_kept.py
@@ -502,19 +768,23 @@ requirements:
     name: ホットキーの受付の終わりを待つ時間
     english_name: hotkey_stop_timeout
     category: 可用性
-    external_constraint: Linux（Xorg）の pynput 1.8.2 は、GlobalHotKeys.stop() の後も次のキー入力が届くまでリスナーのスレッドが終わらない（python-xlib の record の応答待ち）。Windows は停止がすぐに届く
+    external_constraint: |-
+      Linux（Xorg）の pynput 1.8.2 は、GlobalHotKeys.stop() の後も次のキー入力が届くまでリスナーのスレッドが終わらない（python-xlib の record の応答待ち）。
+      Windows は停止がすぐに届く
     source_kind: 外部ライブラリの制限
     source: https://github.com/shuhei1101/voice-paste/pull/202#discussion_r4396904459
     value: '0.5'
     unit: 秒
-    rationale: スレッドの終わりを待つのは、設定画面を開くとき・張り直すとき・終了の片付けで、いずれもメインスレッドを塞ぐ。Windows の待ちの実測が無いため、メインスレッドを塞いでも操作の応答が遅れて見えにくい 0.5 秒を仮に配置し、実装の工程で Windows の stop から join が戻るまでを測って、その p99.9 に 50% の余裕を加えても 0.5 秒に収まることを確認する。上限で手放したスレッドは daemon で、次のキー入力で終わり、プロセスの終了を妨げない。設定の `hotkeys.timeouts.stop_sec` の既定値
+    rationale: |-
+      スレッドの終わりを待つのは、設定画面を開くとき・張り直すとき・終了の片付けで、いずれもメインスレッドを塞ぐ。
+      Windows の待ちの実測が無いため、
+      メインスレッドを塞いでも操作の応答が遅れて見えにくい 0.5 秒を仮に配置する。
+      実装の工程で Windows の stop から join が戻るまでを測り、
+      その p99.9 に 50% の余裕を加えても 0.5 秒に収まることを確認する。
+      上限で手放したスレッドは daemon で、次のキー入力で終わり、プロセスの終了を妨げない。
+      設定の `hotkeys.timeouts.stop_sec` の既定値
     measurement: Windows の実機で、pynput の GlobalHotKeys を始めてから stop し、join が戻るまでの時間を 100 回測る
     overflow: 上限を過ぎたら WARNING のログを書き込み、スレッドを手放して進む
-    refs:
-      - to: MOD-33
-        item: "classes[HotkeyListener]"
-        type: references
-        when: "『常駐アプリ / ホットキーと画面 / hotkey.py』のクラス「HotkeyListener」の、受付の終わりの待ち方を確認するとき。"
     status: planned
   - id: NFR-27
     name: OpenAIの文字起こしのタイムアウトと再送
@@ -524,7 +794,19 @@ requirements:
     source_kind: 外部 API の制限
     source: https://github.com/openai/openai-python/blob/main/src/openai/_constants.py
     value: タイムアウト 600 秒・接続 10 秒・再送 2 回・間隔の基数 0.5 秒・待ちの上限 8 秒
-    rationale: タイムアウトはユーザーの判断（[#343 の回答](https://github.com/shuhei1101/voice-paste/pull/343#discussion_r4651801010)）で、公式の SDK の既定の 600 秒にする（LLM の呼び出しの設計書が待つ上限を必須にするため。[#232 の回答](https://github.com/shuhei1101/voice-paste/pull/232#discussion_r4431424473)の「向こうに任せる」の範囲で、OpenAI が決めた値を使用する）。接続のタイムアウトは、公式の SDK の既定の 5 秒に余裕を加えた 10 秒にする（[#457 の回答](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365)）。httpx の既定の 5 秒が掛からないよう、要求には両方の値を引き渡す。再送は規約『資源の値の決め方』で導く。下流（OpenAI API）の実測が無いため、公開仕様の値として公式の SDK が公開する既定値を使用する。外部疎通テストでは、約 3 秒の音声で 1.97 秒（2026-10-28、1 回）。再送は 1 層だけで、指数バックオフとフルジッター（再送の n 回目の前に、0 以上、基数 × 2^(n−1) 以下の乱数の秒数を待つ）にし、Retry-After があれば従う。文字起こしは同じ音声を再送信しても結果が変わらないため再送できる（課金は送信ごとにかかる）
+    rationale: |-
+      タイムアウトはユーザーの判断（[#343](https://github.com/shuhei1101/voice-paste/pull/343#discussion_r4651801010)）で、
+      公式の SDK の既定の 600 秒にする。
+      LLM の呼び出しの設計書が待つ上限を必須にするため、
+      [#232](https://github.com/shuhei1101/voice-paste/pull/232#discussion_r4431424473)の「向こうに任せる」の範囲で、OpenAI が決めた値を使用する。
+      接続のタイムアウトは、公式の SDK の既定の 5 秒に余裕を加えた 10 秒にする。
+      詳細は [#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070931365) にある。
+      httpx の既定の 5 秒が掛からないよう、要求には両方の値を引き渡す。
+      再送は規約『資源の値の決め方』で導く。
+      下流（OpenAI API）の実測が無いため、公開仕様の値として公式の SDK が公開する既定値を使用する。
+      外部疎通テストでは、約 3 秒の音声で 1.97 秒（2026-10-28、1 回）。
+      再送は 1 層だけで、指数バックオフとフルジッター（再送の n 回目の前に、0 以上、基数 × 2^(n−1) 以下の乱数の秒数を待つ）にし、Retry-After があれば従う。
+      文字起こしは同じ音声を再送信しても結果が変わらないため再送できる（課金は送信ごとにかかる）
     measurement: 単体テストで httpx.MockTransport に 503・タイムアウト・429 を返却させ、再送の回数と待ちを確認する。外部疎通テストで実際の応答の秒を記録する
     overflow: 再送しても失敗したら EngineError にして、文字起こしの失敗として扱う（録音は履歴に残る）
     breakdown:
@@ -567,7 +849,16 @@ requirements:
     source: https://platform.openai.com/docs/guides/speech-to-text
     value: 26,204,569 バイト以下。拡張子が mp3・mp4・mpeg・mpga・m4a・wav・webm
     unit: バイト
-    rationale: 規約『資源の値の決め方』の外部の上限がある量として、上限から要求の本文の固定の消費分と安全率を引き、送信する前に手元で確認して弾く（上限が音声のファイルではなく multipart の本文全体と比べられても超えないようにする）。形式は公開された 2 つの一覧のうち狭い方（ガイド）に合わせる。ブラウザの本文の上限（100 MB 未満）より小さいため、この値を超えるブラウザの音声は OpenAI のエンジンではジョブの失敗になる
+    rationale: |-
+      規約『資源の値の決め方』の外部の上限がある量として、上限から要求の本文の固定の消費分と安全率を引き、送信する前に手元で確認して弾く（上限が音声のファイルではなく multipart の本文全体と比べられても超えないようにする）。
+      形式は公開された 2 つの一覧のうち狭い方（ガイド）に合わせる。
+      ブラウザの本文の上限（100 MB 未満）より小さいため、この値を超えるブラウザの音声は OpenAI のエンジンではジョブの失敗になる
+      内訳「固定の消費分」の補足は次のとおり。
+      手がかりを keywords[] で引き渡すときが最も大きい。
+      手がかりの上限 222 バイト（HINT_MAX_BYTES）に 1 バイトの単語を読点（3 バイト）でつなぐと、最大 56 単語になる。
+      単語ごとのパートの境界・Content-Disposition（100 バイト未満）と、
+      model・languages[]・response_format・file の各パートのヘッダー（200 バイト未満）を含め、
+      切り上げて 8 KiB を見込む
     overflow: 送信せずに EngineError にして、文字起こしの失敗として扱う（録音は履歴に残る）
     tests:
       - name: test_openai_audio_limit_when_over
@@ -586,7 +877,8 @@ requirements:
         notes: 25 MB（25 × 1,048,576）
       - part: 固定の消費分
         value: − 8,192 バイト
-        notes: 手がかりを keywords[] で引き渡すときが最も大きい。手がかりの上限 222 バイト（HINT_MAX_BYTES）に 1 バイトの単語を読点（3 バイト）でつなぐと最大 56 単語で、単語ごとのパートの境界・Content-Disposition（100 バイト未満）と、model・languages[]・response_format・file の各パートのヘッダー（200 バイト未満）を含め、切り上げて 8 KiB を見込む
+        notes: |-
+          根拠に記載する
       - part: 安全率
         value: − 1,639 バイト
         notes: 固定の消費分の 20%（規約『資源の値の決め方』の既定値。1,638.4 を切り上げ）
@@ -599,7 +891,10 @@ requirements:
     source_kind: 外部 API の制限
     source: https://developers.openai.com/api/docs/models/gpt-transcribe
     value: 既定のモデルは gpt-transcribe。常駐アプリは料金の上限を持たない
-    rationale: 文字起こし 1 回の料金は音声の長さで決まり、利用者が契約する OpenAI のアカウントにかかる。上限は利用者が OpenAI の管理画面の利用の上限で持つ（超えると 429 が返り、再送しても失敗したら文字起こしの失敗になる）。送信し直すごとに課金されうるため、再送は一時的な失敗だけにする
+    rationale: |-
+      文字起こし 1 回の料金は音声の長さで決まり、利用者が契約する OpenAI のアカウントにかかる。
+      上限は利用者が OpenAI の管理画面の利用の上限で持つ（超えると 429 が返り、再送しても失敗したら文字起こしの失敗になる）。
+      送信し直すごとに課金されうるため、再送は一時的な失敗だけにする
     refs:
       - to: API-2
         type: references
@@ -613,7 +908,10 @@ requirements:
     source_kind: 外部ライブラリの制限
     source: https://github.com/shuhei1101/voice-paste/blob/feat/transcription/haas-engine/dev/pr/264/%E7%A2%BA%E8%AA%8D%E3%83%AD%E3%82%B0.md
     value: Windows 11 22H2 以降の端末の WSL2（Ubuntu・NVIDIA GPU・GPU のメモリの空き約 5 GB）で、ネットワークが mirrored のモード
-    rationale: Windows から WSL の 127.0.0.1 へ届くことを PoC で確認したのは mirrored のモードだけで、対象を mirrored に限るのはユーザーの判断（確認ログ）。mirrored のモードは Windows 11 22H2 以降の機能（https://learn.microsoft.com/en-us/windows/wsl/networking）。GPU のメモリは、サーバーを起動して 218 秒の音声を起こす間の nvidia-smi の増分のピークが Haas-ja-v1.5 で 4793 MiB・v1.0 で 4710 MiB（2026-12-22。#398 の PoC）
+    rationale: |-
+      Windows から WSL の 127.0.0.1 へ届くことを PoC で確認したのは mirrored のモードだけで、対象を mirrored に限るのはユーザーの判断（確認ログ）。
+      mirrored のモードは Windows 11 22H2 以降の機能（https://learn.microsoft.com/en-us/windows/wsl/networking）。
+      GPU のメモリは、サーバーを起動して 218 秒の音声を起こす間の nvidia-smi の増分のピークが Haas-ja-v1.5 で 4793 MiB・v1.0 で 4710 MiB（2026-12-22。#398 の PoC）
     measurement: PoC の実測（計画書の `## PoC 結果`）
     overflow: 環境が合わずにサーバーへ接続できないときは、終了までローカルの Whisper で起こす
     status: planned
@@ -621,11 +919,21 @@ requirements:
     name: Haasのサーバーの起動の待ち時間
     english_name: haas_server_start_timeout
     category: 耐障害
-    external_constraint: サーバーはモデルを読み込み終えてから待ち受ける。PoC の実測は WSL が起動済みで wsl.exe の起動から最初の応答まで 22.2 秒（うちモデルの読み込み 13.9 秒。1 回）。Haas-ja-v1.5 では 20.5 秒（2026-12-22。1 回）。別のポートで利用中のサーバーが動いている状態では、初回の起動が 42.7 秒、異常終了の後の再起動が 29.4 秒（2026-12-24。各 1 回。wsl.exe を使用せず start.sh を直接起動した値）。WSL が止まっている状態からの時間は測っていない
+    external_constraint: |-
+      サーバーはモデルを読み込み終えてから待ち受ける。
+      PoC の実測は WSL が起動済みで wsl.exe の起動から最初の応答まで 22.2 秒（うちモデルの読み込み 13.9 秒。1 回）。
+      Haas-ja-v1.5 では 20.5 秒（2026-12-22。1 回）。
+      別のポートで利用中のサーバーが動いている状態では、初回の起動が 42.7 秒、異常終了の後の再起動が 29.4 秒（2026-12-24。各 1 回。wsl.exe を使用せず start.sh を直接起動した値）。
+      WSL が止まっている状態からの時間は測っていない
     source_kind: PC 性能
     value: 120 秒（応答の確認の間隔 0.5 秒）
     unit: 秒
-    rationale: 実運用の実測は 10 回で中央値 24.5 秒・最大 58.4 秒だった（2026-12-21〜12-28、利用者の端末のログ）。規約『資源値の決め方』の「値の妥当性」で、最大の約 2 倍にする。60 秒は実測の最大とほぼ同じで、正常な起動が失敗する。待つ間は、起動か、再送した録音の結果を利用者が待つ。設定の `transcription.haas.timeouts.start_sec` の既定値
+    rationale: |-
+      実運用の実測は 10 回で中央値 24.5 秒・最大 58.4 秒だった（2026-12-21〜12-28、利用者の端末のログ）。
+      規約『資源値の決め方』の「値の妥当性」で、最大の約 2 倍にする。
+      60 秒は実測の最大とほぼ同じで、正常な起動が失敗する。
+      待つ間は、起動か、再送した録音の結果を利用者が待つ。
+      設定の `transcription.haas.timeouts.start_sec` の既定値
     measurement: 実装の後に、Windows の再起動の直後に常駐アプリを起動し、HaasServer.ensure_started が書き込む `[INFO]` のかかった秒を読み込む。120 秒に近ければ値を見直す
     overflow: 常駐アプリの起動時は、待ち時間までに応答が無ければ、終了までローカルの Whisper で起こし、トレイとログで通知する。起動の後に異常終了したサーバーの再起動では、その録音を文字起こしの失敗として扱い、次の録音の送信時にもう一度起動する
     refs:
@@ -637,13 +945,29 @@ requirements:
     name: Haasの文字起こしのタイムアウト
     english_name: haas_transcription_timeout
     category: 耐障害
-    external_constraint: PoC の実測は約 176 秒の音声で 0.43 秒（HTTP の往復を含む中央値）。Haas-ja-v1.5 では 218 秒の音声で 0.49 秒、計算のキャッシュが無い初回は 18.7 秒と 24.7 秒、登録音声の話者の特徴量の初回の計算は 6.9 秒（2026-12-22。1 回ずつ）。サーバーは 1 件ずつ起こす
+    external_constraint: |-
+      PoC の実測は約 176 秒の音声で 0.43 秒（HTTP の往復を含む中央値）。
+      Haas-ja-v1.5 では 218 秒の音声で 0.49 秒、計算のキャッシュが無い初回は 18.7 秒と 24.7 秒、登録音声の話者の特徴量の初回の計算は 6.9 秒（2026-12-22。1 回ずつ）。
+      サーバーは 1 件ずつ起こす
     source_kind: PC 性能
     value: 接続 10 秒・応答 200 秒・再送は、サーバーへ届かない失敗のときに 1 回
     unit: 秒
-    rationale: 規約『資源の値の決め方』の下流を待つタイムアウト。音声の最長をブラウザの本文の上限に近い 6 時間（21,600 秒）と確認して、Haas-ja-v1.5 の実測の比 0.49 / 218 で 49 秒。サーバーは 1 件ずつ起こすため前の要求の分を加えて 98 秒、初回の計算の最も長い実測の約 24 秒と話者の特徴量の初回の計算の約 7 秒を加えて 129 秒、余裕 50% を加えて 194 秒を 200 秒に切り上げた。実運用の実測は 469 回で最大 120.6 秒（サーバーの再起動を含む）で、200 秒に収まる。接続と、応答の確認・停止の要求の応答は 10 秒にする。停止の要求の応答は、サーバーの終了の処理を含んで約 2.2 秒かかり、3 秒では余裕が小さい。再送は、接続できない・応答の途中で接続が切れた失敗に限り、サーバーの応答を確認し、停止していれば再起動した後に行う。サーバーが異常終了した録音は、再起動の後に起こせた（[2026-12-24 の異常終了](https://github.com/shuhei1101/voice-paste/issues/424)）。同じ録音で異常終了を繰り返す場合に再起動を続けないよう、文字起こしワーカーの再試行と同じ 1 回にする。応答のタイムアウトとサーバーが返却した失敗は、サーバーが動いていて再起動では解消しないため再送しない。文字起こしの最長は内訳のとおりで、文字起こしの終わりを待つ側（録音セッション・ブラウザの音声のジョブ・外の端末の画面の結果の取得）は待ちの上限を持たないため、外側の待ちを超えない
+    rationale: |-
+      規約『資源の値の決め方』の下流を待つタイムアウト。
+      音声の最長をブラウザの本文の上限に近い 6 時間（21,600 秒）と確認して、Haas-ja-v1.5 の実測の比 0.49 / 218 で 49 秒。
+      サーバーは 1 件ずつ起こすため前の要求の分を加えて 98 秒、初回の計算の最も長い実測の約 24 秒と話者の特徴量の初回の計算の約 7 秒を加えて 129 秒、余裕 50% を加えて 194 秒を 200 秒に切り上げた。
+      実運用の実測は 469 回で最大 120.6 秒（サーバーの再起動を含む）で、200 秒に収まる。
+      接続と、応答の確認・停止の要求の応答は 10 秒にする。
+      停止の要求の応答は、サーバーの終了の処理を含んで約 2.2 秒かかり、3 秒では余裕が小さい。
+      再送は、接続できない・応答の途中で接続が切れた失敗に限り、サーバーの応答を確認し、停止していれば再起動した後に行う。
+      サーバーが異常終了した録音は、再起動の後に起こせた（[2026-12-24 の異常終了](https://github.com/shuhei1101/voice-paste/issues/424)）。
+      同じ録音で異常終了を繰り返す場合に再起動を続けないよう、文字起こしワーカーの再試行と同じ 1 回にする。
+      応答のタイムアウトとサーバーが返却した失敗は、サーバーが動いていて再起動では解消しないため再送しない。
+      文字起こしの最長は内訳のとおりで、文字起こしの終わりを待つ側（録音セッション・ブラウザの音声のジョブ・外の端末の画面の結果の取得）は待ちの上限を持たないため、外側の待ちを超えない
     measurement: 単体テストで httpx.MockTransport にタイムアウトを返却させ、再送せずに EngineError になることを確認する。接続の失敗を返却させ、1 回のみ再送することも確認する。実測は外部疎通テストで記録する
-    overflow: 再送の前にサーバーの応答を確認し、起動の待ち時間までに応答しなければ再送せずに失敗にする。応答のタイムアウトか、再送も届かないときは EngineError にして、文字起こしの失敗として扱う（録音は履歴に残る。ローカルの Whisper へは切り戻さない）
+    overflow: |-
+      再送の前にサーバーの応答を確認し、起動の待ち時間までに応答しなければ再送せずに失敗にする。
+      応答のタイムアウトか、再送も届かないときは EngineError にして、文字起こしの失敗として扱う（録音は履歴に残る。ローカルの Whisper へは切り戻さない）
     refs:
       - to: IF-12
         type: requires
@@ -674,15 +998,34 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/362
     value: '1'
     unit: か所
-    rationale: 既存のモジュールの変更はエンジンの一覧（ENGINES）への登録だけにする。エンジンの設定のモデル（既定値を持つ）は `integrations/{エンジン}/settings.py` に、起動の関数は `features/transcription/engines/` に新規作成し、shared/settings.py・config/defaults.yaml・main.py・設定画面は変えない
+    rationale: |-
+      既存のモジュールの変更はエンジンの一覧（ENGINES）への登録だけにする。
+      エンジンの設定のモデル（既定値を持つ）は `integrations/{エンジン}/settings.py` に、起動の関数は `features/transcription/engines/` に新規作成する。
+      shared/settings.py・config/defaults.yaml・main.py・設定画面は変えない
     measurement: 試しのエンジンを ENGINES への登録だけで追加したときに、設定・設定画面・起動・OS で出さない欄に乗ることを確認する
     test_file: tests/nfr/test_engine_extensibility.py
     tests:
       - name: test_engine_extensibility
         summary: 試しのエンジンを ENGINES の並びへの登録だけで追加すると、設定の読み書き・ポートの重なりの確認・設定画面のタブと欄・起動・OS で出さない欄に乗る
-        condition: 'ENGINES の後ろに、試しの設定のモデル（EngineSettingsBase を継ぐ。port_field が port・port: int = 47830・delay_sec: float = 1.0）と、試しの engine・stop を返却する start を持つ EngineSpec（name try_engine・title 試しのエンジン・reports_progress True・unavailable_on frozenset({OsKind.LINUX})）を追加した一覧に差し替え、main.py と同じ手順で設定のモデル・UiDeps・build_engine を組む。src/ のファイルは変えない'
-        measurement: 既定の設定（transcription.try_engine を持たない config/defaults.yaml）を一時フォルダで読み込み、transcription.engine を try_engine にして保存・再読み込みし、設定画面（offscreen）・build_engine・hidden_engine_setting_keys(OsKind.LINUX) にその設定を指定する
-        expected: 再読み込みした設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）で、port を api.port と同じ値にした設定は transcription.try_engine.port の engine_port_overlap で断られ、設定画面の transcription.engine の選択肢に「試しのエンジン」とそのタブがあり、タブに transcription.try_engine.port・transcription.try_engine.delay_sec の欄があり、build_engine が試しの engine・stop と試しの EngineSpec を返却し、hidden_engine_setting_keys(OsKind.LINUX) が transcription.try_engine.port・transcription.try_engine.delay_sec を含む
+        condition: |-
+          ENGINES の後ろに、次を持つ EngineSpec を追加した一覧に差し替える。
+          - 試しの設定のモデル（EngineSettingsBase を継ぐ。port_field が port・port: int = 47830・delay_sec: float = 1.0）
+          - 試しの engine・stop を返却する start
+          - 項目: name try_engine・title 試しのエンジン・reports_progress True・unavailable_on frozenset({OsKind.LINUX})
+
+          main.py と同じ手順で設定のモデル・UiDeps・build_engine を組む。
+          src/ のファイルは変えない
+        measurement: |-
+          既定の設定（transcription.try_engine を持たない config/defaults.yaml）を一時フォルダで読み込む。
+          transcription.engine を try_engine にして保存・再読み込みする。
+          設定画面（offscreen）・build_engine・hidden_engine_setting_keys(OsKind.LINUX) に、その設定を指定する
+        expected: |-
+          - 再読み込みした設定の transcription.try_engine が試しの設定のモデル（delay_sec 1.0）である
+          - port を api.port と同じ値にした設定は transcription.try_engine.port の engine_port_overlap で断られる
+          - 設定画面の transcription.engine の選択肢に「試しのエンジン」とそのタブがある
+          - タブに transcription.try_engine.port・transcription.try_engine.delay_sec の欄がある
+          - build_engine が試しの engine・stop と試しの EngineSpec を返却する
+          - hidden_engine_setting_keys(OsKind.LINUX) が transcription.try_engine.port・transcription.try_engine.delay_sec を含む
   - id: NFR-34
     name: プリセットの種類を追加するときに変える既存のモジュール
     english_name: preset_kind_extensibility
@@ -692,15 +1035,33 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/363
     value: '1'
     unit: か所
-    rationale: 既存のモジュールの変更はプリセットの種類の一覧（PRESET_KINDS）への登録だけにする。プリセットとオプションの設定のモデル（既定値を持つ）と届ける関数は `features/outputs/{種類}/` に新規作成し、shared/settings.py・config/defaults.yaml・main.py・設定画面・録音の画面は変えない
+    rationale: |-
+      既存のモジュールの変更はプリセットの種類の一覧（PRESET_KINDS）への登録だけにする。
+      プリセットとオプションの設定のモデル（既定値を持つ）と届ける関数は `features/outputs/{種類}/` に新規作成する。
+      shared/settings.py・config/defaults.yaml・main.py・設定画面・録音の画面は変えない
     measurement: 試しのプリセットの種類を PRESET_KINDS への登録だけで追加したときに、設定・設定画面・録音の画面・届けに乗ることを確認する
     test_file: tests/nfr/test_preset_kind_extensibility.py
     tests:
       - name: test_preset_kind_extensibility
-        summary: 試しのプリセットの種類を PRESET_KINDS の並びへの登録だけで追加すると、設定の読み書き・オプションの既定値・設定画面のタブと欄・録音の画面のボタン・届けに乗る
-        condition: 'PRESET_KINDS の後ろに、試しのプリセットの設定のモデル（PresetBase を継ぐ。kind が try_kind・url: str）とオプションのモデル（delay_sec: float = 1.0）・handler・inject を持つ PresetKindSpec（kind try_kind・title 試しの種類）を追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。src/ のファイルは変えない'
-        measurement: 既定の設定（preset_options.try_kind を持たない config/defaults.yaml）を一時フォルダで読み込み、試しの種類のプリセットを 1 件加えて保存・再読み込みし、設定画面・録音の画面（offscreen）・deliver にその設定を指定する
-        expected: 再読み込みした設定の presets の最後が試しのプリセットの設定のモデルで、preset_options.try_kind が既定値（delay_sec 1.0）で補われ、設定画面に試しの種類のタブと presets の url の欄があり、録音の画面に試しのプリセットのボタンが出て、そのプリセットで deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
+        summary: 試しのプリセットの種類を、PRESET_KINDS への登録だけで設定・画面・届ける処理に追加できる
+        condition: |-
+          PRESET_KINDS の後ろに、次を持つ PresetKindSpec（kind try_kind・title 試しの種類）を追加する。
+          - 試しのプリセットの設定のモデル（PresetBase を継ぐ。kind が try_kind・url: str）
+          - オプションのモデル（delay_sec: float = 1.0）
+          - handler・inject
+
+          追加した一覧から、main.py と同じ手順で設定のモデル・配線・UiDeps を組む。
+          src/ のファイルは変えない
+        measurement: |-
+          既定の設定（preset_options.try_kind を持たない config/defaults.yaml）を一時フォルダで読み込む。
+          試しの種類のプリセットを 1 件加えて保存・再読み込みし、
+          設定画面・録音の画面（offscreen）・deliver にその設定を指定する
+        expected: |-
+          - 再読み込みした設定の presets の最後が試しのプリセットの設定のモデルである
+          - preset_options.try_kind が既定値（delay_sec 1.0）で補われる
+          - 設定画面に試しの種類のタブと presets の url の欄がある
+          - 録音の画面に試しのプリセットのボタンが出る
+          - そのプリセットで deliver すると試しの handler が inject の引き渡したものと共に呼ばれる
   - id: NFR-35
     name: 話者分離ワーカーの準備を待つ時間
     english_name: diarization_ready_timeout
@@ -710,16 +1071,24 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/379
     value: '60'
     unit: 秒
-    rationale: 単体の実測は、モデルを取得済みの起動が 10 回の最大 8.9 秒、モデルの取得を含む最初の起動が最大 13.9 秒だった（2026-12-25、Windows 11・RTX 5070）。実運用の記録は 34.8 秒（1 回）で、単体の約 2.5 倍だった。原因は特定していない。規約『資源値の決め方』の「値の妥当性」で、実運用の値に余裕を加える。待つ間は、その録音の結果を待つ利用者と、後ろのジョブが待つ。モデルの取得が遅い回線では時間切れになるが、次の依頼で取得済みの分の続きから取得する。設定の `diarization.timeouts.ready_sec` の既定値
+    rationale: |-
+      単体の実測は、モデルを取得済みの起動が 10 回の最大 8.9 秒、モデルの取得を含む最初の起動が最大 13.9 秒だった（2026-12-25、Windows 11・RTX 5070）。
+      実運用の記録は 34.8 秒（1 回）で、単体の約 2.5 倍だった。
+      原因は特定していない。
+      規約『資源値の決め方』の「値の妥当性」で、実運用の値に余裕を加える。
+      待つ間は、その録音の結果を待つ利用者と、後ろのジョブが待つ。
+      モデルの取得が遅い回線では時間切れになるが、次の依頼で取得済みの分の続きから取得する。
+      設定の `diarization.timeouts.ready_sec` の既定値
     measurement: 実機で、モデルを取得済みの状態から話者分離ワーカーを起動して ready を受けるまでを測る
     overflow: 上限までに ready が届かなければ子プロセスを止め、その依頼を失敗にする（EngineError）。次に話者分離を指定した依頼で起動し直す
     tests:
       - name: test_diarization_ready_timeout
         summary: 話者分離ワーカーが、起動から決定値以内に ready を返却する
-        condition: 実機の子プロセスで DiarizationWorkerClient を作り、モデルを取得済みの状態で 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 10 回続ける
+        condition: |-
+          実機の子プロセスで DiarizationWorkerClient を作り、モデルを取得済みの状態で 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 10 回続ける。
+          `--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 毎回、ログの「話者分離ワーカーが立ち上がった」のかかった秒を読み込み、生の値と中央値・最大を出す
         expected: 10 回とも話者の時間の範囲が返り、最大が 60 秒以内
-        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_diarization_ready_timeout.py
   - id: NFR-36
     name: 話者分離ワーカーの終わりを待つ時間
@@ -729,16 +1098,21 @@ requirements:
     source_kind: 制限なし
     value: '5'
     unit: 秒
-    rationale: 話者分離ワーカーを止めるときに、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。実測は中央値 0.57 秒・最大 0.80 秒（2026-12-25、Windows 11・RTX 5070）、CPU をほかの処理で使い切った状態では 2.39 秒だった（2026-12-28）。「文字起こしワーカーの終わりを待つ時間」と同じ理由で、同じ値にする。設定の `diarization.timeouts.stop_sec` の既定値
+    rationale: |-
+      話者分離ワーカーを止めるときに、標準入力を閉じてから終わるまでと、terminate してから終わるまでを待つ時間。
+      実測は中央値 0.57 秒・最大 0.80 秒（2026-12-25、Windows 11・RTX 5070）、CPU をほかの処理で使い切った状態では 2.39 秒だった（2026-12-28）。
+      「文字起こしワーカーの終わりを待つ時間」と同じ理由で、同じ値にする。
+      設定の `diarization.timeouts.stop_sec` の既定値
     measurement: モデルを読み込んだ話者分離ワーカーの標準入力を閉じてからプロセスが終わるまでを実機で測る
     overflow: 標準入力を閉じて待ちきれなければ terminate、さらに同じ時間待って終わらなければ kill する
     tests:
       - name: test_diarization_worker_stop_timeout
         summary: モデルを読み込んだ話者分離ワーカーが、標準入力を閉じてから決定値以内に終わる
-        condition: 実機の子プロセスで DiarizationWorkerClient を作り、2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 20 回続ける
+        condition: |-
+          実機の子プロセスで DiarizationWorkerClient を作り、2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize してから close することを 20 回続ける。
+          `--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
         measurement: 毎回、標準入力を閉じてから子プロセスが終わるまでの時間（秒）を測り、生の値と中央値・最大を出す
         expected: 20 回とも terminate せずに終わり、最大が 5 秒以内
-        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_diarization_worker_stop_timeout.py
   - id: NFR-37
     name: 使用されない話者分離ワーカーを止めるまでの時間
@@ -749,16 +1123,30 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/376#issuecomment-7613180654
     value: 既定 30 分・設定できる範囲 1〜1440 分（使用されないかを確認する間隔 60 秒）
     unit: 分
-    rationale: 使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。設定の `diarization.idle_stop_minutes` で変えられる。確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。待機中に話者分離ワーカーが持つ量の実測は、メモリ 1,626 MiB・VRAM 632 MiB だった（2026-12-25、Windows 11・RTX 5070）
+    rationale: |-
+      使用しない間は話者分離ワーカーの GPU のメモリを空けたいというユーザーの要望。
+      PoC（[#379](https://github.com/shuhei1101/voice-paste/pull/379)）の分離の実行中の VRAM は最大 0.4 GB。
+      設定の `diarization.idle_stop_minutes` で変えられる。
+      確認の間隔は分単位の設定に対して無視できる 60 秒にし、止める遅れはこの間隔までになる。
+      待機中に話者分離ワーカーが持つ量の実測は、メモリ 1,626 MiB・VRAM 632 MiB だった（2026-12-25、Windows 11・RTX 5070）
     measurement: 実機で、話者分離ワーカーが待機中に持つメモリ・VRAM と、止めた後に空いたことを測る
     overflow: 処理中は止めず、処理を終えてから数え直す。止めた後に話者分離を指定した依頼が来たら起動し直す（その依頼は準備を待つ時間だけ遅れる）
     tests:
       - name: test_diarization_idle_stop
         summary: 使用されない時間が設定の分数を超えた話者分離ワーカーが止まり、GPU のメモリが空く
-        condition: '`diarization.idle_stop_minutes` を 1 にした常駐サービスを build_handlers で配線して起動し、外部の端末の音声の受け付けに 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize=true で 1 回送信して、結果が done になってから 150 秒待つ'
-        measurement: 結果が done になった直後と 150 秒後に、話者分離ワーカーのプロセスの有無と、そのプロセスのメモリ（RSS）・VRAM（Windows のパフォーマンスカウンター GPU Process Memory の専用メモリ。Windows の nvidia-smi はプロセスごとの使用量を返却しない）を測る
+        condition: |-
+          `diarization.idle_stop_minutes` を 1 にした常駐サービスを build_handlers で配線して起動する。
+          外部の端末の音声の受け付けに 2 人の会話の WAV（`tests/nfr/fixtures/`）を diarize=true で 1 回送信し、
+          結果が done になってから 150 秒待つ。
+          `--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する
+        measurement: |-
+          結果が done になった直後と 150 秒後に、次を測る。
+          - 話者分離ワーカーのプロセスの有無
+          - そのプロセスのメモリ（RSS）
+          - VRAM（Windows のパフォーマンスカウンター GPU Process Memory の専用メモリ）
+
+          Windows の nvidia-smi は、プロセスごとの使用量を返却しない。
         expected: done の直後は話者分離ワーカーが動いていてメモリ・VRAM の値を記録でき、150 秒後（1 分と確認の間隔 60 秒と余裕 30 秒）には話者分離ワーカーのプロセスが無く、nvidia-smi にそのプロセスが出ない
-        notes: '`--run-e2e` が無い環境・`tests/nfr/fixtures/` が無い環境・GPU が無い環境（Linux を含む）では skip する'
     test_file: tests/nfr/test_diarization_idle_stop.py
   - id: NFR-38
     name: 改行する無音の長さ
@@ -768,7 +1156,11 @@ requirements:
     source_kind: 制限なし
     value: 既定 1.0 秒・設定できる範囲 0.3〜10 秒
     unit: 秒
-    rationale: PoC（[#377](https://github.com/shuhei1101/voice-paste/pull/377)）で、1 秒以上の無音の位置の改行が正解と全て一致した（音声 1 は 9/9、音声 2 は 1/1）。合成の声では文と文の間の 1 秒以上の無音で正解に無い改行が 3 か所増えたため、既定をこれより短くしない。設定の `line_breaks.min_silence_sec` で変えられる。下限は区切る音声の最短の長さと同じにする
+    rationale: |-
+      PoC（[#377](https://github.com/shuhei1101/voice-paste/pull/377)）で、1 秒以上の無音の位置の改行が正解と全て一致した（音声 1 は 9/9、音声 2 は 1/1）。
+      合成の声では文と文の間の 1 秒以上の無音で正解に無い改行が 3 か所増えたため、既定をこれより短くしない。
+      設定の `line_breaks.min_silence_sec` で変えられる。
+      下限は区切る音声の最短の長さと同じにする
   - id: NFR-39
     name: 区切る音声の最短の長さ
     english_name: min_split_piece
@@ -778,7 +1170,10 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/pull/377
     value: '0.3'
     unit: 秒
-    rationale: 話者分離のモデルが返却する極端に短い区間でエンジンに断られないようにし、残したい最短の相づち（音声 2 の「なんだ？」0.65 秒。Nemotron-3-Diarization の区間で 0.71 秒）の区切りは残す長さにする。PoC の話者の区切りを作らない長さと同じ 0.3 秒で、音声 1 の入れ替わりは 28/28 だった。`features/transcription/splitter.py` の MIN_PIECE_SEC がこの値を使用する
+    rationale: |-
+      話者分離のモデルが返却する極端に短い区間でエンジンに断られないようにし、残したい最短の相づち（音声 2 の「なんだ？」0.65 秒。Nemotron-3-Diarization の区間で 0.71 秒）の区切りは残す長さにする。
+      PoC の話者の区切りを作らない長さと同じ 0.3 秒で、音声 1 の入れ替わりは 28/28 だった。
+      `features/transcription/splitter.py` の MIN_PIECE_SEC がこの値を使用する
     overflow: これより短い区切りは前の区切り（先頭なら次の区切り）へまとめる
   - id: NFR-40
     name: API サーバーの停止の猶予
@@ -790,8 +1185,11 @@ requirements:
     value: '3'
     unit: 秒
     rationale: |-
-      停止の処理（`ApiServerRunner.stop`）は、待ち受けのスレッドの終わりを 5 秒待つ（設定の `api.timeouts.stop_sec` の既定値）。猶予はその内側の待ちのため、猶予以外の停止の処理の実測 0.2 秒を加えても、余裕を残して収まる 3 秒にする。MCP の接続が残る場合は、停止のたびに猶予の時間を待つため、長くしない。
-      指定しない場合は、接続中の停止が 5 秒で終わらず、スレッドが残ることを PoC で確認した（2026-12-22。[#408](https://github.com/shuhei1101/voice-paste/pull/408)）。設定の `api.timeouts.stop_grace_sec` の既定値
+      停止の処理（`ApiServerRunner.stop`）は、待ち受けのスレッドの終わりを 5 秒待つ（設定の `api.timeouts.stop_sec` の既定値）。
+      猶予はその内側の待ちのため、猶予以外の停止の処理の実測 0.2 秒を加えても、余裕を残して収まる 3 秒にする。
+      MCP の接続が残る場合は、停止のたびに猶予の時間を待つため、長くしない。
+      指定しない場合は、接続中の停止が 5 秒で終わらず、スレッドが残ることを PoC で確認した（2026-12-22。[#408](https://github.com/shuhei1101/voice-paste/pull/408)）。
+      設定の `api.timeouts.stop_grace_sec` の既定値
     breakdown:
       - part: 待ち受けのスレッドの終わりを待つ上限
         value: 5 秒
@@ -864,7 +1262,8 @@ requirements:
     unit: 件
     rationale: |-
       影響の確認の結果が、全ての変更に警告と例が付いた場合でも上限に収まる件数にする。上限から安全率 20% を除いた 20,000 トークンを、日本語の 1 字を 1 トークンと見積もって 20,000 字とする。
-      誤変換と正しい表記がどちらも上限の 50 字で、1 件の変更に重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く場合を最大とすると、json の結果で最も長くなる修正は 1 件が 3,050 字になる。（20,000 − 280）÷ 3,050 = 6.5 を件の単位へ切り捨てた。
+      誤変換と正しい表記がどちらも上限の 50 字で、1 件の変更に重複・2 種類の連鎖・2 種類の適用されない変換の警告が付く場合を最大とすると、json の結果で最も長くなる修正は 1 件が 3,050 字になる。
+      （20,000 − 280）÷ 3,050 = 6.5 を件の単位へ切り捨てた。
       内訳は、非機能要件テストと同じ条件の json の結果の実測から求めた。用語集の名前が 40 字でも、6 件の結果は 20,000 字に収まる。
     breakdown:
       - part: 結果の上限
@@ -1015,7 +1414,14 @@ requirements:
     value: 再起動 60 秒・常駐アプリの起動時 600 秒
     external_constraint: 制限なし
     unit: 秒
-    rationale: 再起動の実測は最大 17.68 秒（「文字起こしワーカーの立て直しの時間」）。話者分離ワーカーの準備は、実運用が単体の実測の約 2.5 倍だった。原因は特定していないが、同じ差（約 45 秒）を見込み、規約『資源値の決め方』の「値の妥当性」で 60 秒にする。待つ間は、その録音の結果を利用者が待つ。常駐アプリの起動時は、モデルの取得（約 3 GB）を含む。取得の時間は回線で決まるため、約 50 Mbps の回線で約 8 分の取得を収める 600 秒を仮の値にする。設定の `transcription.local_whisper.timeouts` の `ready_sec` と `first_ready_sec` の既定値
+    rationale: |-
+      再起動の実測は最大 17.68 秒（「文字起こしワーカーの立て直しの時間」）。
+      話者分離ワーカーの準備は、実運用が単体の実測の約 2.5 倍だった。
+      原因は特定していないが、同じ差（約 45 秒）を見込み、規約『資源値の決め方』の「値の妥当性」で 60 秒にする。
+      待つ間は、その録音の結果を利用者が待つ。
+      常駐アプリの起動時は、モデルの取得（約 3 GB）を含む。
+      取得の時間は回線で決まるため、約 50 Mbps の回線で約 8 分の取得を収める 600 秒を仮の値にする。
+      設定の `transcription.local_whisper.timeouts` の `ready_sec` と `first_ready_sec` の既定値
     overflow: 子プロセスを停止する。再起動ではその録音を文字起こしの失敗にし、常駐アプリの起動時は起動の失敗にする。モデルの取得は、次の起動で続きから再開する
     measurement: モデルを取得していない状態から常駐アプリを起動し、ログの準備にかかった秒を読み込む。回線の速度も記録する
   - id: NFR-49
@@ -1026,7 +1432,16 @@ requirements:
     value: '120'
     external_constraint: 制限なし
     unit: 秒
-    rationale: '準備を終えたワーカーに音声を送信してから、最初の出力まで、または出力と出力の間が最も長くあく時間。最初の出力の前に、音声の全体の復号と話し声の検出をするため、音声の長さに比例する。実測（2026-12-28、Windows 11・RTX 5070。CPU をほかの処理で使い切った状態）は、最初の出力までが 5 分の音声で 5.2 秒・3 時間の音声で 28.9 秒、その後の間隔は最大 2.1 秒だった。Windows で、Linux の既定と同じ設定（CPU・int8。スレッド数は 4）で実行した 5 分の音声では、最初の出力までが 10.7 秒、間隔が最大 15.9 秒だった。Linux では計測していない。長さごとの計測は 1 回で、GPU の 3 時間と CPU の計測は途中で打ち切ったため、間隔の最大は打ち切るまでの値になる。ブラウザの本文の上限に近い 6 時間の音声の約 58 秒の、約 2 倍にする。待つ間は、その録音の結果を利用者が待つ。設定の `transcription.local_whisper.timeouts.output_idle_sec` の既定値'
+    rationale: |-
+      準備を終えたワーカーに音声を送信してから、最初の出力まで、または出力と出力の間が最も長くあく時間。
+      最初の出力の前に、音声の全体の復号と話し声の検出をするため、音声の長さに比例する。
+      実測（2026-12-28、Windows 11・RTX 5070。CPU をほかの処理で使い切った状態）は、最初の出力までが 5 分の音声で 5.2 秒・3 時間の音声で 28.9 秒、その後の間隔は最大 2.1 秒だった。
+      Windows で、Linux の既定と同じ設定（CPU・int8。スレッド数は 4）で実行した 5 分の音声では、最初の出力までが 10.7 秒、間隔が最大 15.9 秒だった。
+      Linux では計測していない。
+      長さごとの計測は 1 回で、GPU の 3 時間と CPU の計測は途中で打ち切ったため、間隔の最大は打ち切るまでの値になる。
+      ブラウザの本文の上限に近い 6 時間の音声の約 58 秒の、約 2 倍にする。
+      待つ間は、その録音の結果を利用者が待つ。
+      設定の `transcription.local_whisper.timeouts.output_idle_sec` の既定値
     overflow: ワーカーを停止し、その録音を文字起こしの失敗にして、次の録音に備えて起動し直す。同じ録音は再送しない
     measurement: '音声合成で作成した 5 分と 3 時間の音声を、モデルを読み込んだワーカーへ送信し、最初の出力までの時間と、出力の間隔の最大を最後まで測る。Linux の既定の設定（CPU・int8）でも、検証環境の VM で測る'
   - id: NFR-50
@@ -1037,7 +1452,12 @@ requirements:
     value: '120'
     external_constraint: 制限なし
     unit: 秒
-    rationale: '結果は音声の全体の処理を終えてから返るため、音声の長さに比例する。実測（2026-12-28、Windows 11・RTX 5070。CPU をほかの処理で使い切った状態）は、30 分の音声で 3.2 秒・1 時間で 7.4 秒・3 時間で 25.1 秒だった（長さごとに 1 回）。ブラウザの本文の上限に近い 6 時間の音声の約 50 秒の、約 2 倍にする。待つ間は、その録音の結果を待つ利用者と、後ろのジョブが待つ。設定の `diarization.timeouts.result_sec` の既定値'
+    rationale: |-
+      結果は音声の全体の処理を終えてから返るため、音声の長さに比例する。
+      実測（2026-12-28、Windows 11・RTX 5070。CPU をほかの処理で使い切った状態）は、30 分の音声で 3.2 秒・1 時間で 7.4 秒・3 時間で 25.1 秒だった（長さごとに 1 回）。
+      ブラウザの本文の上限に近い 6 時間の音声の約 50 秒の、約 2 倍にする。
+      待つ間は、その録音の結果を待つ利用者と、後ろのジョブが待つ。
+      設定の `diarization.timeouts.result_sec` の既定値
     overflow: 話者分離ワーカーを停止し、その依頼を失敗にする。次に話者分離を指定した依頼で起動し直す
     measurement: '音声合成で作成した 30 分・1 時間・3 時間の音声を、モデルを読み込んだワーカーへ送信し、結果が返るまでの時間を測る'
   - id: NFR-51
@@ -1049,7 +1469,12 @@ requirements:
     source: https://github.com/shuhei1101/voice-paste/issues/92
     value: '90'
     unit: 秒
-    rationale: ゲートウェイを経由する送信は、83 秒で打ち切られてエラーが返る。画面がそのエラーを先に受け取れるよう、83 秒に往復の遅れの余裕を加える。ゲートウェイを経由しない送信が応答しない場合も、この時間で送信失敗を表示する。待つ間は、送信の完了を利用者が待つ。設定の `api.web.timeouts.upload_sec` の既定値
+    rationale: |-
+      ゲートウェイを経由する送信は、83 秒で打ち切られてエラーが返る。
+      画面がそのエラーを先に受け取れるよう、83 秒に往復の遅れの余裕を加える。
+      ゲートウェイを経由しない送信が応答しない場合も、この時間で送信失敗を表示する。
+      待つ間は、送信の完了を利用者が待つ。
+      設定の `api.web.timeouts.upload_sec` の既定値
     overflow: 画面は送信失敗を表示し、端末の中の音声を残す
     measurement: フロントの単体テストで、応答の無い送信が設定の秒数で送信失敗になることを確認する
   - id: NFR-52
@@ -1060,7 +1485,11 @@ requirements:
     value: '30'
     external_constraint: 制限なし
     unit: 秒
-    rationale: エンジンの情報・プリセットの一覧・結果の取得は、保持した値を返却するのみで、常駐アプリの処理は短い。モバイル回線の再接続の遅れを見込む仮の値。結果の取得は、時間切れになっても次の間隔で再取得するため、結果は失われない。設定の `api.web.timeouts.request_sec` の既定値
+    rationale: |-
+      エンジンの情報・プリセットの一覧・結果の取得は、保持した値を返却するのみで、常駐アプリの処理は短い。
+      モバイル回線の再接続の遅れを見込む仮の値。
+      結果の取得は、時間切れになっても次の間隔で再取得するため、結果は失われない。
+      設定の `api.web.timeouts.request_sec` の既定値
     overflow: 接続できない場合と同じ表示にする。結果の取得は、次の間隔で再取得する
     measurement: 外の端末のモバイル回線から画面を開き、ブラウザの開発者ツールで各要求の所要時間を測る
   - id: NFR-53
@@ -1071,7 +1500,14 @@ requirements:
     value: 内訳のとおり
     external_constraint: 制限なし
     unit: 秒
-    rationale: 常駐アプリの中のスレッドと、端末のコマンドの終わりを待つ時間。規約『資源値の決め方』の「値の妥当性」で、処理の内容から見込まれる時間に余裕を加える。どれも、過ぎた場合は手放して続ける。内訳に未計測とある待ちは仮の値にし、測った最大が半分を超えたら見直す。連続録音の区切りは、過ぎると残りの区間が失われるため、実測に対する余裕を大きくする
+    rationale: |-
+      常駐アプリの中のスレッドと、端末のコマンドの終わりを待つ時間。
+      規約『資源値の決め方』の「値の妥当性」で、処理の内容から見込まれる時間に余裕を加える。
+      どれも、過ぎた場合は手放して続ける。
+      内訳に未計測とある待ちは仮の値にし、測った最大が半分を超えたら見直す。
+      連続録音の区切りは、過ぎると残りの区間が失われるため、実測に対する余裕を大きくする
+      内訳「連続録音の区切りの終わり」の補足は次のとおり。
+      `recording.timeouts.segment_stop_sec`。20 秒分の音が待ち行列に残る状態からの 20 回の実測で、最大 0.08 秒（CPU をほかの処理で使い切った状態）
     overflow: 上限値と設定のキーをログに書き込み、手放して続ける
     measurement: 終了と停止の処理のログの時刻から、各処理の時間を求める。連続録音の区切りは、待ち行列に音が残る状態から、終わりまでを 20 回測る。`gsettings` と画面の消灯の抑止は、検証環境の VM（Ubuntu 24.04）で 20 回測る
     breakdown:
@@ -1083,7 +1519,7 @@ requirements:
         notes: '`recording.timeouts.display_release_sec`。未計測'
       - part: 連続録音の区切りの終わり
         value: 5 秒
-        notes: '`recording.timeouts.segment_stop_sec`。20 秒分の音が待ち行列に残る状態からの 20 回の実測で、最大 0.08 秒（CPU をほかの処理で使い切った状態）'
+        notes: '根拠に記載する'
       - part: '`gsettings` の 1 回の実行'
         value: 3 秒
         notes: '`hotkeys.timeouts.gsettings_sec`。未計測'
@@ -1105,6 +1541,21 @@ requirements:
       - part: API サーバーの待ち受けの開始
         value: 5 秒
         notes: '`api.timeouts.start_sec`。実運用の起動全体は 1.4 秒（Haas の起動が不要な場合）'
+  - id: NFR-54
+    name: 画面の操作の応答時間
+    english_name: ui_operation_response
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '0.5'
+    unit: 秒
+    rationale: |-
+      画面が停止したと感じさせない応答の目標で、実測が無いため仮に置く。
+      取り消しの経路の実測の p99.9 を測って見直す。
+      待ちのタイムアウトは設定で変わるため、目標の根拠にしない。
+      録音の開始・確定・取り消しの経路の待ち（音量のフェードの終わりと、画面の消灯の抑止の解除）は、画面のスレッドで実行しない。
+    measurement: 録音の開始・確定・取り消しを引き渡した直後に `QTimer` で積んだイベントが処理されるまでの時間を測る
+    status: planned
 lead: 外部の制約から逆算した上限・待ち時間・タイムアウトと再送の決定値を受け持ち、これらの値を決める・確かめるときに参照する。
 tags:
   - name: topic:非機能要件

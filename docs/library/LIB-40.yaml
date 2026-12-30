@@ -16,7 +16,10 @@ catalogs:
       - name: ruff check
         kind: コマンド
         purpose: 規則の違反を検出する
-        description: 違反があれば終了コード 1、設定・内部のエラーなら 2。ファイルごとに最も近い `[tool.ruff]` を持つ `pyproject.toml` の設定を適用するため、リポジトリの直下から回すと `haas_server/` には `haas_server/pyproject.toml` の設定を適用する
+        description: |-
+          違反があれば終了コード 1、設定・内部のエラーなら 2。
+          ファイルごとに最も近い `[tool.ruff]` を持つ `pyproject.toml` の設定を適用する。
+          リポジトリの直下から回すと、`haas_server/` には `haas_server/pyproject.toml` の設定を適用する
       - name: ruff format --check
         kind: コマンド
         purpose: 整形の差分があるファイルを挙げる（ファイルは書き換えない）
@@ -30,18 +33,35 @@ catalogs:
       - name: '[tool.ruff.lint]'
         kind: 設定
         purpose: 有効にする規則と除外する規則
-        description: '`select` に `ANN`・`PGH003`（規則を指定しない `# type: ignore`）・`FBT`（bool の位置引数）・`PLC2701`（他モジュールの `_` 付きシンボルの import）・`PLW1514`（encoding を明示しない入出力）・`TID251`（使用しない API）を含め、`ANN401` を `ignore` に入れない。`PLC2701`・`PLW1514` は preview の規則のため、`[tool.ruff.lint]` に `preview = true` と `explicit-preview-rules = true` を記載して（`[tool.ruff]` 直下の `preview` は整形の書式も変える） `select` に明記した preview の規則のみを有効にする'
+        description: |-
+          `select` に次を含め、`ANN401` を `ignore` に入れない。
+          - `ANN`・`PGH003`（規則を指定しない `# type: ignore`）・`FBT`（bool の位置引数）
+          - `PLC2701`（他モジュールの `_` 付きシンボルの import）
+          - `PLW1514`（encoding を明示しない入出力）・`TID251`（使用しない API）
+
+          `PLC2701`・`PLW1514` は preview の規則である。
+          `[tool.ruff.lint]` に `preview = true` と `explicit-preview-rules = true` を記載する。
+          `[tool.ruff]` 直下の `preview` は、整形の書式も変えるため使用しない。
+          `select` に明記した preview の規則のみを有効にする
       - name: '[tool.ruff.lint.per-file-ignores]'
         kind: 設定
         purpose: ファイルと規則の組で規則を除外する
-        description: '`tests/**` だけ、テストの assert（`S101`）と期待値の数値（`PLR2004`）を許可する。`src/voice_paste/main.py` のみ、起動と配線で環境変数を参照するため `TID251` を許可する。規則を追加したときの既存の違反は、ファイルと規則の組の行で記録し、違反を修正したらその行から規則を除く'
+        description: |-
+          `tests/**` だけ、テストの assert（`S101`）と期待値の数値（`PLR2004`）を許可する。
+          `src/voice_paste/main.py` のみ、起動と配線で環境変数を参照するため `TID251` を許可する。
+          規則を追加したときの既存の違反は、ファイルと規則の組の行で記録し、違反を修正したらその行から規則を除く
       - name: '[tool.ruff.format]'
         kind: 設定
         purpose: 整形の書式
       - name: '[tool.ruff.lint.flake8-tidy-imports.banned-api]'
         kind: 設定
         purpose: 使用しない API と代わりの API
-        description: knowledge の規約『pyproject.toml 標準テンプレート』の 5 件（`asyncio.gather`・`asyncio.wait_for`・`fastapi.HTTPException`・`os.environ`・`starlette.middleware.base.BaseHTTPMiddleware`）を記載する
+        description: |-
+          knowledge の規約『pyproject.toml 標準テンプレート』の 5 件を記載する。
+          - `asyncio.gather`・`asyncio.wait_for`
+          - `fastapi.HTTPException`
+          - `os.environ`
+          - `starlette.middleware.base.BaseHTTPMiddleware`
 purl: pkg:pypi/ruff
 dependency_scope: 開発のみ
 adoption: 採用
@@ -52,7 +72,11 @@ used_in:
 upstream: astral-sh/ruff
 verification:
   state: 済
-  detail: PR [#370](https://github.com/shuhei1101/voice-paste/pull/370) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で、`per-file-ignores` を `tests/**` の行だけにした状態の `ruff check .`・`ruff format --check .` が終了コード 0 で終わり、`src/` と `tests/` のファイルに `Any` の引数（ANN401）を入れると `ruff check` が、`haas_server/` に整形していない行を入れると `ruff format --check` が終了コード 1 で終わることを確認した
+  detail: |-
+    PR [#370](https://github.com/shuhei1101/voice-paste/pull/370) の作業ツリーの WSL の lint の環境（`.venv-wsl/`）で確認した。
+    - `per-file-ignores` を `tests/**` の行だけにした状態の `ruff check .`・`ruff format --check .` が終了コード 0 で終わる
+    - `src/` と `tests/` のファイルに `Any` の引数（ANN401）を入れると、`ruff check` が終了コード 1 で終わる
+    - `haas_server/` に整形していない行を入れると `ruff format --check` が終了コード 1 で終わる
   date: '2026-12-11'
 license: MIT（商用利用可）
 official_url: https://github.com/astral-sh/ruff

@@ -5,8 +5,15 @@ scenarios:
   - name: 正常シナリオ（画面で録る）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。Screen Wake Lock は取得と解放を記録するものに差し替える。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 偽のマイクには SAPI で書き出した WAV を供給する。WAV は無音の区間と話している区間を持つ
+      - name: 'Screen Wake Lock'
+        description: 取得と解放を記録するものに差し替える
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
       - name: 許す Origin
         description: 画面を開いたオリジンを許す Origin の一覧に入れる
     flow: |-
@@ -76,13 +83,15 @@ scenarios:
       - 端末（IndexedDB）に残した音声は置き換わっていない
       - 選んだ音声で 録音を文字に起こす へ進む
     test: test_normal_when_select_file
-    notes:
-      端末に残すもの: 端末に残すのは画面で録った音声だけで、選んだファイルは端末に元があるため残さない。
   - name: 正常シナリオ（録音時間の上限に達する）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。画面の時計を進められるようにする。Screen Wake Lock は取得と解放を記録するものに差し替える
+        description: Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 録音の上限時間は非機能要件の決定値（30 分）
+      - name: Mockの条件
+        description: 画面の時計を進められるようにする
+      - name: 'Screen Wake Lock'
+        description: 取得と解放を記録するものに差し替える
     flow: |-
       <!-- map: {"title": "正常シナリオ（録音時間の上限に達する）"} -->
 
@@ -111,8 +120,15 @@ scenarios:
   - name: 正常シナリオ（録音中に画面を離れて戻る）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。Screen Wake Lock は取得と解放を記録するものに差し替える
-        notes: 偽のマイクには SAPI で書き出した WAV を供給する。WAV は 1 秒以上の無音を挟まない読み上げにし、画面へ戻った後の録音にも話している区間を重ねる。画面が開いた `AudioContext` を記録し、画面が隠れている間にテストから `suspend()` を呼んで、音量の取得が止まった状態を作る
+        description: Windows の Edge を偽のマイクで起動し、画面を開く
+      - name: 'Screen Wake Lock'
+        description: 取得と解放を記録するものに差し替える
+      - name: 偽のマイク
+        description: 'SAPI で書き出した WAV を供給する'
+      - name: 'WAV'
+        description: '1 秒以上の無音を挟まない読み上げにし、画面へ戻った後の録音にも話している区間を重ねる'
+      - name: Mockの条件
+        description: "画面が開いた `AudioContext` を記録し、画面が隠れている間にテストから `suspend()` を呼んで、音量の取得が止まった状態を作る"
     flow: |-
       <!-- map: {"title": "正常シナリオ（録音中に画面を離れて戻る）"} -->
 
@@ -171,8 +187,12 @@ scenarios:
   - name: 異常シナリオ（Screen Wake Lock を取得できない）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。Screen Wake Lock は、取得すると拒否するものに差し替える
-        notes: 対応しないブラウザ（`navigator.wakeLock` が無い）と、取得が拒否されるとき（省電力のモードなど）の 2 通り。parametrize で並べる
+        description: Windows の Edge を偽のマイクで起動し、画面を開く
+      - name: 'Screen Wake Lock'
+        description: 取得すると拒否するものに差し替える
+      - name: Mockの条件
+        description: "対応しないブラウザ（`navigator.wakeLock` が無い）と、取得が拒否されるとき（省電力のモードなど）の 2 通り"
+        notes: parametrize で並べる
     flow: |-
       <!-- map: {"title": "異常シナリオ（Screen Wake Lock を取得できない）"} -->
 
@@ -198,7 +218,13 @@ scenarios:
   - name: 正常シナリオ（用語集のプリセットを選ぶ）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える。補正は受けたプリセットの名前を記録する関数に差し替える
+        description: Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
+      - name: 補正
+        description: 受けたプリセットの名前を記録する関数に差し替える
       - name: 用語集のプリセット
         description: 用語集のプリセットが 2 つある
         notes: 設定で選んでいるのは 1 つ目のプリセット
@@ -234,10 +260,6 @@ scenarios:
       - '`GET /web/transcriptions/{job_id}` がそのジョブ（`queued` か `running`）を返却する'
       - 起こし終えた後、補正の記録に選択したプリセットの名前が残っている
     test: test_normal_when_select_glossary_preset
-    notes:
-      選択の使われ方: |-
-        画面で録った音声と、端末内の音声の再送信も、送信した時点の選択を一緒に送信する。
-        既定を選択したまま送信するときは、プリセットの名前を送信しない（設定で選んでいるプリセットで補正する）。
   - name: 異常シナリオ（送信に失敗する）
     setup:
       - name: Mock
@@ -271,8 +293,6 @@ scenarios:
       - 再送信すると `202` で受け付けられる
       - ダウンロードボタンで、残した音声を端末へ保存できる
     test: test_error_when_send_failed
-    notes:
-      同じ扱いになる失敗: 非機能要件の送信のタイムアウトを過ぎたときも同じ扱いになる。
   - name: 異常シナリオ（読めない形式）
     setup:
       - name: Mock
@@ -390,8 +410,12 @@ scenarios:
   - name: 正常シナリオ（録音を破棄する）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。Screen Wake Lock は取得と解放を記録するものに差し替える。常駐アプリは pytest のプロセスの中で起動し、音声を受け付けた回数を記録する
+        description: Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 破棄ボタンを押す時点は、録音中と一時停止中の 2 通り。parametrize で並べる
+      - name: 'Screen Wake Lock'
+        description: 取得と解放を記録するものに差し替える
+      - name: 常駐アプリ
+        description: 'pytest のプロセスの中で起動し、音声を受け付けた回数を記録する'
       - name: 端末内の音声
         description: 端末（IndexedDB）に、前に画面で録った「送信済み」の音声を 1 件入れておく
     flow: |-
@@ -425,7 +449,11 @@ scenarios:
   - name: 正常シナリオ（録音の破棄を取り消す）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
+        description: Windows の Edge を偽のマイクで起動し、画面を開く
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
     flow: |-
       <!-- map: {"title": "正常シナリオ（録音の破棄を取り消す）"} -->
 
@@ -453,8 +481,22 @@ scenarios:
   - name: 正常シナリオ（録音を一時停止して再開する）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。画面の時計を進められるようにし、経過時間・残り時間が止まることは一時停止の区間で画面の時計を進めて確認する。Screen Wake Lock は取得と解放を記録するものに差し替える。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
-        notes: 録る 2 秒・一時停止 3 秒・録る 2 秒の順に実時間で待ってから、もう一度一時停止して停止する。偽のマイクには SAPI で書き出した WAV を供給する。WAV は 1 秒以上の無音を挟まない読み上げにし、話している区間を一時停止の直前・一時停止中・再開後の録音に重ねる
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
+      - name: Mockの条件
+        description: 画面の時計を進められるようにし、経過時間・残り時間が止まることは一時停止の区間で画面の時計を進めて確認する
+      - name: 'Screen Wake Lock'
+        description: 取得と解放を記録するものに差し替える
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
+      - name: Mockの条件（2）
+        description: 録る 2 秒・一時停止 3 秒・録る 2 秒の順に実時間で待ってから、もう一度一時停止して停止する
+      - name: 偽のマイク
+        description: 'SAPI で書き出した WAV を供給する'
+      - name: 'WAV'
+        description: '1 秒以上の無音を挟まない読み上げにし、話している区間を一時停止の直前・一時停止中・再開後の録音に重ねる'
     flow: |-
       <!-- map: {"title": "正常シナリオ（録音を一時停止して再開する）"} -->
 
@@ -489,12 +531,12 @@ scenarios:
       - 送信が `202` で返り、端末（IndexedDB）に録った音声が 1 件だけ残っている
       - 一時停止している間、波形が最後の形状のまま変化せず、再開すると再び声に反応している
     test: test_normal_when_pause_and_resume_recording
-    notes:
-      上限時間: 録音の上限時間は録っていた時間の合計で数え、一時停止している間は上限に近づかない。
   - name: 正常シナリオ（話者分離と改行を指定する）
     setup:
       - name: Mock
-        description: 常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する。文字起こしのエンジンは受けたパスと指定を記録する関数に差し替える
+        description: "常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する"
+      - name: 文字起こしのエンジン
+        description: 受けたパスと指定を記録する関数に差し替える
       - name: 音声ファイル
         description: SAPI で書き出した文の WAV を、話者分離と改行を指定して送信する
     flow: |-
@@ -520,14 +562,13 @@ scenarios:
       - '`GET /web/transcriptions/{job_id}` がそのジョブ（`queued` か `running`）を返却する'
       - 話者分離と改行の指定を持って 録音を文字に起こす へ進む（正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす））
     test: test_normal_when_diarize_and_line_breaks
-    notes:
-      省略した指定: 省略したオプションは指定しない（false）として扱い、今と同じ文字を返却する。
-      画面: 画面は、エンジンの情報で対応している選択欄だけを出し、オンにした指定を送信する（正常シナリオ（画面で話者分離と改行を選ぶ））。
   - name: 異常シナリオ（エンジンが対応していないオプション）
     setup:
       - name: Mock
-        description: 常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する。エンジンの登録を、話者分離に対応しないテスト用のエンジンに差し替える
+        description: "常駐アプリは pytest のプロセスの中で起動し、テストから `POST /web/transcriptions` で送信する"
         notes: 改行には対応する登録にする
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離に対応しないテスト用のエンジンに差し替える
       - name: 音声ファイル
         description: SAPI で書き出した文の WAV を、話者分離と改行を指定して送信する
     flow: |-
@@ -551,13 +592,18 @@ scenarios:
       - 応答に `job_id` が無く、一時のファイルも書き込まれていない
       - 改行だけを指定して送信し直すと `202` で受け付けられる
     test: test_error_when_option_not_supported
-    notes:
-      ステータスコード: ステータスコードはインターフェース定義で決める。
   - name: 正常シナリオ（画面で話者分離と改行を選ぶ）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 偽のマイクには SAPI で書き出した WAV を供給する
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスと話者分離・改行の指定を記録する関数に差し替える
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
       - name: 許す Origin
         description: 画面を開いたオリジンを許す Origin の一覧に入れる
     flow: |-
@@ -597,14 +643,17 @@ scenarios:
       - 起こし終えた後、文字起こしのエンジンの差し替えの記録に話者分離と改行の指定が残っている
       - 録った音声で 録音を文字に起こす へ進む（正常シナリオ（話者分離と改行を指定した音声を区切ってから起こす））
     test: test_normal_when_select_diarize_and_line_breaks_in_page
-    notes:
-      選択の使われ方: |-
-        ファイルを選んで送信するときと、端末内の音声の再送信も、送信した時点の選択を送信する。
-        選択欄の部品・既定値と、選択を端末に残すかは [外の端末の文字起こしの画面](id:SCR-6) に従う。
   - name: 正常シナリオ（エンジンが対応していない選択欄を出さない）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+        description: |-
+          Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスと話者分離・改行の指定を記録する関数に差し替える
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
       - name: 音声ファイル
         description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
     flow: |-
@@ -639,7 +688,14 @@ scenarios:
   - name: 正常シナリオ（話者分離と改行を選ばずに送信する）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        description: |-
+          Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスと話者分離・改行の指定を記録する関数に差し替える
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
       - name: 音声ファイル
         description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
     flow: |-
@@ -671,8 +727,15 @@ scenarios:
   - name: 異常シナリオ（エンジンの情報を取得できない）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。画面からの `GET /web/engine` を、取得に失敗させるものに差し替える
+        description: |-
+          Windows の Edge で画面を開く
         notes: '`500` を返却するときと、要求を中断して届かないときの 2 通り。parametrize で並べる'
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスと話者分離・改行の指定を記録する関数に差し替える
+      - name: Mockの条件
+        description: "画面からの `GET /web/engine` を、取得に失敗させるものに差し替える"
       - name: 音声ファイル
         description: SAPI で書き出した文を MP3 にしたファイルを選ぶ
     flow: |-
@@ -698,13 +761,18 @@ scenarios:
       - ファイルを選んで送信できる
       - 送信の multipart に `diarize` と `line_breaks` が入らず、`202` で返っている
     test: test_error_when_engine_info_unavailable
-    notes:
-      同じ扱いになる失敗: 非機能要件の応答のタイムアウトを過ぎたときも同じ扱いになる。
   - name: 異常シナリオ（画面を開いた後にエンジンが対応しなくなる）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスと話者分離・改行の指定を記録する関数に差し替える。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 録音を停止する前に、エンジンの登録を話者分離に対応しないテスト用のエンジンへ切り替える
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスと話者分離・改行の指定を記録する関数に差し替える
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
       - name: 許す Origin
         description: 画面を開いたオリジンを許す Origin の一覧に入れる
     flow: |-
@@ -746,7 +814,11 @@ scenarios:
   - name: 正常シナリオ（話者分離と改行の選択を開き直しても戻す）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動する。エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
+        description: Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: 'pytest のプロセスの中で起動する'
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離と改行に対応するテスト用のエンジンに差し替える
       - name: 端末の記録
         description: localStorage の `voice-paste.diarize`・`voice-paste.line_breaks` が無い状態から始める
     flow: |-
@@ -784,8 +856,15 @@ scenarios:
   - name: 異常シナリオ（波形の音量を取得できない）
     setup:
       - name: Mock
-        description: Windows の Edge を偽のマイクで起動し、画面を開く。音量を取得する Web Audio の `AudioContext` を、使用できないものに差し替える。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 対応しないブラウザ（`AudioContext` が無い）と、作成に失敗する場合の 2 通り。parametrize で並べる
+      - name: Mockの条件
+        description: "音量を取得する Web Audio の `AudioContext` を、使用できないものに差し替える"
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
     flow: |-
       <!-- map: {"title": "異常シナリオ（波形の音量を取得できない）"} -->
 
@@ -813,8 +892,15 @@ scenarios:
   - name: 正常シナリオ（動きを減らす設定で録る）
     setup:
       - name: Mock
-        description: 'Windows の Edge を偽のマイクで起動し、端末の「動きを減らす」設定（`prefers-reduced-motion: reduce`）を有効にして画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは受けたパスを記録する関数に差し替える'
+        description: |-
+          Windows の Edge を偽のマイクで起動し、画面を開く
         notes: 偽のマイクには SAPI で書き出した WAV を供給する。WAV は無音の区間と話している区間を持つ
+      - name: 端末の「動きを減らす」設定
+        description: "`prefers-reduced-motion: reduce` を有効にする"
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 受けたパスを記録する関数に差し替える
     flow: |-
       <!-- map: {"title": "正常シナリオ（動きを減らす設定で録る）"} -->
 
@@ -850,6 +936,18 @@ notes:
     録音の停止・上限での停止で解放する。画面が隠れるとブラウザが解放し、録音中に画面へ戻ったときに取得し直す。
     録音中はチェックを変更できない（用語集のプリセットの選択欄と同じ）。
     取得できないとき（対応しないブラウザ・拒否）は抑止せずに録音を続ける。対応しないブラウザ（`navigator.wakeLock` が無い）では、チェックを外して押せなくし、使えないことを添える。ファイルを選んで送信するときは抑止しない。
+  シナリオごとの補足: |-
+    - ファイルを選ぶ（端末に残すもの）: 端末に残すのは画面で録った音声だけで、選んだファイルは端末に元があるため残さない。
+    - 用語集のプリセットを選ぶ（選択の使われ方）: 画面で録った音声と、端末内の音声の再送信も、送信した時点の選択を一緒に送信する。
+      既定を選択したまま送信するときは、プリセットの名前を送信しない（設定で選んでいるプリセットで補正する）。
+    - 録音を一時停止して再開する（上限時間）: 録音の上限時間は録っていた時間の合計で数え、一時停止している間は上限に近づかない。
+    - 話者分離と改行を指定する（省略した指定）: 省略したオプションは指定しない（false）として扱い、今と同じ文字を返却する。
+    - 話者分離と改行を指定する（画面）: 画面は、エンジンの情報で対応している選択欄だけを出し、オンにした指定を送信する（正常シナリオ（画面で話者分離と改行を選ぶ））。
+    - 画面で話者分離と改行を選ぶ（選択の使われ方）: ファイルを選んで送信するときと、端末内の音声の再送信も、送信した時点の選択を送信する。
+      選択欄の部品・既定値と、選択を端末に残すかは [外の端末の文字起こしの画面](id:SCR-6) に従う。
+    - 送信に失敗する（同じ扱いになる失敗）: 非機能要件の送信のタイムアウトを過ぎたときも同じ扱いになる。
+    - エンジンが対応していないオプション（ステータスコード）: ステータスコードはインターフェース定義で決める。
+    - エンジンの情報を取得できない（同じ扱いになる失敗）: 非機能要件の応答のタイムアウトを過ぎたときも同じ扱いになる。
 test_file: tests/e2e/単一ユースケース/test_send_audio_from_browser.py
 tags:
   - name: topic:ブラウザ

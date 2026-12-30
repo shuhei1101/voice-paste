@@ -236,6 +236,7 @@ class HaasSettings(EngineSettingsBase):
             reload=RELOAD_IMMEDIATE,
         ),
     ] = ""
+    # 既定は PoC で約 176 秒の音声を 0.18 秒で起こした値。変えると、確度の近い箇所の結果がまれに変わる
     batch_size: Annotated[
         int,
         _haas_field(

@@ -3,7 +3,9 @@ visibility: internal
 title: "呼び出し元へ返す"
 entry:
   kind: trigger
-  value: API から始めた録音の文字起こしが終わるか、上限で打ち切る が打ち切ったときに `POST {callback_url}` を送信する。連続録音では、区間の文字起こしが終わるたびと、完了か上限か区切りの失敗で録音が停止した後に全ての区間を送信し終えたときに送信する
+  value: |-
+    API から始めた録音の文字起こしが終わるか、上限で打ち切る が打ち切ったときに `POST {callback_url}` を送信する。
+    連続録音では、区間の文字起こしが終わるたびと、完了か上限か区切りの失敗で録音が停止した後に全ての区間を送信し終えたときに送信する
 flows:
   - name: 正常系
     summary: 起こした文字をコールバック先へ送信する
@@ -305,8 +307,15 @@ flows:
     summary: 録音セッションの話者分離・改行の指定で起こした文字を、話者のラベルと改行を付けてコールバック先へ送信する
     setup:
       - name: Mock
-        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。話者分離ワーカーの窓口を、決めた 2 人の話者の区間を返却するものに差し替える。無音の検出を、決めた無音の区間を返却するものに差し替える。文字起こしのエンジンを、受けた音声ごとに決めた文を返却する関数に差し替える
+        description: |-
+          コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する
         notes: 話者の区間は A（0〜4 秒）・B（4〜8 秒）、無音の区間は 1.5〜2.7 秒（改行の無音の長さ以上）
+      - name: 話者分離ワーカーの窓口
+        description: 決めた 2 人の話者の区間を返却するものに差し替える
+      - name: 無音の検出
+        description: 決めた無音の区間を返却するものに差し替える
+      - name: 文字起こしのエンジン
+        description: 受けた音声ごとに決めた文を返却する関数に差し替える
       - name: 録音セッション
         description: 話者分離と改行の指定を両方とも真で持つ、API から始めた録音（連続録音ではない）を完了した
     flow: |-
@@ -334,8 +343,13 @@ flows:
     summary: '連続録音の区間ごとに話者のラベルを `話者A: ` から付け直して送信する'
     setup:
       - name: Mock
-        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。話者分離ワーカーの窓口を、区間ごとに決めた話者の区間を返却するものに差し替える。文字起こしのエンジンを、受けた音声ごとに決めた文を返却する関数に差し替える
+        description: |-
+          コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する
         notes: 通し番号 1 の区間は声 X・声 Y の順、通し番号 2 の区間は声 Y・声 X の順に話す区間を返却する
+      - name: 話者分離ワーカーの窓口
+        description: 区間ごとに決めた話者の区間を返却するものに差し替える
+      - name: 文字起こしのエンジン
+        description: 受けた音声ごとに決めた文を返却する関数に差し替える
       - name: 録音セッション
         description: 話者分離の指定を真で持つ連続録音で、通し番号 1 と 2 の区間をこの順に区切った
     flow: |-
@@ -365,7 +379,9 @@ flows:
     summary: 文頭・文末の文言の削除で全ての文字が消えた録音の、空の文字をコールバック先へ送信する
     setup:
       - name: Mock
-        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する。文字起こしのエンジンを、文末から削除する文言のみの 1 区間を返却する関数に差し替える
+        description: コールバック先を 127.0.0.1 のテスト用のエンドポイントにし、200 を返却する
+      - name: 文字起こしのエンジン
+        description: 文末から削除する文言のみの 1 区間を返却する関数に差し替える
       - name: 文頭・文末の文言
         description: 「ありがとうございました」を文末から削除する行を 1 つ入れる
         notes: エンジンが返却する区間の文字は「ありがとうございました。」
@@ -399,17 +415,78 @@ flows:
 lead: API から始めた録音の結果（起こした文字・空の文字・文字起こしの失敗・上限での打ち切り）を、開始で指定されたコールバック先へ送信する。連続録音では、区間ごとの結果を通し番号つきで区切った順に送信し、最後に終わった理由と区間の数を送信する。
 identifier: deliver_to_caller
 idempotent: false
-side_effects: コールバック先へ HTTP で 1 回送信する（届かなければ決めた回数まで再送する）。届かなかったときはログに書き込む。送信し終えたら録音セッションを終えて待機中に戻す（連続録音では、終わりの返送を送信し終えたら）。
+side_effects: |-
+  コールバック先へ HTTP で 1 回送信する（届かなければ決めた回数まで再送する）。届かなかったときはログに書き込む。送信し終えたら録音セッションを終えて待機中に戻す（連続録音では、終わりの返送を送信し終えたら）。
+
+  `application/json` で次のフィールドを送信する。
+
+  | フィールド | 型 | 説明 |
+  | --- | --- | --- |
+  | `session_id` | `str`（uuid） | 開始で返却した録音セッションの ID |
+  | `result` | `Literal["transcribed", "failed", "truncated", "completed"]` | `transcribed`: 起こした文字（空を含む）を得た。`failed`: 文字起こしに失敗した（連続録音で `segment_number` が `null` のときは、区切りに失敗して録音が停止し、全ての区間を送信し終えた）。`truncated`: 完了が来ないまま上限で打ち切った。`completed`: 連続録音を完了し、全ての区間を送信し終えた（連続録音だけ） |
+  | `text` | `str` | 文頭・文末の文言を削除した後に、用語集で補正した文字。`transcribed` で結果が空のときと、`failed`・`truncated`・`completed` のときは空文字 |
+  | `error` | `str \| None` | `failed` のときの理由。それ以外は `null` |
+  | `segment_number` | `int \| None` | 連続録音の区間の通し番号（1 から 1 ずつ増える）。連続録音の `transcribed` と区間の `failed` のときだけ入り、それ以外は `null` |
+  | `segment_count` | `int \| None` | 連続録音で区切った区間の数（届かなかった区間も含む。区間が無ければ 0）。連続録音の終わり（`completed`・`truncated`、区切りの失敗で停止したときの `failed`）だけに入り、それ以外は `null` |
+  | `started_at` | `str \| None`（UTC の ISO 8601。ミリ秒までで末尾は `Z`） | その区間で話し声と判定した最初の時刻（区間の前の余白を含まない）。区間の最大の長さで区切った次の区間は区切った時刻。`segment_number` を持つとき（連続録音の `transcribed` と区間の `failed`）だけ入り、それ以外は `null` |
+  | `ended_at` | `str \| None`（`started_at` と同じ形式） | その区間で話し声と判定した最後の時刻（区間の後ろの余白を含まない）。区間の最大の長さで区切った区間は区切った時刻、話し声の途中の完了で区切った最後の区間は録音を停止した時刻。`started_at` を持つときだけ入り、それ以外は `null` |
+
+  `started_at`・`ended_at` は、録音を始めた時刻に、録音を始めてからその位置までに届いた音の長さを加えた時刻である。
+
+  `continuous` を指定しない開始では、`segment_number`・`segment_count`・`started_at`・`ended_at` は常に `null` で、それ以外の中身は今までと同じ。
+
+  ```json
+  {
+    "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
+    "result": "transcribed",
+    "text": "今日の会議は 15 時からです。",
+    "error": null,
+    "segment_number": null,
+    "segment_count": null,
+    "started_at": null,
+    "ended_at": null
+  }
+  ```
+
+  連続録音の区間と終わりの例:
+
+  ```json
+  {
+    "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
+    "result": "transcribed",
+    "text": "今日の会議は 15 時からです。",
+    "error": null,
+    "segment_number": 1,
+    "segment_count": null,
+    "started_at": "2026-11-21T12:00:03.120Z",
+    "ended_at": "2026-11-21T12:00:05.480Z"
+  }
+  ```
+
+  ```json
+  {
+    "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
+    "result": "completed",
+    "text": "",
+    "error": null,
+    "segment_number": null,
+    "segment_count": 3,
+    "started_at": null,
+    "ended_at": null
+  }
+  ```
 exclusivity: 1 録音セッションにつき 1 回だけ送信する（再送は同じ中身）。連続録音では区間ごとに 1 回と終わりを 1 回送信し、前の返送を終えて（届かなかったときは再送を終えて）から次を送信する。
 exceptions:
   - name: なし（正常終了）
     condition: コールバック先が 2xx を返却した
   - name: なし（届かなかったことをログに書いて終える）
-    condition: 決めた回数まで再送しても、タイムアウト・接続できない・2xx 以外のどれかで届かない
-    notes: 履歴は残り、常駐サービスは待機中に戻る
+    condition: |-
+      決めた回数まで再送しても、タイムアウト・接続できない・2xx 以外のどれかで届かない。
+      履歴は残り、常駐サービスは待機中に戻る
   - name: なし（届かなかった区間をログに書いて次の区間へ進む）
-    condition: 連続録音の区間の返送が、決めた回数まで再送してもタイムアウト・接続できない・2xx 以外のどれかで届かない
-    notes: 連続録音は停止せず、次の区間と終わりは送信する。終わりの返送が届かないときは、上の「届かなかったことをログに書いて終える」
+    condition: |-
+      連続録音の区間の返送が、決めた回数まで再送してもタイムアウト・接続できない・2xx 以外のどれかで届かない。
+      連続録音は停止せず、次の区間と終わりは送信する。終わりの返送が届かないときは、上の「届かなかったことをログに書いて終える」
 constraints:
   - item: 送信先
     constraint: 開始で受け取った callback_url だけ。ホストが loopback か設定で許可したホストであることを送信する前にもう一度確認する
@@ -420,81 +497,28 @@ constraints:
     constraint: 非機能要件の返送の再送回数と間隔
     decided_by: NFR-1#requirements[返送のタイムアウトと再送]
   - item: リダイレクト
-    constraint: 追わない
-    notes: 許可していないホストへ流れるのを防ぐ
+    constraint: |-
+      追わない。
+      許可していないホストへ流れるのを防ぐ
   - item: エンドポイントの応答時間
-    constraint: エンドポイントは返送を受け取ったら 1 秒以内に 2xx を返却する。重い処理は 2xx を返却した後で行う
+    constraint: |-
+      エンドポイントは返送を受け取ったら 1 秒以内に 2xx を返却する。重い処理は 2xx を返却した後で行う。
+      呼び出し元との取り決め。返送を終えるまで次の録音を始められないため、返送のタイムアウトより短い時間にする
     decided_by: NFR-1#requirements[返送のタイムアウトと再送]
-    notes: 呼び出し元との取り決め。返送を終えるまで次の録音を始められないため、返送のタイムアウトより短い時間にする
   - item: 重なって届く返送
-    constraint: エンドポイントが 2xx を返却する前にタイムアウトすると、同じ中身が同じ session_id（連続録音の区間は同じ session_id と segment_number）で再送される。エンドポイントは session_id（連続録音は session_id と segment_number、終わりは session_id と result）で重複を見分ける
-    notes: 常駐アプリが送信するのは 1 録音セッション（連続録音は 1 区間・終わり）につき 1 つの中身だけで、届いたかを確認されないときだけ同じ中身を再送する
+    constraint: |-
+      エンドポイントが 2xx を返却する前にタイムアウトすると、同じ中身が同じ session_id（連続録音の区間は同じ session_id と segment_number）で再送される。
+      エンドポイントは session_id（連続録音は session_id と segment_number、終わりは session_id と result）で重複を見分ける。
+      常駐アプリが送信するのは 1 録音セッション（連続録音は 1 区間・終わり）につき 1 つの中身だけで、届いたかを確認されないときだけ同じ中身を再送する
   - item: 終了で捨てた録音
-    constraint: 常駐サービスの終了で捨てた録音（録音中・停止中の API の録音セッション）は返送しない
-    notes: 終了の時点で API サーバーも停止しており、返送を待つと終了が返送の最長まで遅れるため。呼び出し元は返送が来ないことで気づく
+    constraint: |-
+      常駐サービスの終了で捨てた録音（録音中・停止中の API の録音セッション）は返送しない。
+      終了の時点で API サーバーも停止しており、返送を待つと終了が返送の最長まで遅れるため。呼び出し元は返送が来ないことで気づく
   - item: 連続録音の順
-    constraint: 区間は通し番号の順に送信し、終わりは全ての区間の後に送信する。届かなかった区間も通し番号を飛ばして次の区間へ進むため、エンドポイントは通し番号の欠けと segment_count で届かなかった区間に気づける
+    constraint: |-
+      区間は通し番号の順に送信し、終わりは全ての区間の後に送信する。届かなかった区間も通し番号を飛ばして次の区間へ進むため、エンドポイントは通し番号の欠けと segment_count で届かなかった区間に気づける。
+      前の区間を再送している間は、後の区間が返送の最長（非機能要件の返送のタイムアウトと再送）まで待つ
     decided_by: NFR-1#requirements[区切ってから返送が届くまでの時間]
-    notes: 前の区間を再送している間は、後の区間が返送の最長（非機能要件の返送のタイムアウトと再送）まで待つ
-notes:
-  送信する内容: |-
-    `application/json` で次のフィールドを送信する。
-
-    | フィールド | 型 | 説明 |
-    | --- | --- | --- |
-    | `session_id` | `str`（uuid） | 開始で返却した録音セッションの ID |
-    | `result` | `Literal["transcribed", "failed", "truncated", "completed"]` | `transcribed`: 起こした文字（空を含む）を得た。`failed`: 文字起こしに失敗した（連続録音で `segment_number` が `null` のときは、区切りに失敗して録音が停止し、全ての区間を送信し終えた）。`truncated`: 完了が来ないまま上限で打ち切った。`completed`: 連続録音を完了し、全ての区間を送信し終えた（連続録音だけ） |
-    | `text` | `str` | 文頭・文末の文言を削除した後に、用語集で補正した文字。`transcribed` で結果が空のときと、`failed`・`truncated`・`completed` のときは空文字 |
-    | `error` | `str \| None` | `failed` のときの理由。それ以外は `null` |
-    | `segment_number` | `int \| None` | 連続録音の区間の通し番号（1 から 1 ずつ増える）。連続録音の `transcribed` と区間の `failed` のときだけ入り、それ以外は `null` |
-    | `segment_count` | `int \| None` | 連続録音で区切った区間の数（届かなかった区間も含む。区間が無ければ 0）。連続録音の終わり（`completed`・`truncated`、区切りの失敗で停止したときの `failed`）だけに入り、それ以外は `null` |
-    | `started_at` | `str \| None`（UTC の ISO 8601。ミリ秒までで末尾は `Z`） | その区間で話し声と判定した最初の時刻（区間の前の余白を含まない）。区間の最大の長さで区切った次の区間は区切った時刻。`segment_number` を持つとき（連続録音の `transcribed` と区間の `failed`）だけ入り、それ以外は `null` |
-    | `ended_at` | `str \| None`（`started_at` と同じ形式） | その区間で話し声と判定した最後の時刻（区間の後ろの余白を含まない）。区間の最大の長さで区切った区間は区切った時刻、話し声の途中の完了で区切った最後の区間は録音を停止した時刻。`started_at` を持つときだけ入り、それ以外は `null` |
-
-    `started_at`・`ended_at` は、録音を始めた時刻に、録音を始めてからその位置までに届いた音の長さを加えた時刻である。
-
-    `continuous` を指定しない開始では、`segment_number`・`segment_count`・`started_at`・`ended_at` は常に `null` で、それ以外の中身は今までと同じ。
-
-    ```json
-    {
-      "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
-      "result": "transcribed",
-      "text": "今日の会議は 15 時からです。",
-      "error": null,
-      "segment_number": null,
-      "segment_count": null,
-      "started_at": null,
-      "ended_at": null
-    }
-    ```
-
-    連続録音の区間と終わりの例:
-
-    ```json
-    {
-      "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
-      "result": "transcribed",
-      "text": "今日の会議は 15 時からです。",
-      "error": null,
-      "segment_number": 1,
-      "segment_count": null,
-      "started_at": "2026-11-21T12:00:03.120Z",
-      "ended_at": "2026-11-21T12:00:05.480Z"
-    }
-    ```
-
-    ```json
-    {
-      "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
-      "result": "completed",
-      "text": "",
-      "error": null,
-      "segment_number": null,
-      "segment_count": 3,
-      "started_at": null,
-      "ended_at": null
-    }
-    ```
 test_file: tests/integration/test_deliver_to_caller.py
 tags:
   - name: topic:コールバック

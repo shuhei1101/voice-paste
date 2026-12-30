@@ -53,7 +53,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/data.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     writable: true
     metadata:
       name: title
@@ -68,7 +68,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/architecture.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -82,7 +82,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/nonfunctional.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -96,7 +96,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/scenario.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -110,7 +110,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/interface.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -124,7 +124,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/module.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -138,7 +138,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/screen.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -152,7 +152,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/er.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -166,7 +166,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/config.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -180,7 +180,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/external_api.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -194,7 +194,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/library.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -208,7 +208,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/test_procedure.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -222,7 +222,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/dev_command.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -236,7 +236,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/layout.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -250,7 +250,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/glossary.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: terms
     alias_type: term
   - id: index
@@ -259,7 +259,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       description: summary
   - id: files_repo
@@ -269,7 +269,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_docs
@@ -279,7 +279,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
     metadata:
@@ -291,7 +291,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: pr_tasks
@@ -309,7 +309,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/guide.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     converter: knowledge-markdown
     metadata:
       tags: tags[].name
@@ -321,7 +321,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
     metadata:
@@ -333,7 +333,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_src
@@ -344,7 +344,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_haas_server
@@ -353,7 +353,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: files_tests
@@ -362,7 +362,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     records: files
     body_file: path
   - id: agent
@@ -372,7 +372,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -387,7 +387,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/mcp_server.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -402,7 +402,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/launch.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -417,7 +417,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent_flow.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: summary
@@ -431,7 +431,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/llm_call.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -446,7 +446,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/evaluation.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       description: lead
@@ -461,7 +461,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_criterion.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: title
       visibility: visibility
@@ -473,7 +473,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_case.schema.yaml
-      ref: design-schemas/v16.0.0
+      ref: design-schemas/v17.0.0
     metadata:
       name: summary
       visibility: visibility
@@ -602,188 +602,6 @@ nav:
         - group: MCP サーバー
           items:
             - auto: {document: mcp_server}
-        - group: モジュール構成
-          items:
-            - group: 起動と配線
-              items:
-                - page: module/MOD-12
-                - page: module/MOD-84
-                - page: module/MOD-89
-                - page: module/MOD-86
-                - page: module/MOD-87
-                - page: module/MOD-88
-                - page: module/MOD-85
-            - group: 録音セッション
-              items:
-                - page: module/MOD-3
-                - page: module/MOD-25
-                - page: module/MOD-23
-                - page: module/MOD-24
-                - page: module/MOD-22
-            - group: 録音
-              items:
-                - page: module/MOD-13
-                - page: module/MOD-92
-                - page: module/MOD-91
-                - page: module/MOD-90
-                - page: module/MOD-93
-            - group: 文字起こし
-              items:
-                - page: module/MOD-10
-                - page: module/MOD-83
-                - page: module/MOD-82
-            - group: 文字起こしワーカー
-              items:
-                - page: module/MOD-14
-                - page: module/MOD-94
-                - page: module/MOD-95
-            - group: Haas の文字起こしのサーバー
-              items:
-                - page: module/MOD-98
-                - page: module/MOD-99
-                - page: module/MOD-100
-                - page: module/MOD-101
-            - group: 補正
-              items:
-                - page: module/MOD-11
-                - page: module/MOD-159
-                - page: module/MOD-160
-                - page: module/MOD-161
-                - page: module/MOD-162
-                - page: module/MOD-163
-                - page: module/MOD-164
-            - group: 出力先
-              items:
-                - page: module/MOD-7
-                - page: module/MOD-58
-                - page: module/MOD-65
-                - page: module/MOD-64
-                - page: module/MOD-62
-                - page: module/MOD-63
-                - page: module/MOD-61
-                - page: module/MOD-59
-                - page: module/MOD-60
-                - page: module/MOD-57
-                - page: module/MOD-56
-                - page: module/MOD-55
-                - page: module/MOD-54
-            - group: 履歴
-              items:
-                - page: module/MOD-9
-            - group: ブラウザの文字起こし
-              items:
-                - page: module/MOD-4
-                - page: module/MOD-29
-                - page: module/MOD-27
-                - page: module/MOD-28
-                - page: module/MOD-26
-            - group: APIサーバー
-              items:
-                - page: module/MOD-1
-                - page: module/MOD-19
-                - page: module/MOD-17
-                - page: module/MOD-20
-                - page: module/MOD-15
-                - page: module/MOD-16
-                - page: module/MOD-18
-                - page: module/MOD-21
-                - page: module/MOD-165
-            - group: ホットキーと画面
-              items:
-                - page: module/MOD-5
-                - page: module/MOD-32
-                - page: module/MOD-45
-                - page: module/MOD-30
-                - page: module/MOD-33
-                - page: module/MOD-42
-                - page: module/MOD-40
-                - page: module/MOD-43
-                - page: module/MOD-34
-                - page: module/MOD-47
-                - page: module/MOD-41
-                - page: module/MOD-46
-                - page: module/MOD-38
-                - page: module/MOD-39
-                - page: module/MOD-37
-                - page: module/MOD-104
-                - page: module/MOD-36
-                - page: module/MOD-44
-                - page: module/MOD-35
-                - page: module/MOD-31
-            - group: 外部連携
-              items:
-                - page: module/MOD-8
-                - page: module/MOD-81
-                - page: module/MOD-77
-                - page: module/MOD-71
-                - page: module/MOD-68
-                - page: module/MOD-78
-                - page: module/MOD-67
-                - page: module/MOD-76
-                - page: module/MOD-102
-                - page: module/MOD-103
-                - page: module/MOD-75
-                - page: module/MOD-73
-                - page: module/MOD-74
-                - page: module/MOD-79
-                - page: module/MOD-72
-                - page: module/MOD-80
-                - page: module/MOD-70
-                - page: module/MOD-96
-                - page: module/MOD-97
-                - page: module/MOD-69
-                - page: module/MOD-66
-            - group: 共通
-              items:
-                - page: module/MOD-2
-                - page: module/MOD-6
-                - page: module/MOD-49
-                - page: module/MOD-52
-                - page: module/MOD-53
-                - page: module/MOD-51
-                - page: module/MOD-50
-                - page: module/MOD-48
-                - page: module/MOD-105
-            - group: 外の端末の画面
-              items:
-                - page: module/MOD-124
-                - page: module/MOD-125
-                - page: module/MOD-126
-                - page: module/MOD-127
-                - page: module/MOD-128
-                - page: module/MOD-129
-                - page: module/MOD-130
-                - page: module/MOD-131
-                - page: module/MOD-132
-                - page: module/MOD-133
-                - page: module/MOD-134
-                - page: module/MOD-146
-                - page: module/MOD-147
-                - page: module/MOD-145
-                - page: module/MOD-148
-                - page: module/MOD-149
-                - page: module/MOD-150
-                - page: module/MOD-151
-                - page: module/MOD-152
-                - page: module/MOD-144
-                - page: module/MOD-153
-                - page: module/MOD-154
-                - page: module/MOD-155
-                - page: module/MOD-135
-                - page: module/MOD-136
-                - page: module/MOD-137
-                - page: module/MOD-138
-                - page: module/MOD-139
-                - page: module/MOD-140
-                - page: module/MOD-141
-                - page: module/MOD-142
-                - page: module/MOD-143
-                - page: module/MOD-156
-                - page: module/MOD-157
-            - group: Claude Code のプラグイン
-              items:
-                - page: module/MOD-166
-            - auto: {document: module}
         - group: 画面設計
           items:
             - page: screen/SCR-1

@@ -5,8 +5,6 @@ items:
     summary: 単一 / 複合ユースケースの業務フロー設計（E2E テストの元）
   - page: interface/
     summary: サブシステムの外部インターフェースと処理フロー（サブシステム結合テストの元）
-  - page: module/
-    summary: クラス / 関数 / 関数型 インデックス（単体テストの元）
   - page: screen/
     summary: 画面ごとの要素の仕様と入力チェック（画面の結合テストの元）
   - page: config/

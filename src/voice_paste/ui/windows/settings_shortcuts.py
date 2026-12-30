@@ -33,7 +33,11 @@ SHORTCUT_DEFAULT_HOTKEYS: dict[OsKind, str] = {
     OsKind.WINDOWS: "<ctrl>+<alt>+s",
     OsKind.LINUX: "<cmd>+<alt>+g",
 }
-"""OS の種類ごとの、追加した行のキーの初期値（pynput の書式）。GNOME は Super+Alt+S を画面の読み上げの切り替えに割り当てている。"""
+"""OS の種類ごとの、追加した行のキーの初期値（pynput の書式）。
+
+GNOME は Super+Alt+S を画面の読み上げの切り替えに割り当てている。
+Ctrl+Alt+S は JetBrains の IDE の設定を開くキーと重なり、voice-paste が受け付けている間は、その IDE で設定を開けない。
+"""
 
 HEADING_TEXT: str = "用語集のプリセットを切り替える"
 ADD_TEXT: str = "行追加"

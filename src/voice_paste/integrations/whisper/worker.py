@@ -1,4 +1,7 @@
-"""文字起こしワーカーの子プロセスの入口。faster-whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を起こす。"""
+"""文字起こしワーカーの子プロセスの入口。faster-whisper のモデルを持ち、標準入出力の JSON Lines で受けた録音を起こす。
+
+CUDA のクラッシュで常駐サービスが終わらないように、プロセスを分ける。
+"""
 
 from __future__ import annotations
 

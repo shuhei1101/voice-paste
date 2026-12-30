@@ -350,7 +350,11 @@ flows:
     summary: 今のエンジンが対応していないオプションを指定した音声を、ジョブを追加せずに断る
     setup:
       - name: Mock
-        description: ブラウザの音声のキューは追加されたジョブを記録するもの。一時のフォルダはテストの一時フォルダ。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+        description: ブラウザの音声のキューは追加されたジョブを記録するもの
+      - name: 一時のフォルダ
+        description: テストの一時フォルダ
+      - name: エンジンの登録
+        description: 話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
       - name: 要求
         description: multipart の `diarize` と `line_breaks` を `true` で付ける
     flow: |-
@@ -378,7 +382,10 @@ lead: 外の端末のブラウザから送信された音声を受け、一時�
 identifier: create_web_transcription
 permissions: なし（外からの認証は Cloudflare Access が持つ。常駐アプリは Host と Origin だけを確認する）
 idempotent: false
-side_effects: '受けた音声を一時のフォルダへ録れた形式の拡張子のまま書き込み、受け付けた時点の用語集のプリセットの名前（指定が無ければ空）と話者分離・改行の指定を持たせたジョブ（state: queued）をブラウザの音声のキューに追加する。受け付けたことを、job_id・大きさ・形式・秒数でログに 1 行書く（音声の中身は書き込まない）。追加したジョブは ブラウザの音声を文字に起こす が 1 件ずつ取り出す。'
+side_effects: |-
+  受けた音声を一時のフォルダへ録れた形式の拡張子のまま書き込み、受け付けた時点の用語集のプリセットの名前（指定が無ければ空）と話者分離・改行の指定を持たせたジョブ（state: queued）をブラウザの音声のキューに追加する。
+  受け付けたことを、job_id・大きさ・形式・秒数でログに 1 行書く（音声の中身は書き込まない）。
+  追加したジョブは ブラウザの音声を文字に起こす が 1 件ずつ取り出す。
 exclusivity: 録音セッション（`/sessions`・ホットキー・トレイ）とは排他しない。録音・文字起こしの処理中も受け付け、終わっていないジョブが待ちの上限に達しているときだけ断る
 request:
   - name: Host
@@ -410,38 +417,48 @@ request:
     required: true
     location: body
     description: 送信する音声。`multipart/form-data` のファイルの項目
-    constraints: PyAV（faster-whisper）で音声のストリームを読み込める形式（webm・ogg・mp4・MP3・WAV など）
+    constraints: |-
+      PyAV（faster-whisper）で音声のストリームを読み込める形式（webm・ogg・mp4・MP3・WAV など）
+      形式は Content-Type やファイル名ではなく、中身を PyAV で開いて決める。一時のファイルの拡張子は PyAV が読み込んだ容れ物の形式から付ける
     format: binary
-    notes: 形式は Content-Type やファイル名ではなく、中身を PyAV で開いて決める。一時のファイルの拡張子は PyAV が読み込んだ容れ物の形式から付ける
     status: implemented
   - name: glossary_preset
     type: str
     required: false
     default: なし（補正の時点で設定で選んでいる用語集のプリセットを使用する）
     location: body
-    description: この音声の補正に使用する用語集のプリセットの名前。`multipart/form-data` の文字の項目。受け付けの時点で決まり、後から設定で選ぶプリセットを変えても、この音声は指定したプリセットで補正する
-    constraints: 設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）。空文字は指定なしとして扱う
+    description: この音声の補正に使用する用語集のプリセットの名前
+    constraints: |-
+      設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）。空文字は指定なしとして扱う。
+      `POST /sessions` の `glossary_preset` と同じ名前で指す
+      `multipart/form-data` の文字の項目。
+      受け付けの時点で決まり、後から設定で選ぶプリセットを変えても、この音声は指定したプリセットで補正する
     example: 会議
-    notes: '`POST /sessions` の `glossary_preset` と同じ名前で指す'
     status: implemented
   - name: diarize
     type: bool
     required: false
     default: 'false'
     location: body
-    description: '話者分離をするか。`multipart/form-data` の文字の項目。真なら、話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける'
-    constraints: '`true` / `false`。今のエンジンが話者分離に対応していること'
+    description: '話者分離をするか'
+    constraints: |-
+      `true` / `false`。今のエンジンが話者分離に対応していること。
+      `POST /sessions` の `diarize` と同じ意味
+      `multipart/form-data` の文字の項目。
+      真なら、話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける
     example: 'true'
-    notes: '`POST /sessions` の `diarize` と同じ意味'
   - name: line_breaks
     type: bool
     required: false
     default: 'false'
     location: body
-    description: 無音の位置で改行するか。`multipart/form-data` の文字の項目。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する
-    constraints: '`true` / `false`。今のエンジンが改行に対応していること'
+    description: 無音の位置で改行するか
+    constraints: |-
+      `true` / `false`。今のエンジンが改行に対応していること。
+      `POST /sessions` の `line_breaks` と同じ意味
+      `multipart/form-data` の文字の項目。
+      真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する
     example: 'true'
-    notes: '`POST /sessions` の `line_breaks` と同じ意味'
 request_example: |-
   ```http
   POST /web/transcriptions HTTP/1.1
@@ -490,7 +507,10 @@ status_codes:
     condition: 終わっていないジョブがブラウザの音声の待ちの上限に達している
   - code: '422'
     condition: 今のエンジンが、指定した diarize・line_breaks に対応していない（detail に対応しないオプションの名前を含める）
-error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返す。今の API の `problem_response` に揃える。`detail` には断った理由を書き、音声の中身やファイルの置き場所を含めない。
+error_format: |-
+  RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）で返す。
+  今の API の `problem_response` に揃える。
+  `detail` には断った理由を書き、音声の中身やファイルの置き場所を含めない。
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 だけ。外からはゲートウェイ（shuhdev-gateway、Cloudflare Access）を経由して届く
@@ -506,18 +526,22 @@ constraints:
     constraint: 終わっていないジョブ（queued・running）の数がブラウザの音声の待ちの上限に達していれば断る
     decided_by: NFR-1#requirements[ブラウザの音声の待ちの上限]
   - item: 音声の長さ
-    constraint: 制限なし
-    notes: 画面で録る長さは画面の録音の上限時間で抑え、選んだファイルは本文の上限で抑える
+    constraint: |-
+      制限なし。
+      画面で録る長さは画面の録音の上限時間で抑え、選んだファイルは本文の上限で抑える
   - item: レート制限
-    constraint: 制限なし
-    notes: 待ちの上限で足りる
+    constraint: |-
+      制限なし。
+      待ちの上限で足りる
   - item: 使用できる OS
-    constraint: 常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
-    notes: OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
+    constraint: |-
+      常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
+      OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
   - item: OpenAI API が受けられない音声
-    constraint: エンジンが openai の場合は、ogg の音声と OpenAI へ送信する音声の上限を超える音声も受け付け、ジョブを失敗にする
+    constraint: |-
+      エンジンが openai の場合は、ogg の音声と OpenAI へ送信する音声の上限を超える音声も受け付け、ジョブを失敗にする。
+      失敗の理由は、文字起こしの結果の `error` で返却する
     decided_by: NFR-1#requirements[OpenAIへ送信する音声の上限]
-    notes: 失敗の理由は、文字起こしの結果の `error` で返却する
 test_file: tests/integration/test_accept_web_audio.py
 aliases:
   - POST /web/transcriptions

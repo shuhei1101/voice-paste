@@ -17,9 +17,6 @@ retry:
   max: 2
   backoff: exponential_jitter
 refs:
-  - to: MOD-69
-    type: references
-    when: 送信・再送・応答の読み取りの実装を確認するとき。
   - to: API-2
     type: references
     when: 文字起こしのエンドポイントの引数と制約を確認するとき。
@@ -29,7 +26,17 @@ refs:
     when: 待つ上限と再送の値を変えるとき。
 notes:
   出力: 応答の JSON の `text` の前後の空白を除いた文字を 1 区間として返却する。空なら区間を返却しない。
-  手がかりの指定方法: モデルの ID が `gpt-transcribe` で始まるときは、`hint` を単語に分けて `keywords[]`、`language`（取得元は `CFG-1#settings[transcription.openai.language]`）を `languages[]` に指定し、プロンプトは使用しない。それ以外のモデルは、`language` を `language`、プロンプトを描いた本文を `prompt` に指定する。
+  手がかりの指定方法: |-
+    モデルの ID が `gpt-transcribe` で始まるときは、次のとおり指定し、プロンプトは使用しない。
+    - `hint` を単語に分けて `keywords[]` に指定する
+    - `language`（取得元は `CFG-1#settings[transcription.openai.language]`）を `languages[]` に指定する
+
+    `<`・`>` を含む単語は、OpenAI API が要求ごと拒むため `keywords[]` に入れない。
+    `prompt` も受け付けるが、同じ単語をつないだ文は `keywords[]` 以上の手がかりにならないため送信しない。
+
+    それ以外のモデルは、`language` を `language`、プロンプトを描いた本文を `prompt` に指定する。
+
+    有効な単語が無いときは、`keywords[]`・`prompt` を送信しない。
 tags:
   - name: topic:llm
     main: true

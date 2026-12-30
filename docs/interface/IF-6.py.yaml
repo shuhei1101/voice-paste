@@ -195,14 +195,19 @@ request:
 response:
   - name: '-'
     type: bytes
-    description: '`/web/` は Vite でビルドした画面の HTML（`text/html; charset=utf-8`）に、画面へ引き渡す設定値を埋め込んだもの。`/web/assets/` の下は、ビルドが出力した JS・CSS・ファビコン（ファイル名に中身のハッシュを含む）を拡張子に合う Content-Type で返却する'
+    description: "`/web/` は Vite でビルドした画面の HTML（`text/html; charset=utf-8`）に、画面へ引き渡す設定値を埋め込んだもの"
+    constraints: "`/web/assets/` の下は、ビルドが出力した JS・CSS・ファビコン（ファイル名に中身のハッシュを含む）を拡張子に合う Content-Type で返却する"
 response_example: |-
   `/web/` の HTML に埋め込む設定値。
 
   ```html
   <script type="application/json" id="web-settings">{"request_timeout_sec": 60, "upload_timeout_sec": 600}</script>
   ```
-response_notes: '画面は常駐アプリのバージョンごとに変わるため、HTML は `Cache-Control: no-cache` で返却する。`/web/assets/` の下はビルドのたびにファイル名が変わり、HTML がそのビルドのファイル名を指すため、`Cache-Control` を付けずに返却する。`.js` の Content-Type は端末の `mimetypes` に依らず `text/javascript; charset=utf-8` にする。`/web`（末尾の `/` が無い）は `/web/` への 307 で返却する。'
+response_notes: |-
+  画面は常駐アプリのバージョンごとに変わるため、HTML は `Cache-Control: no-cache` で返却する。
+  `/web/assets/` の下はビルドのたびにファイル名が変わり、HTML がそのビルドのファイル名を指すため、`Cache-Control` を付けずに返却する。
+  `.js` の Content-Type は端末の `mimetypes` に依らず `text/javascript; charset=utf-8` にする。
+  `/web`（末尾の `/` が無い）は `/web/` への 307 で返却する。
 status_codes:
   - code: '200'
     condition: 画面の HTML か素材を返却した
@@ -217,19 +222,23 @@ constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 だけ。外からはゲートウェイ（shuhdev-gateway、Cloudflare Access）を経由して届く
   - item: 認可
-    constraint: トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること
-    notes: '`/web/` の外（`/sessions`）は今の守り（Origin が付いていれば断る・Host・トークン）のまま'
+    constraint: |-
+      トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること。
+      `/web/` の外（`/sessions`）は今の守り（Origin が付いていれば断る・Host・トークン）のまま
   - item: 応答時間
     constraint: ブラウザの要求の応答時間以内
     decided_by: NFR-1#requirements[ブラウザの要求の応答時間]
   - item: レート制限
     constraint: 制限なし
   - item: 画面へ引き渡す設定値
-    constraint: '`/web/` の HTML に、JSON のデータ（`type="application/json"` の `script` 要素。`id` は `web-settings`）で埋め込む。`request_timeout_sec` は設定の `api.web.timeouts.request_sec`、`upload_timeout_sec` は `api.web.timeouts.upload_sec` で、単位は秒'
-    notes: API で取得すると、取得する要求自体のタイムアウトに設定値を適用できないため、HTML に含める。常駐サービスが起動時に読み込んだ値を使用し、開いている画面には再読み込みで反映する
+    constraint: |-
+      `/web/` の HTML に、JSON のデータ（`type="application/json"` の `script` 要素。`id` は `web-settings`）で埋め込む。
+      `request_timeout_sec` は設定の `api.web.timeouts.request_sec`、`upload_timeout_sec` は `api.web.timeouts.upload_sec` で、単位は秒。
+      API で取得すると、取得する要求自体のタイムアウトに設定値を適用できないため、HTML に含める。常駐サービスが起動時に読み込んだ値を使用し、開いている画面には再読み込みで反映する
   - item: 使用できる OS
-    constraint: 常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
-    notes: OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
+    constraint: |-
+      常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
+      OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
 test_file: tests/integration/test_serve_web_page.py
 aliases:
   - GET /web/

@@ -17,6 +17,7 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("frontend/src", import.meta.url)) },
   },
   build: {
+    // Node.js の無い端末でも配信できるよう、出力先のファイルはコミットする
     outDir: fileURLToPath(new URL("src/voice_paste/server/web", import.meta.url)),
     emptyOutDir: true,
     assetsDir: "assets",

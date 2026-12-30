@@ -29,13 +29,19 @@ flows:
     summary: 書き込まずに、履歴で置き換わる箇所と確認の ID を返却する
     setup:
       - name: Mock
-        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+        description: 常駐アプリの app を一時フォルダのデータで組み立て、空いているポートで待ち受けさせる
+      - name: データ
+        description: テストの一時フォルダの設定・用語集・履歴
+      - name: クライアント
+        description: 公式の MCP Python SDK の Streamable HTTP のもの
       - name: 用語集
         description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
       - name: 履歴
         description: 起こした文字の履歴が 3 件あり、2 件に「デブの位置」が入っている
       - name: 引数
-        description: '`glossary: 共通`・`changes: [{"op": "add", "wrong": "デブの位置", "right": "dev1"}]`・`format: json`'
+        description: "`glossary: 共通`・`format: json`"
+      - name: changes
+        description: "`[{\"op\": \"add\", \"wrong\": \"デブの位置\", \"right\": \"dev1\"}]`"
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -132,8 +138,14 @@ flows:
       - name: 用語集
         description: 使用中のプリセットが「共通」「会議」の順に使用する。「共通」に「デブ」→「dev」、「会議」に「浅いなの一覧」→「assignee の一覧」がある
       - name: 引数
-        description: 次の依頼を 1 つずつ確認する。「共通」への「デブの位置」→「dev1」の追加・「共通」への「浅いな」→「assignee」の追加・「共通」の「デブ」の削除と「デブの位置」→「dev1」の追加と「デブ」→「dev」の追加
+        description: 次の依頼を 1 つずつ確認する
         notes: parametrize で並べる
+      - name: 1 つ目の依頼
+        description: 「共通」への「デブの位置」→「dev1」の追加
+      - name: 2 つ目の依頼
+        description: 「共通」への「浅いな」→「assignee」の追加
+      - name: 3 つ目の依頼
+        description: 「共通」の「デブ」の削除と、「デブの位置」→「dev1」・「デブ」→「dev」の追加
     flow: |-
       <!-- map: {"title": "正常系（先に並ぶ短い変換がある）"} -->
 
@@ -161,8 +173,10 @@ flows:
       - name: 用語集
         description: 使用中の「共通」に「くろーど」→「クロード」だけがある
       - name: 引数
-        description: 次の依頼を 1 つずつ確認する。「くろーど」の削除と「くろーど」→「Claude」の追加・「くろーど」の正しい表記の修正・「あじぇんだ」→「アジェンだ」と「アジェンだ」→「agenda」の追加
+        description: 次の依頼を 1 つずつ確認する
         notes: parametrize で並べる
+      - name: 引数の条件
+        description: 「くろーど」の削除と「くろーど」→「Claude」の追加・「くろーど」の正しい表記の修正・「あじぇんだ」→「アジェンだ」と「アジェンだ」→「agenda」の追加
     flow: |-
       <!-- map: {"title": "正常系（同じ依頼の変更どうしの関係）"} -->
 
@@ -545,8 +559,9 @@ request:
     default: なし（同じ誤変換の変換が 1 つだけのときに省ける）
     location: argument
     description: 対象の行の順番（変換を検索した結果の `position`）
-    constraints: その行の誤変換が `target.wrong` と一致すること
-    notes: どの変更の `position` も、依頼の前の並びの順番で指定する
+    constraints: |-
+      その行の誤変換が `target.wrong` と一致すること。
+      どの変更の `position` も、依頼の前の並びの順番で指定する
   - name: changes[].set
     type: object
     required: true
@@ -582,7 +597,8 @@ request:
     required: false
     default: markdown
     location: argument
-    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+    description: 返却する形式
+    constraints: "`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する"
 request_example: |-
   ```json
   {
@@ -606,7 +622,8 @@ response:
     example: 共通
   - name: applies_to_next_transcription
     type: bool
-    description: 書き込むと、プリセットを指定しない次の文字起こしから適用されるか（使用中の用語集か）。先に並ぶ変換のため適用されない変換は、`warnings` の `shadowed` で示す
+    description: 書き込むと、プリセットを指定しない次の文字起こしから適用されるか（使用中の用語集か）
+    constraints: "先に並ぶ変換のため適用されない変換は、`warnings` の `shadowed` で示す"
   - name: changes
     type: list[object]
     description: 変更ごとの結果。依頼の並びのまま
@@ -616,15 +633,17 @@ response:
   - name: changes[].before
     type: object | None
     description: 変更の前の変換（position・wrong・right・enabled）。追加は `null`
-    notes: 設定画面で登録した、長さの上限を超える wrong・right は、上限までで切って末尾を `…` にする（warnings の related も同じ）
+    constraints: "設定画面で登録した、長さの上限を超える wrong・right は、上限までで切って末尾を `…` にする（warnings の related も同じ）"
   - name: changes[].after
     type: object | None
     description: 変更の後の変換（position・wrong・right・enabled）。position は全ての変更を適用した後の順番。削除は `null`
-    notes: 長い wrong・right は、`changes[].before` と同じく切る
+    constraints: "長い wrong・right は、`changes[].before` と同じく切る"
   - name: changes[].history_check
     type: Literal['checked', 'partial', 'unavailable']
-    description: 履歴から影響を確認できたか。`checked` は追加とオフからオンへの変更、`partial` はオンの変換の誤変換を変える変更（新しい誤変換だけを確認した）、`unavailable` はそれ以外の変更か、確認した履歴が 0 件
-    notes: 履歴は補正した後の文字のため、オンの変換の誤変換は履歴に残らない。オフのままの変換の変更も `unavailable` にする
+    description: 履歴から影響を確認できたか
+    constraints: |-
+      履歴は補正した後の文字のため、オンの変換の誤変換は履歴に残らない。オフのままの変換の変更も `unavailable` にする。
+      `checked` は追加とオフからオンへの変更、`partial` はオンの変換の誤変換を変える変更（新しい誤変換だけを確認した）、`unavailable` はそれ以外の変更か、確認した履歴が 0 件
   - name: changes[].affected_count
     type: int | None
     description: 置き換わる箇所がある履歴の件数。examples の件数より多ければ、残りの例は省いている。`unavailable` は `null`
@@ -663,7 +682,18 @@ response:
     description: 注意が要ること。無ければ空
   - name: warnings[].kind
     type: Literal['short_wrong', 'duplicate', 'replaces_result', 'result_replaced', 'shadowed', 'shadows_other', 'deletes_text', 'not_in_use']
-    description: 種類。順に、短い変換元・同じ誤変換の変換がある・ほかの変換の結果を置き換える・結果がほかの変換で置き換わる・先に並ぶ変換が誤変換の一部を置き換えるため適用されない・後に並ぶ変換の誤変換の一部を置き換えるため、その変換が適用されなくなる・誤変換を文字から削除する・使用中でない用語集
+    description: |-
+      種類
+    constraints: |-
+      種類の意味は、並びの順に次のとおり。
+      - 短い変換元
+      - 同じ誤変換の変換がある
+      - ほかの変換の結果を置き換える
+      - 結果がほかの変換で置き換わる
+      - 先に並ぶ変換が誤変換の一部を置き換えるため適用されない
+      - 後に並ぶ変換の誤変換の一部を置き換えるため、その変換が適用されなくなる
+      - 誤変換を文字から削除する
+      - 使用中でない用語集
   - name: warnings[].change_index
     type: int | None
     description: 対象の変更の順番（0 から）。`not_in_use` は `null`
@@ -674,7 +704,11 @@ response:
     constraints: 80 字以下
   - name: warnings[].related
     type: object | None
-    description: 関係する変換（glossary・position・wrong・right）のうち、適用される順で最初の 1 件。同じ依頼で追加・修正する変換も含む。position は全ての変更を適用した後の順番。関係する変換が無い種類は `null`
+    description: 関係する変換（glossary・position・wrong・right）のうち、適用される順で最初の 1 件
+    constraints: |-
+      同じ依頼で追加・修正する変換も含む。
+      position は全ての変更を適用した後の順番。
+      関係する変換が無い種類は `null`
   - name: warnings[].related_count
     type: int
     description: 関係する変換の総数
@@ -684,8 +718,10 @@ response:
     description: '`duplicate` で、対象の変換が先に並び、実際に適用されるか。`false` なら related の変換が適用される。ほかの種類は `null`'
   - name: warnings[].final_text
     type: str | None
-    description: '`replaces_result`・`result_replaced`・`shadowed`・`shadows_other` で、全ての変換を適用した後の表記。ほかの種類は `null`'
-    constraints: 非機能要件の「誤変換と正しい表記の長さ」まで。超えた分は `…` に置き換える
+    description: "`replaces_result`・`result_replaced`・`shadowed`・`shadows_other` で、全ての変換を適用した後の表記"
+    constraints: |-
+      非機能要件の「誤変換と正しい表記の長さ」まで。超えた分は `…` に置き換える。
+      ほかの種類は `null`
     example: agenda
   - name: skipped_glossaries
     type: list[object]
@@ -734,13 +770,19 @@ exceptions:
     condition: 変更の内容が正しくない（空・改行・誤変換と同じ正しい表記・長さの上限・変える項目が無い・同じ変換への 2 つの変更）
   - name: ToolError
     condition: 変更が 0 件か、上限より多い
-error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型の誤りは、SDK の検証が英語の文で返却する。`op` の値の誤りも SDK の検証が返却する。1 件でも受け付けられない変更があれば、check_id を返却しない'
+error_format: |-
+  MCP のツールの実行エラー（`isError: true`）。
+  text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。
+  引数の型の誤りは、SDK の検証が英語の文で返却する。
+  `op` の値の誤りも SDK の検証が返却する。
+  1 件でも受け付けられない変更があれば、check_id を返却しない
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
   - item: 認可
-    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
-    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+    constraint: |-
+      今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る。
+      断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
   - item: 応答時間
     constraint: 影響の確認の応答時間以内
     decided_by: NFR-1#requirements[影響の確認の応答時間]
@@ -751,8 +793,9 @@ constraints:
     constraint: 新しい順に、影響の確認で参照する履歴の件数まで。音声だけが残る（起こした文字が無い）録音は数えない
     decided_by: NFR-1#requirements[影響の確認で参照する履歴の件数]
   - item: 履歴への影響の数え方
-    constraint: 変更ごとに、その変更の後の変換だけを履歴の文に適用して数える。同じ依頼のほかの変更と、既存の変換は適用しない
-    notes: ほかの変換との関係は、警告の連鎖で示す
+    constraint: |-
+      変更ごとに、その変更の後の変換だけを履歴の文に適用して数える。同じ依頼のほかの変更と、既存の変換は適用しない。
+      ほかの変換との関係は、警告の連鎖で示す
   - item: 変換の長さ
     constraint: 誤変換と正しい表記の長さ以下
     decided_by: NFR-1#requirements[誤変換と正しい表記の長さ]
@@ -763,19 +806,26 @@ constraints:
     constraint: 追加する誤変換と、修正した後の誤変換の長さが、短い変換元とみなす文字数以下なら警告する
     decided_by: NFR-1#requirements[短い変換元とみなす文字数]
   - item: 確認の控え
-    constraint: 影響の確認を控える件数まで。超えたら最も古い控えを捨てる。時間では捨てない
+    constraint: |-
+      影響の確認を控える件数まで。超えたら最も古い控えを捨てる。時間では捨てない。
+      用語集かプリセットが変わった控えは、書き込みのときに断る
     decided_by: NFR-1#requirements[影響の確認を控える件数]
-    notes: 用語集かプリセットが変わった控えは、書き込みのときに断る
   - item: 適用されない変換の判定
-    constraint: 補正は変換を並びの順に置き換えるため、先に並ぶ変換の誤変換が、後に並ぶ変換の誤変換に含まれると、後の変換は適用されない。対象の変換が後なら `shadowed`、先なら `shadows_other` を付ける。判定に使用する並びは「重複と連鎖の判定」と同じにし、誤変換が同じ場合は `duplicate` だけにする
-    notes: 履歴は補正した後の文字のため、この状態は履歴への影響に表れない（0 件になる）。`shadowed` の警告の文で、関係する変換の削除と、対象の変換より後への追加を、同じ依頼に加える方法を示す
+    constraint: |-
+      補正は変換を並びの順に置き換えるため、先に並ぶ変換の誤変換が、後に並ぶ変換の誤変換に含まれると、後の変換は適用されない。
+      対象の変換が後なら `shadowed`、先なら `shadows_other` を付ける。
+      判定に使用する並びは「重複と連鎖の判定」と同じにし、誤変換が同じ場合は `duplicate` だけにする。
+      履歴は補正した後の文字のため、この状態は履歴への影響に表れない（0 件になる）。`shadowed` の警告の文で、関係する変換の削除と、対象の変換より後への追加を、同じ依頼に加える方法を示す
   - item: 重複と連鎖の判定
-    constraint: 依頼の全ての変更を適用した後の変換で判定し、対象の変換自身は除く。書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換を、使用中でなければ、書き込む用語集のオンの変換だけを使用する。削除と、変更の後がオフの変換には付けない
+    constraint: |-
+      依頼の全ての変更を適用した後の変換で判定し、対象の変換自身は除く。
+      書き込む用語集が使用中なら、使用中のプリセットの用語集を並びの順に 1 本につないだオンの変換を、使用中でなければ、書き込む用語集のオンの変換だけを使用する。
+      削除と、変更の後がオフの変換には付けない
   - item: レート制限
     constraint: 制限なし
 refs:
   - to: SC-9
-    item: scenarios[正常シナリオ].notes[用語集の重なり]
+    item: success_guarantee
     type: requires
     when: 重複と連鎖の判定を、補正で変換を適用する順に合わせるとき。
   - to: DATA-6

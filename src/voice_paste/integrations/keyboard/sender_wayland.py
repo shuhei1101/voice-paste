@@ -32,7 +32,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 DEVICE_READY_SEC: float = 0.3
-"""仮想キーボードを作ってから、コンポジターが入力の機器として受け付けるまで待つ秒数（PoC で測った値）。"""
+"""仮想キーボードを作ってから、コンポジターが入力の機器として受け付けるまで待つ秒数（PoC で測った値）。
+
+受け付けたことをアプリから確認する手段が無いため、固定の時間を待つ（`/dev/input` に機器ができる時点とは別）。
+"""
 
 EVDEV_MODIFIER_CODES: dict[str, int] = {
     "ctrl": ecodes.KEY_LEFTCTRL,

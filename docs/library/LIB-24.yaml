@@ -25,7 +25,10 @@ upstream: mhammond/pywin32
 verification:
   state: 済
   date: '2026-10-05'
-  detail: 新しく作った Windows の venv（Python 3.14）へ `pip install "pywin32~=312.0"` で入れ、`win32api`・`win32con`・`win32gui`・`win32process`・`win32com.client` を import でき、`win32com.client.Dispatch` で `Shell.Application` と `SAPI.SpVoice` を作れることを確認した（入ったバージョンは 312）
+  detail: |-
+    新しく作った Windows の venv（Python 3.14）へ `pip install "pywin32~=312.0"` で入れた（入ったバージョンは 312）。
+    `win32api`・`win32con`・`win32gui`・`win32process`・`win32com.client` を import できる。
+    `win32com.client.Dispatch` で `Shell.Application` と `SAPI.SpVoice` を作れる。
 license: PSF（商用利用可）
 official_url: https://github.com/mhammond/pywin32
 docs_url: https://mhammond.github.io/pywin32/
@@ -35,7 +38,8 @@ install: |-
   ```
 
   リポジトリの直下で Windows の uv（WSL からは `uv.exe`）で実行する。
-  dev グループに `; sys_platform == "win32"` を付けて宣言し、Linux の `uv sync --frozen` では入らない（Linux の wheel が無い）。使用するテストは Linux で skip する。
+  dev グループに `; sys_platform == "win32"` を付けて宣言し、Linux の `uv sync --frozen` では入らない（Linux の wheel が無い）。
+  使用するテストは Linux で skip する。
 tags:
   - name: tool:pywin32
     main: true

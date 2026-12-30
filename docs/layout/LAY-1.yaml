@@ -104,7 +104,7 @@ entries:
       - version
   - type: file
     name: project-index.yaml
-    contents: dev-docs と project-index の配信元の設定（設計書の種類ごとの場所とスキーマ、書き込みの前に実行する検査コマンド、開発ドキュメントのタブとサイドバーの構成）
+    contents: dev-docs と project-index の配信元の設定（種類ごとの場所とスキーマ・検査コマンド・タブとサイドバー）
     content_types:
       - tool_config
   - type: file
@@ -119,7 +119,7 @@ entries:
       - tool_config
   - type: file
     name: eslint.config.mjs
-    contents: 外の端末の画面（`frontend/`）の ESLint の設定（Mantine の style props を余白のテーマのキーに限る検査・`style` への直書きの検査と、eslint-plugin-boundaries による import の向きの検査）
+    contents: "外の端末の画面（`frontend/`）の ESLint の設定（余白とスタイルの直書きの検査・import の向きの検査）"
     content_types:
       - tool_config
   - type: file
@@ -306,7 +306,7 @@ entries:
                     contents: TranscribingIndicator
                   - type: file
                     name: window_parts.py
-                    contents: HeadRow・GripIcon・HotkeyButton（録音の画面と文字起こし中の表示が使用する見出しの行・ドラッグのハンドル・名前の下にホットキーを出すボタン）
+                    contents: HeadRow・GripIcon・HotkeyButton（録音の画面と文字起こし中の表示が使用する部品）
                   - type: file
                     name: busy_dialog.py
                     contents: show_busy_dialog
@@ -452,7 +452,7 @@ entries:
                     contents: LocalWhisperSettings（ローカルの Whisperの設定のモデル。既定値を持つ）
                   - type: file
                     name: worker.py
-                    contents: 子プロセスの入口（python -m voice_paste.integrations.whisper.worker） / 子プロセスの本体（文字起こしワーカーのサブシステム）
+                    contents: "文字起こしワーカーの子プロセスの入口と本体（`python -m` で起動する）"
                   - type: file
                     name: protocol.py
                     contents: 常駐サービスとやり取りする 1 行の JSON の型（client.py と共有）
@@ -524,19 +524,19 @@ entries:
                 children:
                   - type: file
                     name: sender.py
-                    contents: copy_to_clipboard・use_xclip_clipboard・split_paste_key・send_paste・send_enter・TERMINAL_WM_CLASSES
+                    contents: クリップボードへの書き込みと、貼り付けのキー・Enter の送信
                   - type: file
                     name: sender_linux.py
                     contents: send_paste_linux（Linux。端末アプリなら Ctrl+Shift+V にし、主キーを XTEST で送信する）
                   - type: file
                     name: sender_wayland.py
-                    contents: UInputKeyboard（Linux の Wayland のセッション。python-evdev の UInput の仮想キーボードで貼り付けのキーと Enter を送信する）
+                    contents: UInputKeyboard（Wayland のセッションで、貼り付けのキーと Enter を uinput から送信する）
                   - type: file
                     name: active_window_linux.py
                     contents: read_active_wm_class（Linux。python-xlib でアクティブなウィンドウの WM_CLASS を読み込む）
                   - type: file
                     name: active_window_wayland.py
-                    contents: read_focused_wm_class（Linux の Wayland のセッション。拡張 Focused Window D-Bus からフォーカスしているウィンドウの wm_class を読み込む）
+                    contents: read_focused_wm_class（Wayland のセッションで、フォーカスしているウィンドウの wm_class を読み込む）
               - type: folder
                 name: browser
                 contents: 未記載
@@ -565,7 +565,7 @@ entries:
                 children:
                   - type: file
                     name: worker.py
-                    contents: 子プロセスの起点（python -m voice_paste.integrations.diarization.worker） / 子プロセスの本体（話者分離ワーカーのサブシステム）
+                    contents: "話者分離ワーカーの子プロセスの起点と本体（`python -m` で起動する）"
                   - type: file
                     name: protocol.py
                     contents: 常駐サービスとやり取りする 1 行の JSON の型（client.py と共有）
@@ -610,14 +610,14 @@ entries:
                     contents: split_audio・plan_pieces・find_silences（音声を話者の変わり目と無音の位置で区切る）
                   - type: file
                     name: line_start.py
-                    contents: align_line_starts・list_speech_spans・snap_line_starts・snap_engine_line_starts（行の始まりの時刻を話し声の始まりへ合わせる）
+                    contents: 行の始まりの時刻を、話し声の始まりへ合わせる処理
               - type: folder
                 name: correction
                 contents: 未記載
                 children:
                   - type: file
                     name: __init__.py
-                    contents: load_glossary・read_glossary_rows・save_glossary・apply_glossary・apply_glossary_lines・resolve_glossaries・resolve_glossary_presets・pick_glossary_preset・list_preset_glossaries・next_glossary_path・strip_edge_phrases・strip_edge_phrase_lines の公開
+                    contents: 用語集の読み書き・補正の適用・プリセットの解決・文言の削除の公開
                   - type: file
                     name: service.py
                     contents: 用語集の一覧の解決、CSV の読み書き、置き換え、文頭・文末の文言の削除
@@ -677,7 +677,7 @@ entries:
                     contents: API のレスポンス
                   - type: file
                     name: route.py
-                    contents: POST /web/transcriptions・GET /web/transcriptions/{job_id}・GET /web/glossary-presets
+                    contents: 音声の受け付け・ジョブの結果・用語集のプリセットの一覧の route
               - type: folder
                 name: outputs
                 contents: 未記載
@@ -794,7 +794,7 @@ entries:
                 contents: HotkeyListener（pynput の GlobalHotKeys を別のスレッドで動かす）
               - type: file
                 name: hotkey_gnome.py
-                contents: GnomeShortcutListener（Wayland のセッション。設定のホットキーを GNOME のカスタムショートカットへ登録する）・to_gnome_accelerator・validate_gnome_hotkeys
+                contents: GnomeShortcutListener（ホットキーを GNOME のカスタムショートカットへ登録する）と、キーの変換・検証
               - type: file
                 name: send_hotkey.py
                 contents: GNOME のカスタムショートカットが実行するコマンド。押されたホットキーを常駐サービスへ送信する
@@ -810,7 +810,7 @@ entries:
                 contents: 未記載
               - type: file
                 name: settings.py
-                contents: 設定のモデル（pydantic）と出力先の設定・プリセットの共通の親・設定のモデルの組み立て、3 レイヤーの読み込みと環境の値の書き戻し・settings.toml からの移行
+                contents: 設定のモデルの組み立てと、3 レイヤーの読み込み・書き戻し・settings.toml からの移行
               - type: file
                 name: logger.py
                 contents: 標準の logging の設定。日付ごとのファイルと保持期間での削除
@@ -899,7 +899,7 @@ entries:
         children:
           - type: file
             name: baseline.json
-            contents: Haas の文字起こしのサーバーの basedpyright のベースライン（`basedpyright -p haas_server --writebaseline` が書き出す）
+            contents: "Haas の文字起こしのサーバーの basedpyright のベースライン（`--writebaseline` が書き出す）"
             content_types:
               - tool_config
             generated_from:
@@ -1053,15 +1053,6 @@ entries:
           - design_doc
         naming:
           - MCP-{number}.yaml
-          - index.yaml
-      - type: folder
-        name: module
-        contents: モジュール構成の設計書
-        content_types:
-          - design_doc
-        naming:
-          - MOD-{number}.yaml
-          - MOD-{number}.{lang}.yaml
           - index.yaml
       - type: folder
         name: nonfunctional
@@ -1233,7 +1224,7 @@ entries:
           - doc_index
   - type: folder
     name: typings
-    contents: 型の情報を持たないか WSL の lint の環境に入らない外部ライブラリの、使用する API だけの型の宣言（basedpyright の stubPath の既定）
+    contents: 型の情報を持たない外部ライブラリなどの、使用する API だけの型の宣言（basedpyright の stubPath）
     children:
       - type: folder
         name: '{package}'
@@ -1302,7 +1293,7 @@ entries:
           tracked: lint の層がコミットしたベースラインと今の違反を比べ、既存の違反が減る方向にだけ変わるようにするため
   - type: file
     name: eslint-suppressions.json
-    contents: 外の端末の画面の ESLint の既存の違反の一括の抑止（`eslint --suppress-all` が書き出し、`eslint --prune-suppressions` で減らす）
+    contents: "外の端末の画面の ESLint の既存の違反の一括の抑止（`eslint --suppress-all` が書き出す）"
     content_types:
       - tool_config
     generated_from:

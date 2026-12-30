@@ -220,28 +220,29 @@ response:
   - name: reports_progress
     type: bool
     description: 設定の文字起こしのエンジンが、起こしている途中の進みを返却するか。`local_whisper` は true、`openai`・`haas` は false
-    notes: ジョブの状態によらず同じ値。常駐サービスの起動時の設定（`transcription.engine`。反映は再起動）で決まる。デスクトップの文字起こし中の表示と同じ判定
+    constraints: "ジョブの状態によらず同じ値。常駐サービスの起動時の設定（`transcription.engine`。反映は再起動）で決まる。デスクトップの文字起こし中の表示と同じ判定"
   - name: text
     type: str | None
     description: 文頭・文末の文言を削除した後に、用語集で補正した起こした文字
-    notes: '`done` のときだけ文字列（話し声が無ければ空文字）。それ以外は null。エンジンが `haas` で話者分離・改行を指定しない依頼は、文ごとに改行する（`lines` は 1 行が 1 文）'
+    constraints: "`done` のときだけ文字列（話し声が無ければ空文字）。それ以外は null。エンジンが `haas` で話者分離・改行を指定しない依頼は、文ごとに改行する（`lines` は 1 行が 1 文）"
   - name: error
     type: str | None
     description: 文字起こしに失敗した理由
-    notes: '`failed` のときだけ文字列。それ以外は null。音声の配置先や例外のスタックを含めない'
+    constraints: "`failed` のときだけ文字列。それ以外は null。音声の配置先や例外のスタックを含めない"
   - name: lines
     type: list[TranscriptLine] | None
     description: 起こした文字の行ごとの文字と、音声の先頭からの発話の始まりの時刻
-    notes: '`done` のときだけ配列（話し声が無ければ空の配列）。それ以外は null。行の文字を改行でつなぐと `text` と一致する'
+    constraints: "`done` のときだけ配列（話し声が無ければ空の配列）。それ以外は null。行の文字を改行でつなぐと `text` と一致する"
   - name: lines[].text
     type: str
     description: 行の文字（用語集と文頭・文末の文言で補正した後。話者分離を指定した依頼は話者のラベルを含む）
-    notes: 用語集の補正で空になった行は空文字。文頭・文末の文言の削除で空になった最初・最後の行は、`text` と同じく行ごと除く
+    constraints: "用語集の補正で空になった行は空文字。文頭・文末の文言の削除で空になった最初・最後の行は、`text` と同じく行ごと除く"
   - name: lines[].start_sec
     type: float | None
     description: 音声の先頭からの、行の発話の始まりの時刻（秒）
-    constraints: 0.0 以上。行の順に増える
-    notes: エンジンの区間の始まり（話者分離・改行を指定した依頼は区切った音声の始まりの位置）を話し声の始まりへ合わせた値。設定のエンジンが `openai` で話者分離・改行を指定しない依頼は全ての行が null
+    constraints: |-
+      0.0 以上。行の順に増える。
+      エンジンの区間の始まり（話者分離・改行を指定した依頼は区切った音声の始まりの位置）を話し声の始まりへ合わせた値。設定のエンジンが `openai` で話者分離・改行を指定しない依頼は全ての行が null
 response_example: |-
   ```json
   {
@@ -270,8 +271,11 @@ constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 だけ。外からはゲートウェイ（shuhdev-gateway、Cloudflare Access）を経由して届く
   - item: 認可
-    constraint: トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること
-    notes: 画面と同じオリジンの fetch の GET には Origin が付かないため、Origin が無い要求を許可する。ほかのオリジンのページからの fetch にはブラウザが Origin を付けるため 403 で断れる。job_id は推測できない乱数で、知らなければ結果を取得できない
+    constraint: |-
+      トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること。
+      画面と同じオリジンの fetch の GET には Origin が付かないため、Origin が無い要求を許可する。
+      ほかのオリジンのページからの fetch にはブラウザが Origin を付けるため 403 で断れる。
+      job_id は推測できない乱数で、知らなければ結果を取得できない
   - item: 応答時間
     constraint: ブラウザの要求の応答時間以内。文字起こしを待たずに今の状態を返却する
     decided_by: NFR-1#requirements[ブラウザの要求の応答時間]
@@ -279,11 +283,13 @@ constraints:
     constraint: 終わったジョブ（done・failed）を終わったジョブを持つ件数までメモリに持ち、超えたらいちばん古く終わったジョブを捨てる
     decided_by: NFR-1#requirements[終わったジョブを持つ件数]
   - item: 取りに来る間隔
-    constraint: 制限なし
-    notes: 画面は取りに来る間隔を画面設計で決める
+    constraint: |-
+      制限なし。
+      画面は取りに来る間隔を画面設計で決める
   - item: 使用できる OS
-    constraint: 常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
-    notes: OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
+    constraint: |-
+      常駐サービスが Windows で動いているときだけ。Linux では `/web/` の下のルートを登録せず、Origin によらず 404 を返却する（要求の守りは Host だけを確認し、Origin を確認せずにルートへ引き渡す）
+      OS ごとに使用できる機能の表で、外の端末のブラウザの機能を Linux で使用できない機能にしている。Host が合わない要求は Linux でも 403
 test_file: tests/integration/test_get_web_transcription.py
 aliases:
   - GET /web/transcriptions/{job_id}

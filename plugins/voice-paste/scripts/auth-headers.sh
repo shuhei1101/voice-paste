@@ -5,6 +5,8 @@ set -euo pipefail
 # トークンのファイルを読み込めない場合の案内
 readonly RESTART_GUIDE="voice-paste を起動してから、接続し直してください"
 
+# 環境変数の名前に TOKEN・SECRET・PASSWORD・KEY・AUTH を含めない（Claude Code が除いて headersHelper を実行する）
+
 # Windows のコマンドを待つ秒数。Claude Code が 10 秒で打ち切る前に理由を出せるよう、8 秒までにする
 readonly WINDOWS_TIMEOUT_ENV="VOICE_PASTE_WINDOWS_COMMAND_TIMEOUT_SEC"
 readonly WINDOWS_TIMEOUT_SEC="${VOICE_PASTE_WINDOWS_COMMAND_TIMEOUT_SEC:-5}"
@@ -21,6 +23,7 @@ resolve_data_dir() {
     return
   fi
   # WSL: 常駐アプリは Windows で動くため、Windows のフォルダを取得する
+  # WSL_DISTRO_NAME は、常駐のプロセスから起動したセッションに無いため、判定に使用しない
   if grep -qi microsoft /proc/version 2> /dev/null; then
     local local_app_data
     [[ "$WINDOWS_TIMEOUT_SEC" =~ ^[1-8]$ ]] || return "$EXIT_TIMEOUT_INVALID"

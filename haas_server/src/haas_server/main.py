@@ -209,6 +209,7 @@ def _pause_gc() -> Generator[None]:
     """囲んだ間、Python の自動のガベージコレクションを止める。
 
     CUDA グラフの記録中に、不要になったグラフのメモリプールが回収されると、プロセスが異常終了する。
+    プロセス全体に作用するが、呼び出しは app.py の model_lock の中で 1 件ずつのため、停止と再開は重ならない。
     """
     enabled = gc.isenabled()
     gc.disable()

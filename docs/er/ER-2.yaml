@@ -2,8 +2,7 @@ id: ER-2
 visibility: internal
 title: "ER 図: 常駐アプリのファイル"
 lead: |-
-  常駐アプリが書き出して持つファイル（履歴・一時の音声・トークン・ログ）。データベースは持たない。`%LOCALAPPDATA%\voice-paste\` を基準にし、名前の先頭に置き場を書き込む。
-  Linux では `%LOCALAPPDATA%\voice-paste\` を `~/.local/share/voice-paste/`、`%APPDATA%\voice-paste\` を `~/.config/voice-paste/` に読み替え、区切りは `/` にする（platformdirs が取得する）。
+  常駐アプリが書き出して持つファイル（履歴・一時の音声・トークン・ログ）。データベースは持たない。
 tables:
   - name: '%LOCALAPPDATA%\voice-paste\history\{YYYYMMDD}\{YYYYMMDDHHMMSS}_{session_id}.wav'
     title: 録音の履歴
@@ -134,7 +133,12 @@ tables:
     title: クラッシュと起動の記録
     source: DATA-10#
     datastore: ファイル（テキスト）
-    summary: 文字起こしワーカーのネイティブのクラッシュのスタック（`worker_crash.log`）と、起動のバッチファイルと Linux の起動のスクリプト（`voice-paste.sh`）の記録（`launcher.log`。import の確認の結果と `uv sync --frozen` の出力を含む。Linux は `~/.local/share/voice-paste/log/` の下）
+    summary: ネイティブのクラッシュのスタックと、起動のスクリプトの記録
+    description: |-
+      `worker_crash.log` は、文字起こしワーカーのネイティブのクラッシュのスタックを持つ。
+      `launcher.log` は、起動のバッチファイルと Linux の起動のスクリプト（`voice-paste.sh`）の記録を持つ。
+      import の確認の結果と `uv sync --frozen` の出力を含む。
+      Linux は `~/.local/share/voice-paste/log/` の下に配置する。
     growth: worker_crash.log は追記、launcher.log は起動ごとに上書きする
     retention: 削除しない（日付の名前を持たないため、ログの保持期間の削除の対象にならない）
     columns:
@@ -153,8 +157,11 @@ tables:
     deletion: 削除しない（設定画面の一覧から用語集を削除しても、ファイルは残す）
     access: 全件。補正は録音を確定するたびに、補正に使用する用語集の CSV を再読み込みする
     description: |-
-      用語集ごとの場所は設定の `glossaries[].path` が持つ。設定画面で追加した用語集はこの名前で作り、今までの用語集（`glossary_path`。キーが無ければ settings.yaml と同じフォルダの `yogo.csv`）も同じ列で読み込む。
-      手で書き込んだ CSV は列 `使う` が無くても読み込める。設定画面でその用語集の行を変えて保存すると、3 つの列だけの CSV に書き換える（ほかの列と、誤変換と正しい表記の両方が空の行は残らない）。行を変えていない用語集の CSV は書き換えない。
+      用語集ごとの場所は設定の `glossaries[].path` が持つ。
+      設定画面で追加した用語集はこの名前で作り、今までの用語集（`glossary_path`。キーが無ければ settings.yaml と同じフォルダの `yogo.csv`）も同じ列で読み込む。
+      手で書き込んだ CSV は列 `使う` が無くても読み込める。
+      設定画面でその用語集の行を変えて保存すると、3 つの列だけの CSV に書き換える（ほかの列と、誤変換と正しい表記の両方が空の行は残らない）。
+      行を変えていない用語集の CSV は書き換えない。
     columns:
       - name: 誤変換
         title: 誤変換
@@ -248,7 +255,8 @@ tables:
     retention: 削除しない
     deletion: 常駐サービスは削除しない（削除すると、待っているプロセスと別のファイルで取り合う）
     description: |-
-      Linux だけが使用する（配置先は AppPaths.lock_file。Linux は `~/.local/share/voice-paste/instance.lock`、`--data-dir` を引き渡したときはその下）。環境変数によらず配置先が 1 つに決まるため、起動した環境が違っても同じロックを取り合う。
+      Linux だけが使用する（配置先は AppPaths.lock_file。Linux は `~/.local/share/voice-paste/instance.lock`、`--data-dir` を引き渡したときはその下）。
+      環境変数によらず配置先が 1 つに決まるため、起動した環境が違っても同じロックを取り合う。
       中身は読み書きしない。プロセスが落ちると OS がロックを放す。終了の依頼のソケットは抽象名前空間に作り、ファイルを残さない。Windows は名前付きミューテックスで、このファイルを作らない。
     columns:
       - name: '-'
@@ -256,11 +264,6 @@ tables:
         source: DATA-15#fields[-]
         type: なし
         description: 空のファイル。flock の対象にするだけ
-    refs:
-      - to: MOD-88
-        item: "functions[acquire_single_instance_linux]"
-        type: references
-        when: "『常駐アプリ / 起動と配線 / single_instance_linux.py』の関数「acquire_single_instance_linux」を呼ぶ・変えるときに、引数と戻り値を確認するとき。"
     status: planned
   - name: ~/.local/state/voice-paste/haas_server.log
     title: Haas の文字起こしのサーバーのログ
@@ -278,11 +281,6 @@ tables:
     scale: 1 MB を 3 世代（RotatingFileHandler）
     retention: 世代を超えた分を削除する
     deletion: RotatingFileHandler が古い世代を削除する。常駐アプリの保持期間の削除の対象にしない
-    refs:
-      - to: MOD-101
-        item: "functions[main]"
-        type: references
-        when: "『Haas の文字起こしのサーバー / サーバー / main.py』の関数「main」を呼ぶ・変えるときに、引数と戻り値を確認するとき。"
     status: planned
   - name: ~/.local/state/voice-paste/haas_server_stderr.log
     title: Haas の文字起こしのサーバーの標準エラー出力の記録
@@ -312,11 +310,6 @@ tables:
         source: DATA-19#fields[startups[].stack_trace]
         type: string
         description: 複数の行。異常終了した起動のみが持ち、その起動の記録の最後に続く
-    refs:
-      - to: MOD-101
-        item: functions[main]
-        type: references
-        when: 『Haas の文字起こしのサーバー / サーバー / main.py』の関数「main」を呼ぶ・変えるときに、引数と戻り値を確認するとき。
 tags:
   - name: topic:ファイル
     main: true
@@ -326,3 +319,9 @@ tags:
   - name: topic:トークン
   - name: tool:platformdirs
   - name: topic:クラッシュ
+notes:
+  置き場の表し方: |-
+    `%LOCALAPPDATA%\voice-paste\` を基準にし、名前の先頭に置き場を書き込む。
+    Linux では次のとおり読み替え、区切りは `/` にする（platformdirs が取得する）。
+    - `%LOCALAPPDATA%\voice-paste\` は `~/.local/share/voice-paste/`
+    - `%APPDATA%\voice-paste\` は `~/.config/voice-paste/`

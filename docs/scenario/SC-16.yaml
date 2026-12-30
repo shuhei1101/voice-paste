@@ -13,7 +13,12 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。テストの HTTP クライアントから呼ぶ。OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
+        description: |-
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: Mockの条件
+        description: テストの HTTP クライアントから呼ぶ
+      - name: Mockの条件（2）
+        description: OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
       - name: 文字起こしのエンジン
         description: 設定のエンジンを、ローカルの Whisper・OpenAI API・Haas のそれぞれにする
         notes: parametrize で並べる
@@ -63,6 +68,10 @@ scenarios:
     expected:
       - '`200` で返却され、話者分離に対応しないこと・改行に対応することが入っている'
     test: test_normal_when_diarization_not_supported
+notes:
+  E2E のテスト: |-
+    E2E は、常駐アプリを pytest のプロセスの中で `build_handlers` で配線する。
+    API は、`build_fastapi` で組み立てた app を 127.0.0.1 で待ち受けさせる。
 tags:
   - name: topic:エンジン
     main: true

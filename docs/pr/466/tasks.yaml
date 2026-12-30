@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの変更のため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書が既にあるため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: rule-inject での試行で工程を検証済みのため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変更しないため。シナリオの書式の修正はドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 設定とデータの構造を変更しないため。設計書の書式の修正はドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースを変更しないため。設計書の書式の修正はドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーのツールと説明文を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変更しないため。設計書の書式の修正はドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: 実装の構成を変更しないため。設計書の削除と分類の設計書の整備はドキュメント修正で行う
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: 設計書の移行の全て。既定値の理由などのコメントの追加と、単体テスト・lint の確認を含む
+  - process: 単体テスト作成
+    status: skipped
+    reason: 動作を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 実装
+    status: skipped
+    reason: 動作を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: 動作を変更しないため
+    updated_by: planner
+    updated_at: '2026-12-30T07:12:20.865305+00:00'

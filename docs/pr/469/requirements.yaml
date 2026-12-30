@@ -1,0 +1,14 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: 'documents の id: module の行と、direct_commit.kinds の module を削除する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T19:46:38.078006+00:00'
+scope_out:
+  - item: 管理用の YAML に行の無いファイル 26 件と、LLM-1 の visibility の欠けの解消
+    reason: 要望に含まれない。check_project の違反には数えられず、終了の条件に影響しない
+    plan: '#470'
+  - item: docs/mock の HTML のコメントにある「モジュール構成」の記載 18 件の修正
+    reason: 工程の名前を指すコメントで、配信の設定ではないため対応しない
+    plan: none

@@ -1,0 +1,16 @@
+$ python3 "docs/pr/469/反映作業/端末の設定からの module の削除/疎通確認.py"
+端末の設定の API: ok
+端末の設定のファイル: ok
+develop の配信元の設定: ok
+終了コード: 0
+
+$ python3 "docs/pr/469/反映作業/端末の設定からの module の削除/確認.py"
+APIの module の削除: failed
+APIのほかの種類: ok（欠け []）
+ファイルの module の削除: failed
+ファイルのほかの種類: ok（欠け []）
+配信元の状態: ok（status=serving errors=[]）
+終了コード: 1
+
+$ python3 "docs/pr/469/反映作業/端末の設定からの module の削除/切り戻し-import.py"
+終了コード: 0

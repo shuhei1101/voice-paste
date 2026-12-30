@@ -3196,3 +3196,21 @@ files:
   tags:
   - topic:pr
   - pr:466
+- path: 469/README.md
+  name: 'PR #469 目次と概要'
+  description: 'PR #469「project-index.yaml から、該当する文書が無い id: module の行を削除する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:469
+- path: 469/常駐アプリ.mark.md
+  name: 'PR #469 常駐アプリの計画書'
+  description: 'PR #469「project-index.yaml から、該当する文書が無い id: module の行を削除する」の常駐アプリの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:469
+- path: 469/要件.mark.md
+  name: 'PR #469 要件と変更箇所の由来'
+  description: 'PR #469「project-index.yaml から、該当する文書が無い id: module の行を削除する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:469

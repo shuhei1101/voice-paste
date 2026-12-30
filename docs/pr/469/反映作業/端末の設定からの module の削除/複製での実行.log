@@ -1,0 +1,45 @@
+==> 一時の常駐サーバー
+$ PROJECT_INDEX_CONFIG=/tmp/vp469-YsuDF7/settings.yaml PROJECT_INDEX_PORT=18797 PROJECT_INDEX_STATE_DIR=/tmp/vp469-YsuDF7/state /home/shuhei2441/repo/project-index/.claude/worktrees/develop/.venv/bin/python -m project_index serve
+端末の設定の複製: 配信元は voice-input・knowledge・ai-monitor・rule-inject の 4 件のみ。voice-input は作業ブランチの worktree を参照する
+==> 置き換えた箇所
+http://127.0.0.1:8786 -> http://127.0.0.1:18797
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/vp469-YsuDF7/settings.yaml
+/home/shuhei2441/.config/project-index/bk -> /tmp/vp469-YsuDF7/bk
+develop の worktree の project-index.yaml -> 作業ブランチの worktree の project-index.yaml
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000-pr999（write_api_kinds=[data, module]）
+==> 疎通確認
+端末の設定の API: ok
+端末の設定のファイル: ok
+develop の配信元の設定: ok
+終了コード: 0
+==> 実行
+前提確認: ok
+--- /tmp/vp469-YsuDF7/settings.yaml（sources[id=voice-input].direct_commit.write_api_kinds）
++++ /tmp/vp469-YsuDF7/settings.yaml（sources[id=voice-input].direct_commit.write_api_kinds）
+-['data', 'architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'screen', 'er', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'files_repo', 'files_docs', 'files_guide', 'files_mock', 'files_src', 'files_haas_server', 'files_tests', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'rule_index']
++['data', 'architecture', 'nonfunctional', 'scenario', 'interface', 'screen', 'er', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'files_repo', 'files_docs', 'files_guide', 'files_mock', 'files_src', 'files_haas_server', 'files_tests', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'rule_index']
+端末の設定のバックアップ: changed（/tmp/vp469-YsuDF7/bk/settings.yaml.bak-20261231-045435-pr469）
+module の削除: changed
+終了コード: 0
+==> 確認
+APIの module の削除: ok
+APIのほかの種類: ok（欠け []）
+ファイルの module の削除: ok
+ファイルのほかの種類: ok（欠け []）
+配信元の状態: ok（status=serving errors=[]）
+終了コード: 0
+==> 実行（2 回目）
+前提確認: ok
+module の削除: skipped
+終了コード: 0
+==> 切り戻し
+退避したファイル: ok（/tmp/vp469-YsuDF7/bk/settings.yaml.bak-20261231-045435-pr469）
+module の書き戻し: changed
+終了コード: 0
+==> 切り戻しの後の比較
+端末の設定の複製の全ての値: ok
+==> 実行後の片付け
+一時の常駐サーバー: 停止済み
+/tmp/vp469-YsuDF7: 削除済み
+本物の端末の設定の voice-input の行とバックアップ: 変更なし

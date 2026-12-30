@@ -19,9 +19,10 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          テストの HTTP クライアントから `POST /web/transcriptions` で送信する
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: 話者分離ワーカーは実際のモデルで起動する
+      - name: Mockの条件
+        description: "テストの HTTP クライアントから `POST /web/transcriptions` で送信する"
       - name: 使用されない時間の上限の短縮
         description: 話者分離ワーカーを止める使用されない時間の上限を、テストで待てる短い値に差し替える
       - name: 起点
@@ -137,10 +138,13 @@ scenarios:
       - ログに、終了の指示に応じなかったため強制終了したことが書き込まれている
       - 常駐サービスのプロセスが動き続けている
     test: test_error_when_worker_ignores_stop
-    notes:
-      終了を待つ上限: 終了を待つ上限の時間は非機能要件で決める。
 notes:
   使用されない時間の上限: 上限は設定ファイルのキーで分単位で変えられ、既定は 30 分。キーの名前は設定の設計書で決める。
+  E2E のテスト: |-
+    E2E は、常駐アプリを pytest のプロセスの中で `build_handlers` で配線する。
+    API は、`build_fastapi` で組み立てた app を 127.0.0.1 で待ち受けさせる。
+  シナリオごとの補足: |-
+    - 終了の指示に応じない（終了を待つ上限）: 終了を待つ上限の時間は非機能要件で決める。
 tags:
   - name: topic:話者分離
     main: true

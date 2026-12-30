@@ -10,7 +10,7 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
+        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ（補足『E2E のテスト』）
         notes: ファイルを選ぶダイアログは、テストの中で音声合成（SAPI）で書き出した WAV のパスを返す
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
@@ -41,7 +41,7 @@ scenarios:
   - name: 正常シナリオ（選択を取り消す）
     setup:
       - name: Mock
-        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
+        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ（補足『E2E のテスト』）
         notes: ファイルを選ぶダイアログは、取り消したときと同じく空のパスを返す
     flow: |-
       <!-- map: {"title": "正常シナリオ（選択を取り消す）"} -->
@@ -69,8 +69,9 @@ scenarios:
   - name: 異常シナリオ（読めない形式）
     setup:
       - name: Mock
-        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ・通知。常駐アプリを pytest のプロセスの中で起動し、操作を Qt のイベントで引き渡す（補足『E2E のテスト』）
-        notes: ファイルを選ぶダイアログは、拡張子を .mp3 にしたテキストの中身と、音声の無い映像だけの mp4 の 2 通りのパスを返す（parametrize で並べる）
+        description: マウス・キーボード・Windows のシェル・ファイルを選ぶダイアログ・通知（補足『E2E のテスト』）
+      - name: ファイルを選ぶダイアログ
+        description: 拡張子を .mp3 にしたテキストの中身と、音声の無い映像だけの mp4 の 2 通りのパスを返す（parametrize で並べる）
     flow: |-
       <!-- map: {"title": "異常シナリオ（読めない形式）"} -->
 

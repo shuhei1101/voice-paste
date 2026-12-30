@@ -18,9 +18,11 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          Claude Code の接続を、プラグインの .mcp.json と headersHelper のスクリプトを使用する MCP のクライアントに差し替える。
-          スクリプトは WSL で実行する。
-          常駐アプリを pytest のプロセスの中で、一時のデータの置き場所で起動する
+          Claude Code の接続を、プラグインの .mcp.json と headersHelper のスクリプトを使用する MCP のクライアントに差し替える
+      - name: スクリプト
+        description: 'WSL で実行する'
+      - name: Mockの条件
+        description: 常駐アプリを pytest のプロセスの中で、一時のデータの置き場所で起動する
       - name: ポート
         description: 常駐アプリの API のポートを既定から変え、プラグインの環境変数にも同じポートを指定する
       - name: トークンのファイル
@@ -83,8 +85,6 @@ scenarios:
       <!-- /map -->
     expected:
       - プラグインと Claude Code の設定を変えずに、用語集の一覧が返っている
-    notes:
-      再接続の動作: 401 を受けたときのヘッダーの取り直しと 1 回の再試行は、Claude Code の動作である。差し替えたクライアントでは同じ順で再現する。
     test: test_normal_when_app_restarted
   - name: 正常シナリオ（接続中に常駐アプリを終了する）
     setup:
@@ -140,8 +140,6 @@ scenarios:
     expected:
       - 401 で断られ、ツールの一覧も用語集の中身も返っていない
       - 用語集のファイルが変わっていない
-    notes:
-      ゲートウェイを経由した要求: 外部からゲートウェイを経由した要求も、今回の起動のトークンを持たないため同じく断られる。
     test: test_error_when_token_mismatch
   - name: 異常シナリオ（常駐アプリを起動していない）
     setup:
@@ -174,6 +172,11 @@ scenarios:
       - トークンのファイルが無い場合、headersHelper が 0 以外の終了コードで終わり、常駐アプリを起動することを標準エラーに出している
       - 接続が失敗し、常駐アプリを起動した後に再度接続すると成功する
     test: test_error_when_app_not_running
+notes:
+  シナリオごとの補足: |-
+    - 常駐アプリを再起動した後に使用する（再接続の動作）: 401 を受けたときのヘッダーの取り直しと 1 回の再試行は、Claude Code の動作である。
+      差し替えたクライアントでは同じ順で再現する。
+    - トークンが合わない（ゲートウェイを経由した要求）: 外部からゲートウェイを経由した要求も、今回の起動のトークンを持たないため同じく断られる。
 refs:
   - to: SC-1
     item: scenarios[異常シナリオ（トークンが合わない）]

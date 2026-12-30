@@ -5,7 +5,11 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしのエンジンは決めた文を区間ごとに進みを返却しながら返却する関数に差し替える
+        description: Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: pytest のプロセスの中で起動する
+      - name: 文字起こしのエンジン
+        description: 決めた文を区間ごとに進みを返却しながら返却する関数に差し替える
       - name: 受け付けたジョブ
         description: ブラウザから音声を送信する でジョブを 1 件受け付けている
     flow: |-
@@ -38,8 +42,6 @@ scenarios:
       - 端末（localStorage）に結果が保存日時つきで残っている
       - コピーボタンで、その文字がクリップボードに入る
     test: test_normal
-    notes:
-      結果を取得できないとき: 常駐アプリに届かない・5xx が返る・非機能要件の応答のタイムアウトを過ぎた取得は、失敗と表示せず、次の間隔で取得し直す。
   - name: 正常シナリオ（結果を消す）
     setup:
       - name: Mock
@@ -121,10 +123,14 @@ scenarios:
   - name: 正常シナリオ（進みを返さないエンジン）
     setup:
       - name: Mock
-        description: Windows の Edge で画面を開く。常駐アプリは pytest のプロセスの中で起動し、文字起こしは進みを通知せずに、放すまで待ってから決めた文を返却する関数に差し替える
+        description: Windows の Edge で画面を開く
+      - name: 常駐アプリ
+        description: 'pytest のプロセスの中で起動し、文字起こしは進みを通知せずに、放すまで待ってから決めた文を返却する関数に差し替える'
       - name: 文字起こしのエンジン
-        description: OpenAI API を使用する設定にし、API キーを環境変数 `OPENAI_API_KEY` にテスト用の値で引き渡す。文字起こしは差し替えるため、OpenAI API へは送信しない
+        description: "OpenAI API を使用する設定にし、API キーを環境変数 `OPENAI_API_KEY` にテスト用の値で引き渡す"
         notes: '`transcription.engine: openai`'
+      - name: 文字起こし
+        description: 差し替えるため、OpenAI API へは送信しない
       - name: 受け付けたジョブ
         description: ブラウザから音声を送信する でジョブを 1 件受け付けている
     flow: |-
@@ -150,8 +156,6 @@ scenarios:
       - 文字起こし中の間、件に「文字起こし中」が出て、% と進みのバーが出ていない
       - 終わると、件に起こした文字が出ている
     test: test_normal_when_engine_reports_no_progress
-    notes:
-      進みを返さないエンジン: 進みを返却しないのは OpenAI API と Haas のエンジン。どちらも同じ出し方になるため、このシナリオは OpenAI API の設定で確認する。
   - name: 異常シナリオ（文字起こしに失敗）
     setup:
       - name: Mock
@@ -235,6 +239,11 @@ scenarios:
       - 折りたたんだままコピーしても、クリップボードに全文が入る
       - 「続きを読む」で全文が出て、「折りたたむ」で先頭だけに戻る。ボタンの開閉が読み上げにも伝わる（`aria-expanded`）
     test: test_normal_when_collapse_long_result
+notes:
+  シナリオごとの補足: |-
+    - 基本の流れ（結果を取得できないとき）: 常駐アプリに届かない・5xx が返る・非機能要件の応答のタイムアウトを過ぎた取得は、失敗と表示せず、次の間隔で取得し直す。
+    - 進みを返さないエンジン（進みを返さないエンジン）: 進みを返却しないのは OpenAI API と Haas のエンジン。
+      どちらも同じ出し方になるため、このシナリオは OpenAI API の設定で確認する。
 lead: 外の端末のブラウザの画面が、受け付けた `job_id` で進み具合と結果を取りに行き、結果を端末に残してコピー・削除できるようにする。
 primary_actor: ユーザー（外の端末のブラウザ）
 trigger: 画面が音声の送信の `202`（`job_id`）を受け取るか、ユーザーが画面を開き直す

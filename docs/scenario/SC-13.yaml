@@ -6,11 +6,15 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge を偽のマイクで起動し、Origin の許可リストにテスト用の Origin を入れる
-        notes: |-
-          Edge は `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture={読み上げの WAV}` で起動する。
-          読み上げの WAV は Windows の音声合成（SAPI）で決めた文を書き出す
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge を偽のマイクで起動し、Origin の許可リストにテスト用の Origin を入れる'
+      - name: Edge の引数
+        description: "`--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`"
+      - name: 偽のマイクの引数
+        description: "`--use-file-for-fake-audio-capture={読み上げの WAV}`"
+      - name: '読み上げの WAV'
+        description: 'Windows の音声合成（SAPI）で決めた文を書き出す'
       - name: 履歴の保存
         description: 履歴を残す設定にする
     flow: |-
@@ -39,8 +43,9 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる'
       - name: 音声ファイル
         description: Windows の音声合成（SAPI）で決めた文を書き出し、MP3 に変えたファイルを選ぶ
     flow: |-
@@ -67,9 +72,10 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          録音の入力・システム音量・貼り付けのキーを差し替え、ブラウザは Windows の Edge で開く
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: 録音の入力には SAPI で書き出した WAV を供給し、音量は何もせず、貼り付けのキーは送信せずに記録する
+      - name: Mockの条件
+        description: 録音の入力・システム音量・貼り付けのキーを差し替え、ブラウザは Windows の Edge で開く
       - name: ホットキーの録音
         description: ホットキーの入口から録音を始め、録音中のままにする
       - name: 音声ファイル
@@ -105,8 +111,9 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる'
       - name: 用語集のプリセット
         description: 用語集のプリセットが 2 つあり、それぞれが別の用語集を使用する。2 つの用語集に、書き出した文で起きる別々の誤変換の行を配置する
         notes: 設定で選んでいるのは 1 つ目のプリセット
@@ -136,7 +143,9 @@ scenarios:
   - name: 異常シナリオ（読めない形式を送信する）
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。ブラウザは Windows の Edge で開く
+        description: 常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge で開く'
       - name: 壊れたファイル
         description: 拡張子を `.mp3` にした、音声でない中身のファイルを選ぶ
     flow: |-
@@ -160,8 +169,9 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge を偽のマイクで起動する
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge を偽のマイクで起動する'
       - name: 文字起こしの失敗
         description: 文字起こしのエンジンが失敗を返却する状態にする
         notes: エンジンの関数を失敗を返却する関数に差し替える
@@ -189,7 +199,7 @@ scenarios:
   - name: 異常シナリオ（許可されていない Origin から送信する）
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる
+        description: 常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
       - name: 許可リスト
         description: Origin の許可リストに、送信に使用する Origin を入れない
     flow: |-
@@ -212,9 +222,10 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          呼び出し元はテストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: 文字起こしのエンジンはローカルの Whisper、話者分離ワーカーは実際のモデルで起動する
+      - name: 呼び出し元
+        description: テストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる
       - name: 2 人の会話の音声
         description: Windows の音声合成（SAPI）の 2 つの声で、話者が入れ替わる会話と、同じ話者の文の間の 1 秒以上の無音を持つ WAV を書き出す
         notes: 1 発話は 1 秒以上にする
@@ -391,11 +402,15 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる
-        notes: |-
-          文字起こしのエンジンはローカルの Whisper。
-          話者分離ワーカーの起動を、決めた 2 人の話者の区間を返却するテスト用のワーカーに差し替える（実際のモデルで話者ごとの行が付くことは、正常シナリオ（話者分離と改行を指定して送信する）で確認する）
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
+      - name: ブラウザ
+        description: 'Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる'
+      - name: 文字起こしのエンジン
+        description: ローカルの Whisper
+      - name: Mockの条件
+        description: 話者分離ワーカーの起動を、決めた 2 人の話者の区間を返却するテスト用のワーカーに差し替える
+      - name: 実際のモデルでの確認
+        description: 正常シナリオ（話者分離と改行を指定して送信する）で行う
       - name: 2 人の会話の音声
         description: 正常シナリオ（話者分離と改行を指定して送信する）と同じ WAV を音声ファイルとして選ぶ
     flow: |-
@@ -426,10 +441,12 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          ブラウザは Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる。
-          エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: テスト用のエンジンは区切った音声ごとに決めた文を返却する
+      - name: ブラウザ
+        description: 'Windows の Edge で開き、Origin の許可リストにテスト用の Origin を入れる'
+      - name: Mockの条件
+        description: エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
       - name: 2 人の会話の音声
         description: 正常シナリオ（話者分離と改行を指定して送信する）と同じ WAV を音声ファイルとして選ぶ
     flow: |-
@@ -459,9 +476,10 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          呼び出し元はテストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: 文字起こしのエンジンはローカルの Whisper
+      - name: 呼び出し元
+        description: テストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる
       - name: 2 人の会話の音声
         description: 正常シナリオ（話者分離と改行を指定して送信する）と同じ WAV。書き出すときに発話ごとの台本の文と始まり・終了の時刻を記録する
         notes: 行と発話の対応は、行の文字と台本の文を文字で突き合わせ、行の最初の文字にあたる発話と、その文字が発話の始まりか途中かで求める
@@ -518,10 +536,12 @@ scenarios:
     setup:
       - name: Mock
         description: |-
-          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
-          呼び出し元はテストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる。
-          エンジンの登録を、文字だけを返却して時刻を返却しないテスト用のエンジンに差し替える
+          常駐アプリと API を pytest のプロセスの中で起動する（補足『E2E のテスト』）
         notes: OpenAI API のエンジンと同じく時刻を持たない。テスト用のエンジンは決めた 2 つの文を返却する
+      - name: 呼び出し元
+        description: テストの HTTP クライアントで、Origin の許可リストにテスト用の Origin を入れる
+      - name: Mockの条件
+        description: エンジンの登録を、文字だけを返却して時刻を返却しないテスト用のエンジンに差し替える
       - name: 音声ファイル
         description: SAPI で書き出した文の WAV
     flow: |-
@@ -544,6 +564,10 @@ scenarios:
       - 結果の `text` は、テスト用のエンジンが返却した 2 つの文を改行でつないだ文字である
       - 結果の行ごとの文字は 2 つの文で、どの行も始まりの時刻が null である
     test: test_normal_when_engine_returns_no_times
+notes:
+  E2E のテスト: |-
+    E2E は、常駐アプリを pytest のプロセスの中で `build_handlers` で配線する。
+    API は、`build_fastapi` で組み立てた app を 127.0.0.1 で待ち受けさせる。
 lead: スマホ・iPad・外の PC のブラウザでゲートウェイを経由して常駐アプリの画面を開き、録った音声か録ってある音声ファイルを送信して、文字に起こした結果を画面で受け取ってコピーするまでの複合ユースケース。
 primary_actor: ユーザー（外の端末のブラウザ）
 stakeholders:

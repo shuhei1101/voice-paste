@@ -1,25 +1,13 @@
 docs:
   - page: project-index.yaml
     new: false
-    change: スキーマの ref を v17.0.0 に変更し、nav から削除したページを除外して、新規の分類の設計書を追加する
+    change: 'スキーマの ref を v17.0.0 に変更し、nav からグループ『モジュール構成』を削除する。documents の id: module の行は残す'
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/module
     new: false
-    change: ファイル単位の設計書 159 件を削除し、分類の設計書 13 件と目次を v17.0.0 のスキーマに合わせる
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-30T07:38:13.649251+00:00'
-  - page: docs/module/MOD-466-1.yaml
-    new: true
-    change: 外の端末の画面の分類の設計書を作成する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-30T07:38:13.649251+00:00'
-  - page: docs/module/MOD-466-2.yaml
-    new: true
-    change: 補正の分類の設計書を作成する
+    change: モジュール構成の設計書 172 件（ファイル単位 159 件・機能単位 13 件）と目次を全て削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
@@ -67,7 +55,7 @@ docs:
     updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: docs/layout
     new: false
-    change: 文字数の超過を修正し、モジュール構成のフォルダの naming を修正する
+    change: 文字数の超過を修正し、module フォルダの記載を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
@@ -127,22 +115,28 @@ docs:
     updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: src/files.yml
     new: false
-    change: implements の参照先を分類の設計書に変更する
+    change: モジュール構成への implements を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: files.yml
     new: false
-    change: implements の参照先を分類の設計書に変更する
+    change: モジュール構成への implements を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
   - page: haas_server/src/files.yml
     new: false
-    change: implements の参照先を分類の設計書に変更する
+    change: モジュール構成への implements を削除する
     status: done
     updated_by: planner
     updated_at: '2026-12-30T07:38:13.649251+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: module の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T07:45:31.238329+00:00'
 scope_out:
   - item: knowledge の rules.yaml にある、変更前のタグの固定の解除
     reason: 全リポジトリの移行の完了後に実施する必要があり、knowledge#816 として起票済みのため

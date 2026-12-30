@@ -23,12 +23,18 @@ catalogs:
             required: false
             default: None
             description: 表記を合わせたい単語の並び。録音の長さによらず 30 秒のウィンドウごとに、頭に半角の空白を追加して前の文脈の範囲へ入る
-            constraints: トークンが 224 以上なら先頭の 223 トークン（`max_length // 2 - 1`、`max_length = 448`）に切られる（v1.2.1 の transcribe.py L1542-1548）
-            notes: prefix を引き渡すと使用されない。引き渡すと句読点が付く・区間ごとの改行がまとまる・口癖が一部消える、など記載方法も変わる（[#99 文字起こしに渡す手がかりの語をプリセットで保存して切り替え、設定画面から編集できるようにする](https://github.com/shuhei1101/voice-paste/issues/99) の PoC）
+            constraints: |-
+              トークンが 224 以上なら先頭の 223 トークン（`max_length // 2 - 1`、`max_length = 448`）に切られる（v1.2.1 の transcribe.py L1542-1548）
+              prefix を引き渡すと使用されない。
+              引き渡すと句読点が付く・区間ごとの改行がまとまる・口癖が一部消える、など記載方法も変わる。
+              [#99](https://github.com/shuhei1101/voice-paste/issues/99) の PoC
       - name: assets/silero_vad_v6.onnx
         kind: ファイル
         purpose: 同梱の Silero VAD のモデル。常駐アプリは同じファイルを `src/voice_paste/integrations/vad/assets/` に同梱して開く
-        description: 'faster-whisper を `local-whisper` の extra へ移したため（PR [#204 文字起こしのエンジンに OpenAI API を追加し、faster-whisper・nvidia-* を入れなくても使えるようにする](https://github.com/shuhei1101/voice-paste/issues/204)）、常駐アプリは faster-whisper のパッケージからは開かず、faster-whisper 1.2.1 のこのファイルを `src/voice_paste/integrations/vad/assets/silero_vad_v6.onnx` へコピーして同梱する（MIT。ライセンスの表記を添える）。入力は input（(1, 576) の float32）・h・c（(1, 1, 128)）、出力は確率・h・c（PoC [#80 PoC: 録音を止めずに Silero VAD で区切り、区間ごとの文字起こしが追いつくかを確かめる](https://github.com/shuhei1101/voice-paste/issues/80) で確認した構造）。faster-whisper のバージョンを上げるときは、同梱したファイルと入出力が変わっていないかを確認する。'
+        description: |-
+          faster-whisper を `local-whisper` の extra へ移したため（PR [#204](https://github.com/shuhei1101/voice-paste/issues/204)）、常駐アプリは faster-whisper のパッケージからは開かず、faster-whisper 1.2.1 のこのファイルを `src/voice_paste/integrations/vad/assets/silero_vad_v6.onnx` へコピーして同梱する（MIT。ライセンスの表記を添える）。
+          入力は input（(1, 576) の float32）・h・c（(1, 1, 128)）、出力は確率・h・c（PoC [#80](https://github.com/shuhei1101/voice-paste/issues/80) で確認した構造）。
+          faster-whisper のバージョンを上げるときは、同梱したファイルと入出力が変わっていないかを確認する。
         refs:
           - to: LIB-15
             type: references
@@ -77,7 +83,7 @@ issues:
     description: |-
       Whisper（large-v3 を含む）は、話し声の無い区間を学習データの動画の末尾に多い定型句で埋めることがある（ハルシネーション）。
       完全な無音では「ご視聴ありがとうございました」や直前の文の繰り返し、BGM・雑音だけの区間では「チャンネル登録お願いします」が出やすい（出所: https://claudelab.net/articles/api-sdk/claude-whisper-japanese-silence-hallucination-no-speech-prob-vad-field-notes ）。
-      このアプリでは録音の終わりの無音から、文末に「ご視聴ありがとうございました」「ありがとうございました」が入る（Issue [#158 ハルシネーション対策](https://github.com/shuhei1101/voice-paste/issues/158)）。
+      このアプリでは録音の終わりの無音から、文末に「ご視聴ありがとうございました」「ありがとうございました」が入る（Issue [#158](https://github.com/shuhei1101/voice-paste/issues/158)）。
     conditions:
       - 録音の終わりか始めに無音・雑音の区間がある
       - '`vad_filter` をオンにしても、VAD が話し声とみなした短い雑音が残る'
@@ -89,7 +95,12 @@ issues:
         result: 無音の区間と前の文の繰り返しは減るが、定型句は残ることがある
         recommended: true
       - method: '`word_timestamps=True` と `hallucination_silence_threshold`（1.0 / 2.0 秒）を `transcribe` へ引き渡す'
-        result: 履歴の録音で起こし比べた結果、定型句が出なくなったのは 8 件中 2 件で、どの組み合わせも同じ。定型句の出ない 20 件では話した区間が欠けた（文字の変化率は最大 `word_timestamps` のみ 13.0%・しきい値 1.0 秒 66.7%・2.0 秒 25.2%）。しきい値を入れた組み合わせでは、基準に無い定型句が 1 件出た。引き渡さない。出た定型句は、文頭・文末から削除する文言の一覧（既定に「ありがとうございました」を含む）で扱う
+        result: |-
+          履歴の録音で起こし比べた結果、定型句が出なくなったのは 8 件中 2 件で、どの組み合わせも同じ。
+          定型句の出ない 20 件では話した区間が欠けた（文字の変化率は最大 `word_timestamps` のみ 13.0%・しきい値 1.0 秒 66.7%・2.0 秒 25.2%）。
+          しきい値を入れた組み合わせでは、基準に無い定型句が 1 件出た。
+          引き渡さない。
+          出た定型句は、文頭・文末から削除する文言の一覧（既定に「ありがとうございました」を含む）で扱う
     refs:
       - to: SC-9
         item: "scenarios[正常シナリオ（文頭・文末の決まった文言を消す）]"

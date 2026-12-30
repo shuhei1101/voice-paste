@@ -14,7 +14,11 @@ elements:
       escape: close
     visible_when: 結果の削除ボタンを押したとき
     notes:
-      部品: '`Modal centered withCloseButton={false} radius="md" shadow="md"`。外側の押下と Esc は既定（`closeOnClickOutside`・`closeOnEscape` が true）のまま。戻る操作は、開いている間だけ `CloseWatcher` を作って受けて閉じる（`CloseWatcher` を持たないブラウザは受けない）。`CloseWatcher` は Esc でも `close` を発火するため、`CloseWatcher` を持つブラウザでは `closeOnEscape={false}` にして Esc も `CloseWatcher` で受ける'
+      部品: |-
+        `Modal centered withCloseButton={false} radius="md" shadow="md"`。
+        外側の押下と Esc は既定（`closeOnClickOutside`・`closeOnEscape` が true）のまま。
+        戻る操作は、開いている間だけ `CloseWatcher` を作って受けて閉じる（`CloseWatcher` を持たないブラウザは受けない）。
+        `CloseWatcher` は Esc でも `close` を発火するため、`CloseWatcher` を持つブラウザでは `closeOnEscape={false}` にして Esc も `CloseWatcher` で受ける
   - name: 削除の確認の見出し
     id: delete_title
     kind: label
@@ -132,7 +136,11 @@ elements:
     id: discard_dialog
     kind: dialog
     position: 破棄の確認
-    description: 'モーダルで開く。Esc・戻る操作では閉じ、外側の押下では閉じない。開いている間も録音（一時停止中なら一時停止）は続く。閉じたら破棄ボタンへフォーカスを戻し、破棄したときは録音開始ボタンへ移す（モック `docs/mock/pages/web-confirm-dialog/347/a-standard/`）'
+    description: |-
+      モーダルで開く。
+      Esc・戻る操作では閉じ、外側の押下では閉じない。
+      開いている間も録音（一時停止中なら一時停止）は続く。
+      閉じたら破棄ボタンへフォーカスを戻し、破棄したときは録音開始ボタンへ移す（モック `docs/mock/pages/web-confirm-dialog/347/a-standard/`）
     return_focus: 破棄ボタン（破棄したときは録音開始ボタン）
     initial_focus: 破棄のキャンセルボタン
     close:
@@ -140,7 +148,11 @@ elements:
       escape: close
     visible_when: 録音中・一時停止中に破棄ボタンを押したとき
     notes:
-      部品: '`Modal centered withCloseButton={false} radius="md" shadow="md" closeOnClickOutside={false}`。Esc は既定（`closeOnEscape` が true）のまま。戻る操作は、開いている間だけ `CloseWatcher` を作って受けて閉じる（`CloseWatcher` を持たないブラウザは受けない）。`CloseWatcher` を持つブラウザでは `closeOnEscape={false}` にして Esc も `CloseWatcher` で受ける'
+      部品: |-
+        `Modal centered withCloseButton={false} radius="md" shadow="md" closeOnClickOutside={false}`。
+        Esc は既定（`closeOnEscape` が true）のまま。
+        戻る操作は、開いている間だけ `CloseWatcher` を作って受けて閉じる（`CloseWatcher` を持たないブラウザは受けない）。
+        `CloseWatcher` を持つブラウザでは `closeOnEscape={false}` にして Esc も `CloseWatcher` で受ける
   - name: 破棄の確認の見出し
     id: discard_title
     kind: label

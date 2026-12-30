@@ -28,7 +28,13 @@ upstream: tox-dev/platformdirs
 verification:
   state: 済
   date: '2026-10-01'
-  detail: Windows（普段使いの venv の Python 3.14.3）で、一時フォルダへ `pip install --target` で入れた 4.12.2 を使用し、`user_config_dir("voice-paste", appauthor=False, roaming=True)` が `C:\Users\{ユーザー}\AppData\Roaming\voice-paste`（`%APPDATA%` の下）、`user_data_dir("voice-paste", appauthor=False)` が `C:\Users\{ユーザー}\AppData\Local\voice-paste`（`%LOCALAPPDATA%` の下）を返却することを確認した。venv には入れていない
+  detail: |-
+    Windows（普段使いの venv の Python 3.14.3）で、
+    一時フォルダへ `pip install --target` で入れた 4.12.2 を使用して確認した。
+    - `user_config_dir("voice-paste", appauthor=False, roaming=True)`: `C:\Users\{ユーザー}\AppData\Roaming\voice-paste`（`%APPDATA%`）
+    - `user_data_dir("voice-paste", appauthor=False)`: `C:\Users\{ユーザー}\AppData\Local\voice-paste`（`%LOCALAPPDATA%`）
+
+    venv には入れていない
 license: MIT（商用利用可）
 official_url: https://github.com/tox-dev/platformdirs
 docs_url: https://platformdirs.readthedocs.io/

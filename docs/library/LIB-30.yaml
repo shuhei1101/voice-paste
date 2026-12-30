@@ -13,7 +13,19 @@ official_url: https://github.com/third-intelligence/Haas-ASR
 verification:
   state: 済
   date: '2026-12-29'
-  detail: 'PoC（[#265 PoC: WSL の Haas-ja-v1.0 と faster-whisper の文字起こしの比較](https://github.com/shuhei1101/voice-paste/issues/265)）で、WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせることを確認した。#385 で、Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べること（compute_timestamps を戻したとき）と、文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まることを測った。#398 で、e8764a8 と Haas-ja-v1.5 で、Vocabulary・guard・文字ごとの時刻を、表記の選択（mode）・フォーカスモード（speaker）と組み合わせて起こせることと、指定が次の呼び出しに残らないことを確認した。#460 で、CUDA グラフの記録中のガベージコレクションによる異常終了を 9 回中 9 回再現し、自動のガベージコレクションを止めると 60 回とも起きないことと、時刻つきの文字起こしの後に回収すると 748 要求の間 GPU メモリの確保量が一定（最大 2,382 MiB）であることを確認した（検証コードから関数を直接呼び、話者の指定は無し）'
+  detail: |-
+    PoC（[#265](https://github.com/shuhei1101/voice-paste/issues/265)）で確認した。
+    WSL の RTX 5070 で load_model・transcribe・transcribe_longform・Vocabulary を動かし、全件を起こせた。
+    #385 で、次を測った。
+    - Vocabulary・guard の起こし方と ASRModel.transcribe（timestamps=True）を同じモデルで交互に呼べる（compute_timestamps を戻したとき）
+    - 文字ごとの時刻から求めた文の始まりが正解の発話の始まりとほぼ 1.0 秒以内に収まる
+
+    #398 で、e8764a8 と Haas-ja-v1.5 で確認した。
+    Vocabulary・guard・文字ごとの時刻を、表記の選択（mode）・フォーカスモード（speaker）と組み合わせて起こせ、指定は次の呼び出しに残らない。
+    #460 で確認した（検証コードから関数を直接呼び、話者の指定は無し）。
+    - CUDA グラフの記録中のガベージコレクションによる異常終了を 9 回中 9 回再現した
+    - 自動のガベージコレクションを止めると 60 回とも起きない
+    - 時刻つきの文字起こしの後に回収すると 748 要求の間 GPU メモリの確保量が一定（最大 2,382 MiB）である
 catalogs:
   - name: API
     version: 1.5.0
@@ -24,16 +36,28 @@ catalogs:
       - name: transcribe
         kind: 関数
         purpose: 約 30 秒までの音声の配列を起こす。batch_size（既定 64）・vocabulary・guard（既定 true）・mode・speaker を受ける
-        description: mode は表記で、`verbatim`（話したとおり。既定）か `intended`（フィラーを除く）。speaker は embed_speaker が返却した話者の特徴量で、その話者の声を優先する。Haas-ja-v1.0 はどちらも持たず、指定すると ValueError
+        description: |-
+          mode は表記で、`verbatim`（話したとおり。既定）か `intended`（フィラーを除く）。
+          speaker は embed_speaker が返却した話者の特徴量で、その話者の声を優先する。
+          Haas-ja-v1.0 はどちらも持たず、指定すると ValueError
       - name: transcribe_longform
         kind: 関数
-        purpose: 30 秒を超える音声を静かな箇所で区切って起こす。途中の進みは返却しない。batch_size・separator（既定は空）・vocabulary・guard と、split_at_quiet_points へ引き渡す chunk_seconds・search_seconds・window_seconds を受ける。batch_size を変えると紙一重の箇所の結果がまれに変わる
+        purpose: |-
+          30 秒を超える音声を静かな箇所で区切って起こす。
+          途中の進みは返却しない。
+          batch_size・separator（既定は空）・vocabulary・guard と、split_at_quiet_points へ引き渡す chunk_seconds・search_seconds・window_seconds を受ける。
+          batch_size を変えると紙一重の箇所の結果がまれに変わる
       - name: Vocabulary
         kind: クラス
-        purpose: 表記 → 読みの一覧の対応で単語の手がかりを持つ。読みが空の単語は表記だけで持つ。alpha は手がかりの強さで（省くと単語の数から決まる。0 以下は ValueError）、上げると聞き逃した単語を検出しやすくなるが、話していない単語も出力しやすくなる
+        purpose: |-
+          表記 → 読みの一覧の対応で単語の手がかりを持つ。
+          読みが空の単語は表記だけで持つ。
+          alpha は手がかりの強さで（省くと単語の数から決まる。0 以下は ValueError）、上げると聞き逃した単語を検出しやすくなるが、話していない単語も出力しやすくなる
       - name: split_at_quiet_points
         kind: 関数
-        purpose: 音声を chunk_seconds（既定 30.0）ごとに、前後 search_seconds（既定 2.0）の範囲で window_seconds（既定 0.1）の窓のいちばん静かな箇所で区切る。transcribe_longform が使用する
+        purpose: |-
+          音声を chunk_seconds（既定 30.0）ごとに、前後 search_seconds（既定 2.0）の範囲で window_seconds（既定 0.1）の窓のいちばん静かな箇所で区切る。
+          transcribe_longform が使用する
       - name: embed_speaker
         kind: 関数
         purpose: 1 人の話者の声のみの音声（モノラル・16 kHz・0.5〜60 秒）から、transcribe の speaker に指定する話者の特徴量を求める
@@ -53,11 +77,19 @@ catalogs:
       - name: ASRModel.transcribe（timestamps=True）
         kind: メソッド
         purpose: load_model が返却した NeMo のモデルで Vocabulary 無しで起こし、仮説の timestamp["char"] に文字ごとの始まりの時刻（秒）を返却する
-        description: 仮説の `text` は Vocabulary 無しの `transcribe` と同じ文字。`timestamp["char"]` の要素は `char`（文字の配列）・`start`・`end` を持つ。呼んだ後は復号の設定の `compute_timestamps` が真のまま残る
+        description: |-
+          仮説の `text` は Vocabulary 無しの `transcribe` と同じ文字。
+          `timestamp["char"]` の要素は `char`（文字の配列）・`start`・`end` を持つ。
+          呼んだ後は復号の設定の `compute_timestamps` が真のまま残る
         verification_state: verified
         verified_at: '2026-12-15T20:40:00+09:00'
 notes:
-  制限: load_audio は soundfile で読み込むため webm・mp4 を読み込めない。voice-paste は PyAV で復号した配列を引き渡す。Haas-ASR の pyproject.toml の `[tool.uv]`（compile-bytecode・override-dependencies）は依存へ伝わらないため `haas_server/pyproject.toml` へ写す。flash-linear-attention 0.5.2 は triton 3.9 でモデルの読み込みに失敗するため torch・triton を PoC のバージョンに固定する
+  制限: |-
+    load_audio は soundfile で読み込むため webm・mp4 を読み込めない。
+    voice-paste は PyAV で復号した配列を引き渡す。
+    Haas-ASR の pyproject.toml の `[tool.uv]`（compile-bytecode・override-dependencies）は依存へ伝わらない。
+    そのため `haas_server/pyproject.toml` へ写す。
+    flash-linear-attention 0.5.2 は triton 3.9 でモデルの読み込みに失敗するため torch・triton を PoC のバージョンに固定する
 id: LIB-30
 visibility: internal
 aliases:
@@ -75,8 +107,9 @@ tags:
   - name: tool:cuda
 limitations:
   - item: 時刻
-    content: transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない
-    notes: acc614f・e8764a8。時刻は Vocabulary 無しの ASRModel.transcribe（timestamps=True）で得る
+    content: |-
+      transcribe・transcribe_longform は文字だけを返却し、時刻を返却する引数を持たない。Vocabulary を指定した復号（boosting）は時刻を作れない。
+      acc614f・e8764a8。時刻は Vocabulary 無しの ASRModel.transcribe（timestamps=True）で得る
 issues:
   - title: timestamps=True の後に Vocabulary つきで起こすと TypeError
     summary: timestamps=True の設定が残り、次の Vocabulary つきの transcribe が時刻を組めずに落ちる

@@ -181,8 +181,9 @@ constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
   - item: 認可
-    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
-    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+    constraint: |-
+      今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る。
+      断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
   - item: ページ分け
     constraint: 分けない。用語集は設定画面で手で追加する件数のため、全件を返却する
   - item: レート制限

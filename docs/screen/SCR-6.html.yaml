@@ -24,7 +24,11 @@ elements:
     id: record_button
     kind: button
     position: 音声送信 > 操作
-    description: 画面での録音を始める。MediaRecorder の形式を `isTypeSupported` で webm/opus・mp4・ogg の順に選び、audioBitsPerSecond に画面の録音のビットレートを引き渡す。マイクの許可はブラウザ標準の確認に任せる。端末内の音声が「送信失敗」「未送信」「文字起こし前」のときは塗りを除外し、主の操作を再送信ボタンへ移す
+    description: |-
+      画面での録音を始める。
+      MediaRecorder の形式を `isTypeSupported` で webm/opus・mp4・ogg の順に選び、audioBitsPerSecond に画面の録音のビットレートを引き渡す。
+      マイクの許可はブラウザ標準の確認に任せる。
+      端末内の音声が「送信失敗」「未送信」「文字起こし前」のときは塗りを除外し、主の操作を再送信ボタンへ移す
     disabled_reason: ファイルの送信中の行（送信中のファイル名と「送信中 {n}%」）が、送信中で押せないことを示す
     label_display: icon_and_text
     confirm: none
@@ -36,7 +40,11 @@ elements:
     action_ref: SCR-4#
     notes:
       エラーの表示: マイクを開けないときは、音声送信のエラーに「マイク使用不可」「ブラウザのマイクの許可を確認」を出す
-      部品: '`Button size="md"`。主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。アイコンは lucide-react の `Circle` を `leftSection` に配置する。録音開始ボタンとファイル送信ボタンは `SimpleGrid cols={{ base: 1, xs: 2 }}` で並べ（ボタンは `fullWidth`）、狭い幅では縦に並べる'
+      部品: |-
+        `Button size="md"`。
+        主の操作のときは `variant="filled"`、再送信ボタンが主の操作のときは `variant="default"`。
+        アイコンは lucide-react の `Circle` を `leftSection` に配置する。
+        録音開始ボタンとファイル送信ボタンは `SimpleGrid cols={{ base: 1, xs: 2 }}` で並べ（ボタンは `fullWidth`）、狭い幅では縦に並べる
   - name: ファイル送信ボタン
     id: file_input
     kind: input
@@ -92,7 +100,10 @@ elements:
     visible_when: 録音中・一時停止中
     display_format: '`mm:ss`（例 `02:14`）'
     notes:
-      部品: '`Text`。大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする。色は、一時停止中のみ `variant="dimmed"` で補足の色にする'
+      部品: |-
+        `Text`。
+        大きさは CSS Modules で `rem(26)`・`font-weight: 500`、数字は `font-variant-numeric: tabular-nums` にする。
+        色は、一時停止中のみ `variant="dimmed"` で補足の色にする
   - name: 上限までの録音時間
     id: recording_progress
     kind: progress
@@ -112,12 +123,18 @@ elements:
     visible_when: 録音中・一時停止中
     display_format: '`m:ss`（例 `27:46`・`0:48`）'
     notes:
-      部品: '`Text size="xs" variant="dimmed"`。残り 60 秒未満の残り時間は `variant="text"` にし、CSS Modules で色を `--mantine-color-red-text`、太さを `font-weight: 700` にする'
+      部品: |-
+        `Text size="xs" variant="dimmed"`。
+        残り 60 秒未満の残り時間は `variant="text"` にし、CSS Modules で色を `--mantine-color-red-text`、太さを `font-weight: 700` にする
   - name: 録音停止・送信ボタン
     id: stop_button
     kind: button
     position: 音声送信 > 録音中の表示
-    description: 録音を止め、録った音声（一時停止していた間を含まない）を保存日時つきで端末（IndexedDB）に 1 件だけ残して（前の 1 件を置き換える）送信する。一時停止中も押せる。録った時間の合計が上限時間に達したときも同じ動きを自動で行う。録音中の表示の主の操作（塗り）で、幅が 30rem 未満の録音中の表示では 1 行目に幅いっぱいで配置する
+    description: |-
+      録音を止め、録った音声（一時停止していた間を含まない）を保存日時つきで端末（IndexedDB）に 1 件だけ残して（前の 1 件を置き換える）送信する。
+      一時停止中も押せる。
+      録った時間の合計が上限時間に達したときも同じ動きを自動で行う。
+      録音中の表示の主の操作（塗り）で、幅が 30rem 未満の録音中の表示では 1 行目に幅いっぱいで配置する
     label_display: icon_and_text
     confirm: none
     icon: square
@@ -126,7 +143,14 @@ elements:
     target: 音声を受け付ける.audio
     action_ref: IF-11#
     notes:
-      部品: '`Button size="md" variant="filled"`。アイコンは lucide-react の `Square`。録音中の表示の操作は、CSS Modules のグリッドで並べ、録音中の表示の幅で配置を切り替える（コンテナクエリ）。30rem 未満は同じ幅の 2 列で、このボタンが 2 列分を使用する。幅 320px の画面でも文言が収まるよう、どのボタンも左右の余白を `--mantine-spacing-xs` にする。30rem 以上は、中身の幅で左から 1 行に並べる。文言は省略・折り返ししない'
+      部品: |-
+        `Button size="md" variant="filled"`。
+        アイコンは lucide-react の `Square`。
+        録音中の表示の操作は、CSS Modules のグリッドで並べ、録音中の表示の幅で配置を切り替える（コンテナクエリ）。
+        30rem 未満は同じ幅の 2 列で、このボタンが 2 列分を使用する。
+        幅 320px の画面でも文言が収まるよう、どのボタンも左右の余白を `--mantine-spacing-xs` にする。
+        30rem 以上は、中身の幅で左から 1 行に並べる。
+        文言は省略・折り返ししない
   - name: 上限到達のメッセージ
     id: limit_notice
     kind: label
@@ -148,7 +172,17 @@ elements:
     visible_when: 直前の送信か録音の開始が失敗したとき
     source: 音声を受け付ける の応答のステータス
     notes:
-      エラーの表示: '415: 「非対応形式」「{ファイル名} は未送信。対応形式: WAV・MP3・webm・ogg・mp4」。413（送信前に大きさで弾いたときも）: 「ファイルサイズ超過」「{ファイル名}（{大きさ}）は未送信。上限: 100 MB 未満。MP3 等に圧縮して再選択」。届かない・送信のタイムアウト・403・503・504・そのほか（一覧に無いプリセットの 400 は除く。一覧に無いプリセットのエラー に出す。422 は下記）: 「送信失敗」「PC の voice-paste に接続不可。音声は端末内に保存済み。PC の起動を確認後に再送信」（選んだファイルのときは「音声は端末内に保存済み」を出さない）。マイクを開けない: 「マイク使用不可」「ブラウザのマイクの許可を確認」。422（エンジンが対応していない話者分離・改行）: 「非対応のオプション」「今のエンジンは{オプション}に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。」（選んだファイルのときは「…{ファイル名} は未送信です。指定を確認して、ファイルをもう一度選択してください。」）。{オプション} は detail の名前を「話者分離」「改行」に置き換え、2 つなら「話者分離と改行」。出す前にエンジンの情報を取得し直し、対応しないチェックを出さない（覚えた値は変えない）'
+      エラーの表示: |-
+        415: 「非対応形式」「{ファイル名} は未送信。対応形式: WAV・MP3・webm・ogg・mp4」。
+        413（送信前に大きさで弾いたときも）: 「ファイルサイズ超過」「{ファイル名}（{大きさ}）は未送信。上限: 100 MB 未満。MP3 等に圧縮して再選択」。
+        届かない・送信のタイムアウト・403・503・504・そのほか: 「送信失敗」
+        「PC の voice-paste に接続不可。音声は端末内に保存済み。PC の起動を確認後に再送信」（選んだファイルのときは「音声は端末内に保存済み」を出さない）。
+        一覧に無いプリセットの 400 は 一覧に無いプリセットのエラー に出す。422 は下記のとおり
+        マイクを開けない: 「マイク使用不可」「ブラウザのマイクの許可を確認」。
+        422（エンジンが対応していない話者分離・改行）: 「非対応のオプション」「今のエンジンは{オプション}に対応していないため、録った音声は未送信です。指定を確認して、再送信してください。」。
+        選んだファイルのときは「…{ファイル名} は未送信です。指定を確認して、ファイルをもう一度選択してください。」。
+        {オプション} は detail の名前を「話者分離」「改行」に置き換え、2 つなら「話者分離と改行」。
+        出す前にエンジンの情報を取得し直し、対応しないチェックを出さない（覚えた値は変えない）
       部品: '`Alert variant="light" color="red"`。見出しは `title`、`role` は Alert の既定（`alert`）のまま'
   - name: 端末内の音声の情報
     id: kept_meta
@@ -157,9 +191,13 @@ elements:
     description: 画面で録った直近 1 件の音声の録った日時・長さ・形式・大きさ。送信中は、送信した時点の用語集のプリセット（選択欄の表示文言のまま）と、オンにして送信した話者分離・改行を末尾に添え、次に送信する音声の選択と分ける。見出しは「端末内の音声」
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
-    display_format: '`MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）'
+    display_format: |-
+      `MM/DD HH:mm 録音・{m:ss}・{形式}・{大きさ}`（例 `10/23 14:05 録音・2:14・webm・540 KB`）。
+      送信中は末尾に `・プリセット「{名前}」` と、オンにして送信したものだけ `・話者分離`・`・改行`（例 `・プリセット「設定に従う（会議）」・話者分離・改行`）
     notes:
-      部品: '区画は `Paper withBorder`、見出しは `Text size="sm"`、情報は `Text size="xs" variant="dimmed"`。見出しの太さは CSS Modules で `font-weight: 600` にする'
+      部品: |-
+        区画は `Paper withBorder`、見出しは `Text size="sm"`、情報は `Text size="xs" variant="dimmed"`。
+        見出しの太さは CSS Modules で `font-weight: 600` にする
     overflow:
       type: wrap
       unbounded: true
@@ -167,11 +205,19 @@ elements:
     id: kept_state
     kind: label
     position: 音声送信 > 端末内の音声
-    description: 'その音声の送信と文字起こしの状態。マーカーと文言で分け、色だけに頼らない。並び: 「送信中 {n}%」（送信中）・「送信済み」（202 を受けた後。そのジョブが failed か 404 になるまで）・「送信失敗」（送信が失敗した）・「未送信」（一覧に無いプリセットで 400 になった・エンジンが対応していない話者分離か改行で 422 になった）・「文字起こし前」（そのジョブが failed か 404）'
+    description: |-
+      その音声の送信と文字起こしの状態。
+      マーカーと文言で分け、色だけに頼らない。
+      並び: 「送信中 {n}%」（送信中）・「送信済み」（202 を受けた後。そのジョブが failed か 404 になるまで）・「送信失敗」（送信が失敗した）・「未送信」（一覧に無いプリセットで 400 になった・エンジンが対応していない話者分離か改行で 422 になった）・「文字起こし前」（そのジョブが failed か 404）
     io: output
     visible_when: 端末（IndexedDB）に音声があるとき
     notes:
-      部品: '`Text size="xs"` と状態のマーカー。CSS Modules で、太さを `font-weight: 700`、色を状態ごとの値にする。送信中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`、送信失敗・未送信・文字起こし前は `--mantine-color-red-text` と lucide-react の `CircleAlert`、送信済みは `--mantine-color-dimmed` と lucide-react の `Check`'
+      部品: |-
+        `Text size="xs"` と状態のマーカー。
+        CSS Modules で、太さを `font-weight: 700`、色を状態ごとの値にする。
+        送信中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`
+        送信失敗・未送信・文字起こし前は `--mantine-color-red-text` と lucide-react の `CircleAlert`
+        送信済みは `--mantine-color-dimmed` と lucide-react の `Check`
   - name: 送信の進捗
     id: kept_progress
     kind: progress
@@ -240,7 +286,13 @@ elements:
     id: results_list
     kind: list
     position: 結果
-    description: 新しい件を先頭に並べる（aria-live=polite）。終わっていない件（文字起こし待ち・文字起こし中）は 2 秒ごとに結果を取りに行き、done・failed・404 で取りに行くのをやめる。取りに行けなかったとき（届かない・応答のタイムアウト・5xx）は次の間隔で取りに行く。終わっていない件の job_id も端末（localStorage）に持ち、画面を開き直したら取りに行くのを続ける。画面を開いたときに、保存日時から 7 日を過ぎた結果と端末内の音声を削除する。結果は直近 10 件を残し、超えたらいちばん古い件を削除する
+    description: |-
+      新しい件を先頭に並べる（aria-live=polite）。
+      終わっていない件（文字起こし待ち・文字起こし中）は 2 秒ごとに結果を取りに行き、done・failed・404 で取りに行くのをやめる。
+      取りに行けなかったとき（届かない・応答のタイムアウト・5xx）は次の間隔で取りに行く。
+      終わっていない件の job_id も端末（localStorage）に持ち、画面を開き直したら取りに行くのを続ける。
+      画面を開いたときに、保存日時から 7 日を過ぎた結果と端末内の音声を削除する。
+      結果は直近 10 件を残し、超えたらいちばん古い件を削除する
     overflow:
       type: wrap
       unbounded: true
@@ -283,7 +335,12 @@ elements:
     id: result_status
     kind: label
     position: 結果 > 結果の 1 件
-    description: '終わっていない件と失敗した件の状態。並び: queued: 「文字起こし待ち」。running: reports_progress が true なら「文字起こし中 {n}%」、false なら「文字起こし中」。failed: 「文字起こし失敗」。404: 「結果消失」'
+    description: |-
+      終わっていない件と失敗した件の状態。
+      並び: queued: 「文字起こし待ち」。
+      running: reports_progress が true なら「文字起こし中 {n}%」、false なら「文字起こし中」。
+      failed: 「文字起こし失敗」。
+      404: 「結果消失」
     overflow:
       type: wrap
       max_length: 20
@@ -291,7 +348,10 @@ elements:
     visible_when: state が queued・running・failed か 404 のとき
     source: 文字起こしの結果を返却する.state・文字起こしの結果を返却する.reports_progress
     notes:
-      部品: '端末内の音声の状態と同じ `Text size="xs"`（太さは `font-weight: 700`）と状態のマーカー。文字起こし待ち・文字起こし中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`、文字起こし失敗・結果消失は `--mantine-color-red-text` と lucide-react の `CircleAlert`'
+      部品: |-
+        端末内の音声の状態と同じ `Text size="xs"`（太さは `font-weight: 700`）と状態のマーカー。
+        文字起こし待ち・文字起こし中は `--mantine-color-blue-text` と `Loader type="oval" size="xs"`
+        文字起こし失敗・結果消失は `--mantine-color-red-text` と lucide-react の `CircleAlert`
   - name: 文字起こしの進捗
     id: result_progress
     kind: progress
@@ -309,7 +369,14 @@ elements:
     id: result_text
     kind: label
     position: 結果 > 結果の 1 件
-    description: 用語集で補正した文字。text が空文字の場合は「文字なし」を表示する。改行を保ち、長い単語も折り返す。表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。読み上げ名は、5 行以下の件にも付ける。{n} は結果の一覧を上から数えた順番（終わっていない件と失敗した件を含む）で、件の追加・削除に合わせて変わる。done を受けたら保存日時つきで端末（localStorage）に残す
+    description: |-
+      用語集で補正した文字。
+      text が空文字の場合は「文字なし」を表示する。
+      改行を保ち、長い単語も折り返す。
+      表示が 5 行を超える件は先頭の 5 行だけを出して折りたたみ、続きを読む・折りたたむボタンで全文と行き来する。
+      読み上げ名は、5 行以下の件にも付ける。
+      {n} は結果の一覧を上から数えた順番（終わっていない件と失敗した件を含む）で、件の追加・削除に合わせて変わる。
+      done を受けたら保存日時つきで端末（localStorage）に残す
     overflow:
       type: wrap
       unbounded: true
@@ -317,7 +384,11 @@ elements:
     visible_when: state が done のとき
     source: 文字起こしの結果を返却する.text
     notes:
-      部品: '`Spoiler` の中に `Text`。読み上げ名は、`Spoiler` の根ではなく `role=region` の要素に指定する。`maxHeight` は、表示した `Text` の計算後の行の高さの 5 倍にし、行の高さの値を部品に持たない。改行を保つ指定は CSS Modules、長い単語の折り返しはテーマの `Text` の既定で指定する'
+      部品: |-
+        `Spoiler` の中に `Text`。
+        読み上げ名は、`Spoiler` の根ではなく `role=region` の要素に指定する。
+        `maxHeight` は、表示した `Text` の計算後の行の高さの 5 倍にし、行の高さの値を部品に持たない。
+        改行を保つ指定は CSS Modules、長い単語の折り返しはテーマの `Text` の既定で指定する
     accessible_name: '{n} 件目の起こした文字'
   - name: 失敗の詳細
     id: result_detail
@@ -337,7 +408,11 @@ elements:
     id: copy_button
     kind: button
     position: 結果 > 結果の 1 件 > 頭の行 > 操作
-    description: 起こした文字の全文を、折りたたみの状態によらずクリップボードへ入れる（`navigator.clipboard.writeText`）。日時・元の音声と同じ行の右端（起こした文字の上）に配置する。768px 未満の幅ではアイコンだけにする（削除ボタンと同じ大きさ）。押した後の表示は結果の伝え方のとおり
+    description: |-
+      起こした文字の全文を、折りたたみの状態によらずクリップボードへ入れる（`navigator.clipboard.writeText`）。
+      日時・元の音声と同じ行の右端（起こした文字の上）に配置する。
+      768px 未満の幅ではアイコンだけにする（削除ボタンと同じ大きさ）。
+      押した後の表示は結果の伝え方のとおり
     feedback:
       success: 押した直後の 2 秒だけアイコンをチェックに替えて成功の色にし、文言は「コピー」のまま替えない。読み上げには「コピーしました」を伝える
       failure: クリップボードへ書き込めなかったときは、その結果の頭の行の下に「コピーできませんでした。ブラウザがクリップボードへの書き込みを許可していません。」を出す（読み上げにも伝える）。アイコンと文言は替えず、次にコピーを押したときに非表示にする
@@ -352,7 +427,11 @@ elements:
     visible_when: state が done のとき
     action: 起こした文字をクリップボードへ入れる
     notes:
-      部品: '`Button variant="default"`（768px 未満は `ActionIcon variant="default" size="input-sm"`）と `Tooltip`。書き込みと 2 秒の表示は `@mantine/hooks` の `useClipboard({ timeout: 2000 })` で行い、`error` で失敗のメッセージを出す。失敗のメッセージは `Text size="xs" role="alert"`（色は CSS Modules で `--mantine-color-red-text`）で、頭の行の `Group` の外に幅いっぱいで配置する。アイコンは lucide-react の `Copy` と `Check`（成功の色は `--mantine-color-green-text`）'
+      部品: |-
+        `Button variant="default"`（768px 未満は `ActionIcon variant="default" size="input-sm"`）と `Tooltip`。
+        書き込みと 2 秒の表示は `@mantine/hooks` の `useClipboard({ timeout: 2000 })` で行い、`error` で失敗のメッセージを出す。
+        失敗のメッセージは `Text size="xs" role="alert"`（色は CSS Modules で `--mantine-color-red-text`）で、頭の行の `Group` の外に幅いっぱいで配置する。
+        アイコンは lucide-react の `Copy` と `Check`（成功の色は `--mantine-color-green-text`）
   - name: 削除ボタン
     id: delete_button
     kind: button
@@ -371,12 +450,19 @@ elements:
     id: file_sending_name
     kind: label
     position: 音声送信 > ファイルの送信中
-    description: 選んで送信しているファイルの名前と大きさ。操作のすぐ下に出し、録音開始ボタンとファイル送信ボタンが押せない理由をその場で確認できるようにする。長い名前は名前だけを 1 行で末尾を `…` で省き、大きさは省かずに残す。省いた全文は `title` で出す
+    description: |-
+      選んで送信しているファイルの名前と大きさ。
+      操作のすぐ下に出し、録音開始ボタンとファイル送信ボタンが押せない理由をその場で確認できるようにする。
+      長い名前は名前だけを 1 行で末尾を `…` で省き、大きさは省かずに残す。
+      省いた全文は `title` で出す
     io: output
     visible_when: 選んだファイルを送信している間（202 か失敗を受けたら削除する）
     display_format: '`{ファイル名}・{大きさ}`（例 `interview-part2.m4a・38.4 MB`）'
     notes:
-      部品: '`Group gap={0} wrap="nowrap"` の中に、名前の `Text size="xs" variant="dimmed" truncate="end"` と、縮めない `・{大きさ}` の `Text size="xs" variant="dimmed"` を並べる'
+      部品: |-
+        `Group gap={0} wrap="nowrap"` の中に、次を並べる。
+        - 名前の `Text size="xs" variant="dimmed" truncate="end"`
+        - 縮めない `・{大きさ}` の `Text size="xs" variant="dimmed"`
     overflow:
       type: truncate
       max_length: 255
@@ -403,7 +489,13 @@ elements:
     id: preset_select
     kind: select
     position: 音声送信 > 用語集のプリセット
-    description: 次に送信する音声の補正に使用する用語集のプリセットを選ぶ。録音開始ボタン・ファイル送信ボタンの上に配置する。録音停止・送信・ファイル送信・再送信のどれも、送信した時点の選択を送信する。送信中も次に送信する音声のために変えられる。長い名前は、閉じた選択欄では 1 行で末尾を `…` で省き、開いた選択肢の一覧では折り返して全文を出す（録音中・一時停止中は一覧を開けない）。選択欄にフォーカスがある間は、ブラウザが `…` を出さずに末尾を切る
+    description: |-
+      次に送信する音声の補正に使用する用語集のプリセットを選ぶ。
+      録音開始ボタン・ファイル送信ボタンの上に配置する。
+      録音停止・送信・ファイル送信・再送信のどれも、送信した時点の選択を送信する。
+      送信中も次に送信する音声のために変えられる。
+      長い名前は、閉じた選択欄では 1 行で末尾を `…` で省き、開いた選択肢の一覧では折り返して全文を出す（録音中・一時停止中は一覧を開けない）。
+      選択欄にフォーカスがある間は、ブラウザが `…` を出さずに末尾を切る
     retained_state:
       - what: 選んだ用語集のプリセットの名前（「設定に従う」は空文字）
         store: local_storage
@@ -441,7 +533,13 @@ elements:
     id: keep_screen_check
     kind: checkbox
     position: 音声送信 > 画面を暗くしない
-    description: 画面で録っている間、Screen Wake Lock で端末の画面の消灯を抑止するか。用語集のプリセットの選択欄のすぐ下、録音開始ボタンの上に配置する。オンなら録音を始めるときに `navigator.wakeLock.request("screen")` を取得し、一時停止中も抑止を続け、録音の停止・上限での停止・破棄で解放する。録音中・一時停止中に画面が隠れるとブラウザが解放し、画面へ戻ったとき（visibilitychange）に録音中か一時停止中なら取得し直す。取得できないとき（拒否）は抑止せずに録音を続け、ブラウザのコンソールに警告を出す。ファイルの送信では抑止しない（モック `docs/mock/pages/web-transcription/292/a-below-preset/`）
+    description: |-
+      画面で録っている間、Screen Wake Lock で端末の画面の消灯を抑止するか。
+      用語集のプリセットの選択欄のすぐ下、録音開始ボタンの上に配置する。
+      オンなら録音を始めるときに `navigator.wakeLock.request("screen")` を取得し、一時停止中も抑止を続け、録音の停止・上限での停止・破棄で解放する。
+      録音中・一時停止中に画面が隠れるとブラウザが解放し、画面へ戻ったとき（visibilitychange）に録音中か一時停止中なら取得し直す。
+      取得できないとき（拒否）は抑止せずに録音を続け、ブラウザのコンソールに警告を出す。
+      ファイルの送信では抑止しない（モック `docs/mock/pages/web-transcription/292/a-below-preset/`）
     retained_state:
       - what: チェックのオン・オフ
         store: local_storage
@@ -467,7 +565,10 @@ elements:
     id: keep_screen_unsupported
     kind: label
     position: 音声送信 > 画面を暗くしない
-    description: ブラウザが Screen Wake Lock に対応しないため、チェックを押せないこと。チェックの aria-describedby で読み上げにも伝える。録音中にチェックが押せない理由は、用語集のプリセットの選択欄の「録音中は変更不可」で伝わるため出さない
+    description: |-
+      ブラウザが Screen Wake Lock に対応しないため、チェックを押せないこと。
+      チェックの aria-describedby で読み上げにも伝える。
+      録音中にチェックが押せない理由は、用語集のプリセットの選択欄の「録音中は変更不可」で伝わるため出さない
     label: このブラウザでは使えません。録音はできます
     visible_when: '`navigator.wakeLock` が無いとき'
     notes:
@@ -486,12 +587,20 @@ elements:
     id: preset_not_found_error
     kind: label
     position: 音声送信 > 用語集のプリセット
-    description: 選んだプリセットが PC の設定から削除済みで、音声を受け付ける が 400 を返却したことを、見出しと本文で選択欄のすぐ下に出す（role=alert）。glossary_preset を付けた送信の 400 をこのエラーとして扱う。出す前に一覧を取得し直し、選択と端末に覚えた名前を「設定に従う」へ戻す。録った音声は端末内の音声に「未送信」で残る。次の送信か録音を始めると削除する
+    description: |-
+      選んだプリセットが PC の設定から削除済みで、音声を受け付ける が 400 を返却したことを、見出しと本文で選択欄のすぐ下に出す（role=alert）。
+      glossary_preset を付けた送信の 400 をこのエラーとして扱う。
+      出す前に一覧を取得し直し、選択と端末に覚えた名前を「設定に従う」へ戻す。
+      録った音声は端末内の音声に「未送信」で残る。
+      次の送信か録音を始めると削除する
     visible_when: 直前の送信が一覧に無いプリセットで 400 になったとき
     source: 音声を受け付ける の応答のステータス
     action_ref: IF-5#
     notes:
-      エラーの表示: '見出しは「選択したプリセットが見つかりません」。選んだファイル: 「「{名前}」は PC の設定から削除済みのため、{ファイル名} は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、ファイルをもう一度選択してください。」。録った音声: 「「{名前}」は PC の設定から削除済みのため、録った音声は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、再送信してください。」'
+      エラーの表示: |-
+        見出しは「選択したプリセットが見つかりません」。
+        選んだファイル: 「「{名前}」は PC の設定から削除済みのため、{ファイル名} は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、ファイルをもう一度選択してください。」。
+        録った音声: 「「{名前}」は PC の設定から削除済みのため、録った音声は未送信です。一覧を再取得し、「設定に従う」に戻しました。プリセットを確認して、再送信してください。」
       部品: '`Alert variant="light" color="red"`。見出しは `title`'
     overflow:
       type: wrap
@@ -513,7 +622,9 @@ elements:
     id: pause_button
     kind: button
     position: 音声送信 > 録音中の表示
-    description: 録音中は「一時停止」で MediaRecorder を `pause()` し、一時停止中は「再開」で `resume()` する。録音停止・送信ボタンの右に配置し、幅が 30rem 未満の録音中の表示では破棄ボタンと 2 行目に同じ幅で並べる
+    description: |-
+      録音中は「一時停止」で MediaRecorder を `pause()` し、一時停止中は「再開」で `resume()` する。
+      録音停止・送信ボタンの右に配置し、幅が 30rem 未満の録音中の表示では破棄ボタンと 2 行目に同じ幅で並べる
     label_display: icon_and_text
     confirm: none
     icon: pause（一時停止中は play）
@@ -539,7 +650,10 @@ elements:
     id: result_toggle
     kind: button
     position: 結果 > 結果の 1 件
-    description: 起こした文字のすぐ下の左に出し、起こした文字の全文と先頭の 5 行を切り替える。`aria-expanded` と `aria-controls`（起こした文字）で開閉を伝え、開くと文言を「折りたたむ」、山形を上向きに替える。開閉に動きは付けない
+    description: |-
+      起こした文字のすぐ下の左に出し、起こした文字の全文と先頭の 5 行を切り替える。
+      `aria-expanded` と `aria-controls`（起こした文字）で開閉を伝え、開くと文言を「折りたたむ」、山形を上向きに替える。
+      開閉に動きは付けない
     toggle_state: expanded
     label_display: icon_and_text
     confirm: none
@@ -548,12 +662,18 @@ elements:
     visible_when: state が done で、起こした文字の表示が 5 行を超えるとき
     action: 起こした文字の全文と先頭の 5 行を切り替える
     notes:
-      部品: 起こした文字の `Spoiler` の `showLabel`・`hideLabel`（文言と lucide-react の `ChevronDown`・`ChevronUp`）。`aria-expanded`・`aria-controls` は Spoiler の操作のボタンが持つ
+      部品: |-
+        起こした文字の `Spoiler` の `showLabel`・`hideLabel`（文言と lucide-react の `ChevronDown`・`ChevronUp`）。
+        `aria-expanded`・`aria-controls` は Spoiler の操作のボタンが持つ
   - name: 話者分離のチェック
     id: diarize_check
     kind: checkbox
     position: 音声送信 > 話者分離と改行
-    description: 起こした文字を話者が変わるたびに行に分け、行の頭に話者のラベルを付けるかを選ぶ。用語集のプリセットの選択欄のすぐ下、画面を暗くしないかのチェックの上に、改行のチェックと横に並べる（幅が足りなければ折り返す）。録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `diarize` を `true` で付け、それ以外は項目を付けない。録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
+    description: |-
+      起こした文字を話者が変わるたびに行に分け、行の頭に話者のラベルを付けるかを選ぶ。
+      用語集のプリセットの選択欄のすぐ下、画面を暗くしないかのチェックの上に、改行のチェックと横に並べる（幅が足りなければ折り返す）。
+      録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `diarize` を `true` で付け、それ以外は項目を付けない。
+      録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
     retained_state:
       - what: チェックのオン・オフ
         store: local_storage
@@ -586,7 +706,11 @@ elements:
     id: line_breaks_check
     kind: checkbox
     position: 音声送信 > 話者分離と改行
-    description: 起こした文字を無音の位置で改行するかを選ぶ。話者分離のチェックの右に並べる（話者分離のチェックを出さないときは先頭に配置する）。録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `line_breaks` を `true` で付け、それ以外は項目を付けない。録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
+    description: |-
+      起こした文字を無音の位置で改行するかを選ぶ。
+      話者分離のチェックの右に並べる（話者分離のチェックを出さないときは先頭に配置する）。
+      録音停止・送信・ファイル送信・再送信のどれも、送信した時点でこのチェックを出していてオンのときだけ `line_breaks` を `true` で付け、それ以外は項目を付けない。
+      録音中・一時停止中に押せない理由は「録音中は変更不可」で伝える（aria-describedby）
     retained_state:
       - what: チェックのオン・オフ
         store: local_storage
@@ -619,7 +743,11 @@ elements:
     id: engine_fetch_notice
     kind: label
     position: 音声送信 > 話者分離と改行
-    description: エンジンの情報を取得できず、話者分離と改行のチェックを出していないこと（role=status）。送信は続けられるため、注意ではなく通知の色にする。画面を暗くしないかのチェックの下、録音開始ボタンの上に配置する。取得し直すのは画面を開き直したときと 422 を受けたとき
+    description: |-
+      エンジンの情報を取得できず、話者分離と改行のチェックを出していないこと（role=status）。
+      送信は続けられるため、注意ではなく通知の色にする。
+      画面を暗くしないかのチェックの下、録音開始ボタンの上に配置する。
+      取得し直すのは画面を開き直したときと 422 を受けたとき
     label: エンジンの情報を取得できませんでした。話者分離と改行は指定せずに送信します。
     visible_when: 直前のエンジンの情報の取得（画面を開いたとき・422 を受けたとき）が失敗したとき（届かない・応答のタイムアウト・403・5xx）
     source: エンジンの情報を返す の応答のステータス
@@ -653,11 +781,25 @@ elements:
     id: recording_waveform
     kind: image
     position: 音声送信 > 録音中の表示
-    description: 'マイクの音量を棒の並びで出し、声が入っていることを示す。経過時間の行と上限までの録音時間の間に幅いっぱいで配置する。右端が最新の音量で、古い棒は左へ流れ、左端からはみ出す分は出さない。無音の棒は最小の高さで出す。一時停止中は最後の形状のまま止め、再開すると続きから流す。録音中に画面が隠れて音量の取得が止まったときは、画面へ戻ったとき（visibilitychange）に取得を再開する。端末の「動きを減らす」設定（`prefers-reduced-motion: reduce`）が有効なときは、棒を流さず、同じ高さの棒を今の音量の分のみ左から塗る。設定の変更は、録音中・一時停止中でもすぐに反映する。飾りとして読み上げから除外する（`aria-hidden`）'
+    description: |-
+      マイクの音量を棒の並びで出し、声が入っていることを示す。
+      経過時間の行と上限までの録音時間の間に幅いっぱいで配置する。
+      右端が最新の音量で、古い棒は左へ流れ、左端からはみ出す分は出さない。
+      無音の棒は最小の高さで出す。
+      一時停止中は最後の形状のまま止め、再開すると続きから流す。
+      録音中に画面が隠れて音量の取得が止まったときは、画面へ戻ったとき（visibilitychange）に取得を再開する。
+      端末の「動きを減らす」設定（`prefers-reduced-motion: reduce`）が有効なときは、棒を流さず、同じ高さの棒を今の音量の分のみ左から塗る。
+      設定の変更は、録音中・一時停止中でもすぐに反映する。
+      飾りとして読み上げから除外する（`aria-hidden`）
     io: output
     visible_when: 録音中・一時停止中で、マイクの音量を取得できるとき。取得できないときは場所ごと出さず、エラーも出さない
     notes:
-      部品: '`canvas`。Mantine に対応する部品が無いため自前で描く。高さは `rem(48)`、棒の色は録音中が `--mantine-color-red-text`、一時停止中が `--mantine-color-yellow-light-color`、「動きを減らす」設定で塗らない棒が `--mantine-color-default-border`'
+      部品: |-
+        `canvas`。
+        Mantine に対応する部品が無いため自前で描く。
+        高さは `rem(48)`
+        棒の色は、録音中が `--mantine-color-red-text`、一時停止中が `--mantine-color-yellow-light-color`、
+        「動きを減らす」設定で塗らない棒が `--mantine-color-default-border`
 screen: frontend/src/features/web-transcription/transcription/transcription-screen.tsx
 mock: docs/mock/pages/web-transcription/450/a-wrap/
 lead: 外の端末のブラウザで開く 1 枚（`GET /web/`）。上に音声送信の区画、下に結果の一覧を 1 カラムで並べる。
@@ -693,5 +835,7 @@ notes:
     | 押せる要素（ボタン・選択欄と選択肢・チェックとその文言） | `pointer` |
     | 活性条件を満たさず押せない要素 | `not-allowed` |
     | 操作を持たない要素（見出し・補足・状態・起こした文字など） | `pointer` 以外 |
-  長い値: '長さが変わる値の折り返しは、テーマの部品の既定（`Text`・`Alert`・`Select` の選択肢の `overflow-wrap: anywhere`）で指定し、要素ごとには指定しない。切れ目の無い長い値でも、狭い幅で横スクロールを出さない。'
+  長い値: |-
+    長さが変わる値の折り返しは、テーマの部品の既定（`Text`・`Alert`・`Select` の選択肢の `overflow-wrap: anywhere`）で指定し、要素ごとには指定しない。
+    切れ目の無い長い値でも、狭い幅で横スクロールを出さない。
   モック: 録音中・一時停止中の表示（波形を含む）と、エンジンの情報の取得失敗の表示は、`docs/mock/pages/web-transcription/438/a-full-row/` を参照する。

@@ -12,7 +12,9 @@ license: MIT（商用利用可）
 official_url: https://mantine.dev/styles/postcss-preset/
 verification:
   state: 済
-  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、CSS Modules の `rem(26)` がビルドした CSS で `calc(1.625rem * var(--mantine-scale))` に展開されることを確認した
+  detail: |-
+    PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで、
+    CSS Modules の `rem(26)` がビルドした CSS で `calc(1.625rem * var(--mantine-scale))` に展開されることを確認した
   date: '2026-12-17'
 version:
   current: 1.18.0

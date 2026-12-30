@@ -11,10 +11,25 @@ layers:
     description: pytest で実行する。`tests/unit` は `src/voice_paste/` をミラーした並びの単体テスト。
     prerequisites:
       - 外部依存なし（GPU も録音も要らない）
-      - Linux では、Win32 の単一インスタンス（`tests/unit/voice_paste/runtime/test_single_instance.py`）・pycaw の音量のアダプタ（`tests/unit/voice_paste/integrations/volume/test_adapter.py`）・読み込み時に `ctypes.WinDLL` を呼ぶ `tests/unit/voice_paste/runtime/helpers.py` に依存するテスト（`tests/unit/voice_paste/conftest.py` の該当のフィクスチャを使用するものと `tests/unit/voice_paste/test_main.py` の該当のケースを含む）を skip する
-      - Linux の単一インスタンス（`src/voice_paste/runtime/single_instance_linux.py`）の単体テスト（`tests/unit/voice_paste/runtime/test_single_instance_linux.py`）は Linux でだけ流す（Windows では skip する）
-      - プラグインのスクリプトの単体テスト（`tests/unit/plugins/`）は bash のスクリプトのため Linux でだけ流す（Windows のランナーでは skip する）。`plugins/` を変えたときは、WSL で個別実行する
-      - Haas の文字起こしのサーバーの単体テスト（`tests/unit/haas_server/`）も同じ `.venv` で実行する。haas_asr・GPU は要らない。`haas_server/src/haas_server/` は、直下の `pyproject.toml` の pytest の `pythonpath` で import する
+      - |-
+        Linux では、次に依存するテストを skip する。
+        - Win32 の単一インスタンス（`tests/unit/voice_paste/runtime/test_single_instance.py`）
+        - pycaw の音量のアダプタ（`tests/unit/voice_paste/integrations/volume/test_adapter.py`）
+        - 読み込み時に `ctypes.WinDLL` を呼ぶ `tests/unit/voice_paste/runtime/helpers.py`
+
+        `tests/unit/voice_paste/conftest.py` の該当のフィクスチャを使用するものと、
+        `tests/unit/voice_paste/test_main.py` の該当のケースを含む。
+      - |-
+        Linux の単一インスタンスの単体テストは、Linux でだけ流す（Windows では skip する）。
+        対象は `src/voice_paste/runtime/single_instance_linux.py` で、テストは
+        `tests/unit/voice_paste/runtime/test_single_instance_linux.py` である
+      - |-
+        プラグインのスクリプトの単体テスト（`tests/unit/plugins/`）は bash のスクリプトのため Linux でだけ流す（Windows のランナーでは skip する）。
+        `plugins/` を変えたときは、WSL で個別実行する
+      - |-
+        Haas の文字起こしのサーバーの単体テスト（`tests/unit/haas_server/`）も同じ `.venv` で実行する。
+        haas_asr・GPU は要らない。
+        `haas_server/src/haas_server/` は、直下の `pyproject.toml` の pytest の `pythonpath` で import する
     run_one:
       label: ファイル
       command: |-
@@ -61,10 +76,16 @@ layers:
     prerequisites:
       - 外部依存なし（GPU も実機のマイクも要らない）
       - マイク・システム音量・文字起こしのエンジンは Mock に差し替え、履歴は一時フォルダに書き込む
-      - 画面のテスト（`tests/integration/ui/`）は offscreen（`QT_QPA_PLATFORM=offscreen`。`tests/conftest.py` が設定する）の QApplication で開き、操作は QtTest で行う。実機の画面・トレイ・ホットキーは使用せず、UiDeps の関数は Mock で受ける
+      - |-
+        画面のテスト（`tests/integration/ui/`）は、offscreen の QApplication で開き、操作は QtTest で行う。
+        `QT_QPA_PLATFORM=offscreen` は `tests/conftest.py` が設定する。
+        実機の画面・トレイ・ホットキーは使用せず、UiDeps の関数は Mock で受ける
       - コールバック先は 127.0.0.1 で待ち受けるテスト用のエンドポイントで、テストが作成する
       - Haas の文字起こしのサーバーの結合テスト（`tests/integration/haas_server/`）は、モデルを決まった文字を返却する関数に差し替える。haas_asr・GPU は要らない
-      - 外部の端末の画面のテスト（`tests/integration/test_serve_web_page.py`）は、配信した画面を headless の Chromium で開き、エンジンの情報と音声の送信の応答を差し替え、マイクは Chromium の偽物の音で録音する。手元では Chromium を外部ライブラリ『playwright』のインストール手順（`uv run --frozen playwright install chromium`）で入れておく（ランナーは workflow が入れる）
+      - |-
+        外部の端末の画面のテスト（`tests/integration/test_serve_web_page.py`）は、配信した画面を headless の Chromium で開く。
+        エンジンの情報と音声の送信の応答を差し替え、マイクは Chromium の偽物の音で録音する。
+        手元では Chromium を外部ライブラリ『playwright』のインストール手順（`uv run --frozen playwright install chromium`）で入れておく（ランナーは workflow が入れる）
     run_one:
       label: ファイル
       command: |-
@@ -107,64 +128,103 @@ layers:
       ```bash
       .venv/Scripts/python.exe -m pytest tests/nfr --run-e2e
       ```
-    description: pytest で実行する。録音・用語集・設定・期待値は git 管理外の `tests/nfr/fixtures/` から読み込み、今のローカルの Whisper（GPU）で起こす。
+    description: |-
+      pytest で実行する。録音・用語集・設定・期待値は git 管理外の `tests/nfr/fixtures/` から読み込み、今のローカルの Whisper（GPU）で起こす。
+      WSL から SSH で、VM の Xorg のセッションの画面を引き渡して流す。
+
+      前提:
+
+      - WSL の `~/.ssh/config` の `Host voice-paste-ubuntu` の鍵で、パスワードを聞かれずに VM へ入れる（`ssh -o BatchMode=yes voice-paste-ubuntu true` が終了コード 0）
+      - VM は別のホストの Hyper-V で動き、WSL からは起動できない。SSH が通らないときは、ユーザーに VM の起動を頼む
+      - VM は Xorg のセッションへ自動ログインし（`/etc/gdm3/custom.conf` の `AutomaticLogin`）、画面のロックを無効にしている
+      - VM の中の作業用のクローン（`~/vp-test`）は、手順 2 の bundle から 1 回だけ `git clone /tmp/vp-test.bundle ~/vp-test` で作り、開発コマンド『環境構築（クローン直後）』の手順 3（Open JTalk）を済ませておく
+
+      1. 自動起動の常駐アプリが動いていれば終わらせる。PID を確認してから、出た PID だけを終わらせる
+
+      ```bash
+      ssh voice-paste-ubuntu 'pgrep -af "[-]m voice_paste"'
+      ssh voice-paste-ubuntu 'kill {PID}'
+      ```
+
+      2. 実行するブランチを bundle にして VM へ送信し、作業用のクローンをそのブランチにして環境を追従させる（VM の作業ツリーと `.venv/` が置き換わる）
+
+      ```bash
+      git bundle create /tmp/vp-test.bundle {ブランチ}
+      scp /tmp/vp-test.bundle voice-paste-ubuntu:/tmp/vp-test.bundle
+      ssh voice-paste-ubuntu 'cd ~/vp-test && git fetch /tmp/vp-test.bundle {ブランチ} && git checkout --force FETCH_HEAD && ~/.local/bin/uv sync --frozen --extra local-whisper'
+      ```
+
+      3. SSH が切れても止まらないよう `systemd-run --user` で実行する
+
+      ```bash
+      ssh voice-paste-ubuntu 'systemd-run --user --unit=vp-nfr --collect --setenv=DISPLAY=:0 --setenv=XAUTHORITY=/run/user/1000/gdm/Xauthority --working-directory=$HOME/vp-test bash -c ".venv/bin/python -m pytest tests/nfr --run-e2e -v -rs -p no:cacheprovider > nfr.log 2>&1; echo exit=\$? >> nfr.log"'
+      ```
+
+      4. 終わり（`systemctl --user is-active vp-nfr` が `active` でなくなる）を待ち、ログを取ってくる
+
+      ```bash
+      until ! ssh voice-paste-ubuntu 'systemctl --user is-active --quiet vp-nfr'; do sleep 60; done
+      scp voice-paste-ubuntu:vp-test/nfr.log {保存先}
+      ```
+
+      特定のケースだけを実行するときは、3 の `tests/nfr` を pytest のノード ID の並びに替える。
     prerequisites:
       - Windows と NVIDIA GPU が要る（無い環境では文字起こしのテストを skip する。CUDA の DLL は .venv の `Lib/site-packages/nvidia/` から読み込む）
       - '`tests/nfr/fixtures/` に録音・用語集・設定・期待値が要る（無ければ skip する）'
-      - API の開始・処理中のテスト（`tests/nfr/test_api_start_response_time.py`・`test_busy_response_time.py`）は、常駐アプリを pytest のプロセスの中で `build_handlers` で配線し、録音の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かない）。`--run-e2e` を付けたときだけ走る（付けなければ skip する）
-      - 録音セッションの上限時間のテスト（`tests/nfr/test_api_session_limit.py`）は、SessionManager を上限時間 3 秒で自分で組み、録音機の入力をテストの中で書き出した無音の WAV を実行するものに、システム音量を何もしないものに差し替える（実機のマイクを開かず、GPU を使用しない）。`--run-e2e` を付けたときだけ走る（付けなければ skip する）
-      - 話し終えてから貼り付くまでの時間のテスト（`tests/nfr/test_paste_latency.py`）は実物のクリップボードを書き換える（測った後に元の文字へ戻す）ため、`--run-e2e` を付けたときだけ走る。測っている間はクリップボードを使用しない
-      - 区間の最大の長さのテスト（`tests/nfr/test_max_segment_length.py`）の WAV は、音声合成（Windows では Windows の音声合成（SAPI）、Linux では Open JTalk）で書き出す
-      - Ubuntu 24.04 の Xorg のセッション（検証環境の VM `voice-paste-ubuntu`）でも実行できる（実行方法は `notes` の『検証環境の VM で流す』）。GPU を前提にするテスト（`tests/support/whisper_fixtures.py` の `requires_real_whisper` を付けたテスト・`test_transcription_parity.py`・`test_segment_callback_latency.py`）と、外の端末のブラウザの文字起こしを使用するテスト（`test_web_*.py`。常駐アプリが Linux でブラウザの文字起こしを持たない）は Linux では skip する。決定値は OS で分けない
-      - Linux では、開発コマンド『環境構築（クローン直後）』の手順 2（`local-whisper` の extra）・手順 3（Open JTalk を sudo を使用せず `~/.local/opt/open-jtalk` へ展開する）と、『起動・停止』の前提の OS のパッケージを済ませておき、Xorg のセッションの端末で実行する（クリップボードの `xclip` が `DISPLAY` を要る）。Open JTalk の配置先は環境変数 `VOICE_PASTE_OPEN_JTALK_HOME` で替えられる
-      - 話者分離のテスト（`tests/nfr/test_diarization_*.py`）は、Windows と NVIDIA GPU・`diarization` の extra・2 人の会話の WAV（`tests/nfr/fixtures/two_speakers.wav`）が要る（GPU か WAV が無ければ skip する）。`--run-e2e` を付けたときだけ走る（付けなければ skip する）。WAV は、環境ごとに 1 回 `.venv/Scripts/python.exe -X utf8 -m tests.support.two_speakers_wav` を実行し、Windows の音声合成の 2 つの声（Haruka・Ichiro）で作る
-      - 用語集と API サーバーの停止のテスト（`tests/nfr/test_glossary_*.py`・`test_api_graceful_shutdown.py`）は、一時フォルダの用語集と履歴で app を 127.0.0.1 に待ち受けさせる。GPU・録音・`--run-e2e` は要らない
+      - |-
+        API の開始・処理中のテスト（`tests/nfr/test_api_start_response_time.py`・`test_busy_response_time.py`）は、
+        常駐アプリを pytest のプロセスの中で `build_handlers` で配線する。
+        録音の入力をテストの中で書き出した無音の WAV を実行するものに、
+        システム音量を何もしないものに差し替える（実機のマイクを開かない）。
+        `--run-e2e` を付けたときだけ走る（付けなければ skip する）
+      - |-
+        録音セッションの上限時間のテスト（`tests/nfr/test_api_session_limit.py`）は、
+        SessionManager を上限時間 3 秒で自分で組む。
+        録音機の入力をテストの中で書き出した無音の WAV を実行するものに、
+        システム音量を何もしないものに差し替える（実機のマイクを開かず、GPU を使用しない）。
+        `--run-e2e` を付けたときだけ走る（付けなければ skip する）
+      - |-
+        話し終えてから貼り付くまでの時間のテスト（`tests/nfr/test_paste_latency.py`）は実物のクリップボードを書き換える（測った後に元の文字へ戻す）ため、`--run-e2e` を付けたときだけ走る。
+        測っている間はクリップボードを使用しない
+      - |-
+        区間の最大の長さのテスト（`tests/nfr/test_max_segment_length.py`）の WAV は、音声合成で書き出す。
+        Windows では Windows の音声合成（SAPI）、Linux では Open JTalk を使用する
+      - |-
+        Ubuntu 24.04 の Xorg のセッション（検証環境の VM `voice-paste-ubuntu`）でも実行できる（実行方法は `notes` の『検証環境の VM で流す』）。
+        次のテストは Linux では skip する。
+        - GPU を前提にするテスト
+          （`tests/support/whisper_fixtures.py` の `requires_real_whisper` を付けたテスト・
+          `test_transcription_parity.py`・`test_segment_callback_latency.py`）
+        - 外の端末のブラウザの文字起こしを使用するテスト（`test_web_*.py`。常駐アプリが Linux でブラウザの文字起こしを持たない）
+
+        決定値は OS で分けない
+      - |-
+        Linux では、次を済ませておく。
+        - 開発コマンド『環境構築（クローン直後）』の手順 2（`local-whisper` の extra）
+        - 同じ手順 3（Open JTalk を sudo を使用せず `~/.local/opt/open-jtalk` へ展開する）
+        - 『起動・停止』の前提の OS のパッケージ
+
+        Xorg のセッションの端末で実行する（クリップボードの `xclip` が `DISPLAY` を要る）。
+        Open JTalk の配置先は環境変数 `VOICE_PASTE_OPEN_JTALK_HOME` で替えられる
+      - |-
+        話者分離のテスト（`tests/nfr/test_diarization_*.py`）は次が要る。GPU か WAV が無ければ skip する。
+        - Windows と NVIDIA GPU
+        - `diarization` の extra
+        - 2 人の会話の WAV（`tests/nfr/fixtures/two_speakers.wav`）
+
+        `--run-e2e` を付けたときだけ走る（付けなければ skip する）。
+        WAV は、環境ごとに 1 回 `.venv/Scripts/python.exe -X utf8 -m tests.support.two_speakers_wav` を実行し、
+        Windows の音声合成の 2 つの声（Haruka・Ichiro）で作る
+      - |-
+        用語集と API サーバーの停止のテスト（`tests/nfr/test_glossary_*.py`・`test_api_graceful_shutdown.py`）は、
+        一時フォルダの用語集と履歴で app を 127.0.0.1 に待ち受けさせる。
+        GPU・録音・`--run-e2e` は要らない
     run_one:
       label: ファイル
       command: |-
         ```bash
         .venv/Scripts/python.exe -m pytest {非機能要件テストファイルパス} --run-e2e
         ```
-    notes:
-      検証環境の VM で流す: |-
-        WSL から SSH で、VM の Xorg のセッションの画面を引き渡して流す。
-
-        前提:
-
-        - WSL の `~/.ssh/config` の `Host voice-paste-ubuntu` の鍵で、パスワードを聞かれずに VM へ入れる（`ssh -o BatchMode=yes voice-paste-ubuntu true` が終了コード 0）
-        - VM は別のホストの Hyper-V で動き、WSL からは起動できない。SSH が通らないときは、ユーザーに VM の起動を頼む
-        - VM は Xorg のセッションへ自動ログインし（`/etc/gdm3/custom.conf` の `AutomaticLogin`）、画面のロックを無効にしている
-        - VM の中の作業用のクローン（`~/vp-test`）は、手順 2 の bundle から 1 回だけ `git clone /tmp/vp-test.bundle ~/vp-test` で作り、開発コマンド『環境構築（クローン直後）』の手順 3（Open JTalk）を済ませておく
-
-        1. 自動起動の常駐アプリが動いていれば終わらせる。PID を確認してから、出た PID だけを終わらせる
-
-        ```bash
-        ssh voice-paste-ubuntu 'pgrep -af "[-]m voice_paste"'
-        ssh voice-paste-ubuntu 'kill {PID}'
-        ```
-
-        2. 実行するブランチを bundle にして VM へ送信し、作業用のクローンをそのブランチにして環境を追従させる（VM の作業ツリーと `.venv/` が置き換わる）
-
-        ```bash
-        git bundle create /tmp/vp-test.bundle {ブランチ}
-        scp /tmp/vp-test.bundle voice-paste-ubuntu:/tmp/vp-test.bundle
-        ssh voice-paste-ubuntu 'cd ~/vp-test && git fetch /tmp/vp-test.bundle {ブランチ} && git checkout --force FETCH_HEAD && ~/.local/bin/uv sync --frozen --extra local-whisper'
-        ```
-
-        3. SSH が切れても止まらないよう `systemd-run --user` で実行する
-
-        ```bash
-        ssh voice-paste-ubuntu 'systemd-run --user --unit=vp-nfr --collect --setenv=DISPLAY=:0 --setenv=XAUTHORITY=/run/user/1000/gdm/Xauthority --working-directory=$HOME/vp-test bash -c ".venv/bin/python -m pytest tests/nfr --run-e2e -v -rs -p no:cacheprovider > nfr.log 2>&1; echo exit=\$? >> nfr.log"'
-        ```
-
-        4. 終わり（`systemctl --user is-active vp-nfr` が `active` でなくなる）を待ち、ログを取ってくる
-
-        ```bash
-        until ! ssh voice-paste-ubuntu 'systemctl --user is-active --quiet vp-nfr'; do sleep 60; done
-        scp voice-paste-ubuntu:vp-test/nfr.log {保存先}
-        ```
-
-        特定のケースだけを実行するときは、3 の `tests/nfr` を pytest のノード ID の並びに替える。
     location: local
   - id: TL-4
     name: 外部疎通テスト
@@ -176,7 +236,9 @@ layers:
     prerequisites:
       - 接続先の外部サービスの認証情報（API キーなど）を環境変数で引き渡す（無ければそのテストは skip する）
       - 従量課金のかかる外部サービスは、実行のたびに課金がかかる
-      - 音量の契約テスト（`tests/external/voice_paste/integrations/volume/`）は Windows の実機の既定の再生デバイスが要る（無ければ skip する）。実行中はシステム音量が変わり、終わりに実行前の音量へ戻す
+      - |-
+        音量の契約テスト（`tests/external/voice_paste/integrations/volume/`）は Windows の実機の既定の再生デバイスが要る（無ければ skip する）。
+        実行中はシステム音量が変わり、終わりに実行前の音量へ戻す
       - AI はユーザーが実行を許可したときだけ実行する（CI では実行しない）
     run_one:
       label: ファイル
@@ -187,12 +249,22 @@ layers:
     location: local
   - id: TL-5
     name: lint
-    description: import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。外の端末の画面（`frontend/`）は `tsc` の型検査・ESLint（Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props・`style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること）・Stylelint（CSS Modules の色・px の直書きとテーマに無い CSS 変数）で検査し、コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）とテーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。GitHub Actions の workflow のファイルは actionlint で検査する。Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。basedpyright は、コミットしたベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）のコピーへ `--writebaseline --baselinefile {コピー}` で今の違反を書き出し、コピーがコミットしたベースラインと違えば失敗させる。ESLint はリポジトリの直下の一括の抑止（`eslint-suppressions.json`）を読み込み、抑止した件数より違反が増えるか、不要になった抑止が残ると失敗する。違反が 1 件でもあれば失敗する。単体テストと一緒に回す。
+    description: |-
+      import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。
+      外の端末の画面（`frontend/`）は `tsc` の型検査・ESLint（Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props・`style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること）・Stylelint（CSS Modules の色・px の直書きとテーマに無い CSS 変数）で検査し、コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）とテーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。
+      GitHub Actions の workflow のファイルは actionlint で検査する。
+      Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。
+      basedpyright は、コミットしたベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）のコピーへ `--writebaseline --baselinefile {コピー}` で今の違反を書き出し、コピーがコミットしたベースラインと違えば失敗させる。
+      ESLint はリポジトリの直下の一括の抑止（`eslint-suppressions.json`）を読み込み、抑止した件数より違反が増えるか、不要になった抑止が残ると失敗する。
+      違反が 1 件でもあれば失敗する。
+      単体テストと一緒に回す。
     prerequisites:
       - 外部依存なし
       - 画面のスクリプトの検査は、開発コマンド『ビルド・生成』の前提（`npm ci`）を満たしておく
       - actionlint を外部ライブラリ『actionlint』のインストール手順で入れる（WSL の `~/.local/bin`）
-      - import-linter・ruff・basedpyright は WSL の lint の環境（`.venv-wsl/`）で実行する。開発コマンド『環境構築（クローン直後）』の手順 5 で作る（Windows の basedpyright は WSL の作業ツリーの UNC パスを参照できない）
+      - |-
+        import-linter・ruff・basedpyright は WSL の lint の環境（`.venv-wsl/`）で実行する。
+        開発コマンド『環境構築（クローン直後）』の手順 5 で作る（Windows の basedpyright は WSL の作業ツリーの UNC パスを参照できない）
     run_all: |-
       ```bash
       (
@@ -217,7 +289,18 @@ layers:
         exit $rc
       )
       ```
-    results: '`uv lock --check` は食い違いがあれば差分を出して終了コード 1。`lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。`npm run typecheck`・`npm run lint`・`npm run lint:css` は違反の行を出して終了コード 1。`git diff --exit-code` はコミットしたビルドの出力・`theme.gen.css` が再生成したものと違えば差分を出して終了コード 1、`test -z` はコミットしていないビルドの出力（名前のハッシュが変わったファイル）があれば終了コード 1。`actionlint` は違反の行を出して終了コード 1。`ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` はベースラインに無い型の違反の行を出して終了コード 1。書き出したコピーがコミットしたベースラインと違う（違反が増えた・修正したのに書き出していない）と、そのファイル名を出して終了コード 1。全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1'
+    results: |-
+      `uv lock --check` は食い違いがあれば差分を出して終了コード 1。
+      `lint-imports` は契約ごとの KEPT / BROKEN と、破った import の行を標準出力に出す（破れていれば終了コード 1）。
+      `npm run typecheck`・`npm run lint`・`npm run lint:css` は違反の行を出して終了コード 1。
+      次の場合は終了コード 1 で終わる。
+      - `git diff --exit-code` はコミットしたビルドの出力・`theme.gen.css` が再生成したものと違う（差分を出す）
+      - `test -z` はコミットしていないビルドの出力（名前のハッシュが変わったファイル）がある
+
+      `actionlint` は違反の行を出して終了コード 1。
+      `ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` はベースラインに無い型の違反の行を出して終了コード 1。
+      書き出したコピーがコミットしたベースラインと違う（違反が増えた・修正したのに書き出していない）と、そのファイル名を出して終了コード 1。
+      全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1
     location: local
   - id: TL-6
     name: E2E テスト
@@ -225,7 +308,9 @@ layers:
       ```bash
       .venv/Scripts/python.exe -m pytest tests/e2e/workflow --run-e2e
       ```
-    description: pytest から `gh` で本物の GitHub Actions の workflow を起動し、インターフェース定義の workflow のフローを確認する。`tests/e2e/workflow/` は workflow のインターフェース定義ごとのファイルを配置する。
+    description: |-
+      pytest から `gh` で本物の GitHub Actions の workflow を起動し、インターフェース定義の workflow のフローを確認する。
+      `tests/e2e/workflow/` は workflow のインターフェース定義ごとのファイルを配置する。
     prerequisites:
       - '`gh auth status` で、voice-paste のリポジトリへ push と workflow の起動ができる認証になっている'
       - 検証用のブランチを本物のリポジトリへ push し、GitHub Actions の実行を起動する（公開リポジトリの標準のランナーのため費用は無い）。ブランチはテストの終わりに削除する
@@ -244,7 +329,9 @@ layers:
       ```bash
       npm test
       ```
-    description: Vitest で実行する（`npm test` は `vitest run`）。`frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、`*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
+    description: |-
+      Vitest で実行する（`npm test` は `vitest run`）。
+      `frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、`*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
     prerequisites:
       - リポジトリの直下で `npm ci` を実行して依存を入れておく
       - ブラウザーのプロジェクトが開く Chromium を `npx playwright install chromium` で入れておく（ランナーは workflow が入れる）
@@ -286,9 +373,21 @@ layers:
       )
       ```
 prerequisites:
-  - リポジトリの直下で Windows の uv（WSL からは `uv.exe`）の `uv sync --frozen --extra local-whisper` を実行し、`.venv/` に環境を作る（`uv.lock` のバージョンで入る。pytest と import-linter と pywin32 は pyproject.toml の `[dependency-groups]` の dev から入る。`local-whisper` の extra は非機能要件テストがローカルの Whisper で起こすために含める。単体テストと結合テストは extra を含めない `uv sync --frozen` で作った環境でも通る）
-  - 実機のテスト（非機能要件テスト）が起こす常駐アプリは、`tests/conftest.py` の `QT_QPA_PLATFORM=offscreen` のまま起動し、実機の画面に出さない（別プロセスで起動するもの・再起動で起動するものも同じ）
-  - Ubuntu 24.04 のクローンでは、リポジトリの直下で Linux の uv の `uv sync --frozen` を実行して `.venv/` を作り（開発コマンド『環境構築（クローン直後）』）、種別のコマンドの `.venv/Scripts/python.exe` は `.venv/bin/python` に、`.venv/Scripts/lint-imports` は `.venv/bin/lint-imports` に読み替える
+  - |-
+    リポジトリの直下で Windows の uv（WSL からは `uv.exe`）の `uv sync --frozen --extra local-whisper` を実行し、`.venv/` に環境を作る。
+    `uv.lock` のバージョンで入る。
+    pytest と import-linter と pywin32 は pyproject.toml の `[dependency-groups]` の dev から入る。
+    `local-whisper` の extra は非機能要件テストがローカルの Whisper で起こすために含める。
+    単体テストと結合テストは extra を含めない `uv sync --frozen` で作った環境でも通る
+  - |-
+    実機のテスト（非機能要件テスト）が起こす常駐アプリは、
+    `tests/conftest.py` の `QT_QPA_PLATFORM=offscreen` のまま起動し、実機の画面に出さない
+    （別プロセスで起動するもの・再起動で起動するものも同じ）
+  - |-
+    Ubuntu 24.04 のクローンでは、
+    リポジトリの直下で Linux の uv の `uv sync --frozen` を実行して `.venv/` を作る（開発コマンド『環境構築（クローン直後）』）。
+    種別のコマンドの `.venv/Scripts/python.exe` は `.venv/bin/python` に、
+    `.venv/Scripts/lint-imports` は `.venv/bin/lint-imports` に読み替える
   - 非機能要件テストは Linux でも実行する（Linux で skip するテストは『非機能要件テスト』）
 lead: テストの種別ごとの実行コマンド・実行場所・前提を受け持ち、テストや lint を実行するときに参照する。
 tags:
@@ -314,7 +413,11 @@ notes:
 
     開発ドキュメントサーバーの起動の手順:
 
-    1. 作業 PR の worktree の直下で、一時フォルダに設定を作る。project-index は配信元の設定を `default_ref`（develop）の commit から参照するため、作業ブランチの `nav`・`documents`・`validators` は Git 管理外のファイルに書き出し、配信元 `voice-input` の `sources[].config` の末尾に重ねる。配信元はスキーマを参照する `knowledge`・`ai-monitor`・`rule-inject` と合わせて 4 つだけにする
+    1. 作業 PR の worktree の直下で、一時フォルダに設定を作る。
+       project-index は配信元の設定を `default_ref`（develop）の commit から参照する。
+       作業ブランチの `nav`・`documents`・`validators` は Git 管理外のファイルに書き出し、
+       配信元 `voice-input` の `sources[].config` の末尾に重ねる。
+       配信元はスキーマを参照する `knowledge`・`ai-monitor`・`rule-inject` と合わせて 4 つだけにする
 
     ```bash
     D=$(mktemp -d /tmp/vp-docs-XXXXXX)
@@ -356,7 +459,9 @@ notes:
     until curl -s -o /dev/null http://127.0.0.1:18787/; do sleep 2; done
     ```
 
-    4. `curl -s http://127.0.0.1:18786/sources/voice-input/config` の `nav.tabs[].title` が作業ブランチの `nav` のタブの並びになっていることを確認してから、画面を開く。`$D/project-index.log` の `配信中` の行に `voice-input` が無いときは、同じログの `ERROR` の行を確認する
+    4. `curl -s http://127.0.0.1:18786/sources/voice-input/config` を実行する。
+       `nav.tabs[].title` が作業ブランチの `nav` のタブの並びになっていることを確認してから、画面を開く。
+       `$D/project-index.log` の `配信中` の行に `voice-input` が無いときは、同じログの `ERROR` の行を確認する
 
     起動した後に `overlay.yaml` を書き換えても、project-index には反映されない。`nav`・`documents`・`validators` を修正した後は、止めてから手順 1 から再実行する。
     作業ブランチで削除した `documents[]` の行は、develop の行が残って配信される。
@@ -372,7 +477,12 @@ notes:
     chmod +x .venv/Scripts/*.exe
     ```
 
-    2. Windows の一時フォルダに設定の配置先を作る。文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。ホットキーは利用者の常駐アプリと重ならないキーにする。ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）。画面の JS・CSS は Vite が `crossorigin` を付けて読み込むため、同じオリジンの要求も `Origin` を持つ。開くオリジンを `api.allowed_web_origins` に入れる
+    2. Windows の一時フォルダに設定の配置先を作る。
+       文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。
+       ホットキーは利用者の常駐アプリと重ならないキーにする。
+       ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）。
+       画面の JS・CSS は Vite が `crossorigin` を付けて読み込むため、同じオリジンの要求も `Origin` を持つ。
+       開くオリジンを `api.allowed_web_origins` に入れる
 
     ```bash
     W="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\vp-web"

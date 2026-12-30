@@ -259,8 +259,9 @@ request:
     required: true
     location: argument
     description: 影響の確認結果をユーザーに示し、書き込んでよいと回答を得たか
-    constraints: '`true` だけを受け付ける'
-    notes: 呼び出し側の申告で、常駐アプリは実際に確認したかを検証できない
+    constraints: |-
+      `true` だけを受け付ける。
+      呼び出し側の申告で、常駐アプリは実際に確認したかを検証できない
   - name: format
     type: Literal['markdown', 'json']
     required: false
@@ -313,18 +314,24 @@ exceptions:
     condition: 設定画面を開いている
   - name: ToolError
     condition: 用語集のファイルへ書き込めない
-error_format: 'MCP のツールの実行エラー（`isError: true`）。text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。引数の型の誤りは、SDK の検証が英語の文で返却する。断った場合と失敗した場合は、控えを使用済みにしない'
+error_format: |-
+  MCP のツールの実行エラー（`isError: true`）。
+  text に、理由と次に行う操作を日本語の文で入れる（SDK が先頭に `Error executing tool {ツール名}: ` を付ける）。
+  引数の型の誤りは、SDK の検証が英語の文で返却する。
+  断った場合と失敗した場合は、控えを使用済みにしない
 constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 の API と同じポートの `/mcp` だけ（Streamable HTTP）
   - item: 認可
-    constraint: 今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る
-    notes: 断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
+    constraint: |-
+      今の API と同じ守り。Host が待ち受けのホストで、Origin が無く、`Authorization` が今回の起動のトークンと一致すること。合わなければツールに届く前に 403・401 で断る。
+      断る応答の確認は [用語集の一覧を返す](id:IF-18) の異常系が受け持つ
   - item: 書き込みの単位
     constraint: 1 回の依頼の変更を全て書き込むか、1 つも書き込まない（一時のファイルに書き込んでから置き換える）
   - item: 再試行
-    constraint: 呼び出し側は、設定画面を閉じた後と、書き込めない原因を除いた後に、同じ check_id で呼び直してよい
-    notes: 書き込みの成功の応答を受け取れなかった場合の呼び直しは、控えが使用済みのため断られる。変換を検索して書き込まれたかを確認する
+    constraint: |-
+      呼び出し側は、設定画面を閉じた後と、書き込めない原因を除いた後に、同じ check_id で呼び直してよい。
+      書き込みの成功の応答を受け取れなかった場合の呼び直しは、控えが使用済みのため断られる。変換を検索して書き込まれたかを確認する
   - item: CSV の書式
     constraint: 今の用語集の書き込みと同じ（UTF-8・BOM あり。両方が空の行は書き込まない）
   - item: レート制限

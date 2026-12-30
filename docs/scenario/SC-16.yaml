@@ -13,7 +13,10 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。テストの HTTP クライアントから呼ぶ。OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
+        description: |-
+          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
+          テストの HTTP クライアントから呼ぶ。
+          OpenAI API・Haas のサーバーへの要求は、受けたら記録する偽物に差し替える
       - name: 文字起こしのエンジン
         description: 設定のエンジンを、ローカルの Whisper・OpenAI API・Haas のそれぞれにする
         notes: parametrize で並べる

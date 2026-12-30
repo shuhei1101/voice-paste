@@ -16,7 +16,13 @@ official_url: https://mantine.dev/
 docs_url: https://mantine.dev/core/package/
 verification:
   state: 済
-  detail: PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで @mantine/core 9.9.1 の部品で画面を作り、画面の単体テスト（29 ファイル・114 件）が pass することと、`defaultCssVariablesResolver`・`mergeMantineTheme`・`convertCssVariables`・`DEFAULT_THEME` で `frontend/theme.gen.css` を書き出せる（再実行しても差分が出ない）ことを確認した。Input の `aria-describedby` は props の値を説明・エラーの id で上書きする（[send-options.tsx](id:MOD-145) は ref で付ける）
+  detail: |-
+    PR [#389](https://github.com/shuhei1101/voice-paste/pull/389) の作業ツリーで @mantine/core 9.9.1 の部品で画面を作って確認した。
+    - 画面の単体テスト（29 ファイル・114 件）が pass する
+    - `defaultCssVariablesResolver`・`mergeMantineTheme`・`convertCssVariables`・`DEFAULT_THEME` で、
+      `frontend/theme.gen.css` を書き出せる（再実行しても差分が出ない）
+
+    Input の `aria-describedby` は props の値を説明・エラーの id で上書きする（[send-options.tsx](id:MOD-145) は ref で付ける）
   date: '2026-12-17'
 version:
   current: 9.9.1
@@ -37,7 +43,11 @@ limitations:
   - item: CSS の import
     content: '`@mantine/core/styles.layer.css` を画面の起点で 1 回 import する。無いと部品のスタイルが適用されない'
   - item: Spoiler の高さ
-    content: '`maxHeight` を 16px 基準の `rem` に変換して適用する。ブラウザーの既定の文字の大きさが 16px でない場合、折りたたんだ高さがその比率で変わる（20px で 1.25 倍）。`styles` の `content` で `--mantine-scale` を「16 ÷ ルート要素の文字の大きさ（px）」にすると、ボタンを出す判定とボタンの大きさを変えずに、高さのみを補正できる（9.9.1 で 12px・16px・20px・24px を測定して確認した）'
+    content: |-
+      `maxHeight` を 16px 基準の `rem` に変換して適用する。
+      ブラウザーの既定の文字の大きさが 16px でない場合、折りたたんだ高さがその比率で変わる（20px で 1.25 倍）。
+      `styles` の `content` で `--mantine-scale` を「16 ÷ ルート要素の文字の大きさ（px）」にすると、ボタンを出す判定とボタンの大きさを変えずに、高さのみを補正できる。
+      9.9.1 で 12px・16px・20px・24px を測定して確認した
 catalogs:
   - name: テーマ
     version: 9.9.1
@@ -82,7 +92,11 @@ catalogs:
       - name: Spoiler
         kind: コンポーネント
         purpose: 起こした文字を 5 行で折りたたみ、続きを読む・折りたたむで切り替える
-        description: '`maxHeight`・`showLabel`・`hideLabel`。`maxHeight` は px の数値のみを受け、中身の高さが超える場合のみ切り替えのボタンを出す。中身を入れる要素は、高さによらず `role="region"` になる。読み上げ名を付けるには、`attributes` の `content` に `aria-label` を指定する（直接指定した `aria-label` は根の要素に付く）'
+        description: |-
+          `maxHeight`・`showLabel`・`hideLabel`。
+          `maxHeight` は px の数値のみを受け、中身の高さが超える場合のみ切り替えのボタンを出す。
+          中身を入れる要素は、高さによらず `role="region"` になる。
+          読み上げ名を付けるには、`attributes` の `content` に `aria-label` を指定する（直接指定した `aria-label` は根の要素に付く）
         verification_state: verified
         verified_at: '2026-12-27T04:31:26+09:00'
       - name: Modal

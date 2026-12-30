@@ -34,7 +34,12 @@ upstream: seddonym/import-linter
 verification:
   state: 済
   date: '2026-10-01'
-  detail: WSL（Linux・Python 3.12）で、`src/voice_paste/` と同じ並びの空のパッケージに層の契約（`|` で並べた独立の層）と、ワイルドカードの independence の契約（ignore_imports で registry・service・types への import を除く）を書き込み、守られているとき KEPT、出力先どうしを import すると BROKEN になることを確認した
+  detail: |-
+    WSL（Linux・Python 3.12）で、`src/voice_paste/` と同じ並びの空のパッケージに、次の契約を書き込んだ。
+    - 層の契約（`|` で並べた独立の層）
+    - ワイルドカードの independence の契約（ignore_imports で registry・service・types への import を除く）
+
+    守られているとき KEPT、出力先どうしを import すると BROKEN になることを確認した
 license: BSD-2-Clause（商用利用可）
 official_url: https://github.com/seddonym/import-linter
 docs_url: https://import-linter.readthedocs.io/

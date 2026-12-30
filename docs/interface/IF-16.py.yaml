@@ -171,8 +171,9 @@ constraints:
   - item: 待ち受け
     constraint: 127.0.0.1 だけ。外からはゲートウェイ（shuhdev-gateway、Cloudflare Access）を経由して届く
   - item: 認可
-    constraint: トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること
-    notes: '[用語集のプリセットの一覧を返す](id:IF-5) と同じ守り'
+    constraint: |-
+      トークンを求めない。Host が待ち受けのホストで、Origin が無いか許す Origin にあること。
+      [用語集のプリセットの一覧を返す](id:IF-5) と同じ守り
   - item: 応答時間
     constraint: ブラウザの要求の応答時間以内
     decided_by: NFR-1#requirements[ブラウザの要求の応答時間]

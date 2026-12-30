@@ -18,7 +18,9 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: 常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。テストの HTTP クライアントから `POST /web/transcriptions` で送信する
+        description: |-
+          常駐アプリを pytest のプロセスの中で build_handlers で配線し、API を build_fastapi で組み立てた app で 127.0.0.1 に待ち受けさせる。
+          テストの HTTP クライアントから `POST /web/transcriptions` で送信する
         notes: 話者分離ワーカーは実際のモデルで起動する
       - name: 使用されない時間の上限の短縮
         description: 話者分離ワーカーを止める使用されない時間の上限を、テストで待てる短い値に差し替える

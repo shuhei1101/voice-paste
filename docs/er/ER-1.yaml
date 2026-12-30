@@ -53,7 +53,13 @@ tables:
         type: string
         not_null: true
         description: 送信と文字起こしの状態
-        enum_values: "'sending' 送信中 / 'sent' 送信済み / 'send_failed' 送信失敗 / 'preset_not_found' 未送信（一覧に無いプリセットで 400） / 'option_unsupported' 未送信（エンジンが対応していない話者分離か改行で 422） / 'not_transcribed' 文字起こし前（ジョブが failed か 404）"
+        enum_values: |-
+          - 'sending' 送信中
+          - 'sent' 送信済み
+          - 'send_failed' 送信失敗
+          - 'preset_not_found' 未送信（一覧に無いプリセットで 400）
+          - 'option_unsupported' 未送信（エンジンが対応していない話者分離か改行で 422）
+          - 'not_transcribed' 文字起こし前（ジョブが failed か 404）
       - name: job_id
         title: ジョブの ID
         source: DATA-1#fields[job_id]

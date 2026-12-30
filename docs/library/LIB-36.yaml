@@ -17,7 +17,10 @@ official_url: https://github.com/actions/upload-artifact
 docs_url: https://github.com/actions/upload-artifact#readme
 verification:
   state: 済
-  detail: 'E2E テスト tests/e2e/workflow/test_test_yml.py の 5 件と、単体・結合テストの層の全件実行で、成果物 test-log が上がり `gh run download` で test.log を取得できることを確認した。依存の導入に失敗したケース（test.log が無い）でも、if-no-files-found: ignore で step が success になることを確認した'
+  detail: |-
+    E2E テスト tests/e2e/workflow/test_test_yml.py の 5 件と、単体・結合テストの層の全件実行で、
+    成果物 test-log が上がり `gh run download` で test.log を取得できることを確認した。
+    依存の導入に失敗したケース（test.log が無い）でも、if-no-files-found: ignore で step が success になることを確認した
   date: '2026-11-15'
 version:
   current: v7.0.2

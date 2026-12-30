@@ -199,8 +199,9 @@ status_codes:
   - code: '404'
     condition: その録音セッションが録音中でも停止中でもない（知らない ID・完了済み・上限で打ち切り済み）
   - code: '409'
-    condition: その録音セッションが連続録音（continuous=true で始めた）
-    notes: 連続録音は停止せずに区切り続け、完了で終える。停止したまま完了を待つ状態を持たない
+    condition: |-
+      その録音セッションが連続録音（continuous=true で始めた）
+      連続録音は停止せずに区切り続け、完了で終える。停止したまま完了を待つ状態を持たない
 error_format: 録音を開始する と同じ RFC 9457 の `application/problem+json`。
 constraints:
   - item: 待ち受け
@@ -208,8 +209,9 @@ constraints:
   - item: 認可
     constraint: 起動ごとに作るトークンの一致。Host・Origin の確認方法は 録音を開始する と同じ
   - item: タイムアウト
-    constraint: 制限なし
-    notes: マイクを停止した時点で応答する。音量を戻す処理と、画面の消灯の抑止の解除の終わりは待たない
+    constraint: |-
+      制限なし。
+      マイクを停止した時点で応答する。音量を戻す処理と、画面の消灯の抑止の解除の終わりは待たない
 test_file: tests/integration/test_stop_session.py
 aliases:
   - POST /sessions/{session_id}/stop

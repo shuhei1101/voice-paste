@@ -8,7 +8,9 @@ auth:
   method: Bearer
   steps: |-
     1. https://platform.openai.com/api-keys で API キーを発行する
-    2. 開発の端末と常駐アプリを動かす端末の `~/.config/voice-paste/secrets/openai_api_key`（Windows は設定のフォルダの `secrets/openai_api_key`）に、キーだけを書き込んだ権限 600 のファイルとして配置する。環境変数で引き渡すときは OPENAI_API_KEY
+    2. 開発の端末と常駐アプリを動かす端末の `~/.config/voice-paste/secrets/openai_api_key` に配置する。
+       Windows は、設定のフォルダの `secrets/openai_api_key` に配置する。キーだけを書き込み、権限を 600 にする。
+       環境変数で引き渡すときは OPENAI_API_KEY
   env_vars:
     - OPENAI_API_KEY
   usage: |-
@@ -33,7 +35,10 @@ endpoints:
         type: string
         required: true
         location: body
-        description: モデル（gpt-transcribe・gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 など）。gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 は 2027-02-26 に提供が終わる（https://developers.openai.com/api/docs/deprecations）。gpt-live-transcribe は Realtime だけでこのエンドポイントでは使用できない
+        description: |-
+          モデル（gpt-transcribe・gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 など）。
+          gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 は 2027-02-26 に提供が終わる（https://developers.openai.com/api/docs/deprecations）。
+          gpt-live-transcribe は Realtime だけでこのエンドポイントでは使用できない
       - name: language
         type: string
         required: false
@@ -83,7 +88,12 @@ used_in:
 verification:
   state: 済
   date: '2026-10-30'
-  detail: 外部疎通テスト（tests/external/voice_paste/integrations/openai/test_transcriber.py の test_ext_transcribe）を Windows の開発の端末で 1 回流した。約 3 秒の日本語の WAV を、既定のモデル（gpt-transcribe）・languages[]=ja・keywords[]（voice-paste・Whisper）付きで送信し、空でない文字が 1 区間で返った。かかった秒は 1.81。見積もりは約 $0.0003（約 0.05 円）、実費の目安は約 3 秒 × $0.0045/分 ≈ $0.00023（約 0.04 円）
+  detail: |-
+    外部疎通テストを、Windows の開発の端末で 1 回流した。
+    テストは tests/external/voice_paste/integrations/openai/test_transcriber.py の test_ext_transcribe である。
+    約 3 秒の日本語の WAV を、既定のモデル（gpt-transcribe）・languages[]=ja・keywords[]（voice-paste・Whisper）付きで送信し、空でない文字が 1 区間で返った。
+    かかった秒は 1.81。
+    見積もりは約 $0.0003（約 0.05 円）、実費の目安は約 3 秒 × $0.0045/分 ≈ $0.00023（約 0.04 円）
 base_urls:
   - env: 本番
     url: https://api.openai.com/v1
@@ -94,11 +104,13 @@ status_page: https://status.openai.com
 retry: 429（レートの上限）・5xx・タイムアウト・接続の失敗は一時的な失敗として、指数バックオフとジッターで送信し直す。Retry-After があれば従う。回数と待ちは非機能要件が持つ
 pricing:
   - target: gpt-transcribe
-    price: $0.0045 / 分（音声の長さ）
-    notes: 設定の既定のモデル（https://developers.openai.com/api/docs/models/gpt-transcribe）
+    price: |-
+      $0.0045 / 分（音声の長さ）
+      設定の既定のモデル（https://developers.openai.com/api/docs/models/gpt-transcribe）
   - target: gpt-4o-mini-transcribe
-    price: $0.003 / 分（音声の長さ）
-    notes: 2027-02-26 に提供が終わる
+    price: |-
+      $0.003 / 分（音声の長さ）
+      2027-02-26 に提供が終わる
 pricing_url: https://openai.com/api/pricing/
 error_format: |-
   ```json

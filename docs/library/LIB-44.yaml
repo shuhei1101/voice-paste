@@ -18,7 +18,12 @@ purl: pkg:pypi/playwright
 verification:
   state: 済
   date: '2026-12-12'
-  detail: 作業ブランチで `uv sync --frozen` が playwright 1.66.0 を入れ、`uv run --frozen playwright install chromium` の後に、外部の端末の画面の結合テスト（`tests/integration/test_serve_web_page.py`）が headless の Chromium で画面を開き、エンジンの情報と音声の送信の応答を差し替え、偽物のマイクで録音して pass することを、GitHub Actions のランナー（windows-latest）で確認した
+  detail: |-
+    GitHub Actions のランナー（windows-latest）で確認した。
+    作業ブランチで `uv sync --frozen` が playwright 1.66.0 を入れる。
+    `uv run --frozen playwright install chromium` の後に、
+    外部の端末の画面の結合テスト（`tests/integration/test_serve_web_page.py`）が pass する。
+    テストは headless の Chromium で画面を開き、エンジンの情報と音声の送信の応答を差し替え、偽物のマイクで録音する。
 version:
   current: 1.66.0
   latest: 1.66.0
@@ -57,7 +62,9 @@ catalogs:
       - name: BrowserContext.route
         kind: メソッド
         purpose: 画面の要求を横取りし、差し替えた応答か起動した app の応答を返却する
-        description: ハンドラで `route.request` の URL・メソッド・本文（`post_data_buffer`）を参照し、`Route.fulfill` で応答を返却する。起動した app への転送は `Route.fetch(url=...)` の応答を `fulfill(response=...)` に指定する
+        description: |-
+          ハンドラで `route.request` の URL・メソッド・本文（`post_data_buffer`）を参照し、`Route.fulfill` で応答を返却する。
+          起動した app への転送は `Route.fetch(url=...)` の応答を `fulfill(response=...)` に指定する
         verification_state: verified
         verified_at: '2026-12-12T09:00:00+09:00'
       - name: BrowserContext.add_init_script

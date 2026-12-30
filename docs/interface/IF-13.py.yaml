@@ -63,7 +63,10 @@ flows:
     setup:
       - name: Mock
         description: Haas のモデルの読み込みを、決まったモデルを返却する関数に差し替える
-        notes: GPU を使用しない。起動の引数は model を third-intelligence/Haas-ja-v1.5、dtype を auto、device を cuda にする
+      - name: GPU
+        description: 使用しない
+      - name: 起動の引数
+        description: model を third-intelligence/Haas-ja-v1.5、dtype を auto、device を cuda にする
     flow: |-
       <!-- map: {"title": "正常系"} -->
 

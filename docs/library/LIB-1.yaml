@@ -15,7 +15,12 @@ catalogs:
         purpose: フォーカスしているウィンドウの `wm_class`・`wm_class_instance` を読み込み、端末アプリかを見分ける
         description: |-
           セッションバスのバス名 `org.gnome.Shell`・パス `/org/gnome/shell/extensions/FocusedWindow` にある。
-          常駐アプリは `gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/shell/extensions/FocusedWindow --method org.gnome.shell.extensions.FocusedWindow.Get` を子プロセスで呼ぶ。
+          常駐アプリは次のコマンドを子プロセスで呼ぶ。
+
+          ```bash
+          gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/shell/extensions/FocusedWindow --method org.gnome.shell.extensions.FocusedWindow.Get
+          ```
+
           拡張が無い・無効のときは D-Bus のエラーになり、`gdbus` が終了コード 1 を返却する。
           常駐アプリは読み込めなかったとして扱い、設定の貼り付けのキーを送信する
         returns:

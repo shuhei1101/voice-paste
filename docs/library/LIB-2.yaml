@@ -11,7 +11,11 @@ catalogs:
     entries:
       - name: msedge --app={URL}
         kind: コマンド
-        purpose: ブラウザ添付のプリセットの画面をアプリのウィンドウとして開く（`msedge` が PATH に無ければ Program Files の既定の場所を探し、無ければ既定のブラウザで URL を開く。Linux では `google-chrome`・`chromium`・`chromium-browser`・`microsoft-edge` の順に PATH から探して同じ `--app` で開き、無ければ `webbrowser`（xdg-open）で開く）
+        purpose: ブラウザ添付のプリセットの画面をアプリのウィンドウとして開く
+        description: |-
+          `msedge` が PATH に無ければ Program Files の既定の場所を探し、無ければ既定のブラウザで URL を開く。
+          Linux では `google-chrome`・`chromium`・`chromium-browser`・`microsoft-edge` の順に PATH から探して同じ `--app` で開く。
+          無ければ `webbrowser`（xdg-open）で開く。
 lead: Windows に入っている Web ブラウザ。`--app` でページをアプリのウィンドウとして開ける。
 dependency_scope: 任意
 adoption: 採用

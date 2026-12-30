@@ -1,17 +1,22 @@
 id: MOD-5
 visibility: internal
 title: "常駐アプリ / ホットキーと画面"
-lead: 'グローバルのホットキーの受付（runtime/hotkey）と、PySide6 の画面とトレイ（ui）の入口としての境界。画面の構成・見た目・部品は [#21 画面・トレイ・ホットキーを新しい構成で作り直す](https://github.com/shuhei1101/voice-paste/issues/21) のデザインの工程で起こす。'
+lead: 'グローバルのホットキーの受付（runtime/hotkey）と、PySide6 の画面とトレイ（ui）の入口としての境界。'
 notes:
   画面が触ってよいもの: |-
-    ui は UiDeps の関数（配線された SessionManager のメソッド・音量・設定の読み書き・再起動と終了）と、共通の設定のモデルだけを呼ぶ。録音・文字起こし・出力先を直に呼ばない。
+    ui は UiDeps の関数（配線された SessionManager のメソッド・音量・設定の読み書き・再起動と終了）と、共通の設定のモデルだけを呼ぶ。
+    録音・文字起こし・出力先を直に呼ばない。
     設定画面の欄は Settings のモデルから組み立て、項目を追加しても画面の修正が増えないようにする。
   スレッド: |-
-    画面の部品はメインスレッド（Qt のイベントループ）だけが触る。API・ホットキー・ワーカーのスレッドからは notify・report_progress で UiBridge の Signal を emit するだけにする。
+    画面の部品はメインスレッド（Qt のイベントループ）だけが触る。
+    API・ホットキー・ワーカーのスレッドからは、notify・report_progress で UiBridge の Signal を emit するだけにする。
     ホットキーが呼ぶ関数は SessionManager（ロックで守られている）だけを呼び、画面は state_changed の通知で変える。
   テスト: |-
-    画面を使用する単体テスト・結合テストは `QT_QPA_PLATFORM=offscreen` で QApplication を 1 つ作り、操作は PySide6 の QtTest（QTest）で行う。画面の振る舞いは画面設計を元にした結合テスト（`tests/integration/ui/`）で確認する。
-    runtime/hotkey_gnome.py・runtime/send_hotkey.py の単体テストのファイルは `tests/unit/voice_paste/runtime/test_hotkey_gnome.py`・`tests/unit/voice_paste/runtime/test_send_hotkey.py`。Windows では skip する（single_instance_linux.py の fcntl を読み込む）。gsettings は subprocess.run を差し替えて呼び出しの引数で確認し、実物の GNOME のショートカットは検証環境の VM での通しの確認で確認する。
+    画面を使用するテストは `QT_QPA_PLATFORM=offscreen` で QApplication を 1 つ作り、操作は PySide6 の QtTest（QTest）で行う。
+    画面の振る舞いは、画面設計を元にした結合テスト（`tests/integration/ui/`）で確認する。
+    runtime/hotkey_gnome.py・runtime/send_hotkey.py の単体テストは、Windows では skip する
+    （single_instance_linux.py の fcntl を読み込むため）。
+    gsettings は subprocess.run を差し替えて引数で確認し、実物の GNOME のショートカットは検証環境の VM で確認する。
 tags:
   - name: topic:画面
     main: true

@@ -36,14 +36,20 @@ endpoints:
         required: true
         location: body
         description: |-
-          モデル（gpt-transcribe・gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 など）。
-          gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 は 2027-02-26 に提供が終わる（https://developers.openai.com/api/docs/deprecations）。
+          モデル（gpt-transcribe・gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 など）
+        constraints: |-
+          gpt-4o-mini-transcribe・gpt-4o-transcribe・whisper-1 は 2027-02-26 に提供が終わる。
+          出典: https://developers.openai.com/api/docs/deprecations
+
           gpt-live-transcribe は Realtime だけでこのエンドポイントでは使用できない
       - name: language
         type: string
         required: false
         location: body
-        description: 音声の言語（ISO-639-1。例 ja）。指定すると精度と速さが上がる。gpt-transcribe では languages[] が代わりになり、両方を送信しない
+        description: 音声の言語（ISO-639-1。例 ja）
+        constraints: |-
+          指定すると精度と速さが上がる。
+          gpt-transcribe では languages[] が代わりになり、両方を送信しない
       - name: prompt
         type: string
         required: false

@@ -1,8 +1,7 @@
 visibility: internal
 title: vite
 lead: |-
-  開発サーバーと本番向けのビルドを持つフロントエンドのビルドツール。
-  React の変換は @vitejs/plugin-react、React Compiler は @rolldown/plugin-babel と babel-plugin-react-compiler で加える。
+  開発サーバーと本番向けのビルドを持つフロントエンドのビルドツール。React の変換と React Compiler をプラグインで加える。
 kind: CLI
 purl: pkg:npm/vite
 adoption: 採用

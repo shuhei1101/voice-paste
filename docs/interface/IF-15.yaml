@@ -77,6 +77,36 @@ constraints:
       `paths` の各パスが層のフォルダと一致するか、層のフォルダに `/` を続けた文字列で始まり、`..` を含まないかを確認する。
       満たさないパスが 1 つでもあればテストを実行せず、満たさないパスを `test.log` に記載して step を失敗にする。
       テスト 1 件の上限の時間とジョブのタイムアウトを層の値で決めているため、層の外のテストを回させない
+  - item: step ごとの中身
+    constraint: |-
+      | step | 中身 |
+      | --- | --- |
+      | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
+      | uv を入れる | `layer` が `frontend-unit` 以外のときだけ、`astral-sh/setup-uv` で uv を入れる |
+      | Python の依存を入れる | `layer` が `frontend-unit` 以外のときだけ、`uv sync --frozen` で依存を入れる（Python のバージョンは `.python-version` から uv が入れる） |
+      | ブラウザを入れる | `layer` が `integration` のときだけ、`uv run --frozen playwright install chromium` で、画面の結合テストが開く Chromium を入れる（`unit`・`frontend-unit` は step を飛ばす） |
+      | Node.js を入れる | `layer` が `frontend-unit` のときだけ、`actions/setup-node` で `node-version: 24`・`cache: npm` の Node.js を入れる |
+      | Node.js の依存を入れる | `layer` が `frontend-unit` のときだけ、`npm ci` で依存を入れる |
+      | 画面のテストのブラウザを入れる | `layer` が `frontend-unit` のときだけ、`npx playwright install chromium` で、Vitest のブラウザーのプロジェクトが開く Chromium を入れる |
+      | テストを回す | `shell: bash`（Windows のランナーの Git Bash）で、`paths` を `env` で受けて空白で区切り、空なら `{層のフォルダ}`、空でなければ区切ったパスを対象にする。`unit`・`integration` は `uv run --frozen pytest {対象} -v -p no:cacheprovider --timeout={テスト 1 件の上限の時間} > test.log 2>&1`、`frontend-unit` は `npx vitest run {対象} --testTimeout=30000 > test.log 2>&1` を実行し、テストランナーの終了コードを step の成否にする（制約の「テストのパス」を満たさないパスがあればテストを実行せずに失敗にする） |
+      | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
+  - item: タイムアウトの決め方
+    constraint: |-
+      判定フローチャート『タイムアウトの決め方』では、`unit`・`integration` は自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
+      `-v` の出力はテスト 1 件ごとの行のため、無出力の時間をテスト 1 件の上限の時間として pytest-timeout で止める（制約の「テスト 1 件の上限の時間」）。
+      `frontend-unit` は Vitest の既定の出力が 1 件ごとの行を持たない。
+      そのため、無出力の時間ではなく、テスト 1 件の時間の上限を Vitest の `--testTimeout` で止める（制約の「テスト 1 件の上限の時間」）。
+      ジョブの `timeout-minutes` は、その外側の止め役として、実測に導入の時間と余裕を加えて決める。
+
+      | 実測 | ログ |
+      | --- | --- |
+      | `unit` の全件 488 秒・出力の間隔の最長 19 秒（937 passed・57 skipped） | `docs/pr/318/テスト結果/20261115143850_7b48ebf_単体テスト.log` |
+      | `integration` の全件 154 秒・出力の間隔の最長 11 秒（807 passed・1 skipped） | `docs/pr/318/テスト結果/20261115144721_7b48ebf_結合テスト.log` |
+      | `unit` のランナーの全件 608 秒（1235 passed・61 skipped） | `docs/pr/443/テスト結果/20261227004756_5f5ef06_単体テスト.log` |
+      | `integration` のランナーの一部 185 秒（127 passed） | `docs/pr/452/テスト結果/20261227045020_e247a65_結合テスト.log` |
+      | `frontend-unit` の全件 41 秒（ランナーで実行。151 passed） | `docs/pr/452/テスト結果/20261227043345_9016436_単体テスト.log` |
+  - item: フローの確認方法
+    constraint: "`workflow_dispatch` は既定のブランチ develop にある workflow だけを起動できるため、対応テストファイルのテストは、この workflow が develop へ入った後に回す。"
 overall_flow: |-
   <!-- map -->
 
@@ -246,8 +276,11 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`tests/integration/` の中身を pass するテスト 1 件だけに差し替えたブランチ'
-        notes: '`layer: integration`・`paths: tests/integration/test_e2e_workflow.py tests/integration/../unit`'
+        description: "`tests/integration/` の中身を pass するテスト 1 件だけに差し替えたブランチ"
+      - name: layer
+        description: "`integration`"
+      - name: paths
+        description: "`tests/integration/test_e2e_workflow.py tests/integration/../unit`"
     flow: |-
       <!-- map -->
 
@@ -309,32 +342,3 @@ refs:
   - to: LIB-57
     type: requires
     when: 『actions/setup-node』の使い方と制約を確認するとき。
-notes:
-  step ごとの中身: |-
-    | step | 中身 |
-    | --- | --- |
-    | ブランチを取得する | `actions/checkout` で起動したブランチを取得する |
-    | uv を入れる | `layer` が `frontend-unit` 以外のときだけ、`astral-sh/setup-uv` で uv を入れる |
-    | Python の依存を入れる | `layer` が `frontend-unit` 以外のときだけ、`uv sync --frozen` で依存を入れる（Python のバージョンは `.python-version` から uv が入れる） |
-    | ブラウザを入れる | `layer` が `integration` のときだけ、`uv run --frozen playwright install chromium` で、画面の結合テストが開く Chromium を入れる（`unit`・`frontend-unit` は step を飛ばす） |
-    | Node.js を入れる | `layer` が `frontend-unit` のときだけ、`actions/setup-node` で `node-version: 24`・`cache: npm` の Node.js を入れる |
-    | Node.js の依存を入れる | `layer` が `frontend-unit` のときだけ、`npm ci` で依存を入れる |
-    | 画面のテストのブラウザを入れる | `layer` が `frontend-unit` のときだけ、`npx playwright install chromium` で、Vitest のブラウザーのプロジェクトが開く Chromium を入れる |
-    | テストを回す | `shell: bash`（Windows のランナーの Git Bash）で、`paths` を `env` で受けて空白で区切り、空なら `{層のフォルダ}`、空でなければ区切ったパスを対象にする。`unit`・`integration` は `uv run --frozen pytest {対象} -v -p no:cacheprovider --timeout={テスト 1 件の上限の時間} > test.log 2>&1`、`frontend-unit` は `npx vitest run {対象} --testTimeout=30000 > test.log 2>&1` を実行し、テストランナーの終了コードを step の成否にする（制約の「テストのパス」を満たさないパスがあればテストを実行せずに失敗にする） |
-    | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
-  タイムアウトの決め方: |-
-    判定フローチャート『タイムアウトの決め方』では、`unit`・`integration` は自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する。
-    `-v` の出力はテスト 1 件ごとの行のため、無出力の時間をテスト 1 件の上限の時間として pytest-timeout で止める（制約の「テスト 1 件の上限の時間」）。
-    `frontend-unit` は Vitest の既定の出力が 1 件ごとの行を持たない。
-    そのため、無出力の時間ではなく、テスト 1 件の時間の上限を Vitest の `--testTimeout` で止める（制約の「テスト 1 件の上限の時間」）。
-    ジョブの `timeout-minutes` は、その外側の止め役として、実測に導入の時間と余裕を加えて決める。
-
-    | 実測 | ログ |
-    | --- | --- |
-    | `unit` の全件 488 秒・出力の間隔の最長 19 秒（937 passed・57 skipped） | `docs/pr/318/テスト結果/20261115143850_7b48ebf_単体テスト.log` |
-    | `integration` の全件 154 秒・出力の間隔の最長 11 秒（807 passed・1 skipped） | `docs/pr/318/テスト結果/20261115144721_7b48ebf_結合テスト.log` |
-    | `unit` のランナーの全件 608 秒（1235 passed・61 skipped） | `docs/pr/443/テスト結果/20261227004756_5f5ef06_単体テスト.log` |
-    | `integration` のランナーの一部 185 秒（127 passed） | `docs/pr/452/テスト結果/20261227045020_e247a65_結合テスト.log` |
-    | `frontend-unit` の全件 41 秒（ランナーで実行。151 passed） | `docs/pr/452/テスト結果/20261227043345_9016436_単体テスト.log` |
-  フローの確認方法: |-
-    `workflow_dispatch` は既定のブランチ develop にある workflow だけを起動できるため、対応テストファイルのテストは、この workflow が develop へ入った後に回す。

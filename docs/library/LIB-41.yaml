@@ -38,7 +38,14 @@ catalogs:
         kind: 設定
         purpose: 厳しさ・対象の Python のバージョン・検査するパス・明示の Any の扱い
         description: |-
-          `typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`reportAny`・`reportIgnoreCommentWithoutRule`・`reportUnnecessaryTypeIgnoreComment`・`reportImplicitOverride`・`reportUnreachable`・`reportMissingTypeStubs`（どれも `"error"`）・`enableTypeIgnoreComments = false`・`pythonPlatform = "All"`（検査する OS で結果が変わらないよう、`sys.platform` の分岐を全て検査する）。
+          次を指定する。
+          - `typeCheckingMode = "strict"`
+          - `"error"` にする規則: `reportExplicitAny`・`reportAny`・`reportIgnoreCommentWithoutRule`・
+            `reportUnnecessaryTypeIgnoreComment`・`reportImplicitOverride`・
+            `reportUnreachable`・`reportMissingTypeStubs`
+          - `enableTypeIgnoreComments = false`
+          - `pythonPlatform = "All"`（検査する OS で結果が変わらないよう、`sys.platform` の分岐を全て検査する）
+
           basedpyright も `[tool.basedpyright]` が無ければこの表を参照する
 purl: pkg:pypi/basedpyright
 dependency_scope: 開発のみ

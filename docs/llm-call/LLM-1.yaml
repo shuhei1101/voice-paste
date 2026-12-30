@@ -17,9 +17,9 @@ retry:
   max: 2
   backoff: exponential_jitter
 refs:
-  - to: MOD-69
+  - to: MOD-8
     type: references
-    when: 送信・再送・応答の読み取りの実装を確認するとき。
+    when: 『常駐アプリ / 外部連携』の構成を確認するとき。
   - to: API-2
     type: references
     when: 文字起こしのエンドポイントの引数と制約を確認するとき。

@@ -350,7 +350,11 @@ flows:
     summary: 今のエンジンが対応していないオプションを指定した音声を、ジョブを追加せずに断る
     setup:
       - name: Mock
-        description: ブラウザの音声のキューは追加されたジョブを記録するもの。一時のフォルダはテストの一時フォルダ。エンジンの登録を、話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
+        description: ブラウザの音声のキューは追加されたジョブを記録するもの
+      - name: 一時のフォルダ
+        description: テストの一時フォルダ
+      - name: エンジンの登録
+        description: 話者分離に対応せず改行に対応するテスト用のエンジンに差し替える
       - name: 要求
         description: multipart の `diarize` と `line_breaks` を `true` で付ける
     flow: |-
@@ -423,10 +427,12 @@ request:
     required: false
     default: なし（補正の時点で設定で選んでいる用語集のプリセットを使用する）
     location: body
-    description: この音声の補正に使用する用語集のプリセットの名前。`multipart/form-data` の文字の項目。受け付けの時点で決まり、後から設定で選ぶプリセットを変えても、この音声は指定したプリセットで補正する
+    description: この音声の補正に使用する用語集のプリセットの名前
     constraints: |-
       設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）。空文字は指定なしとして扱う。
       `POST /sessions` の `glossary_preset` と同じ名前で指す
+      `multipart/form-data` の文字の項目。
+      受け付けの時点で決まり、後から設定で選ぶプリセットを変えても、この音声は指定したプリセットで補正する
     example: 会議
     status: implemented
   - name: diarize
@@ -434,20 +440,24 @@ request:
     required: false
     default: 'false'
     location: body
-    description: '話者分離をするか。`multipart/form-data` の文字の項目。真なら、話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける'
+    description: '話者分離をするか'
     constraints: |-
       `true` / `false`。今のエンジンが話者分離に対応していること。
       `POST /sessions` の `diarize` と同じ意味
+      `multipart/form-data` の文字の項目。
+      真なら、話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける
     example: 'true'
   - name: line_breaks
     type: bool
     required: false
     default: 'false'
     location: body
-    description: 無音の位置で改行するか。`multipart/form-data` の文字の項目。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する
+    description: 無音の位置で改行するか
     constraints: |-
       `true` / `false`。今のエンジンが改行に対応していること。
       `POST /sessions` の `line_breaks` と同じ意味
+      `multipart/form-data` の文字の項目。
+      真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する
     example: 'true'
 request_example: |-
   ```http

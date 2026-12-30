@@ -1,7 +1,7 @@
 id: DATA-10
 visibility: internal
 title: 'データ: クラッシュと起動の記録'
-lead: 文字起こしワーカーのネイティブのクラッシュのスタック（`worker_crash.log`）と、起動のバッチファイルと Linux の起動のスクリプト（`voice-paste.sh`）の記録（`launcher.log`。import の確認の結果と `uv sync --frozen` の出力を含む。Linux は `~/.local/share/voice-paste/log/` の下）。
+lead: "ネイティブのクラッシュのスタック（`worker_crash.log`）と、起動のスクリプトの記録（`launcher.log`）。"
 datastore: ファイル（テキスト）
 fields:
   - key: line

@@ -20,7 +20,8 @@ catalogs:
     entries:
       - name: layers
         kind: 設定
-        purpose: 層の向き（`main` → `server`・`ui` → `features` → `integrations`・`runtime` → `shared`）を検査する
+        purpose: 層の向きを検査する
+        description: "層の並びは `main` → `server`・`ui` → `features` → `integrations`・`runtime` → `shared`。"
       - name: independence
         kind: 設定
         purpose: feature どうし・出力先どうしが import しないことを検査する

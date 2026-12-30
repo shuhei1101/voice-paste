@@ -7,7 +7,7 @@ fields:
   - key: value
     title: 話者分離
     type: string
-    description: オンは `1`、オフは `0`。JSON ではなく文字列のまま配置する。キーが無いときはオフとして扱う。エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）
+    description: "オンは `1`、オフは `0`"
     required: true
     example: '0'
 refs:
@@ -20,3 +20,8 @@ tags:
   - name: topic:画面
   - name: topic:ブラウザ
   - name: tool:localstorage
+notes:
+  値の決まり: |-
+    JSON ではなく文字列のまま配置する。
+    キーが無いときはオフとして扱う。
+    エンジンが対応せずチェックを出さないとき・送信が 422 になったときも値を変えない（チェックを出さないあいだは送信しない）

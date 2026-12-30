@@ -34,22 +34,30 @@ request:
     required: false
     default: '30.0'
     location: body
-    description: 一度に起こす音声の長さの上限（秒。multipart の項目）。これ以下は区切らず一度に、超えるものは split_at_quiet_points で区切って起こす
-    constraints: 1.0 以上 60.0 以下
+    description: 一度に起こす音声の長さの上限（秒。multipart の項目）
+    constraints: |-
+      1.0 以上 60.0 以下。
+      これ以下は区切らず一度に、超えるものは split_at_quiet_points で区切って起こす
   - name: batch_size
     type: int
     required: false
     default: '64'
     location: body
-    description: まとめて起こす区切りの数（multipart の項目）。Vocabulary で起こす transcribe と、時刻を求める ASRModel.transcribe の batch_size に指定する
-    constraints: 1 以上 256 以下
+    description: まとめて起こす区切りの数（multipart の項目）
+    constraints: |-
+      1 以上 256 以下。
+      Vocabulary で起こす transcribe と、時刻を求める ASRModel.transcribe の batch_size に指定する
   - name: alpha
     type: float
     required: false
     default: '2.0'
     location: body
-    description: 手がかりの強さ（multipart の項目）。Vocabulary の alpha に指定する。vocabulary が無い要求では使用しない。0.0 は手がかりを指定せずに起こす
-    constraints: 0.0 以上 10.0 以下
+    description: 手がかりの強さ（multipart の項目）
+    constraints: |-
+      0.0 以上 10.0 以下。
+      Vocabulary の alpha に指定する。
+      vocabulary が無い要求では使用しない。
+      0.0 は手がかりを指定せずに起こす
   - name: guard
     type: bool
     required: false
@@ -90,19 +98,23 @@ request:
     required: false
     default: verbatim
     location: body
-    description: 表記（multipart の項目）。`verbatim` は話したとおりに、`intended` はフィラーを除いて起こす。Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
+    description: 表記（multipart の項目）
     constraints: |-
       `verbatim` か `intended`。
       `verbatim` は haas_asr に mode を指定せずに起こす（表記を選べないモデルでも同じに動く）。表記を選べないモデルに `intended` を指定した場合は、制約の「モデルが持たない機能の指定」のとおり扱う
+      `verbatim` は話したとおりに、`intended` はフィラーを除いて起こす。
+      Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
   - name: speaker_audio
     type: UploadFile
     required: false
     default: なし（フォーカスモードを使用せずに起こす）
     location: body
-    description: フォーカスモードの登録音声（multipart の file）。この音声の話者の声を優先して起こす。Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
+    description: フォーカスモードの登録音声（multipart の file）
     constraints: |-
       PyAV（FFmpeg）で復号でき、復号した長さが 0.5 秒以上 60.0 秒以下。
       常駐アプリは送信の前に復号できることと長さを確かめる
+      この音声の話者の声を優先して起こす。
+      Vocabulary で起こす呼び出しと、時刻を求める呼び出しの両方に適用する
 response:
   - name: text
     type: str
@@ -188,6 +200,8 @@ constraints:
       SIGKILL による強制終了（WSL のメモリ不足など）では、起動の行とそれまでの標準エラー出力のみが残る。
       要求は冪等のため、常駐アプリはサーバーを再起動した後に同じ要求を再送する。
       [録音を文字に起こす の 正常シナリオ（Haas のサーバーが異常終了する）](id:SC-9#scenarios[正常シナリオ（Haas のサーバーが異常終了する）])
+  - item: ログ
+    constraint: 400 は、`[WARNING]` で理由だけをログに書き込む
 flows:
   - name: 正常系
     summary: 短い WAV を、読みのある単語と読みの無い単語の手がかりつきで起こす
@@ -199,7 +213,7 @@ flows:
         description: 約 3 秒の 16 bit・モノラル・48 kHz の WAV
       - name: 手がかり
         description: 読みのある単語 1 つと、reading が null の単語 1 つ
-        notes: '`[{"written": "突合", "reading": "とつごう"}, {"written": "voice-paste", "reading": null}]`'
+        notes: "`written` は「突合」（`reading` は「とつごう」）と「voice-paste」（`reading` は `null`）"
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -325,8 +339,12 @@ flows:
     summary: 表記と登録音声を、Vocabulary で起こす呼び出しと時刻を求める呼び出しの両方に適用し、次の要求に残さない
     setup:
       - name: Mock
-        description: Haas のモデルを、表記の選択とフォーカスモードを持ち、決まった 2 つの文の文字と文字ごとの時刻を返却する関数に差し替え、呼び出しごとの表記・話者の特徴量と、特徴量を求めた音声を記録する
+        description: Haas のモデルを、決まった 2 つの文の文字と文字ごとの時刻を返却する関数に差し替える
         notes: GPU を使用しない
+      - name: 差し替えた関数
+        description: 表記の選択とフォーカスモードを持つ
+      - name: 記録するもの
+        description: 呼び出しごとの表記・話者の特徴量と、特徴量を求めた音声
       - name: 音声
         description: 約 3 秒の WAV を 3 回送信する
       - name: 要求
@@ -372,8 +390,10 @@ flows:
     summary: 表記の選択とフォーカスモードを持たないモデルでは、指定を使用せずに起こして警告を残す
     setup:
       - name: Mock
-        description: Haas のモデルを、属性 modes と has_speaker_condition がどちらも無く、決まった文字を返却するものに差し替える。表記か話者を指定して呼ばれると ValueError を送出する
+        description: Haas のモデルを、属性 modes と has_speaker_condition がどちらも無く、決まった文字を返却するものに差し替える
         notes: Haas-ja-v1.0 のモデルと同じ形。属性を持って偽か空を返却するものにしない
+      - name: 表記か話者
+        description: 指定して呼ばれると ValueError を送出する
       - name: 要求
         description: intended と登録音声を付ける
     flow: |-
@@ -540,8 +560,6 @@ flows:
       - 2 回目は 200 で text が決まった文字
       - サーバーのログに `[ERROR]` で例外がスタックトレースつきで書き込まれている
     test: test_error_when_transcription_failed
-    notes:
-      ログの書き先: サーバーのログの書き先（WSL の中のログファイルか、常駐アプリが wsl.exe の標準エラーを受けて常駐アプリのログへ書き込むか）はモジュール構成設計で決める。400 は `[WARNING]` で理由だけを書き込む。
   - name: 異常系（許されていない要求元・403）
     summary: Host が合わない要求と、Origin が付いた要求を、起こさずに断る
     setup:
@@ -579,7 +597,12 @@ flows:
         description: 約 25 秒の WAV
       - name: 要求
         description: 手がかりと、既定と違う調整の値を付ける
-        notes: '`short_audio_limit_sec=20`・`batch_size=8`・`alpha=3.0`・`guard=false`・`chunk_sec=15`・`search_sec=1`・`window_sec=0.05`・`separator=。`'
+      - name: 音声の区切り
+        description: "`short_audio_limit_sec=20`・`chunk_sec=15`・`search_sec=1`・`window_sec=0.05`"
+      - name: 手がかり
+        description: "`alpha=3.0`・`guard=false`"
+      - name: まとめ方
+        description: "`batch_size=8`・`separator` に句点を指定する"
     flow: |-
       <!-- map: {"title": "正常系（調整の値を指定）"} -->
 

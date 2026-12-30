@@ -39,7 +39,9 @@ flows:
       - name: Mock
         description: 設定をテストの一時フォルダの settings.yaml から読み込む
       - name: 設定
-        description: glossary_presets と active_glossary_preset のキーが無い settings.yaml（既定値の config/defaults.yaml の値で動く）
+        description: glossary_presets と active_glossary_preset のキーが無い settings.yaml
+      - name: 設定の条件
+        description: 値は、既定値（config/defaults.yaml）で動く
     flow: |-
       <!-- map: {"title": "正常系（プリセットの設定が無い）"} -->
 

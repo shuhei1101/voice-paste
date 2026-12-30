@@ -102,7 +102,9 @@ issues:
     summary: nemo-toolkit 3.0.0 の Transformer のエンコーダーが rope に対応していないため、モデルの読み込みに失敗する
     occurred_on: '2026-12-11'
     state: 回避策あり
-    description: nemo-toolkit 3.0.0 の `transformer_encoder.py` は `self_attention_model='rope'` に対応しておらず、rope を使用する nvidia/Nemotron-3-Diarization の読み込みに失敗する（main では対応済み）。
+    description: |-
+      nemo-toolkit 3.0.0 の `transformer_encoder.py` は `self_attention_model='rope'` に対応していない。
+      rope を使用する nvidia/Nemotron-3-Diarization の読み込みに失敗する（main では対応済み）。
     workarounds:
       - method: nemo-toolkit を使用せず、transformers 5.27 以上から読み込む
         result: PyPI のリリースで読み込め、依存も nemo-toolkit より少ない

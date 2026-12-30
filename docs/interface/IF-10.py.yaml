@@ -46,7 +46,7 @@ flows:
         description: ほかの録音・文字起こしを処理していない
       - name: 要求
         description: continuous を true にする
-        notes: '`{"callback_url": "http://127.0.0.1:9000/voice-paste/result", "continuous": true}`'
+        notes: "`{\"continuous\": true}`"
     flow: |-
       <!-- map: {"title": "正常系（連続録音）"} -->
 
@@ -214,7 +214,7 @@ flows:
         description: ほかの録音・文字起こしを処理していない
       - name: 用語集のプリセット
         description: 設定に用語集のプリセット「既定」と「会議」があり、設定で選んでいるのは「既定」
-        notes: '`{"callback_url": "http://127.0.0.1:9000/voice-paste/result", "glossary_preset": "会議"}`'
+        notes: "`{\"glossary_preset\": \"会議\"}`"
     flow: |-
       <!-- map: {"title": "正常系（用語集のプリセットを指定）"} -->
 
@@ -243,7 +243,7 @@ flows:
         description: マイク・システム音量・画面の消灯の抑止・トレイを差し替える
       - name: 無いプリセット
         description: 設定の用語集のプリセットの一覧に無い名前を指定する
-        notes: '`{"callback_url": "http://127.0.0.1:9000/voice-paste/result", "glossary_preset": "無いプリセット"}`'
+        notes: "`{\"glossary_preset\": \"無いプリセット\"}`"
     flow: |-
       <!-- map: {"title": "異常系（一覧に無い用語集のプリセット・400）"} -->
 
@@ -272,7 +272,7 @@ flows:
         description: 設定のエンジンをローカルの Whisper（話者分離・改行に対応する）にする
       - name: 要求
         description: diarize と line_breaks を true にする
-        notes: '`{"callback_url": "http://127.0.0.1:9000/voice-paste/result", "diarize": true, "line_breaks": true}`'
+        notes: "`{\"diarize\": true, \"line_breaks\": true}`"
     flow: |-
       <!-- map: {"title": "正常系（話者分離と改行を指定）"} -->
 
@@ -370,7 +370,10 @@ request:
     required: false
     default: 'false'
     location: body
-    description: 連続録音にするか。true なら、完了が来るまで録音を停止せず、無音で区切った区間ごとに起こした文字をコールバック先へ送信する。false なら、1 回の録音を確定してから 1 回だけ返す
+    description: 連続録音にするか
+    constraints: |-
+      true なら、完了が来るまで録音を停止せず、無音で区切った区間ごとに起こした文字をコールバック先へ送信する。
+      false なら、1 回の録音を確定してから 1 回だけ返す
     example: 'true'
     status: implemented
   - name: glossary_preset
@@ -378,8 +381,11 @@ request:
     required: false
     default: なし（設定で選んでいる用語集のプリセットを使用する）
     location: body
-    description: この録音セッションの補正に使用する用語集のプリセットの名前。開始の時点で決まり、後から設定で選ぶプリセットを変えてもこの録音セッションは指定したプリセットで補正する。連続録音では区間ごとの文字に適用する
-    constraints: 設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）
+    description: この録音セッションの補正に使用する用語集のプリセットの名前
+    constraints: |-
+      設定の用語集のプリセットの一覧にある名前（大文字と小文字を区別する）。
+      開始の時点で決まり、後から設定で選ぶプリセットを変えてもこの録音セッションは指定したプリセットで補正する。
+      連続録音では区間ごとの文字に適用する
     example: 会議
     status: implemented
   - name: diarize
@@ -387,16 +393,22 @@ request:
     required: false
     default: 'false'
     location: body
-    description: '話者分離をするか。真なら、起こした文字で話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける。連続録音では区間ごとに `話者A: ` から付け直す'
-    constraints: 今のエンジンが話者分離に対応していること
+    description: '話者分離をするか'
+    constraints: |-
+      今のエンジンが話者分離に対応していること。
+      真なら、起こした文字で話者が変わるたびに行を改め、行の頭に出現した順の話者のラベル（`話者A: `）を付ける。
+      連続録音では区間ごとに `話者A: ` から付け直す
     example: 'true'
   - name: line_breaks
     type: bool
     required: false
     default: 'false'
     location: body
-    description: 無音の位置で改行するか。真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する。連続録音では区間の中の無音で改行する
-    constraints: 今のエンジンが改行に対応していること
+    description: 無音の位置で改行するか
+    constraints: |-
+      今のエンジンが改行に対応していること。
+      真なら、設定の改行の無音の長さ（`line_breaks.min_silence_sec`）以上の無音の位置で改行する。
+      連続録音では区間の中の無音で改行する
     example: 'true'
 request_example: |-
   ```json

@@ -26,7 +26,11 @@ flows:
     summary: 確認した変更を用語集へ書き込み、次の補正から適用する
     setup:
       - name: Mock
-        description: 常駐アプリの app を、テストの一時フォルダの設定・用語集・履歴で組み立てて 127.0.0.1 の空いているポートで待ち受けさせ、公式の MCP Python SDK の Streamable HTTP のクライアントで接続してツールを呼ぶ
+        description: 常駐アプリの app を一時フォルダのデータで組み立て、空いているポートで待ち受けさせる
+      - name: データ
+        description: テストの一時フォルダの設定・用語集・履歴
+      - name: クライアント
+        description: 公式の MCP Python SDK の Streamable HTTP のもの
       - name: 用語集
         description: 使用中の「共通」に 2 つの変換（「くろーど」→「Claude」・オフの「浅いな」→「assignee」）がある
       - name: 影響の確認
@@ -267,7 +271,8 @@ request:
     required: false
     default: markdown
     location: argument
-    description: 返却する形式。`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する
+    description: 返却する形式
+    constraints: "`json` は structuredContent と text に同じ内容を入れ、`markdown` は同じ内容を text の Markdown だけで返却する"
 request_example: |-
   ```json
   {

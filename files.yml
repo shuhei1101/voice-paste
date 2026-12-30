@@ -143,7 +143,7 @@ files:
       - tool:stylelint
       - topic:web
     related:
-      - to: MOD-129
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/app/app-error-fallback.test.tsx"
     name: "描画のエラーの表示の単体テスト"
@@ -166,7 +166,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-126
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/app/app.test.tsx"
     name: "外の端末の画面のアプリの単体テスト"
@@ -190,7 +190,7 @@ files:
       - tool:tanstack-query
       - topic:web
     related:
-      - to: MOD-125
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/app/query-client.ts"
     name: "外の端末の画面の QueryClient"
@@ -201,7 +201,7 @@ files:
       - topic:設定
       - topic:web
     related:
-      - to: MOD-127
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/favicon.svg"
     name: "外の端末の画面のファビコン"
@@ -229,7 +229,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-153
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/discard-recording-dialog.test.tsx"
     name: "破棄の確認の単体テスト"
@@ -251,7 +251,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-154
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.module.css"
     name: "送信中のファイルの行の CSS Modules"
@@ -261,7 +261,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-149
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/file-sending-row.test.tsx"
     name: "送信中のファイルの行の単体テスト"
@@ -283,7 +283,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-149
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.module.css"
     name: "端末内の音声の行の CSS Modules"
@@ -293,7 +293,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-150
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/kept-audio-panel.test.tsx"
     name: "端末内の音声の行の単体テスト"
@@ -315,7 +315,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-150
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.module.css"
     name: "録音中の表示の CSS Modules"
@@ -325,7 +325,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-148
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recorder-panel.test.tsx"
     name: "録音中の表示の単体テスト"
@@ -346,7 +346,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-148
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.browser.test.tsx"
     name: "録音中の波形の単体テスト"
@@ -368,7 +368,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-169
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/recording-waveform.tsx"
     name: "録音中の波形"
@@ -380,7 +380,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-169
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/replace-kept-dialog.test.tsx"
     name: "置換の確認の単体テスト"
@@ -402,7 +402,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-155
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.browser.test.tsx"
     name: "結果 1 件の折りたたみの単体テスト"
@@ -422,7 +422,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-152
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/result-item.test.tsx"
     name: "結果 1 件の単体テスト"
@@ -444,7 +444,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-152
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/results-section.module.css"
     name: "結果の区画の CSS Modules"
@@ -454,7 +454,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-151
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/results-section.test.tsx"
     name: "結果の区画の単体テスト"
@@ -476,7 +476,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-151
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/send-options.test.tsx"
     name: "送信の指定の単体テスト"
@@ -498,7 +498,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-145
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/send-section.browser.test.tsx"
     name: "音声送信の区画の単体テスト（ブラウザー）"
@@ -531,7 +531,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-147
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/status-text.module.css"
     name: "状態の表示の CSS Modules"
@@ -541,7 +541,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-144
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/components/status-text.test.tsx"
     name: "状態の表示の単体テスト"
@@ -563,7 +563,7 @@ files:
       - tool:lucide
       - topic:web
     related:
-      - to: MOD-144
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/constants.ts"
     name: "文字起こしの画面の定数"
@@ -574,7 +574,7 @@ files:
       - topic:録音
       - topic:web
     related:
-      - to: MOD-135
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/close-watcher.d.ts"
     name: "CloseWatcher の型の宣言"
@@ -601,7 +601,7 @@ files:
       - topic:フック
       - topic:web
     related:
-      - to: MOD-141
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-glossary-presets.test.tsx"
     name: "プリセットの一覧の単体テスト"
@@ -622,7 +622,7 @@ files:
       - tool:tanstack-query
       - topic:web
     related:
-      - to: MOD-156
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-kept-audio-restore.test.tsx"
     name: "端末内の音声の復元の単体テスト"
@@ -644,7 +644,7 @@ files:
       - tool:tanstack-query
       - topic:web
     related:
-      - to: MOD-157
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-recorder.browser.test.ts"
     name: "録音の単体テスト"
@@ -665,7 +665,7 @@ files:
       - topic:フック
       - topic:web
     related:
-      - to: MOD-139
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-result-polling.test.tsx"
     name: "結果の取得の単体テスト"
@@ -687,7 +687,7 @@ files:
       - tool:tanstack-query
       - topic:web
     related:
-      - to: MOD-143
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-send-audio.test.tsx"
     name: "音声の送信の単体テスト"
@@ -709,7 +709,7 @@ files:
       - tool:tanstack-query
       - topic:web
     related:
-      - to: MOD-142
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/hooks/use-wake-lock.browser.test.ts"
     name: "画面の消灯の抑止の単体テスト"
@@ -731,7 +731,7 @@ files:
       - topic:フック
       - topic:web
     related:
-      - to: MOD-140
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/queries.test.tsx"
     name: "文字起こしの画面のクエリの単体テスト"
@@ -753,7 +753,7 @@ files:
       - topic:エンジン
       - topic:web
     related:
-      - to: MOD-138
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/send-rules.test.ts"
     name: "送信の指定とエラーの文言の規則の単体テスト"
@@ -775,7 +775,7 @@ files:
       - topic:オプション
       - topic:web
     related:
-      - to: MOD-136
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/store.test.ts"
     name: "文字起こしの画面のストアの単体テスト"
@@ -797,7 +797,7 @@ files:
       - topic:保存
       - topic:web
     related:
-      - to: MOD-137
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/transcription-screen.test.tsx"
     name: "外の端末の文字起こしの画面の単体テスト"
@@ -819,7 +819,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-146
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/features/web-transcription/transcription/waveform.test.ts"
     name: "波形の描画の単体テスト"
@@ -840,7 +840,7 @@ files:
       - topic:録音
       - topic:web
     related:
-      - to: MOD-168
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/main.tsx"
     name: "外の端末の画面の起点"
@@ -852,7 +852,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-124
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/adapters/api-client.test.ts"
     name: "外の端末の画面の API の呼び出しの単体テスト"
@@ -874,7 +874,7 @@ files:
       - topic:送信
       - topic:web
     related:
-      - to: MOD-130
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/adapters/audio-level.browser.test.ts"
     name: "音量の取得の単体テスト"
@@ -898,7 +898,7 @@ files:
       - topic:アダプター
       - topic:web
     related:
-      - to: MOD-167
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/adapters/browser-storage.test.ts"
     name: "端末の localStorage の読み書きの単体テスト"
@@ -919,7 +919,7 @@ files:
       - topic:アダプター
       - topic:web
     related:
-      - to: MOD-132
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/adapters/kept-audio-db.browser.test.ts"
     name: "端末内の音声の保存先の単体テスト"
@@ -941,7 +941,7 @@ files:
       - topic:アダプター
       - topic:web
     related:
-      - to: MOD-131
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/adapters/web-settings.test.ts"
     name: "画面へ引き渡された設定値の読み込みの単体テスト"
@@ -962,7 +962,7 @@ files:
       - topic:web
       - topic:アダプター
     related:
-      - to: MOD-171
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/lib/format.test.ts"
     name: "日時・長さ・大きさの表記の単体テスト"
@@ -982,7 +982,7 @@ files:
       - topic:日時
       - topic:web
     related:
-      - to: MOD-133
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/lib/logger.test.ts"
     name: "外の端末の画面のロガーの単体テスト"
@@ -1001,7 +1001,7 @@ files:
       - topic:ログ
       - topic:web
     related:
-      - to: MOD-134
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/styles/global.css"
     name: "外の端末の画面のページの背景色"
@@ -1011,7 +1011,7 @@ files:
       - topic:色
       - topic:web
     related:
-      - to: MOD-128
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/styles/theme.module.css"
     name: "外の端末の画面のテーマの CSS Modules"
@@ -1021,7 +1021,7 @@ files:
       - topic:web
       - tool:mantine
     related:
-      - to: MOD-128
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/shared/styles/theme.ts"
     name: "外の端末の画面のテーマ"
@@ -1033,7 +1033,7 @@ files:
       - tool:mantine
       - topic:web
     related:
-      - to: MOD-128
+      - to: MOD-466-1
         type: implements
   - path: "frontend/src/testing/render.tsx"
     name: "画面の単体テストの描画の補助"
@@ -1066,7 +1066,7 @@ files:
       - tool:stylelint
       - tool:mantine
     related:
-      - to: MOD-129
+      - to: MOD-466-1
         type: see_also
 
   - path: "haas_server/.basedpyright/baseline.json"
@@ -1129,7 +1129,7 @@ files:
       - topic:トークン
       - tool:wsl
     related:
-      - to: MOD-166
+      - to: MOD-1
         type: implements
   - path: "pyproject.toml"
     name: "常駐アプリのパッケージの定義"

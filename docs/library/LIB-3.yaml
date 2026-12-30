@@ -26,7 +26,8 @@ catalogs:
           - name: -m
             type: パス
             required: true
-            description: HTS voice のファイル（展開した `usr/share/hts-voice/nitech-jp-atr503-m001/nitech_jp_atr503_m001.htsvoice`）
+            description: HTS voice のファイル
+            constraints: "展開した `usr/share/hts-voice/nitech-jp-atr503-m001/nitech_jp_atr503_m001.htsvoice` を指定する。"
           - name: -ow
             type: パス
             required: true

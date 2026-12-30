@@ -195,9 +195,8 @@ request:
 response:
   - name: '-'
     type: bytes
-    description: |-
-      `/web/` は Vite でビルドした画面の HTML（`text/html; charset=utf-8`）に、画面へ引き渡す設定値を埋め込んだもの。
-      `/web/assets/` の下は、ビルドが出力した JS・CSS・ファビコン（ファイル名に中身のハッシュを含む）を拡張子に合う Content-Type で返却する
+    description: "`/web/` は Vite でビルドした画面の HTML（`text/html; charset=utf-8`）に、画面へ引き渡す設定値を埋め込んだもの"
+    constraints: "`/web/assets/` の下は、ビルドが出力した JS・CSS・ファビコン（ファイル名に中身のハッシュを含む）を拡張子に合う Content-Type で返却する"
 response_example: |-
   `/web/` の HTML に埋め込む設定値。
 

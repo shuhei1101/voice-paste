@@ -39,9 +39,11 @@ catalogs:
     entries:
       - name: boundaries/elements
         kind: 設定
-        purpose: |-
-          `frontend/src/app`（`app`）・`frontend/src/features`（`features`）・`frontend/src/shared`（`shared`）・`frontend/src/testing`（`testing`）のフォルダを要素の種類にする。
-          要素はフォルダに該当するため、`frontend/src/main.tsx` は `boundaries/files` で `entry`、`*.test.ts(x)` を `test` に分類する
+        purpose: "`frontend/src/` の直下のフォルダを要素の種類にする"
+        description: |-
+          種類は `app`・`features`・`shared`・`testing` で、フォルダの名前と同じにする。
+          要素はフォルダに該当する。
+          `frontend/src/main.tsx` は `boundaries/files` で `entry`、`*.test.ts(x)` は `test` に分類する。
         verification_state: docs_only
       - name: import/resolver
         kind: 設定
@@ -52,7 +54,15 @@ catalogs:
     entries:
       - name: boundaries/dependencies
         kind: 規則
-        purpose: '`default: "disallow"` にし、`entry`（ファイルの分類）`→ app`・`app → features・shared`・`features → shared`・`shared → shared`・`features → features`（同じ画面の中）・`testing → testing・shared` だけを許可し、テストのファイル（ファイルの分類 `test`）には加えて `testing` を許可する'
+        purpose: 'import の向きを、許可した組み合わせだけに限る'
+        description: |-
+          `default: "disallow"` にし、次だけを許可する。
+          - `entry`（ファイルの分類） → `app`
+          - `app` → `features`・`shared`
+          - `features` → `shared`・`features`（同じ画面の中）
+          - `shared` → `shared`
+          - `testing` → `testing`・`shared`
+          - テストのファイル（ファイルの分類 `test`）は、加えて `testing`
         verification_state: docs_only
 tags:
   - name: tool:eslint

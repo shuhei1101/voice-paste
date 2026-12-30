@@ -4,9 +4,19 @@ title: "常駐アプリ / APIサーバー"
 lead: FastAPI の app を組み立て、127.0.0.1 での待ち受け・Host・Origin・トークンの守りと、例外の HTTP への変換を持つ。uvicorn を専用のスレッドで動かす。
 notes:
   外の端末の画面: |-
-    `frontend/`（Vite の root）に画面設計『外の端末の文字起こしの画面』『取り消せない操作の確認』を React と Mantine で作り（構成は MOD-124〜MOD-155）、`npm run build` で `server/web/`（`index.html` と、名前に中身のハッシュを付けた `assets/` の JS・CSS）へ出力する。画面の処理は画面設計の要素の説明に従い、部品・フック・ストアは Vitest の単体テスト、画面が呼ぶ API はインターフェース定義の結合テスト、画面の操作は画面の結合テストと E2E で確認する。
-    Node.js の無い端末でも配信できるよう、ビルドした `src/voice_paste/server/web/` はコミットし、テスト実行方法の検査で再ビルドとの差分が無いことを確認する。Vite・Vitest（`vite.config.ts`）・PostCSS・Stylelint・ESLint の設定と `tsconfig.json`・`package.json`・`package-lock.json` はリポジトリの直下に配置し、開発のときだけ使用する。
-    パッケージに同梱するため、pyproject.toml の `[tool.setuptools.package-data]` に `voice_paste = ["server/web/index.html", "server/web/assets/*"]` を記載する。
+    画面（`frontend/`）の構成は、分類『外の端末の画面 / 全体』の設計書に従う。
+    `npm run build` は `server/web/` へ `index.html` と `assets/` の JS・CSS（名前に中身のハッシュを付ける）を出力する。
+    Node.js の無い端末でも配信できるよう、ビルドした `src/voice_paste/server/web/` はコミットする。
+    再ビルドとの差分が無いことは、テスト実行方法の検査で確認する。
+    パッケージに同梱するため、pyproject.toml の `[tool.setuptools.package-data]` に、
+    `voice_paste = ["server/web/index.html", "server/web/assets/*"]` を記載する。
+  トークン: トークンはログに出さない（断った要求のログにも含めない）。
+  Claude Code のプラグイン: |-
+    リポジトリ全体ではなく `plugins/voice-paste/` をプラグインにし、常駐アプリのコードを Claude Code の cache へ複製しない。
+    ヘッダーのスクリプト（`scripts/auth-headers.sh`）は、次の前提で作る。
+    - 環境変数の名前に `TOKEN`・`SECRET`・`PASSWORD`・`KEY`・`AUTH` を含めない（Claude Code が除いて `headersHelper` を実行する）
+    - WSL の判定に `WSL_DISTRO_NAME` を使用しない（常駐のプロセスから起動したセッションに無い）
+    - Windows のコマンドの上限は 8 秒までにする（Claude Code が `headersHelper` を 10 秒で打ち切る）
 tags:
   - name: topic:api
     main: true

@@ -45,7 +45,8 @@ catalogs:
     entries:
       - name: test.projects
         kind: 設定
-        purpose: jsdom のプロジェクト（`exclude` に `**/*.browser.test.ts`）とブラウザーのプロジェクト（`include` が `**/*.browser.test.ts`）を並べる
+        purpose: jsdom のプロジェクトと、ブラウザーのプロジェクトを並べる
+        description: "jsdom は `exclude` に、ブラウザーは `include` に `**/*.browser.test.ts` を指定する。"
         verification_state: docs_only
       - name: test.browser
         kind: 設定
@@ -65,8 +66,10 @@ catalogs:
         verification_state: docs_only
       - name: userEvent（vitest/browser）
         kind: 関数
-        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する（`import { userEvent } from "vitest/browser"`）
-        description: CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する
+        purpose: ブラウザーのプロジェクトで、provider（Playwright）の実際のキー入力を送信する
+        description: |-
+          CloseWatcher の close request のように、スクリプトが合成したイベントでは起きない振る舞いのテストで使用する。
+          `import { userEvent } from "vitest/browser"` で読み込む。
         verification_state: unverified
   - name: コマンド
     version: 5.1.2

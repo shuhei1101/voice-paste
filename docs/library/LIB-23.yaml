@@ -13,7 +13,8 @@ catalogs:
     entries:
       - name: Xlib.display.Display
         kind: クラス
-        purpose: DISPLAY の X サーバーへつなぎ、ルートウィンドウ・アトム・ウィンドウを取得する（screen().root・intern_atom・create_resource_object・close）
+        purpose: DISPLAY の X サーバーへつなぎ、ルートウィンドウ・アトム・ウィンドウを取得する
+        description: 使用するのは screen().root・intern_atom・create_resource_object・close。
       - name: Window.get_full_property
         kind: メソッド
         purpose: ルートウィンドウの `_NET_ACTIVE_WINDOW` を読み込む（無ければ None）

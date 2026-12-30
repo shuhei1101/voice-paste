@@ -41,7 +41,10 @@ catalogs:
         status: planned
       - name: Form
         kind: 関数
-        purpose: '`POST /web/transcriptions` の multipart の `glossary_preset`（文字の項目）を `UploadFile` と同時に受ける。項目を付けないときと空文字は None になる'
+        purpose: "multipart の文字の項目を `UploadFile` と同時に受ける"
+        description: |-
+          `POST /web/transcriptions` の `glossary_preset` に使用する。
+          項目を付けないときと空文字は None になる
         status: planned
 lead: 型ヒントと pydantic で入出力を検証し、OpenAPI を出す Python の Web API フレームワーク。
 purl: pkg:pypi/fastapi

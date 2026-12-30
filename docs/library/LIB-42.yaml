@@ -7,7 +7,10 @@ version:
   current: 4.16.0
   checked_on: '2026-12-08'
   source: uv.lock のバージョン
-  pinning: PEP 728 の extra_items を持つ 4.13 以上
+  pinning: |-
+    PEP 728 の extra_items を持つ 4.13 以上。
+    標準の typing の TypedDict が extra_items を持つ Python（PEP 728 の対象の 3.15）へ上げたら、
+    import を typing へ移し、依存から除外する
 catalogs:
   - name: API
     version: 4.16.0
@@ -27,8 +30,6 @@ verification:
 license: PSF-2.0（商用利用可）
 official_url: https://github.com/python/typing_extensions
 docs_url: https://typing-extensions.readthedocs.io/
-notes:
-  依存から除外する条件: 標準の typing の TypedDict が extra_items を持つ Python（PEP 728 の対象の 3.15）へ上げたら、import を typing へ移し、依存から除外する。
 tags:
   - name: tool:typing-extensions
     main: true

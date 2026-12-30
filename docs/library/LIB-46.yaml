@@ -22,7 +22,7 @@ verification:
     - `defaultCssVariablesResolver`・`mergeMantineTheme`・`convertCssVariables`・`DEFAULT_THEME` で、
       `frontend/theme.gen.css` を書き出せる（再実行しても差分が出ない）
 
-    Input の `aria-describedby` は props の値を説明・エラーの id で上書きする（[send-options.tsx](id:MOD-145) は ref で付ける）
+    Input の `aria-describedby` は props の値を説明・エラーの id で上書きする（`send-options.tsx` は ref で付ける）
   date: '2026-12-17'
 version:
   current: 9.9.1
@@ -59,7 +59,12 @@ catalogs:
         verification_state: docs_only
       - name: createTheme
         kind: 関数
-        purpose: 主色（`primaryColor`・`primaryShade`・独自の 10 階調の色）と部品の既定値と独自の `variant`（`Component.extend`）とフォーカスの枠線のクラス（`focusClassName`。既定の `mantine-focus-auto` は主の色で描く）と押せる要素のカーソル（`cursorType`。既定は `default`）を定める
+        purpose: 画面全体の色・部品の既定値・フォーカスの枠線・カーソルを定める
+        description: |-
+          - 主色: `primaryColor`・`primaryShade`・独自の 10 階調の色
+          - 部品の既定値と独自の `variant`: `Component.extend`
+          - フォーカスの枠線のクラス: `focusClassName`（既定の `mantine-focus-auto` は主の色で描く）
+          - 押せる要素のカーソル: `cursorType`（既定は `default`）
         verification_state: docs_only
       - name: defaultCssVariablesResolver・mergeMantineTheme・convertCssVariables・DEFAULT_THEME
         kind: 関数

@@ -459,6 +459,11 @@ requirements:
       ホットキー・トレイの録音は届け終えるまで待機中に戻らず、その間は次の録音を始められない。
       下限は、127.0.0.1 の往復だけの実測の最大 62.58 ms に余裕 50% を加算した約 94 ms を上回り、エンドポイントの処理の分も含めて誤って届かない扱いにならないよう、設定画面の欄の刻みと同じ 0.5 秒にする。
       届かなければ再送しない（インターフェース定義『設定のエンドポイントへ送信する』）
+      内訳「上限」の補足は次のとおり。
+      ユーザーが待てる時間（[#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。
+      届け終えるまで次の録音を始められない時間の上限
+      内訳「下限」の補足は次のとおり。
+      127.0.0.1 の往復の実測の最大 62.58 ms（「返送のタイムアウトと再送」の測り方）に余裕 50% を加算した約 94 ms を上回り、設定画面の欄の刻みとそろえる
     overflow: 設定の秒数で届かなければ再送せず DeliveryError にし、トレイで通知してログに理由を書き込む。範囲の外の値は設定の確認が断り、保存できない
     measurement: 結合テストで、127.0.0.1 のテスト用のエンドポイントが 1 秒待ってから 2xx を返却するときに既定の秒数で 1 回で届き、設定の秒数より遅く返却するときに DeliveryError になることを確認する
     breakdown:
@@ -471,11 +476,10 @@ requirements:
       - part: 上限
         value: 600 秒
         notes: |-
-          ユーザーが待てる時間（[#457](https://github.com/shuhei1101/voice-paste/pull/457#discussion_r5070593274)）。
-          届け終えるまで次の録音を始められない時間の上限
+          根拠に記載する
       - part: 下限
         value: 0.5 秒
-        notes: 127.0.0.1 の往復の実測の最大 62.58 ms（「返送のタイムアウトと再送」の測り方）に余裕 50% を加算した約 94 ms を上回り、設定画面の欄の刻みとそろえる
+        notes: 根拠に記載する
   - id: NFR-17
     name: 連続録音の録音セッションの上限時間
     english_name: continuous_session_limit
@@ -782,10 +786,9 @@ requirements:
     measurement: Windows の実機で、pynput の GlobalHotKeys を始めてから stop し、join が戻るまでの時間を 100 回測る
     overflow: 上限を過ぎたら WARNING のログを書き込み、スレッドを手放して進む
     refs:
-      - to: MOD-33
-        item: "classes[HotkeyListener]"
+      - to: MOD-5
         type: references
-        when: "『常駐アプリ / ホットキーと画面 / hotkey.py』のクラス「HotkeyListener」の、受付の終わりの待ち方を確認するとき。"
+        when: "『常駐アプリ / ホットキーと画面』のスレッドの決まりを確認するとき。"
     status: planned
   - id: NFR-27
     name: OpenAIの文字起こしのタイムアウトと再送
@@ -854,6 +857,12 @@ requirements:
       規約『資源の値の決め方』の外部の上限がある量として、上限から要求の本文の固定の消費分と安全率を引き、送信する前に手元で確認して弾く（上限が音声のファイルではなく multipart の本文全体と比べられても超えないようにする）。
       形式は公開された 2 つの一覧のうち狭い方（ガイド）に合わせる。
       ブラウザの本文の上限（100 MB 未満）より小さいため、この値を超えるブラウザの音声は OpenAI のエンジンではジョブの失敗になる
+      内訳「固定の消費分」の補足は次のとおり。
+      手がかりを keywords[] で引き渡すときが最も大きい。
+      手がかりの上限 222 バイト（HINT_MAX_BYTES）に 1 バイトの単語を読点（3 バイト）でつなぐと、最大 56 単語になる。
+      単語ごとのパートの境界・Content-Disposition（100 バイト未満）と、
+      model・languages[]・response_format・file の各パートのヘッダー（200 バイト未満）を含め、
+      切り上げて 8 KiB を見込む
     overflow: 送信せずに EngineError にして、文字起こしの失敗として扱う（録音は履歴に残る）
     tests:
       - name: test_openai_audio_limit_when_over
@@ -873,8 +882,7 @@ requirements:
       - part: 固定の消費分
         value: − 8,192 バイト
         notes: |-
-          手がかりを keywords[] で引き渡すときが最も大きい。
-          手がかりの上限 222 バイト（HINT_MAX_BYTES）に 1 バイトの単語を読点（3 バイト）でつなぐと最大 56 単語で、単語ごとのパートの境界・Content-Disposition（100 バイト未満）と、model・languages[]・response_format・file の各パートのヘッダー（200 バイト未満）を含め、切り上げて 8 KiB を見込む
+          根拠に記載する
       - part: 安全率
         value: − 1,639 バイト
         notes: 固定の消費分の 20%（規約『資源の値の決め方』の既定値。1,638.4 を切り上げ）
@@ -1039,7 +1047,7 @@ requirements:
     test_file: tests/nfr/test_preset_kind_extensibility.py
     tests:
       - name: test_preset_kind_extensibility
-        summary: 試しのプリセットの種類を PRESET_KINDS の並びへの登録だけで追加すると、設定の読み書き・オプションの既定値・設定画面のタブと欄・録音の画面のボタン・届けに乗る
+        summary: 試しのプリセットの種類を、PRESET_KINDS への登録だけで設定・画面・届ける処理に追加できる
         condition: |-
           PRESET_KINDS の後ろに、次を持つ PresetKindSpec（kind try_kind・title 試しの種類）を追加する。
           - 試しのプリセットの設定のモデル（PresetBase を継ぐ。kind が try_kind・url: str）
@@ -1502,6 +1510,8 @@ requirements:
       どれも、過ぎた場合は手放して続ける。
       内訳に未計測とある待ちは仮の値にし、測った最大が半分を超えたら見直す。
       連続録音の区切りは、過ぎると残りの区間が失われるため、実測に対する余裕を大きくする
+      内訳「連続録音の区切りの終わり」の補足は次のとおり。
+      `recording.timeouts.segment_stop_sec`。20 秒分の音が待ち行列に残る状態からの 20 回の実測で、最大 0.08 秒（CPU をほかの処理で使い切った状態）
     overflow: 上限値と設定のキーをログに書き込み、手放して続ける
     measurement: 終了と停止の処理のログの時刻から、各処理の時間を求める。連続録音の区切りは、待ち行列に音が残る状態から、終わりまでを 20 回測る。`gsettings` と画面の消灯の抑止は、検証環境の VM（Ubuntu 24.04）で 20 回測る
     breakdown:
@@ -1513,7 +1523,7 @@ requirements:
         notes: '`recording.timeouts.display_release_sec`。未計測'
       - part: 連続録音の区切りの終わり
         value: 5 秒
-        notes: '`recording.timeouts.segment_stop_sec`。20 秒分の音が待ち行列に残る状態からの 20 回の実測で、最大 0.08 秒（CPU をほかの処理で使い切った状態）'
+        notes: '根拠に記載する'
       - part: '`gsettings` の 1 回の実行'
         value: 3 秒
         notes: '`hotkeys.timeouts.gsettings_sec`。未計測'

@@ -86,8 +86,11 @@ catalogs:
       - name: container.streams.audio / container.format.name / container.duration / container.demux
         kind: 属性・メソッド
         purpose: |-
-          ブラウザから受けた音声を開き、音声のストリームの有無・容れ物の形式・秒数を読み込む（probe_audio）。
-          Edge の MediaRecorder の webm は container.duration が None のため、そのときは demux で音声のパケットを読み込み、最後の pts + duration に time_base を掛けて秒数にする（デコードはしない）
+          ブラウザから受けた音声を開き、音声のストリームの有無・容れ物の形式・秒数を読み込む（probe_audio）
+        description: |-
+          Edge の MediaRecorder の webm は container.duration が None になる。
+          そのときは demux で音声のパケットを読み込み、
+          最後の pts + duration に time_base を掛けて秒数にする（デコードはしない）
       - name: av.error.FFmpegError
         kind: 例外
         purpose: 開けない中身を見分ける（音声でない中身は子の InvalidDataError）。probe_audio が AudioUnreadableError に変える

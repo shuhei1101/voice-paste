@@ -106,7 +106,20 @@ flows:
 lead: 起こした文字を、選んだ「エンドポイントへ送信」プリセットの送信先へ JSON で 1 回送信する。
 identifier: deliver_to_endpoint
 idempotent: false
-side_effects: 送信先へ HTTP で 1 回送信する。届かなければ再送せず DeliveryError にし、録音セッションがトレイで通知してログに理由を書き込む。
+side_effects: |-
+  送信先へ HTTP で 1 回送信する。届かなければ再送せず DeliveryError にし、録音セッションがトレイで通知してログに理由を書き込む。
+
+  呼び出し元へ返却する の `送信する内容` と同じ構造の `application/json` を送信する。
+  この出力先へ届くのは空でない文字を起こせたときだけなので、`result` は `transcribed`、`error` は `null` になる。
+
+  ```json
+  {
+    "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
+    "result": "transcribed",
+    "text": "今日の会議は 15 時からです。",
+    "error": null
+  }
+  ```
 exclusivity: 1 録音セッションにつき 1 回だけ送信する。
 exceptions:
   - name: なし（正常終了）
@@ -136,22 +149,9 @@ constraints:
       エンドポイントは受け取ってから 1 秒以内に 2xx を返却する。重い処理は 2xx を返却した後で行う。
       利用者が用意するエンドポイントとの取り決め。届け終えるまで次の録音を始められないため、タイムアウトより短い時間にする。既定のタイムアウトを超える外のエンドポイント（Webhook 等）は、設定でタイムアウトを延ばす
     decided_by: NFR-1#requirements[エンドポイントへ送信するときのタイムアウト]
-notes:
-  送信する内容: |-
-    呼び出し元へ返却する の `送信する内容` と同じ構造の `application/json` を送信する。
-    この出力先へ届くのは空でない文字を起こせたときだけなので、`result` は `transcribed`、`error` は `null` になる。
-
-    ```json
-    {
-      "session_id": "3f1c2a9e-8d4b-4c4e-9a0b-2f7d1e6c5b10",
-      "result": "transcribed",
-      "text": "今日の会議は 15 時からです。",
-      "error": null
-    }
-    ```
 refs:
   - to: IF-3
-    item: "notes.送信する内容"
+    item: "side_effects"
     type: requires
     when: "『呼び出し元へ返す』の補足「送信する内容」を確認するとき。"
 test_file: tests/integration/test_deliver_to_endpoint.py

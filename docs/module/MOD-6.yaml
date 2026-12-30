@@ -2,6 +2,14 @@ id: MOD-6
 visibility: internal
 title: "常駐アプリ / 共通"
 lead: どの層からも使用する設定のモデル・ログ・例外・配置先のパスと、feature の間を渡る型を持つ。ほかの層に依存しない。
+notes:
+  タイムアウト: |-
+    shared/timeouts.py は、実行時に shared/settings.py を import しない（Settings は型の注釈のみで参照する）。
+    設定の検証がこのファイルを使用するため、逆向きの import にすると循環する。
+    エンジンの名前とキーも参照せず、エンジンの待ちは、各エンジンの設定のモデルが stop_wait_sec で返却する。
+  設定の検証: |-
+    ホットキー・名前の重なりと、手がかりの長さの違反は、Settings の `model_validator(mode="after")` が集める。
+    1 回の ValidationError にまとめて送出し、設定画面が欄ごとのエラーにする。
 tags:
   - name: topic:共通
     main: true

@@ -34,7 +34,8 @@ catalogs:
     entries:
       - name: plugins
         kind: 設定
-        purpose: '`postcss-preset-mantine` と `postcss-simple-vars`（`variables` に `mantine-breakpoint-xs`〜`xl`）を並べる'
+        purpose: '使用する PostCSS のプラグインを並べる'
+        description: "`postcss-preset-mantine` と `postcss-simple-vars`（`variables` に `mantine-breakpoint-xs`〜`xl`）を並べる。"
         verification_state: docs_only
       - name: rem・light-dark・@mixin smaller-than
         kind: 関数

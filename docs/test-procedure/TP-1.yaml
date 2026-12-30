@@ -8,7 +8,7 @@ layers:
       ```bash
       .venv/Scripts/python.exe -m pytest tests/unit
       ```
-    description: pytest で実行する。`tests/unit` は `src/voice_paste/` をミラーした並びの単体テスト。
+    description: "pytest で実行する。`tests/unit` は `src/voice_paste/` をミラーした並びの単体テスト。"
     prerequisites:
       - 外部依存なし（GPU も録音も要らない）
       - |-
@@ -72,7 +72,7 @@ layers:
       ```bash
       .venv/Scripts/python.exe -m pytest tests/integration
       ```
-    description: pytest で実行する。`tests/integration/` の下に、インターフェース定義ごとのファイルを配置し、`tests/integration/ui/` の下に画面設計ごとのファイルを配置する。
+    description: "pytest で実行する。`tests/integration/` の下に、インターフェース定義ごとのファイルを配置し、`tests/integration/ui/` の下に画面設計ごとのファイルを配置する。"
     prerequisites:
       - 外部依存なし（GPU も実機のマイクも要らない）
       - マイク・システム音量・文字起こしのエンジンは Mock に差し替え、履歴は一時フォルダに書き込む
@@ -134,10 +134,13 @@ layers:
 
       前提:
 
-      - WSL の `~/.ssh/config` の `Host voice-paste-ubuntu` の鍵で、パスワードを聞かれずに VM へ入れる（`ssh -o BatchMode=yes voice-paste-ubuntu true` が終了コード 0）
+      - WSL の `~/.ssh/config` の `Host voice-paste-ubuntu` の鍵で、パスワードを聞かれずに VM へ入れる
+        （`ssh -o BatchMode=yes voice-paste-ubuntu true` が終了コード 0）
       - VM は別のホストの Hyper-V で動き、WSL からは起動できない。SSH が通らないときは、ユーザーに VM の起動を頼む
-      - VM は Xorg のセッションへ自動ログインし（`/etc/gdm3/custom.conf` の `AutomaticLogin`）、画面のロックを無効にしている
-      - VM の中の作業用のクローン（`~/vp-test`）は、手順 2 の bundle から 1 回だけ `git clone /tmp/vp-test.bundle ~/vp-test` で作り、開発コマンド『環境構築（クローン直後）』の手順 3（Open JTalk）を済ませておく
+      - VM は Xorg のセッションへ自動ログインし（`/etc/gdm3/custom.conf` の `AutomaticLogin`）、
+        画面のロックを無効にしている
+      - VM の中の作業用のクローン（`~/vp-test`）は、手順 2 の bundle から 1 回だけ `git clone /tmp/vp-test.bundle ~/vp-test` で作る。
+        開発コマンド『環境構築（クローン直後）』の手順 3（Open JTalk）を済ませておく
 
       1. 自動起動の常駐アプリが動いていれば終わらせる。PID を確認してから、出た PID だけを終わらせる
 
@@ -232,7 +235,7 @@ layers:
       ```bash
       .venv/Scripts/python.exe -m pytest tests/external --run-external
       ```
-    description: pytest で実行する。`tests/external/` のテストは `--run-external` を付けたときだけ走り、付けなければ全て skip する。
+    description: "pytest で実行する。`tests/external/` のテストは `--run-external` を付けたときだけ走り、付けなければ全て skip する。"
     prerequisites:
       - 接続先の外部サービスの認証情報（API キーなど）を環境変数で引き渡す（無ければそのテストは skip する）
       - 従量課金のかかる外部サービスは、実行のたびに課金がかかる
@@ -250,11 +253,22 @@ layers:
   - id: TL-5
     name: lint
     description: |-
-      import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査し、`uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。
-      外の端末の画面（`frontend/`）は `tsc` の型検査・ESLint（Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props・`style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること）・Stylelint（CSS Modules の色・px の直書きとテーマに無い CSS 変数）で検査し、コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）とテーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。
+      import-linter で pyproject.toml の `[tool.importlinter]` の契約（層・feature の独立・出力先の独立）を検査する。
+      `uv lock --check` で pyproject.toml と uv.lock の食い違いを検査する。
+      外の端末の画面（`frontend/`）は次で検査する。
+      - `tsc`: 型
+      - ESLint: Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props
+      - ESLint: `style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること
+      - Stylelint: CSS Modules の色・px の直書きとテーマに無い CSS 変数
+
+      コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）と、
+      テーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。
       GitHub Actions の workflow のファイルは actionlint で検査する。
-      Python のコードは ruff で整形と lint を、basedpyright で型を検査する（Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する）。
-      basedpyright は、コミットしたベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）のコピーへ `--writebaseline --baselinefile {コピー}` で今の違反を書き出し、コピーがコミットしたベースラインと違えば失敗させる。
+      Python のコードは ruff で整形と lint を、basedpyright で型を検査する。
+      Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する。
+      basedpyright は、コミットしたベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）のコピーへ、
+      `--writebaseline --baselinefile {コピー}` で今の違反を書き出し、
+      コピーがコミットしたベースラインと違えば失敗させる。
       ESLint はリポジトリの直下の一括の抑止（`eslint-suppressions.json`）を読み込み、抑止した件数より違反が増えるか、不要になった抑止が残ると失敗する。
       違反が 1 件でもあれば失敗する。
       単体テストと一緒に回す。
@@ -331,7 +345,8 @@ layers:
       ```
     description: |-
       Vitest で実行する（`npm test` は `vitest run`）。
-      `frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、`*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
+      `frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、
+      `*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
     prerequisites:
       - リポジトリの直下で `npm ci` を実行して依存を入れておく
       - ブラウザーのプロジェクトが開く Chromium を `npx playwright install chromium` で入れておく（ランナーは workflow が入れる）
@@ -404,128 +419,11 @@ tags:
   - name: tool:dev-docs
 notes:
   画面の起動: |-
-    作業ブランチの変更を画面で確認するときは、作業 PR の worktree の設定で画面を配信する側に合わせて起動する。
+    画面の起動と止め方は、開発コマンド『起動・停止』の「画面の起動」の手順に従う。
 
-    | 画面 | 起動 | 止め方 |
-    | --- | --- | --- |
-    | 開発ドキュメントサーバー（project-index と dev-docs） | 下の手順で、作業 PR の worktree の `project-index.yaml` の `nav`・`documents`・`validators` を重ねた設定で、project-index をポート 18786、dev-docs をポート 18787 で起動し、`http://127.0.0.1:18787/voice-input/{文書のパス}?rev={作業ブランチ}` を開く | `ss -ltnp` で 18786・18787 を待ち受ける PID を確認してから、その PID だけへ `kill` で `SIGTERM` を送信し、手順 1 の一時フォルダを削除する。利用者の端末の 8781・8786 のサーバーは止めない |
-    | 外の端末の文字起こしの画面（SCR-6） | 下の手順で、作業 PR の worktree の常駐アプリを Windows の Python で、一時フォルダの設定の配置先（`--data-dir`）とポート 27923 で起動し、`http://127.0.0.1:27923/web/` を開く | 下の手順 4 で、コマンドラインに手順 2 の一時フォルダを持つ `python.exe` の PID を確認してから、その PID だけを `taskkill.exe /F` で止め、一時フォルダを削除する。利用者の端末の常駐アプリは止めない |
+    | 画面 | 手順 |
+    | --- | --- |
+    | 開発ドキュメントサーバー（project-index と dev-docs） | 「開発ドキュメントサーバーの起動の手順」 |
+    | 外の端末の文字起こしの画面（SCR-6） | 「外の端末の文字起こしの画面の起動の手順」 |
 
-    開発ドキュメントサーバーの起動の手順:
-
-    1. 作業 PR の worktree の直下で、一時フォルダに設定を作る。
-       project-index は配信元の設定を `default_ref`（develop）の commit から参照する。
-       作業ブランチの `nav`・`documents`・`validators` は Git 管理外のファイルに書き出し、
-       配信元 `voice-input` の `sources[].config` の末尾に重ねる。
-       配信元はスキーマを参照する `knowledge`・`ai-monitor`・`rule-inject` と合わせて 4 つだけにする
-
-    ```bash
-    D=$(mktemp -d /tmp/vp-docs-XXXXXX)
-    python3 - "$PWD" "$D" <<'EOF'
-    import os, pathlib, sys, yaml
-    wt, d = sys.argv[1], pathlib.Path(sys.argv[2])
-    home = pathlib.Path(os.path.expanduser("~/.config"))
-    cfg = yaml.safe_load(open(f"{wt}/project-index.yaml"))
-    (d / "overlay.yaml").write_text(yaml.safe_dump({k: cfg[k] for k in ("nav", "documents", "validators")}, allow_unicode=True, sort_keys=False))
-    pi = yaml.safe_load(open(home / "project-index/settings.yaml"))
-    src = [s for s in pi["sources"] if s.get("id") in ("voice-input", "knowledge", "ai-monitor", "rule-inject")]
-    for s in src:
-        if s["id"] == "voice-input":
-            c = s["config"] if isinstance(s["config"], list) else [s["config"]]
-            s["config"] = c + [str(d / "overlay.yaml")]
-    pi["sources"] = src
-    for k in ("port", "state_dir", "log_dir"):
-        pi.pop(k, None)
-    (d / "project-index.yaml").write_text(yaml.safe_dump(pi, allow_unicode=True, sort_keys=False))
-    dd = yaml.safe_load(open(home / "dev-docs/settings.yaml"))
-    dd = {"version": dd["version"], "clone": dd["clone"], "project_index": "http://127.0.0.1:18786"}
-    (d / "dev-docs.yaml").write_text(yaml.safe_dump(dd, allow_unicode=True, sort_keys=False))
-    EOF
-    ```
-
-    2. 端末の設定の `clone` の project-index を、手順 1 の設定・ポート 18786・一時フォルダの状態で裏で起動し、待ち受けるまで待つ
-
-    ```bash
-    PI=$(python3 -c 'import yaml,os;print(yaml.safe_load(open(os.path.expanduser("~/.config/project-index/settings.yaml")))["clone"])')
-    PROJECT_INDEX_CONFIG=$D/project-index.yaml PROJECT_INDEX_PORT=18786 PROJECT_INDEX_STATE_DIR=$D/pi-state setsid nohup $PI/.venv/bin/python -m project_index serve > $D/project-index.log 2>&1 < /dev/null &
-    until curl -s -o /dev/null http://127.0.0.1:18786/; do sleep 2; done
-    ```
-
-    3. 端末の設定の `clone` の dev-docs を、手順 1 の設定・ポート 18787・一時フォルダの状態で裏で起動し、待ち受けるまで待つ
-
-    ```bash
-    DD=$(python3 -c 'import yaml,os;print(yaml.safe_load(open(os.path.expanduser("~/.config/dev-docs/settings.yaml")))["clone"])')
-    (cd $DD && DEV_DOCS_CONFIG=$D/dev-docs.yaml DEV_DOCS_PORT=18787 DEV_DOCS_STATE_DIR=$D/dd-state setsid nohup $DD/.venv/bin/python -m dev_docs serve > $D/dev-docs.log 2>&1 < /dev/null &)
-    until curl -s -o /dev/null http://127.0.0.1:18787/; do sleep 2; done
-    ```
-
-    4. `curl -s http://127.0.0.1:18786/sources/voice-input/config` を実行する。
-       `nav.tabs[].title` が作業ブランチの `nav` のタブの並びになっていることを確認してから、画面を開く。
-       `$D/project-index.log` の `配信中` の行に `voice-input` が無いときは、同じログの `ERROR` の行を確認する
-
-    起動した後に `overlay.yaml` を書き換えても、project-index には反映されない。`nav`・`documents`・`validators` を修正した後は、止めてから手順 1 から再実行する。
-    作業ブランチで削除した `documents[]` の行は、develop の行が残って配信される。
-
-    外の端末の文字起こしの画面の起動の手順:
-
-    `/web/` の下のルートは常駐サービスが Windows で動いているときだけ登録されるため、WSL から Windows の Python で起動する。
-
-    1. 作業 PR の worktree の直下で、Windows の uv で `.venv/` を作り（`local-whisper` の extra は含めない）、WSL から実行できるよう `.exe` に実行の権限を付ける
-
-    ```bash
-    uv.exe sync --frozen
-    chmod +x .venv/Scripts/*.exe
-    ```
-
-    2. Windows の一時フォルダに設定の配置先を作る。
-       文字起こしは OpenAI のエンジンを仮の API キーと届かない送信先で選び、音声を外部へ送信しない（送信した音声の結果は「文字起こし失敗」になる）。
-       ホットキーは利用者の常駐アプリと重ならないキーにする。
-       ポートは WSL の一時ポートの範囲（`/proc/sys/net/ipv4/ip_local_port_range`）の外にする（ミラーモードの WSL では、範囲の中のポートを Windows から待ち受けられない）。
-       画面の JS・CSS は Vite が `crossorigin` を付けて読み込むため、同じオリジンの要求も `Origin` を持つ。
-       開くオリジンを `api.allowed_web_origins` に入れる
-
-    ```bash
-    W="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\vp-web"
-    D=$(wslpath "$W")
-    mkdir -p "$D/secrets"
-    printf dummy > "$D/secrets/openai_api_key"
-    cat > "$D/settings.yaml" <<'EOF'
-    transcription:
-      engine: openai
-      openai:
-        base_url: http://127.0.0.1:9/v1
-    api:
-      port: 27923
-      allowed_web_origins:
-        - http://127.0.0.1:27923
-    hotkeys:
-      start: <ctrl>+<alt>+<shift>+<f9>
-      pause: <ctrl>+<alt>+<shift>+<f10>
-      cancel: <ctrl>+<alt>+<shift>+<f11>
-    outputs:
-      - id: paste_and_send
-        enabled: false
-        hotkey: <ctrl>+<alt>+<shift>+<f5>
-      - id: paste_only
-        enabled: false
-        hotkey: <ctrl>+<alt>+<shift>+<f6>
-      - id: copy_only
-        enabled: true
-        hotkey: <ctrl>+<alt>+<shift>+<f12>
-    EOF
-    ```
-
-    3. 裏で起動し、待ち受けるまで待つ。待ち受けないときは `$D/log/` のログの `ERROR` の行を確認する
-
-    ```bash
-    setsid nohup .venv/Scripts/python.exe -m voice_paste --data-dir "$W" > "$D/stdout.log" 2>&1 < /dev/null &
-    until curl -s -m 5 -o /dev/null http://127.0.0.1:27923/web/; do sleep 2; done
-    ```
-
-    4. 止めるときは、一時フォルダを指す PID を確認してから、出た PID だけを止め、一時フォルダを削除する
-
-    ```bash
-    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -like '*\\vp-web*' } | ForEach-Object { '{0} {1}' -f \$_.ProcessId, \$_.CommandLine }"
-    taskkill.exe /PID {PID} /PID {PID} /F
-    rm -rf "$D"
-    ```
+    利用者の端末の常駐アプリと、8781・8786 のサーバーは止めない。

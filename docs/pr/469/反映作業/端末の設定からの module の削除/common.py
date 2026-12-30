@@ -35,7 +35,8 @@ BACKUP_DIR = Path("/home/shuhei2441/.config/project-index/bk")
 BACKUP_NAME = re.compile(r"settings\.yaml\.bak-\d{8}-\d{6}-pr469")
 # 稼働中の project-index が参照する、develop の worktree の配信元の設定
 CONFIG = Path("/home/shuhei2441/repo/voice-paste/.claude/worktrees/develop/project-index.yaml")
-# 1 回の応答を待つ上限（秒）。実測は GET が 0.2 秒で、ネットワークの応答を待つ下限値の 60 秒にする
+# 1 回の応答を待つ上限（秒）。実測の最大は、起動直後の GET が 12.3 秒、再読み込みを伴う PATCH が 0.9 秒
+# （どちらもスクリプト全体の所要時間）。3 倍しても下限値に満たないため、下限値の 60 秒にする
 REQUEST_TIMEOUT_SEC = 60
 # スクリプト全体の期限（秒）。外側のコマンドの待ちの上限 600 秒から、余裕 50% を除いて導く（600 ÷ 1.5）
 DEADLINE_SEC = 400
@@ -109,9 +110,20 @@ def api_kinds(row: dict) -> list[str]:
     return list((row.get("directCommit") or {}).get("writeApiKinds") or [])
 
 
+def load_yaml(path: Path) -> dict:
+    """YAML のファイルを読み込む（解析できない場合は、パスを含む RuntimeError にする）。"""
+    try:
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise RuntimeError(f"{path} を YAML として解析できません: {error}") from error
+    if not isinstance(document, dict):
+        raise RuntimeError(f"{path} の最上位が、キーと値の対応ではありません")
+    return document
+
+
 def file_kinds(path: Path) -> list[str]:
     """端末の設定のファイルから、対象の配信元の直コミットできる種類を返却する。"""
-    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    document = load_yaml(path)
     rows = [row for row in document["sources"] if row.get("id") == SOURCE_ID]
     if len(rows) != 1:
         raise RuntimeError(f"{path}: 配信元 {SOURCE_ID} の行が {len(rows)} 件あります（想定は 1 件）")
@@ -130,7 +142,7 @@ def without_removed(kinds: list[str]) -> list[str]:
 
 def config_has_removed() -> bool:
     """develop の配信元の設定に、削除する種類が残っているかを返却する。"""
-    config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    config = load_yaml(CONFIG)
     return REMOVED_KIND in config["direct_commit"]["kinds"] or any(
         row["id"] == REMOVED_KIND for row in config["documents"]
     )

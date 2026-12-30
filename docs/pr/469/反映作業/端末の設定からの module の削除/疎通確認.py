@@ -26,7 +26,7 @@ def main() -> int:
     try:
         common.config_has_removed()
         print("develop の配信元の設定: ok")
-    except (OSError, KeyError) as error:
+    except (RuntimeError, OSError, KeyError) as error:
         failed |= common.fail("develop の配信元の設定", error)
     return failed
 

@@ -1,0 +1,53 @@
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層に、Python の docstring の末尾の検査（説明・コマンド・結果）と、ESLint の区切りのコメントの検査を追加する
+    status: todo
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: '`tests/support` の説明に、テスト関数の書式の検査を追加する'
+    status: todo
+  - page: docs/library/LIB-59.yaml
+    new: false
+    change: 使用箇所に区切りのコメントの規則を追加し、新たに使用する API を記載する
+    status: todo
+  - page: files.yml
+    new: false
+    change: 区切りのコメントの規則・規則のテスト・共有するテストの判定の行を追加する
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: Python の検査と、その単体テストの行を追加する
+    status: todo
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: none
+    detail: 画面の操作の手順と結果は変わらない。変更は画面のテストのコメントと検査のみ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 音声の送信の手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 結果の受け取りの手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: none
+    detail: トレイの操作は変わらない。変更はテストの説明文のみ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 設定の変更の手順と結果は変わらない。変更はテストの説明文のみ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: none
+    detail: 録音の手順と結果は変わらない。変更はテストの説明文のみ
+    depends_on: []
+scope_out: []

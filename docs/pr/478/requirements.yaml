@@ -2,15 +2,21 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の層に、Python の docstring の末尾の検査（説明・コマンド・結果）と、ESLint の区切りのコメントの検査を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T14:31:16.197019+00:00'
   - page: docs/layout/LAY-1.yaml
     new: false
     change: '`tests/support` の説明に、テスト関数の書式の検査を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T14:31:16.197019+00:00'
   - page: docs/library/LIB-59.yaml
     new: false
     change: 使用箇所に区切りのコメントの規則を追加し、新たに使用する API を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T14:31:16.197019+00:00'
   - page: files.yml
     new: false
     change: 区切りのコメントの規則・規則のテスト・共有するテストの判定の行を追加する

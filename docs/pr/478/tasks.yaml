@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:27:50.418610+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: Python の検査と ESLint の規則の配置先・テストの判定の共有・定義のみのコード
+    updated_by: planner
+    updated_at: '2027-01-01T14:31:17.310702+00:00'
   - process: ドキュメント修正
     status: todo
     note: TP-1・LAY-1・LIB-59・files.yml・tests/files.yml

@@ -1,0 +1,29 @@
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層の ESLint の検査内容に、テスト直前のコメントの有無と末尾の（正常系）/（異常系）を追加する
+    status: todo
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: '`eslint.config.mjs` の説明にテストのコメントの検査を追加し、規則を独立したファイルに配置する場合はそのエントリを追加する'
+    status: todo
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: none
+    detail: 画面の操作の手順と結果は変わらない。変更は画面のテストのコメントと検査のみ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 音声の送信の手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 結果の受け取りの手順と結果は変わらない
+    depends_on: []
+scope_out:
+  - item: Python のテストの docstring の末尾に、正常系・異常系の記載を追加する（2,071 件中 568 件に記載が無い）
+    reason: 要望は TypeScript のテストを対象としており、根拠の規約（knowledge の『テスト方針』）と対象のファイルが異なる
+    plan: '#475'

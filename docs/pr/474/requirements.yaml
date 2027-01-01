@@ -1,7 +1,7 @@
 docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: lint の層の ESLint の検査内容にテスト直前のコメントの検査を、単体テスト（フロント）の対象に `frontend/scripts/` のテストを追加する
+    change: lint の層の ESLint の検査内容に、テスト直前のコメントの有無と末尾の（正常系）/（異常系）を追加する
     status: done
     updated_by: planner
     updated_at: '2027-01-01T13:55:35.896122+00:00'
@@ -13,13 +13,7 @@ docs:
     updated_at: '2027-01-01T13:55:35.896122+00:00'
   - page: docs/library/LIB-59.yaml
     new: true
-    change: ESLint の設計書を新規作成し、独自の規則で使用する API と測定結果を記載する
-    status: done
-    updated_by: planner
-    updated_at: '2027-01-01T13:55:35.896122+00:00'
-  - page: docs/library/LIB-54.yaml
-    new: false
-    change: '`test.projects` の説明に Node.js のプロジェクトを追加する'
+    change: ESLint の設計書を新規作成し、使用する API・設定・コマンドと測定結果を記載する
     status: done
     updated_by: planner
     updated_at: '2027-01-01T13:55:35.896122+00:00'
@@ -31,7 +25,7 @@ docs:
     updated_at: '2027-01-01T13:55:35.896122+00:00'
   - page: files.yml
     new: false
-    change: '`frontend/scripts/require-test-summary.ts` の行を追加し、`eslint.config.mjs` の説明にテスト直前のコメントの検査を追加する'
+    change: '`frontend/src/testing/require-test-summary.ts` の行を追加し、`eslint.config.mjs` の説明にテスト直前のコメントの検査を追加する'
     status: done
     updated_by: planner
     updated_at: '2027-01-01T13:55:35.896122+00:00'

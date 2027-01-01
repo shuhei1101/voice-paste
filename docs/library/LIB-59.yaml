@@ -9,7 +9,7 @@ used_in:
   - eslint.config.mjs
   - eslint-suppressions.json
   - package.json
-  - frontend/scripts/require-test-summary.ts
+  - frontend/src/testing/require-test-summary.ts
 upstream: eslint/eslint
 license: MIT（商用利用可）
 official_url: https://eslint.org/
@@ -20,7 +20,7 @@ verification:
     PR [#474](https://github.com/shuhei1101/voice-paste/pull/474) の作業ツリーで、独自の規則の試作を ESLint 10.13.0 で実行して測定した。
     - `getCommentsBefore` は、文の前のコメントを記載順に返却する。空行を挟んだコメントと、前の文の行末のコメントも含む
     - 型の注釈のみを含む `.ts` の規則を、Node.js 24 の `eslint.config.mjs` から変換なしで読み込める
-    - `RuleTester` は、Vitest の `globals: true`・`environment: "node"` で、ケースごとに 1 件のテストになる
+    - `RuleTester` は、Vitest の `globals: true`・`environment: "jsdom"` で、ケースごとに 1 件のテストになる
 
     ほかの API は確認していない。
   date: '2027-01-01'
@@ -57,6 +57,29 @@ catalogs:
         purpose: 規則に違反しないコードと違反するコードを並べ、報告される違反を確認する
         verification_state: verified
         verified_at: '2027-01-01T22:53:00+09:00'
+  - name: 設定
+    version: 10.13.0
+    entries:
+      - name: defineConfig
+        kind: 関数
+        purpose: 設定オブジェクトを並べて Flat Config の設定を定義する（`eslint/config`）
+        verification_state: docs_only
+      - name: no-restricted-syntax
+        kind: 規則
+        purpose: 指定した検査式に該当する構文木のノードを違反にする
+        description: 同じ規則を後の設定オブジェクトに記載すると、前の検査式を上書きする。
+        verification_state: docs_only
+  - name: コマンド
+    version: 10.13.0
+    entries:
+      - name: eslint --suppress-all
+        kind: コマンド
+        purpose: 既存の違反を一括の抑止（`eslint-suppressions.json`）に記録する
+        verification_state: docs_only
+      - name: eslint --prune-suppressions
+        kind: コマンド
+        purpose: 不要になった一括の抑止を削除する
+        verification_state: docs_only
 id: LIB-59
 tags:
   - name: tool:eslint

@@ -133,15 +133,6 @@ files:
       - topic:画面
       - topic:web
       - tool:vite
-  - path: "frontend/scripts/require-test-summary.ts"
-    name: "テスト直前のコメントを検査する ESLint の規則"
-    description: "テストの直前に、概要と正常系・異常系の区分を持つコメントがあるかを検査する ESLint の規則を受け持ち、テストのコメントの検査を変更するときに参照する。"
-    tags:
-      - topic:lint
-      - topic:testing
-      - topic:コメント
-      - topic:web
-      - tool:eslint
   - path: "frontend/scripts/write-theme-css.ts"
     name: "テーマの CSS 変数の書き出し"
     description: "テーマから Mantine の CSS 変数の一覧を書き出し、Stylelint が無い CSS 変数の参照を検知できるようにする。テーマの CSS 変数の書き出しを変えるときに参照する。"
@@ -911,6 +902,15 @@ files:
       - topic:web
       - tool:vitest
       - tool:mantine
+  - path: "frontend/src/testing/require-test-summary.ts"
+    name: "テスト直前のコメントを検査する ESLint の規則"
+    description: "テストの直前に、概要と正常系・異常系の区分を持つコメントがあるかを検査する ESLint の規則を受け持ち、テストのコメントの検査を変更するときに参照する。"
+    tags:
+      - topic:lint
+      - topic:testing
+      - topic:コメント
+      - topic:web
+      - tool:eslint
   - path: "frontend/src/testing/setup-tests.ts"
     name: "画面の単体テストの準備"
     description: "jsdom に無いブラウザの API（matchMedia・ResizeObserver・scrollIntoView）の代わりを受け持ち、画面の単体テストの環境を変えるときに参照する。"

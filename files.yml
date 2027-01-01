@@ -907,18 +907,21 @@ files:
     description: "テスト直前のコメントを検査する ESLint の規則の単体テストを受け持ち、規則の対象と違反の条件を変更するときに参照する。"
     tags:
       - topic:lint
-      - topic:testing
+      - topic:テスト
       - topic:単体テスト
       - topic:コメント
       - topic:web
       - tool:eslint
       - tool:vitest
+    related:
+      - to: frontend/src/testing/require-test-summary.ts
+        type: tests
   - path: "frontend/src/testing/require-test-summary.ts"
     name: "テスト直前のコメントを検査する ESLint の規則"
     description: "テストの直前に、概要と正常系・異常系の区分を持つコメントがあるかを検査する ESLint の規則を受け持ち、テストのコメントの検査を変更するときに参照する。"
     tags:
       - topic:lint
-      - topic:testing
+      - topic:テスト
       - topic:コメント
       - topic:web
       - tool:eslint

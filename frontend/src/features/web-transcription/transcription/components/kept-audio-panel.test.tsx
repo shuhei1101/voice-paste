@@ -31,6 +31,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// 送信中は、送信時のプリセットとオプション・進捗を表示し、「再送信」を表示しない（正常系）
 test("test_kept_audio_panel_when_sending", () => {
   useTranscriptionStore.setState({
     kept: kept("sending"),
@@ -46,6 +47,7 @@ test("test_kept_audio_panel_when_sending", () => {
   expect(screen.queryByRole("button", { name: "再送信" })).toBeNull();
 });
 
+// 送信に失敗した音声は「送信失敗」と表示し、「再送信」で再送信の処理を呼ぶ（異常系）
 test("test_kept_audio_panel_when_failed", async () => {
   useTranscriptionStore.setState({ kept: kept("send_failed") });
   const onResend = vi.fn();
@@ -58,6 +60,7 @@ test("test_kept_audio_panel_when_failed", async () => {
   expect(onResend).toHaveBeenCalledTimes(1);
 });
 
+// 「ダウンロード」で端末内の音声から URL を作成し、使用後に解放する（正常系）
 test("test_kept_audio_panel_download", async () => {
   const audio = kept("sent");
   useTranscriptionStore.setState({ kept: audio });

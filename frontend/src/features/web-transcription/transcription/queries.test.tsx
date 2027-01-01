@@ -25,6 +25,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 用語集のプリセットの一覧を 1 回取得して返却する（正常系）
 test("test_glossary_presets_query_options", async () => {
   const { result } = renderHookWithProviders(() => useQuery(glossaryPresetsQueryOptions()));
 
@@ -34,6 +35,7 @@ test("test_glossary_presets_query_options", async () => {
   expect(fetchGlossaryPresets).toHaveBeenCalledTimes(1);
 });
 
+// エンジンの情報を取得して返却する（正常系）
 test("test_engine_query_options", async () => {
   const { result } = renderHookWithProviders(() => useQuery(engineQueryOptions()));
 
@@ -42,6 +44,7 @@ test("test_engine_query_options", async () => {
   });
 });
 
+// 無効化したら、用語集のプリセットの一覧を再取得する（正常系）
 test("test_invalidate_glossary_presets", async () => {
   const { result, queryClient } = renderHookWithProviders(() => useQuery(glossaryPresetsQueryOptions()));
   await waitFor(() => {

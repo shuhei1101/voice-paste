@@ -14,6 +14,7 @@ beforeEach(() => {
   useTranscriptionStore.setState(initialState());
 });
 
+// 録音を破棄したら「録音開始」にフォーカスを戻す（正常系）
 test("test_send_section_discard_focus", async () => {
   renderWithProviders(<SendSection />);
 

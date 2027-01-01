@@ -119,7 +119,7 @@ entries:
       - tool_config
   - type: file
     name: eslint.config.mjs
-    contents: "外の端末の画面（`frontend/`）の ESLint の設定（余白とスタイルの直書きの検査・import の向きの検査）"
+    contents: "外の端末の画面（`frontend/`）の ESLint の設定（余白とスタイルの直書き・import の向き・テストのコメントの検査）"
     content_types:
       - tool_config
   - type: file

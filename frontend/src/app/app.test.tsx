@@ -13,6 +13,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 文字起こしの画面を表示する（正常系）
 test("test_app", () => {
   vi.mocked(TranscriptionScreen).mockImplementation(() => <h1>差し替えた画面</h1>);
 
@@ -21,6 +22,7 @@ test("test_app", () => {
   expect(screen.getByRole("heading", { name: "差し替えた画面" })).toBeInTheDocument();
 });
 
+// 画面の描画中に例外が発生したら、代わりの画面を表示してエラーをログに残す（異常系）
 test("test_app_when_render_error", () => {
   vi.mocked(TranscriptionScreen).mockImplementation(() => {
     throw new Error("boom");

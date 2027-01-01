@@ -24,6 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// 停止したら、録音した音声と秒単位の長さを返却し、録音中の状態を解除する（正常系）
 test("test_use_recorder", async () => {
   const { result, onFinished } = renderRecorder();
 
@@ -42,6 +43,7 @@ test("test_use_recorder", async () => {
   expect(useTranscriptionStore.getState().recording).toBeNull();
 });
 
+// 一時停止していた時間は、録音の長さに含めない（正常系）
 test("test_use_recorder_when_paused", async () => {
   const { result, onFinished } = renderRecorder();
 
@@ -62,6 +64,7 @@ test("test_use_recorder_when_paused", async () => {
   expect(recorded.durationSec).toBe(1);
 });
 
+// 破棄したら、録音の完了ではなく破棄の処理を呼ぶ（正常系）
 test("test_use_recorder_when_discarded", async () => {
   const { result, onFinished, onDiscarded } = renderRecorder();
 
@@ -76,6 +79,7 @@ test("test_use_recorder_when_discarded", async () => {
   expect(onFinished).not.toHaveBeenCalled();
 });
 
+// マイクの使用を拒否されたら、録音を開始せずにエラーを表示する（異常系）
 test("test_use_recorder_when_mic_denied", async () => {
   vi.spyOn(navigator.mediaDevices, "getUserMedia").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
   const { result } = renderRecorder();

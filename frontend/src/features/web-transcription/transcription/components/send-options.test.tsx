@@ -34,6 +34,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// プリセットの一覧を「設定に従う」から順に表示し、選択したプリセットをストアに保存する（正常系）
 test("test_send_options", async () => {
   const user = userEvent.setup();
   renderWithProviders(<SendOptions />);
@@ -47,6 +48,7 @@ test("test_send_options", async () => {
   expect(useTranscriptionStore.getState().selectedPreset).toBe("医療");
 });
 
+// プリセットの一覧の取得に失敗したら、選択欄に「設定に従う」を表示し、選択欄に関連付けた通知を表示する（異常系）
 test("test_send_options_when_presets_failed", async () => {
   useTranscriptionStore.setState({ selectedPreset: "会議" });
   queryFns.presets.mockRejectedValue(new Error("503"));
@@ -64,6 +66,7 @@ test("test_send_options_when_presets_failed", async () => {
   expect(select.getAttribute("aria-describedby")?.split(" ")).toContain(notice.id);
 });
 
+// 録音中は全ての項目を操作不可にし、変更できないことを表示する（正常系）
 test("test_send_options_when_recording", async () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
   const { container } = renderWithProviders(<SendOptions />);
@@ -77,6 +80,7 @@ test("test_send_options_when_recording", async () => {
   expect(element(container, "preset_help")).toHaveTextContent("録音中は変更不可");
 });
 
+// エンジンが話者分離のみに対応する場合は、改行を表示せず、話者分離を選択できる（正常系）
 test("test_send_options_when_engine_supports_diarize_only", async () => {
   queryFns.engine.mockResolvedValue(engine(true, false));
   const user = userEvent.setup();
@@ -88,6 +92,7 @@ test("test_send_options_when_engine_supports_diarize_only", async () => {
   expect(useTranscriptionStore.getState().diarize).toBe(true);
 });
 
+// 画面の消灯を防止できないブラウザでは、項目を操作不可にして理由を表示する（異常系）
 test("test_send_options_when_wake_lock_unsupported", () => {
   const { container } = renderWithProviders(<SendOptions />);
 

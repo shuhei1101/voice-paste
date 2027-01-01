@@ -58,6 +58,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 文字起こし前の音声が残っている場合は、録音を開始せずに置換の確認を表示する（正常系）
 test("test_send_section_record_click_when_needs_resend", async () => {
   useTranscriptionStore.setState({ kept: kept("not_transcribed") });
   const user = userEvent.setup();
@@ -71,6 +72,7 @@ test("test_send_section_record_click_when_needs_resend", async () => {
   expect(recordButton).toHaveAttribute("data-variant", "default");
 });
 
+// 「録音開始」で録音を開始する（正常系）
 test("test_send_section_record_click", async () => {
   const user = userEvent.setup();
   renderWithProviders(<SendSection />);
@@ -80,6 +82,7 @@ test("test_send_section_record_click", async () => {
   expect(recorder.start).toHaveBeenCalledTimes(1);
 });
 
+// ファイルを選択したら、そのファイルを送信する（正常系）
 test("test_send_section_file_select", async () => {
   const user = userEvent.setup();
   const { container } = renderWithProviders(<SendSection />);
@@ -90,6 +93,7 @@ test("test_send_section_file_select", async () => {
   expect(sender.sendFile).toHaveBeenCalledWith(file);
 });
 
+// ファイルの送信中は、録音とファイル送信を操作不可にして送信の状態を表示する（正常系）
 test("test_send_section_when_sending", () => {
   useTranscriptionStore.setState({
     fileSending: { name: "a.mp3", size: 540_000, percent: 40, presetLabel: "会議", options: { diarize: false, lineBreaks: false } },
@@ -101,6 +105,7 @@ test("test_send_section_when_sending", () => {
   expect(element(container, "file_sending_state")).not.toBeNull();
 });
 
+// 録音中は「録音停止・送信」に切り替え、録音の音声を波形に指定する（正常系）
 test("test_send_section_when_recording", () => {
   // jsdom に MediaStream が無いため、同じ参照が届くことのみを確認する
   const stream = new EventTarget() as MediaStream;
@@ -114,6 +119,7 @@ test("test_send_section_when_recording", () => {
   expect(vi.mocked(RecordingWaveform).mock.calls[0]?.[0].stream).toBe(stream);
 });
 
+// 送信のエラーは、見出しと本文を alert の役割で表示する（異常系）
 test("test_send_section_when_error", () => {
   useTranscriptionStore.setState({ sendError: { title: "送信失敗", body: "PC の voice-paste に接続不可。" } });
   const { container } = renderWithProviders(<SendSection />);

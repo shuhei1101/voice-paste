@@ -9,6 +9,7 @@ beforeEach(() => {
   useTranscriptionStore.setState(initialState());
 });
 
+// 送信中のファイルの名前・大きさ・進捗・プリセットを表示する（正常系）
 test("test_file_sending_row", () => {
   useTranscriptionStore.setState({
     fileSending: { name: "a.mp3", size: 540_000, percent: 40, presetLabel: "会議", options: { diarize: false, lineBreaks: false } },
@@ -22,6 +23,7 @@ test("test_file_sending_row", () => {
   expect(screen.getByText("プリセット「会議」")).toBeInTheDocument();
 });
 
+// 送信中のファイルが無ければ何も表示しない（正常系）
 test("test_file_sending_row_when_none", () => {
   const { container } = renderWithProviders(<FileSendingRow />);
 

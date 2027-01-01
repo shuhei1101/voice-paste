@@ -11,6 +11,7 @@ function renderDialog() {
   return props;
 }
 
+// 開いたら「キャンセル」にフォーカスし、「削除」で削除の処理を呼ぶ（正常系）
 test("test_delete_result_dialog", async () => {
   const user = userEvent.setup();
   const props = renderDialog();
@@ -25,6 +26,7 @@ test("test_delete_result_dialog", async () => {
   expect(props.onConfirm).toHaveBeenCalledTimes(1);
 });
 
+// 「キャンセル」で、削除せずに閉じる処理を呼ぶ（正常系）
 test("test_delete_result_dialog_cancel", async () => {
   const user = userEvent.setup();
   const props = renderDialog();

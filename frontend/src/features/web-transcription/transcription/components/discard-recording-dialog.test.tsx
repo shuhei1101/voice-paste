@@ -11,6 +11,7 @@ function renderDialog() {
   return props;
 }
 
+// 破棄する録音の長さを表示し、「破棄」で破棄の処理を呼ぶ（正常系）
 test("test_discard_recording_dialog", async () => {
   const user = userEvent.setup();
   const props = renderDialog();
@@ -23,6 +24,7 @@ test("test_discard_recording_dialog", async () => {
   expect(props.onConfirm).toHaveBeenCalledTimes(1);
 });
 
+// ダイアログの外側をクリックしても閉じない（正常系）
 test("test_discard_recording_dialog_click_outside", async () => {
   const user = userEvent.setup();
   const props = renderDialog();

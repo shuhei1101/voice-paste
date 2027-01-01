@@ -1,0 +1,54 @@
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層の ESLint の検査内容に、テスト直前のコメントの有無と末尾の（正常系）/（異常系）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:35.896122+00:00'
+  - page: docs/layout/LAY-1.yaml
+    new: false
+    change: '`eslint.config.mjs` の説明にテストのコメントの検査を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:35.896122+00:00'
+  - page: docs/library/LIB-59.yaml
+    new: true
+    change: ESLint の設計書を新規作成し、使用する API・設定・コマンドと測定結果を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:35.896122+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: LIB-59 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:35.896122+00:00'
+  - page: files.yml
+    new: false
+    change: '`frontend/src/testing/require-test-summary.ts` の行を追加し、`eslint.config.mjs` の説明にテスト直前のコメントの検査を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:35.896122+00:00'
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-13.yaml
+    impact: none
+    detail: 画面の操作の手順と結果は変わらない。変更は画面のテストのコメントと検査のみ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 音声の送信の手順と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 結果の受け取りの手順と結果は変わらない
+    depends_on: []
+scope_out:
+  - item: Python のテストの docstring の末尾に、正常系・異常系の記載を追加する（2,071 件中 568 件に記載が無い）
+    reason: 要望は TypeScript のテストを対象としており、根拠の規約（knowledge の『テスト方針』）と対象のファイルが異なる
+    plan: '#475'
+  - item: TypeScript のテストの関数内に、準備・実行・検証の区切りのコメントを追加する（157 件中 122 件に無い）
+    reason: 規約『テスト戦略』の `test-function-format-03` に違反しているが、要望はテスト直前のコメント（`test-function-format-02`）のみを対象としている
+    plan: '#476'

@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.mocked(RecordingWaveform).mockClear();
 });
 
+// 録音中は、経過時間を表示し、残り時間を補足の色で表示する（正常系）
 test("test_recorder_panel", () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 65 } });
   const { container } = renderPanel();
@@ -37,6 +38,7 @@ test("test_recorder_panel", () => {
   expect(remaining).not.toHaveAttribute("data-low");
 });
 
+// 残り時間が少なくなったら、上限で自動送信することを表示して残り時間を強調する（正常系）
 test("test_recorder_panel_when_low_remaining", () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1750 } });
   const { container } = renderPanel();
@@ -47,6 +49,7 @@ test("test_recorder_panel_when_low_remaining", () => {
   expect(remaining).toHaveAttribute("data-low");
 });
 
+// 一時停止中は「一時停止中」と表示し、「再開」で一時停止の切り替えを呼ぶ（正常系）
 test("test_recorder_panel_when_paused", async () => {
   useTranscriptionStore.setState({ recording: { status: "paused", elapsedSec: 10 } });
   const user = userEvent.setup();
@@ -58,6 +61,7 @@ test("test_recorder_panel_when_paused", async () => {
   expect(props.onTogglePause).toHaveBeenCalledTimes(1);
 });
 
+// 「破棄」の確認で破棄を選択したら、破棄の処理を呼ぶ（正常系）
 test("test_recorder_panel_discard", async () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 10 } });
   const user = userEvent.setup();
@@ -70,6 +74,7 @@ test("test_recorder_panel_discard", async () => {
   expect(props.onDiscard).toHaveBeenCalledTimes(1);
 });
 
+// 破棄の確認中に録音が終了したら、次の録音で確認を表示しない（正常系）
 test("test_recorder_panel_when_stopped_with_discard_opened", async () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1799 } });
   const user = userEvent.setup();

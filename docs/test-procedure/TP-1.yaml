@@ -259,6 +259,7 @@ layers:
       - `tsc`: 型
       - ESLint: Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props
       - ESLint: `style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること
+      - ESLint: テストの直前の行に、末尾が（正常系）か（異常系）のコメントがあること
       - Stylelint: CSS Modules の色・px の直書きとテーマに無い CSS 変数
 
       コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）と、

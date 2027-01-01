@@ -1,0 +1,167 @@
+$ # TP-1 の lint の全件実行（commit 247ce92f）
+(
+  rc=0
+  export UV_PROJECT_ENVIRONMENT=.venv-wsl
+  uv lock --check || rc=1
+  uv run --frozen lint-imports || rc=1
+  npm run typecheck || rc=1
+  npm run lint || rc=1
+  npm run lint:css || rc=1
+  { npm run build && npm run theme:css && git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css && test -z "$(git ls-files --others --exclude-standard -- src/voice_paste/server/web)"; } || rc=1
+  actionlint || rc=1
+  uv run --frozen ruff format --check . || rc=1
+  uv run --frozen ruff check . || rc=1
+  uv run --frozen python -m tests.support.function_format || rc=1
+  for p in . haas_server; do
+    b="$p/.basedpyright/baseline.json"; t=$(mktemp -d)
+    if [ -f "$b" ]; then cp "$b" "$t/baseline.json"; fi
+    uv run --frozen basedpyright -p "$p" --writebaseline --baselinefile "$t/baseline.json" || rc=1
+    if [ -f "$b" ] || [ -f "$t/baseline.json" ]; then cmp -s "$b" "$t/baseline.json" || { echo "$b が今の違反と食い違う" >&2; rc=1; }; fi
+    rm -rf "$t"
+  done
+  exit $rc
+)
+
++ rc=0
++ export UV_PROJECT_ENVIRONMENT=.venv-wsl
++ UV_PROJECT_ENVIRONMENT=.venv-wsl
++ uv lock --check
+Resolved 122 packages in 1ms
++ uv run --frozen lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 150 files, 404 dependencies.
+-------------------------------------
+
+層の向き KEPT
+feature の独立 KEPT
+出力先の独立 KEPT (14 ignored imports)
+画面から feature の中へ KEPT (2 ignored imports)
+
+Contracts: 4 kept, 0 broken.
++ npm run typecheck
+
+> typecheck
+> tsc -p tsconfig.json
+
++ npm run lint
+
+> lint
+> eslint frontend *.config.mjs vite.config.ts
+
++ npm run lint:css
+
+> lint:css
+> stylelint "frontend/src/**/*.css"
+
++ npm run build
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3250 modules transformed.
+rendering chunks...
+computing gzip size...
+src/voice_paste/server/web/assets/favicon-Cp6PMkNE.svg    0.32 kB │ gzip:   0.24 kB
+src/voice_paste/server/web/index.html                     0.50 kB │ gzip:   0.33 kB
+src/voice_paste/server/web/assets/index-6Tpk2cwH.css    269.59 kB │ gzip:  39.72 kB
+src/voice_paste/server/web/assets/index-DSQ9oen3.js     555.52 kB │ gzip: 173.03 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.73s
++ npm run theme:css
+
+> theme:css
+> node frontend/scripts/write-theme-css.ts
+
++ git diff --exit-code -- src/voice_paste/server/web frontend/theme.gen.css
+++ git ls-files --others --exclude-standard -- src/voice_paste/server/web
++ test -z ''
++ actionlint
++ uv run --frozen ruff format --check .
+527 files already formatted
++ uv run --frozen ruff check .
+All checks passed!
++ uv run --frozen python -m tests.support.function_format
++ for p in . haas_server
++ b=./.basedpyright/baseline.json
+++ mktemp -d
++ t=/tmp/tmp.QVndCx33I6
++ '[' -f ./.basedpyright/baseline.json ']'
++ cp ./.basedpyright/baseline.json /tmp/tmp.QVndCx33I6/baseline.json
++ uv run --frozen basedpyright -p . --writebaseline --baselinefile /tmp/tmp.QVndCx33I6/baseline.json
+updated undefined with 1818 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
++ '[' -f ./.basedpyright/baseline.json ']'
++ cmp -s ./.basedpyright/baseline.json /tmp/tmp.QVndCx33I6/baseline.json
++ rm -rf /tmp/tmp.QVndCx33I6
++ for p in . haas_server
++ b=haas_server/.basedpyright/baseline.json
+++ mktemp -d
++ t=/tmp/tmp.4yPGxJrCBg
++ '[' -f haas_server/.basedpyright/baseline.json ']'
++ cp haas_server/.basedpyright/baseline.json /tmp/tmp.4yPGxJrCBg/baseline.json
++ uv run --frozen basedpyright -p haas_server --writebaseline --baselinefile /tmp/tmp.4yPGxJrCBg/baseline.json
+updated undefined with 7 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
++ '[' -f haas_server/.basedpyright/baseline.json ']'
++ cmp -s haas_server/.basedpyright/baseline.json /tmp/tmp.4yPGxJrCBg/baseline.json
++ rm -rf /tmp/tmp.4yPGxJrCBg
++ exit 0
+終了コード: 0
+
+# 検査の検出の確認
+ frontend/src/shared/lib/logger.test.ts | 1 -
+ 1 file changed, 1 deletion(-)
+$ # logger.test.ts の最初のテストの「// 検証」を削除
+$ npx eslint frontend/src/shared/lib/logger.test.ts
+
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-tests-function-format/frontend/src/shared/lib/logger.test.ts
+  9:1  error  テストの関数内を「// 実行」と「// 検証」（一体の場合は「// 実行・検証」）のコメントで区切る  local/require-test-sections
+
+✖ 1 problem (1 error, 0 warnings)
+
+終了コード: 1
+
+$ # 同じテストの「// 実行」と「// 検証」を入れ替え
+$ npx eslint frontend/src/shared/lib/logger.test.ts
+
+/home/shuhei2441/repo/voice-paste/.claude/worktrees/refactor-tests-function-format/frontend/src/shared/lib/logger.test.ts
+  9:1  error  テストの関数内の区切りのコメントを、準備・実行・検証の順に並べる  local/require-test-sections
+
+✖ 1 problem (1 error, 0 warnings)
+
+終了コード: 1
+
+$ # 元に戻した状態
+$ npx eslint frontend/src/shared/lib/logger.test.ts
+終了コード: 0
+
+$ # test_busy_dialog.py の最初の docstring から（正常系）を削除
+$ uv run --frozen python -m tests.support.function_format
+tests/integration/ui/test_busy_dialog.py:53: test_busy_dialog_visible_when_busy の docstring の 1 行目を（正常系）か（異常系）で終える
+終了コード: 1
+
+$ # 元に戻した状態
+$ uv run --frozen python -m tests.support.function_format
+終了コード: 0
+

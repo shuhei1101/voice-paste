@@ -85,15 +85,21 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T14:31:17.310702+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: TP-1・LAY-1・LIB-59・files.yml・tests/files.yml
-  - process: 単体テスト作成
-    status: todo
-    note: '`tests/unit/support/test_function_format.py`・`frontend/src/testing/require-test-sections.test.ts`・`frontend/src/testing/test-definition.test.ts`'
-  - process: 実装
-    status: todo
-  - process: 結合テスト作成
-    status: skipped
-    reason: サブシステムの境界と画面の動作を変えない。既存の結合テストは docstring のみを変更する
     updated_by: planner
-    updated_at: '2027-01-01T14:27:50.418610+00:00'
+    updated_at: '2027-01-01T14:53:08.637784+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: '`tests/unit/support/test_function_format.py`・`frontend/src/testing/require-test-sections.test.ts`・`frontend/src/testing/test-definition.test.ts`'
+    updated_by: planner
+    updated_at: '2027-01-01T14:53:08.637784+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2027-01-01T15:04:41.102264+00:00'
+  - process: 結合テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2027-01-01T14:53:08.637784+00:00'
+    note: 既存の結合テストの実行

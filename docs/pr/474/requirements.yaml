@@ -49,3 +49,6 @@ scope_out:
   - item: Python のテストの docstring の末尾に、正常系・異常系の記載を追加する（2,071 件中 568 件に記載が無い）
     reason: 要望は TypeScript のテストを対象としており、根拠の規約（knowledge の『テスト方針』）と対象のファイルが異なる
     plan: '#475'
+  - item: TypeScript のテストの関数内に、準備・実行・検証の区切りのコメントを追加する（157 件中 122 件に無い）
+    reason: 規約『テスト戦略』の `test-function-format-03` に違反しているが、要望はテスト直前のコメント（`test-function-format-02`）のみを対象としている
+    plan: '#476'

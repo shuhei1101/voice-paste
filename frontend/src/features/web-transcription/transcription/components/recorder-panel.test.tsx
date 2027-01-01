@@ -26,9 +26,12 @@ beforeEach(() => {
 
 // 録音中は、経過時間を表示し、残り時間を補足の色で表示する（正常系）
 test("test_recorder_panel", () => {
+  // 準備
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 65 } });
+  // 実行
   const { container } = renderPanel();
 
+  // 検証
   const timer = screen.getByRole("timer");
   expect(timer).toHaveTextContent("01:05");
   expect(timer).toHaveAttribute("aria-label", "経過時間 1 分 5 秒");
@@ -40,9 +43,12 @@ test("test_recorder_panel", () => {
 
 // 残り時間が少なくなったら、上限で自動送信することを表示して残り時間を強調する（正常系）
 test("test_recorder_panel_when_low_remaining", () => {
+  // 準備
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1750 } });
+  // 実行
   const { container } = renderPanel();
 
+  // 検証
   const remaining = element(container, "recording_remaining");
   expect(remaining).toHaveTextContent("残り 0:50（上限で自動送信）");
   expect(remaining).toHaveAttribute("data-variant", "text");
@@ -51,37 +57,45 @@ test("test_recorder_panel_when_low_remaining", () => {
 
 // 一時停止中は「一時停止中」と表示し、「再開」で一時停止の切り替えを呼ぶ（正常系）
 test("test_recorder_panel_when_paused", async () => {
+  // 準備
   useTranscriptionStore.setState({ recording: { status: "paused", elapsedSec: 10 } });
   const user = userEvent.setup();
   const { container, props } = renderPanel();
 
+  // 実行
   await user.click(screen.getByRole("button", { name: "再開" }));
 
+  // 検証
   expect(element(container, "recording_state")).toHaveTextContent("一時停止中");
   expect(props.onTogglePause).toHaveBeenCalledTimes(1);
 });
 
 // 「破棄」の確認で破棄を選択したら、破棄の処理を呼ぶ（正常系）
 test("test_recorder_panel_discard", async () => {
+  // 準備
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 10 } });
   const user = userEvent.setup();
   const { props } = renderPanel();
 
+  // 実行
   await user.click(screen.getByRole("button", { name: "破棄" }));
   const dialog = await screen.findByRole("dialog", { name: "録音を破棄しますか" });
   await user.click(within(dialog).getByRole("button", { name: "破棄" }));
 
+  // 検証
   expect(props.onDiscard).toHaveBeenCalledTimes(1);
 });
 
 // 破棄の確認中に録音が終了したら、次の録音で確認を表示しない（正常系）
 test("test_recorder_panel_when_stopped_with_discard_opened", async () => {
+  // 準備
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 1799 } });
   const user = userEvent.setup();
   renderPanel();
   await user.click(screen.getByRole("button", { name: "破棄" }));
   await screen.findByRole("dialog", { name: "録音を破棄しますか" });
 
+  // 実行
   act(() => {
     useTranscriptionStore.setState({ recording: null });
   });
@@ -89,6 +103,7 @@ test("test_recorder_panel_when_stopped_with_discard_opened", async () => {
     useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 0 } });
   });
 
+  // 検証
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });

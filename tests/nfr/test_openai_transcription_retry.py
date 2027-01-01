@@ -30,7 +30,7 @@ REQUESTS_IN_TOTAL = 3
 
 
 def test_openai_transcription_retry(tmp_path: Path) -> None:
-    """一時的な失敗を上限まで送信し直し、それでも失敗したら EngineError にする（一時的な失敗は 500 が 3 回続く）。"""
+    """一時的な失敗を上限まで送信し直し、それでも失敗したら EngineError にする（一時的な失敗は 500 が 3 回続く）（異常系）。"""
     from voice_paste.integrations.openai.transcriber import OpenAITranscriber
 
     # 準備: 500 を返し続ける送信先と、待たない・上限をそのまま返す偽物

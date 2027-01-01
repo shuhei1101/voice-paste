@@ -26,8 +26,10 @@ beforeEach(() => {
 
 // 結果が無ければ、0 件と保存の上限を表示し、一覧を表示しない（正常系）
 test("test_results_section_when_empty", () => {
+  // 実行
   renderWithProviders(<ResultsSection />);
 
+  // 検証
   expect(screen.getByText("結果 0 件")).toBeInTheDocument();
   expect(screen.getByText("最大 10 件・保存 7 日")).toBeInTheDocument();
   expect(screen.queryByRole("list")).toBeNull();
@@ -35,10 +37,13 @@ test("test_results_section_when_empty", () => {
 
 // 結果の件数と、件数分の一覧を表示する（正常系）
 test("test_results_section", () => {
+  // 準備
   useTranscriptionStore.setState({ results: [entry("j1", "一つ目"), entry("j2", "二つ目")] });
 
+  // 実行
   renderWithProviders(<ResultsSection />);
 
+  // 検証
   expect(screen.getByText("2 件・最大 10 件・保存 7 日")).toBeInTheDocument();
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
@@ -60,15 +65,18 @@ test("test_results_section_region_names", () => {
 
 // 確認で削除を選択したら、対象の結果のみを削除してダイアログを閉じる（正常系）
 test("test_results_section_delete", async () => {
+  // 準備
   useTranscriptionStore.setState({ results: [entry("j1", "一つ目"), entry("j2", "二つ目")] });
   const user = userEvent.setup();
   renderWithProviders(<ResultsSection />);
 
+  // 実行
   const [firstDelete] = screen.getAllByRole("button", { name: "この結果を削除" });
   await user.click(firstDelete as HTMLElement);
   await screen.findByRole("dialog", { name: "結果を削除しますか" });
   await user.click(screen.getByRole("button", { name: "削除" }));
 
+  // 検証
   expect(useTranscriptionStore.getState().results.map((r) => r.jobId)).toEqual(["j2"]);
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();

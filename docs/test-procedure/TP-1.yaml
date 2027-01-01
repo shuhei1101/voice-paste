@@ -260,12 +260,14 @@ layers:
       - ESLint: Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props
       - ESLint: `style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること
       - ESLint: テストの直前の行に、末尾が（正常系）か（異常系）のコメントがあること
+      - ESLint: テストの関数内が、準備・実行・検証の順のコメントで区切られていること
       - Stylelint: CSS Modules の色・px の直書きとテーマに無い CSS 変数
 
       コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）と、
       テーマの CSS 変数の一覧（`frontend/theme.gen.css`）が再生成したものと同じかを確認する。
       GitHub Actions の workflow のファイルは actionlint で検査する。
       Python のコードは ruff で整形と lint を、basedpyright で型を検査する。
+      Python のテスト関数の docstring の 1 行目が（正常系）か（異常系）で終わることを `tests/support/function_format.py` で検査する。
       Haas の文字起こしのサーバーは `-p haas_server` で `haas_server/pyproject.toml` の設定で検査する。
       basedpyright は、コミットしたベースライン（`.basedpyright/baseline.json`・`haas_server/.basedpyright/baseline.json`）のコピーへ、
       `--writebaseline --baselinefile {コピー}` で今の違反を書き出し、
@@ -294,6 +296,7 @@ layers:
         actionlint || rc=1
         uv run --frozen ruff format --check . || rc=1
         uv run --frozen ruff check . || rc=1
+        uv run --frozen python -m tests.support.function_format || rc=1
         for p in . haas_server; do
           b="$p/.basedpyright/baseline.json"; t=$(mktemp -d)
           if [ -f "$b" ]; then cp "$b" "$t/baseline.json"; fi
@@ -314,6 +317,7 @@ layers:
 
       `actionlint` は違反の行を出して終了コード 1。
       `ruff format --check` は整形が要るファイルを、`ruff check` は違反の行を、`basedpyright` はベースラインに無い型の違反の行を出して終了コード 1。
+      `tests.support.function_format` は違反しているテスト関数の行を標準エラーに出して終了コード 1。
       書き出したコピーがコミットしたベースラインと違う（違反が増えた・修正したのに書き出していない）と、そのファイル名を出して終了コード 1。
       全件実行は全ての検査を最後まで回し、1 つでも失敗したら終了コード 1
     location: local

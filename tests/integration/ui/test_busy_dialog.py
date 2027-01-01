@@ -51,7 +51,7 @@ def _shown_dialog(reason: str | None = None) -> QMessageBox:
 
 
 def test_busy_dialog_visible_when_busy(make_ui: Callable[..., Ui]) -> None:
-    """busy の知らせを受けたとき、ダイアログを出す（表示条件）。"""
+    """busy の知らせを受けたとき、ダイアログを出す（表示条件）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -63,7 +63,7 @@ def test_busy_dialog_visible_when_busy(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_busy_dialog_properties() -> None:
-    """窓のタイトルは voice-paste で、「常に手前に表示」のモーダル。"""
+    """窓のタイトルは voice-paste で、「常に手前に表示」のモーダル（正常系）。"""
     # 実行
     dialog = _shown_dialog()
 
@@ -74,7 +74,7 @@ def test_busy_dialog_properties() -> None:
 
 
 def test_busy_dialog_when_shown_twice() -> None:
-    """既に出ていれば、もう 1 つは出さず前面に出すだけにする。"""
+    """既に出ていれば、もう 1 つは出さず前面に出すだけにする（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_API, show_busy_dialog
 
     # 準備
@@ -88,7 +88,7 @@ def test_busy_dialog_when_shown_twice() -> None:
 
 
 def test_busy_dialog_when_reopened() -> None:
-    """閉じた後は、次の知らせでまた出る。"""
+    """閉じた後は、次の知らせでまた出る（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_API, show_busy_dialog
 
     # 準備
@@ -106,7 +106,7 @@ def test_busy_dialog_when_reopened() -> None:
 
 
 def test_busy_title() -> None:
-    """始められないことを「録音を開始できませんでした」と伝える。"""
+    """始められないことを「録音を開始できませんでした」と伝える（正常系）。"""
     # 実行
     dialog = _shown_dialog()
 
@@ -133,7 +133,7 @@ BODY_AUDIO_FILE = (
 
 
 def test_busy_title_when_finishing() -> None:
-    """前の録音の終了の処理中でも、見出しは同じ。"""
+    """前の録音の終了の処理中でも、見出しは同じ（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_FINISHING
 
     # 実行
@@ -144,7 +144,7 @@ def test_busy_title_when_finishing() -> None:
 
 
 def test_busy_body() -> None:
-    """処理中の録音の入口が api なら、API の録音の処理中の理由と次にすることを伝える。"""
+    """処理中の録音の入口が api なら、API の録音の処理中の理由と次にすることを伝える（正常系）。"""
     # 実行
     dialog = _shown_dialog()
 
@@ -153,7 +153,7 @@ def test_busy_body() -> None:
 
 
 def test_busy_body_finishing() -> None:
-    """ホットキー・トレイの録音の確定後の処理中なら、前の録音の終了の処理中の理由と次にすることを伝える。"""
+    """ホットキー・トレイの録音の確定後の処理中なら、前の録音の終了の処理中の理由と次にすることを伝える（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_FINISHING
 
     # 実行
@@ -164,7 +164,7 @@ def test_busy_body_finishing() -> None:
 
 
 def test_busy_body_audio_file() -> None:
-    """トレイから指定した音声ファイルの処理中なら、音声ファイルの文字起こしの処理中の理由と次にすることを伝える。"""
+    """トレイから指定した音声ファイルの処理中なら、音声ファイルの文字起こしの処理中の理由と次にすることを伝える（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_AUDIO_FILE
 
     # 実行
@@ -180,7 +180,7 @@ def test_busy_body_audio_file() -> None:
     ids=["api", "finishing", "audio_file"],
 )
 def test_busy_body_when_notified(make_ui: Callable[..., Ui], reason: str, body: str) -> None:
-    """busy の知らせの理由（detail）に合わせた本文を出す。"""
+    """busy の知らせの理由（detail）に合わせた本文を出す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -194,7 +194,7 @@ def test_busy_body_when_notified(make_ui: Callable[..., Ui], reason: str, body: 
 
 
 def test_busy_body_when_shown_twice_with_other_reason() -> None:
-    """既に出ているときに別の理由で知らせを受けたら、本文を今の理由に替える。"""
+    """既に出ているときに別の理由で知らせを受けたら、本文を今の理由に替える（正常系）。"""
     from voice_paste.ui.windows.busy_dialog import BUSY_REASON_FINISHING, show_busy_dialog
 
     # 準備
@@ -213,7 +213,7 @@ def test_busy_body_when_shown_twice_with_other_reason() -> None:
 
 
 def test_close_button_label() -> None:
-    """閉じるボタンは「閉じる」で、最初のフォーカス（既定のボタン）を置く。"""
+    """閉じるボタンは「閉じる」で、最初のフォーカス（既定のボタン）を置く（正常系）。"""
     # 実行
     dialog = _shown_dialog()
 
@@ -224,7 +224,7 @@ def test_close_button_label() -> None:
 
 
 def test_close_button_action() -> None:
-    """閉じるボタンを押すと、ダイアログを閉じる。"""
+    """閉じるボタンを押すと、ダイアログを閉じる（正常系）。"""
     # 準備
     dialog = _shown_dialog()
 
@@ -237,7 +237,7 @@ def test_close_button_action() -> None:
 
 @pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Escape], ids=["enter", "escape"])
 def test_busy_dialog_closes_by_key(key: Qt.Key) -> None:
-    """Enter・Esc でも閉じる。"""
+    """Enter・Esc でも閉じる（正常系）。"""
     # 準備
     dialog = _shown_dialog()
 

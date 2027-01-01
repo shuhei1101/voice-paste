@@ -86,7 +86,7 @@ def _find_field(window: QWidget, key: str) -> QWidget | None:
 
 
 def test_output_extensibility(tmp_path: Path, qapp: QApplication) -> None:
-    """試しの出力先を OUTPUTS の並びへの登録だけで追加すると、設定の読み書き・確定のホットキー・設定画面の欄・録音の画面のボタン・届けに乗る。"""
+    """試しの出力先を OUTPUTS の並びへの登録だけで追加すると、設定の読み書き・確定のホットキー・設定画面の欄・録音の画面のボタン・届けに乗る（正常系）。"""
     # 準備: OUTPUTS の後ろに試しの出力先を追加した一覧から、main.py と同じ手順で設定のモデルを組む
     trial = OutputSpec(
         id=TRIAL_ID,

@@ -58,7 +58,7 @@ def test_web_response_time(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """本文が 99,000,000 バイトの音声の受け付けが、5 回とも 202 で、最大が決定値（66 秒）以内に返る（実機）。"""
+    """本文が 99,000,000 バイトの音声の受け付けが、5 回とも 202 で、最大が決定値（66 秒）以内に返る（正常系）。"""
     # 準備
     stub_transcription(monkeypatch, STUB_TEXT)
     app = start_inprocess(

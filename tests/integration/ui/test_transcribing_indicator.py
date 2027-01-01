@@ -163,7 +163,7 @@ def _advance(indicator: TranscribingIndicator, clock: FakeClock, seconds: float)
 def test_transcribing_indicator_visible_when(
     make_ui: Callable[..., Ui], entry: str, state: str, hide_window: bool, shown: bool
 ) -> None:
-    """ホットキー・トレイ・音声ファイルの録音セッションが transcribing か delivering の間だけ出る。画面を出さない設定（音声ファイルを除く）・API の録音では出さない（表示条件）。"""
+    """ホットキー・トレイ・音声ファイルの録音セッションが transcribing か delivering の間だけ出る。画面を出さない設定（音声ファイルを除く）・API の録音では出さない（表示条件）（正常系）。"""
     # 準備
     ui = make_ui(make_settings(recording=dict(hide_window=hide_window)))
 
@@ -175,7 +175,7 @@ def test_transcribing_indicator_visible_when(
 
 
 def test_transcribing_indicator_visible_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """届けた・結果が空で待機中に戻ると閉じる。"""
+    """届けた・結果が空で待機中に戻ると閉じる（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "transcribing")
@@ -191,7 +191,7 @@ def test_transcribing_indicator_visible_when_idle(make_ui: Callable[..., Ui]) ->
 def test_transcribing_indicator_does_not_take_focus(
     make_ui: Callable[..., Ui], topmost: bool
 ) -> None:
-    """フォーカスを取らない（貼り付け先の入力欄からフォーカスを奪わない）。ui.topmost がオンなら最前面に残す。"""
+    """フォーカスを取らない（貼り付け先の入力欄からフォーカスを奪わない）。ui.topmost がオンなら最前面に残す（正常系）。"""
     # 準備
     ui = make_ui(make_settings(ui=dict(topmost=topmost)))
 
@@ -209,7 +209,7 @@ def test_transcribing_indicator_does_not_take_focus(
 
 
 def test_transcribing_indicator_position(make_ui: Callable[..., Ui]) -> None:
-    """録音の画面と同じ位置に出る（左上の位置なら、2 つの窓の左上が同じ）。"""
+    """録音の画面と同じ位置に出る（左上の位置なら、2 つの窓の左上が同じ）（正常系）。"""
     # 準備
     ui = make_ui(make_settings(ui=dict(position="top-left")))
 
@@ -222,7 +222,7 @@ def test_transcribing_indicator_position(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_transcribing_indicator_position_when_at(make_ui: Callable[..., Ui]) -> None:
-    """座標を渡されたら、その座標に出る。"""
+    """座標を渡されたら、その座標に出る（正常系）。"""
     # 実行
     ui = make_ui()
     ui.indicator.open(at=QPoint(300, 200))
@@ -232,7 +232,7 @@ def test_transcribing_indicator_position_when_at(make_ui: Callable[..., Ui]) -> 
 
 
 def test_transcribing_indicator_position_when_not_moved(make_ui: Callable[..., Ui]) -> None:
-    """録音の画面を動かしていない回は、設定の位置（右下は作業領域の右下から 24px）に出る。"""
+    """録音の画面を動かしていない回は、設定の位置（右下は作業領域の右下から 24px）に出る（正常系）。"""
     # 準備
     ui = make_ui(make_settings(ui=dict(position="bottom-right")))
     ui.notify_state("hotkey", "recording")
@@ -250,7 +250,7 @@ def test_transcribing_indicator_position_when_not_moved(make_ui: Callable[..., U
 def test_transcribing_indicator_position_when_only_pressed(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """録音の画面の見出しの行を押しただけで動かしていない回も、設定の位置に出る。"""
+    """録音の画面の見出しの行を押しただけで動かしていない回も、設定の位置に出る（正常系）。"""
     # 準備
     ui = make_ui(make_settings(ui=dict(position="bottom-right")))
     ui.notify_state("hotkey", "recording")
@@ -267,7 +267,7 @@ def test_transcribing_indicator_position_when_only_pressed(
 def test_transcribing_indicator_position_when_moved(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """録音の画面を動かした回は、確定した時点の録音の画面の位置に出る。"""
+    """録音の画面を動かした回は、確定した時点の録音の画面の位置に出る（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -286,7 +286,7 @@ def test_transcribing_indicator_position_when_moved(
 def test_transcribing_indicator_position_when_moved_and_hidden(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """動かして隠したまま確定した回は、隠す前の位置に出る。"""
+    """動かして隠したまま確定した回は、隠す前の位置に出る（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -306,7 +306,7 @@ def test_transcribing_indicator_position_when_moved_and_hidden(
 def test_transcribing_indicator_position_when_next_recording(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """動かした位置はその回だけ使い、次の回の文字起こし中の表示は設定の位置に出る。"""
+    """動かした位置はその回だけ使い、次の回の文字起こし中の表示は設定の位置に出る（正常系）。"""
     # 準備
     ui = make_ui(make_settings(ui=dict(position="bottom-right")))
     ui.notify_state("hotkey", "recording")
@@ -328,7 +328,7 @@ def test_transcribing_indicator_position_when_next_recording(
 
 
 def test_state_label(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """文字起こし中であることを、文字（文字起こし中）で出す。"""
+    """文字起こし中であることを、文字（文字起こし中）で出す（正常系）。"""
     indicator, _ = clocked
 
     # 検証
@@ -336,7 +336,7 @@ def test_state_label(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
 
 
 def test_paste_hint(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """貼り付けて送信で確定した回は、貼り付けたい場所にカーソルを合わせるよう案内する。"""
+    """貼り付けて送信で確定した回は、貼り付けたい場所にカーソルを合わせるよう案内する（正常系）。"""
     indicator, _ = clocked
 
     # 実行
@@ -361,7 +361,7 @@ def test_paste_hint(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
     ],
 )
 def test_paste_hint_when_output(make_ui: Callable[..., Ui], output_id: str, hint: str) -> None:
-    """今の出力先で何が起きるかを案内する。貼り付けて送信・貼り付けのみは貼り付ける場所の案内、コピーのみはクリップボードへコピーする案内。"""
+    """今の出力先で何が起きるかを案内する。貼り付けて送信・貼り付けのみは貼り付ける場所の案内、コピーのみはクリップボードへコピーする案内（正常系）。"""
     # 実行
     ui = _opened(make_ui, output_id=output_id)
 
@@ -372,7 +372,7 @@ def test_paste_hint_when_output(make_ui: Callable[..., Ui], output_id: str, hint
 
 
 def test_paste_hint_when_switched(make_ui: Callable[..., Ui]) -> None:
-    """出力先を切り替えると、案内の文を切り替えた先の文に変える。"""
+    """出力先を切り替えると、案内の文を切り替えた先の文に変える（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_and_send")
 
@@ -390,7 +390,7 @@ def test_paste_hint_when_switched(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_paste_hint_when_preset(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した録音では、案内を出さない（プリセットはカーソルを合わせた場所へ貼らない）。"""
+    """カスタムプリセットで確定した録音では、案内を出さない（プリセットはカーソルを合わせた場所へ貼らない）（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
@@ -401,7 +401,7 @@ def test_paste_hint_when_preset(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_paste_hint_when_reopened_after_preset(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した回の次の、固定の出力先で確定した回では、案内を出し直す。"""
+    """カスタムプリセットで確定した回の次の、固定の出力先で確定した回では、案内を出し直す（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
@@ -421,7 +421,7 @@ def test_paste_hint_when_reopened_after_preset(make_ui: Callable[..., Ui]) -> No
 
 
 def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
-    """見出しの行に、左端のつかむマーカーと状態の表示を並べる。"""
+    """見出しの行に、左端のつかむマーカーと状態の表示を並べる（正常系）。"""
     from voice_paste.ui.windows.window_parts import GripIcon
 
     # 実行
@@ -434,7 +434,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_head_row_cursor(make_ui: Callable[..., Ui]) -> None:
-    """行にかざすと、カーソルが移動の形状になる。"""
+    """行にかざすと、カーソルが移動の形状になる（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -446,7 +446,7 @@ def test_head_row_cursor(make_ui: Callable[..., Ui]) -> None:
 def test_head_row_action(
     make_ui: Callable[..., Ui], system_move: MagicMock, label: str | None
 ) -> None:
-    """行のどこをつかんでも（状態の表示の上を含む）、窓の移動を OS に任せる（ドラッグで窓を動かす）。"""
+    """行のどこをつかんでも（状態の表示の上を含む）、窓の移動を OS に任せる（ドラッグで窓を動かす）（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     row = find(ui.indicator, QWidget, "head_row")
@@ -465,7 +465,7 @@ def test_head_row_action(
 def test_head_row_action_does_not_stop_time(
     clocked: tuple[TranscribingIndicator, FakeClock], system_move: MagicMock
 ) -> None:
-    """動かしている間も文字起こしと経過は止めない（経過の表示は更新され、窓は出たまま）。"""
+    """動かしている間も文字起こしと経過は止めない（経過の表示は更新され、窓は出たまま）（正常系）。"""
     indicator, clock = clocked
     row = find(indicator, QWidget, "head_row")
 
@@ -485,7 +485,7 @@ def test_head_row_action_does_not_stop_time(
 
 
 def test_output_heading(make_ui: Callable[..., Ui]) -> None:
-    """今の出力先と切り替えの並びの見出し「出力先」を、常に出す。"""
+    """今の出力先と切り替えの並びの見出し「出力先」を、常に出す（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -496,7 +496,7 @@ def test_output_heading(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_output_heading_when_preset(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した回も、見出し「出力先」を出す。"""
+    """カスタムプリセットで確定した回も、見出し「出力先」を出す（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
@@ -510,7 +510,7 @@ def test_output_heading_when_preset(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_audio_file_name_when_audio_file(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
-    """トレイから指定した音声ファイルの録音セッションでは、フォルダのパスを除いたファイル名を見出しの下に 1 行で出し、ヒントに全体を出す。"""
+    """トレイから指定した音声ファイルの録音セッションでは、フォルダのパスを除いたファイル名を見出しの下に 1 行で出し、ヒントに全体を出す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -527,7 +527,7 @@ def test_audio_file_name_when_audio_file(make_ui: Callable[..., Ui], tmp_path: P
 
 
 def test_audio_file_name_when_long(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
-    """窓の幅に収まらない名前は末尾を「…」で省き、ヒントに全体を出す（窓は広げない）。"""
+    """窓の幅に収まらない名前は末尾を「…」で省き、ヒントに全体を出す（窓は広げない）（正常系）。"""
     # 準備
     ui = make_ui()
     name = "とても長い名前の音声ファイル" * 8 + ".wav"
@@ -546,7 +546,7 @@ def test_audio_file_name_when_long(make_ui: Callable[..., Ui], tmp_path: Path) -
 
 @pytest.mark.parametrize("entry", ["hotkey", "tray"])
 def test_audio_file_name_when_recording_session(make_ui: Callable[..., Ui], entry: str) -> None:
-    """録音の文字起こしでは、ファイル名の行を出さない。"""
+    """録音の文字起こしでは、ファイル名の行を出さない（正常系）。"""
     # 実行
     ui = make_ui()
     ui.notify_state(entry, "transcribing", output_id="paste_only")
@@ -556,7 +556,7 @@ def test_audio_file_name_when_recording_session(make_ui: Callable[..., Ui], entr
 
 
 def test_audio_file_name_when_reopened(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
-    """音声ファイルの回の後の録音の回では、ファイル名の行を隠す。"""
+    """音声ファイルの回の後の録音の回では、ファイル名の行を隠す（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state(
@@ -575,7 +575,7 @@ def test_audio_file_name_when_reopened(make_ui: Callable[..., Ui], tmp_path: Pat
 
 
 def test_switch_buttons_when_all_on(make_ui: Callable[..., Ui]) -> None:
-    """オンの固定の出力先ごとに、設定の並びで 1 つずつ出し、名前の下にその出力先のホットキーを出す。"""
+    """オンの固定の出力先ごとに、設定の並びで 1 つずつ出し、名前の下にその出力先のホットキーを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -587,7 +587,7 @@ def test_switch_buttons_when_all_on(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_buttons_when_some_off(make_ui: Callable[..., Ui]) -> None:
-    """オフの出力先のボタンは出さない。"""
+    """オフの出力先のボタンは出さない（正常系）。"""
     # 実行
     ui = _opened(
         make_ui,
@@ -607,7 +607,7 @@ def test_switch_buttons_when_some_off(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_buttons_order(make_ui: Callable[..., Ui]) -> None:
-    """ボタンは、設定の並びで、左から右へ並べる。"""
+    """ボタンは、設定の並びで、左から右へ並べる（正常系）。"""
     # 実行
     ui = _opened(
         make_ui,
@@ -651,7 +651,7 @@ def test_switch_buttons_width(
     show_hotkeys: bool,
     widen_px: int,
 ) -> None:
-    """ボタンは等しい幅で横に並べる。"""
+    """ボタンは等しい幅で横に並べる（正常系）。"""
     # 準備: ホットキーを出す設定と出さない設定の両方で、明るい組のテーマを当てて開く
     apply_theme_to_app("light")
     ui = _opened(make_ui, _settings(ui=dict(transcribing_show_hotkeys=show_hotkeys)))
@@ -668,7 +668,7 @@ def test_switch_buttons_width(
 
 @pytest.mark.parametrize("output_id", OUTPUT_IDS)
 def test_switch_buttons_when_current(make_ui: Callable[..., Ui], output_id: str) -> None:
-    """今の出力先（確定で選んだもの）のボタンだけを選んだ状態にする。"""
+    """今の出力先（確定で選んだもの）のボタンだけを選んだ状態にする（正常系）。"""
     # 実行
     ui = _opened(make_ui, output_id=output_id)
 
@@ -677,7 +677,7 @@ def test_switch_buttons_when_current(make_ui: Callable[..., Ui], output_id: str)
 
 
 def test_switch_button_badge_when_current(make_ui: Callable[..., Ui]) -> None:
-    """今の出力先のボタンだけ、右上の角に丸いマーカー（色だけで伝えない）を重ねる。"""
+    """今の出力先のボタンだけ、右上の角に丸いマーカー（色だけで伝えない）を重ねる（正常系）。"""
     from voice_paste.ui.style import theme_color
 
     # 実行
@@ -701,7 +701,7 @@ def test_switch_button_badge_when_current(make_ui: Callable[..., Ui]) -> None:
 def test_switch_button_badge_when_overhang(
     apply_theme_to_app: Callable[[str], None], make_ui: Callable[..., Ui], output_id: str
 ) -> None:
-    """今の出力先のボタンの丸いマーカーは、枠の右上の角から外（右と上の余白）へはみ出して置く。"""
+    """今の出力先のボタンの丸いマーカーは、枠の右上の角から外（右と上の余白）へはみ出して置く（正常系）。"""
     # 準備
     apply_theme_to_app("light")
 
@@ -732,7 +732,7 @@ def test_switch_button_badge_when_clear_of_text(
     show_hotkeys: bool,
     range_count: int,
 ) -> None:
-    """今の出力先のボタンの丸いマーカーは、名前とホットキーの文字に重ねない（ui.transcribing_show_hotkeys のどちらでも）。"""
+    """今の出力先のボタンの丸いマーカーは、名前とホットキーの文字に重ねない（ui.transcribing_show_hotkeys のどちらでも）（正常系）。"""
     # 準備
     apply_theme_to_app("light")
 
@@ -763,7 +763,7 @@ def test_switch_button_content_when_centered_in_frame(
     output_id: str,
     show_hotkeys: bool,
 ) -> None:
-    """ボタンの名前とホットキーは、右と上の余白（マーカーがはみ出す分）を除いた枠の中央に置く。"""
+    """ボタンの名前とホットキーは、右と上の余白（マーカーがはみ出す分）を除いた枠の中央に置く（正常系）。"""
     # 準備
     apply_theme_to_app("light")
 
@@ -783,7 +783,7 @@ def test_switch_button_content_when_centered_in_frame(
 
 
 def test_switch_buttons_when_preset(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した録音では、切り替えのボタンを出さない。"""
+    """カスタムプリセットで確定した録音では、切り替えのボタンを出さない（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
@@ -795,7 +795,7 @@ def test_switch_buttons_when_preset(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_buttons_when_reopened(make_ui: Callable[..., Ui]) -> None:
-    """次の録音で出し直すと、ボタンとマーカーをその回の確定した出力先で組み直す。"""
+    """次の録音で出し直すと、ボタンとマーカーをその回の確定した出力先で組み直す（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_and_send")
     ui.notify_output_changed("copy_only")
@@ -809,7 +809,7 @@ def test_switch_buttons_when_reopened(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_button_action(make_ui: Callable[..., Ui]) -> None:
-    """今の出力先でないボタンを押すと、その出力先の ID で届ける出力先の差し替えを頼む。押しただけではマーカーを動かさない（差し替えが通るまで）。"""
+    """今の出力先でないボタンを押すと、その出力先の ID で届ける出力先の差し替えを頼む。押しただけではマーカーを動かさない（差し替えが通るまで）（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_and_send")
 
@@ -822,7 +822,7 @@ def test_switch_button_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_button_action_when_current(make_ui: Callable[..., Ui]) -> None:
-    """今の出力先のボタンを押しても、何もしない（差し替えを頼まず、マーカーもそのまま）。"""
+    """今の出力先のボタンを押しても、何もしない（差し替えを頼まず、マーカーもそのまま）（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_only")
 
@@ -835,7 +835,7 @@ def test_switch_button_action_when_current(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_switch_button_action_when_output_changed(make_ui: Callable[..., Ui]) -> None:
-    """差し替えが通って output_changed を受けると、今の出力先のマーカーを切り替えた先のボタンへ移す。"""
+    """差し替えが通って output_changed を受けると、今の出力先のマーカーを切り替えた先のボタンへ移す（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_and_send")
 
@@ -855,7 +855,7 @@ def test_switch_button_action_when_output_changed(make_ui: Callable[..., Ui]) ->
 
 
 def test_switch_buttons_when_delivering(make_ui: Callable[..., Ui]) -> None:
-    """届け始めた後（delivering）の知らせでは、開き直さず、ボタンもマーカーも変えない。"""
+    """届け始めた後（delivering）の知らせでは、開き直さず、ボタンもマーカーも変えない（正常系）。"""
     # 準備
     ui = _opened(make_ui, output_id="paste_and_send")
     before = _switch_button(ui, "paste_and_send")
@@ -871,7 +871,7 @@ def test_switch_buttons_when_delivering(make_ui: Callable[..., Ui]) -> None:
 
 @pytest.mark.parametrize("output_id", OUTPUT_IDS)
 def test_switch_button_does_not_take_focus(make_ui: Callable[..., Ui], output_id: str) -> None:
-    """ボタンを押しても窓は前面（アクティブ）にならず、ボタンもフォーカスを取らない（貼り付け先のフォーカスは動かない）。"""
+    """ボタンを押しても窓は前面（アクティブ）にならず、ボタンもフォーカスを取らない（貼り付け先のフォーカスは動かない）（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -894,7 +894,7 @@ def test_switch_button_does_not_take_focus(make_ui: Callable[..., Ui], output_id
 def test_switch_buttons_when_transcribing_show_hotkeys_off(
     make_ui: Callable[..., Ui], output_id: str, name: str
 ) -> None:
-    """ui.transcribing_show_hotkeys がオフのとき、全てのボタンがホットキーを出さず、名前だけを出す。"""
+    """ui.transcribing_show_hotkeys がオフのとき、全てのボタンがホットキーを出さず、名前だけを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _settings(ui=dict(show_hotkeys=True, transcribing_show_hotkeys=False)))
 
@@ -905,7 +905,7 @@ def test_switch_buttons_when_transcribing_show_hotkeys_off(
 
 
 def test_switch_buttons_when_only_show_hotkeys_off(make_ui: Callable[..., Ui]) -> None:
-    """録音の画面の ui.show_hotkeys だけがオフでも、ui.transcribing_show_hotkeys がオンなら全てのボタンがホットキーを出す。"""
+    """録音の画面の ui.show_hotkeys だけがオフでも、ui.transcribing_show_hotkeys がオンなら全てのボタンがホットキーを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _settings(ui=dict(show_hotkeys=False, transcribing_show_hotkeys=True)))
 
@@ -917,7 +917,7 @@ def test_switch_buttons_when_only_show_hotkeys_off(make_ui: Callable[..., Ui]) -
 def test_switch_buttons_when_transcribing_show_hotkeys_off_then_reopened(
     make_ui: Callable[..., Ui],
 ) -> None:
-    """ui.transcribing_show_hotkeys を切り替えた後に出す文字起こし中の表示から、ボタンの出し方が変わる（再起動は要らない）。"""
+    """ui.transcribing_show_hotkeys を切り替えた後に出す文字起こし中の表示から、ボタンの出し方が変わる（再起動は要らない）（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     assert _name_and_key(_switch_button(ui, "copy_only"))[1] is not None
@@ -936,7 +936,7 @@ def test_switch_buttons_when_transcribing_show_hotkeys_off_then_reopened(
 def test_switch_buttons_when_hotkey_empty(
     apply_theme_to_app: Callable[[str], None], make_ui: Callable[..., Ui]
 ) -> None:
-    """ホットキーが空の出力先は名前だけのボタンにし、同じ行のボタンと高さを揃えて、名前を上下の中央に置く。"""
+    """ホットキーが空の出力先は名前だけのボタンにし、同じ行のボタンと高さを揃えて、名前を上下の中央に置く（正常系）。"""
     # 準備
     apply_theme_to_app("light")
 
@@ -965,7 +965,7 @@ def test_switch_buttons_when_hotkey_empty(
 def test_switch_buttons_fit_window(
     apply_theme_to_app: Callable[[str], None], make_ui: Callable[..., Ui]
 ) -> None:
-    """切り替えのボタンを出す回の窓は、ボタンが名前とホットキーを省かずに収まる幅（380px 以上）にする。"""
+    """切り替えのボタンを出す回の窓は、ボタンが名前とホットキーを省かずに収まる幅（380px 以上）にする（正常系）。"""
     # 準備
     apply_theme_to_app("light")
 
@@ -988,7 +988,7 @@ def test_switch_buttons_fit_window(
 def test_transcribing_indicator_width_when_preset(
     apply_theme_to_app: Callable[[str], None], make_ui: Callable[..., Ui]
 ) -> None:
-    """カスタムプリセットで確定した回は、切り替えのボタンを出さないので、380px の幅にしない。"""
+    """カスタムプリセットで確定した回は、切り替えのボタンを出さないので、380px の幅にしない（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
@@ -1005,7 +1005,7 @@ def test_transcribing_indicator_width_when_preset(
 
 
 def test_preset_label_when_preset(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した録音で、確定したプリセットのタイトルを出す。"""
+    """カスタムプリセットで確定した録音で、確定したプリセットのタイトルを出す（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 実行
@@ -1018,7 +1018,7 @@ def test_preset_label_when_preset(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_label_when_fixed_output(make_ui: Callable[..., Ui]) -> None:
-    """固定の出力先で確定した録音では、プリセットの名前を出さない。"""
+    """固定の出力先で確定した録音では、プリセットの名前を出さない（正常系）。"""
     # 実行
     ui = _opened(make_ui, output_id="paste_and_send")
 
@@ -1027,7 +1027,7 @@ def test_preset_label_when_fixed_output(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_label_when_output_changed(make_ui: Callable[..., Ui]) -> None:
-    """カスタムプリセットで確定した録音は切り替えを受けず、output_changed を受けても名前だけのまま。"""
+    """カスタムプリセットで確定した録音は切り替えを受けず、output_changed を受けても名前だけのまま（正常系）。"""
     from voice_paste.features.outputs.browser.settings import BrowserPreset
 
     # 準備
@@ -1045,7 +1045,7 @@ def test_preset_label_when_output_changed(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_progress_bar_when_no_progress(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """最初の区間の終わりが届くまでは、進みのバーを出さない（回るマーカーだけ）。"""
+    """最初の区間の終わりが届くまでは、進みのバーを出さない（回るマーカーだけ）（正常系）。"""
     indicator, _ = clocked
 
     # 検証
@@ -1053,7 +1053,7 @@ def test_progress_bar_when_no_progress(clocked: tuple[TranscribingIndicator, Fak
 
 
 def test_progress_bar_when_progressed(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """最初の区間の終わりが届いたら、整数の %（62）で出す。"""
+    """最初の区間の終わりが届いたら、整数の %（62）で出す（正常系）。"""
     indicator, _ = clocked
 
     # 実行
@@ -1066,7 +1066,7 @@ def test_progress_bar_when_progressed(clocked: tuple[TranscribingIndicator, Fake
 
 
 def test_progress_bar_when_reopened(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """次の録音で出し直すと、進みを隠して 0 から始める。"""
+    """次の録音で出し直すと、進みを隠して 0 から始める（正常系）。"""
     indicator, _ = clocked
     indicator.set_progress(3.1, 5.0)
 
@@ -1083,7 +1083,7 @@ def test_progress_bar_when_reopened(clocked: tuple[TranscribingIndicator, FakeCl
 def test_progress_bar_when_progress_not_reported(
     clocked_without_progress: tuple[TranscribingIndicator, FakeClock],
 ) -> None:
-    """エンジンが OpenAI API のとき（進みを知らせない）は、時間が経っても進みのバーを出さない（回るマーカーだけ）。"""
+    """エンジンが OpenAI API のとき（進みを知らせない）は、時間が経っても進みのバーを出さない（回るマーカーだけ）（正常系）。"""
     indicator, clock = clocked_without_progress
 
     # 実行
@@ -1097,7 +1097,7 @@ def test_progress_bar_when_progress_not_reported(
 
 
 def test_time_label_when_no_progress(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """残りが分かるまでは「経過 1.4 秒 残りを計っています」と出す。"""
+    """残りが分かるまでは「経過 1.4 秒 残りを計っています」と出す（正常系）。"""
     indicator, clock = clocked
 
     # 実行
@@ -1109,7 +1109,7 @@ def test_time_label_when_no_progress(clocked: tuple[TranscribingIndicator, FakeC
 
 
 def test_time_label_when_progressed(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """経過と残りの時間・全体の時間を「経過 3.0 秒 残り 2 秒 / 5 秒」の形式で出す。"""
+    """経過と残りの時間・全体の時間を「経過 3.0 秒 残り 2 秒 / 5 秒」の形式で出す（正常系）。"""
     indicator, clock = clocked
 
     # 実行
@@ -1121,7 +1121,7 @@ def test_time_label_when_progressed(clocked: tuple[TranscribingIndicator, FakeCl
 
 
 def test_time_label_when_over_one_minute(clocked: tuple[TranscribingIndicator, FakeClock]) -> None:
-    """1 分以上は「3 分 06 秒」の形式で出す。"""
+    """1 分以上は「3 分 06 秒」の形式で出す（正常系）。"""
     indicator, clock = clocked
 
     # 実行（経過 186 秒、進み 1/2、全体 372 秒）
@@ -1144,7 +1144,7 @@ def test_transcribing_indicator_colors_when_theme(
     apply_theme_to_app: Callable[[str], None],
     theme: Literal["light", "dark"],
 ) -> None:
-    """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（録音の画面と同じ。* は ui.theme で決まる明暗）。"""
+    """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（録音の画面と同じ。* は ui.theme で決まる明暗）（正常系）。"""
     from voice_paste.ui.style import load_tokens
 
     # 準備
@@ -1164,7 +1164,7 @@ def test_transcribing_indicator_colors_when_theme(
 def test_time_label_when_progress_not_reported(
     clocked_without_progress: tuple[TranscribingIndicator, FakeClock],
 ) -> None:
-    """エンジンが OpenAI API のときは、残りを見積もらず「経過 1.4 秒」だけを出す。"""
+    """エンジンが OpenAI API のときは、残りを見積もらず「経過 1.4 秒」だけを出す（正常系）。"""
     indicator, clock = clocked_without_progress
 
     # 実行
@@ -1177,7 +1177,7 @@ def test_time_label_when_progress_not_reported(
 def test_time_label_when_progress_not_reported_over_one_minute(
     clocked_without_progress: tuple[TranscribingIndicator, FakeClock],
 ) -> None:
-    """エンジンが OpenAI API のときも、1 分以上は「経過 3 分 06 秒」の形式で出す。"""
+    """エンジンが OpenAI API のときも、1 分以上は「経過 3 分 06 秒」の形式で出す（正常系）。"""
     indicator, clock = clocked_without_progress
 
     # 実行

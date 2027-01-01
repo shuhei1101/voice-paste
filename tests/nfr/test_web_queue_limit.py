@@ -45,7 +45,7 @@ def test_web_queue_limit(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """終わっていないジョブが 10 件あるとき次の受け付けは 503 になり、エンジンを放して 1 件終わると次の受け付けが 202 になる（実機）。"""
+    """終わっていないジョブが 10 件あるとき次の受け付けは 503 になり、エンジンを放して 1 件終わると次の受け付けが 202 になる（異常系）。"""
     # 準備
     stub = stub_transcription(monkeypatch, STUB_TEXT)
     stub.hold()

@@ -52,21 +52,27 @@ afterEach(() => {
 
 // 待機中の結果の状態を 2 秒ごとに取得し、完了を反映する（正常系）
 test("test_use_result_polling", async () => {
+  // 準備
   useTranscriptionStore.setState({ results: [entry("j1", "queued")] });
   vi.mocked(fetchJobStatus).mockResolvedValue(job("j1", "done"));
   renderHookWithProviders(() => {
     useResultPolling();
   });
 
+  // 実行
   await advance(1999);
+  // 検証
   expect(fetchJobStatus).not.toHaveBeenCalled();
 
+  // 実行
   await advance(1);
+  // 検証
   expect(useTranscriptionStore.getState().results[0]?.state).toBe("done");
 });
 
 // 1 件の取得がサーバーのエラーになっても、状態を維持してほかの結果を更新する（異常系）
 test("test_use_result_polling_when_server_error", async () => {
+  // 準備
   useTranscriptionStore.setState({ results: [entry("j1", "queued"), entry("j2", "queued")] });
   vi.mocked(fetchJobStatus).mockImplementation((jobId: string) =>
     jobId === "j1" ? Promise.reject(new ApiError(503)) : Promise.resolve(job("j2", "running")),
@@ -75,8 +81,10 @@ test("test_use_result_polling_when_server_error", async () => {
     useResultPolling();
   });
 
+  // 実行
   await advance(2000);
 
+  // 検証
   const [first, second] = useTranscriptionStore.getState().results;
   expect(first?.state).toBe("queued");
   expect(second?.state).toBe("running");
@@ -84,12 +92,15 @@ test("test_use_result_polling_when_server_error", async () => {
 
 // 終わっていない結果が無ければ、状態を取得しない（正常系）
 test("test_use_result_polling_when_no_pending", async () => {
+  // 準備
   useTranscriptionStore.setState({ results: [entry("j1", "done")] });
   renderHookWithProviders(() => {
     useResultPolling();
   });
 
+  // 実行
   await advance(4000);
 
+  // 検証
   expect(fetchJobStatus).not.toHaveBeenCalled();
 });

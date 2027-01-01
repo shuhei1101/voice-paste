@@ -4,6 +4,7 @@ import boundaries from "eslint-plugin-boundaries";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+import { requireTestSections } from "./frontend/src/testing/require-test-sections.ts";
 import { requireTestSummary } from "./frontend/src/testing/require-test-summary.ts";
 
 /** 余白の style props の名前（`m`・`mt`・`px`・`pis` など） */
@@ -123,9 +124,11 @@ export default defineConfig(
     },
   },
   {
-    // テストの直前に、概要と正常系・異常系の区分を持つコメントを必須にする
+    // テストの直前の、概要と正常系・異常系の区分を持つコメントと、関数内の区切りのコメントを必須にする
     files: ["frontend/**/*.test.{ts,tsx}"],
-    plugins: { local: { rules: { "require-test-summary": requireTestSummary } } },
-    rules: { "local/require-test-summary": "error" },
+    plugins: {
+      local: { rules: { "require-test-sections": requireTestSections, "require-test-summary": requireTestSummary } },
+    },
+    rules: { "local/require-test-sections": "error", "local/require-test-summary": "error" },
   },
 );

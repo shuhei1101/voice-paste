@@ -27,8 +27,10 @@ afterEach(() => {
 
 // 用語集のプリセットの一覧を 1 回取得して返却する（正常系）
 test("test_glossary_presets_query_options", async () => {
+  // 実行
   const { result } = renderHookWithProviders(() => useQuery(glossaryPresetsQueryOptions()));
 
+  // 検証
   await waitFor(() => {
     expect(result.current.data).toEqual({ presets: ["会議"], active: "会議" });
   });
@@ -37,8 +39,10 @@ test("test_glossary_presets_query_options", async () => {
 
 // エンジンの情報を取得して返却する（正常系）
 test("test_engine_query_options", async () => {
+  // 実行
   const { result } = renderHookWithProviders(() => useQuery(engineQueryOptions()));
 
+  // 検証
   await waitFor(() => {
     expect(result.current.data?.supports_diarize).toBe(true);
   });
@@ -46,13 +50,16 @@ test("test_engine_query_options", async () => {
 
 // 無効化したら、用語集のプリセットの一覧を再取得する（正常系）
 test("test_invalidate_glossary_presets", async () => {
+  // 準備
   const { result, queryClient } = renderHookWithProviders(() => useQuery(glossaryPresetsQueryOptions()));
   await waitFor(() => {
     expect(result.current.isSuccess).toBe(true);
   });
 
+  // 実行
   await invalidateGlossaryPresets(queryClient);
 
+  // 検証
   await waitFor(() => {
     expect(fetchGlossaryPresets).toHaveBeenCalledTimes(2);
   });

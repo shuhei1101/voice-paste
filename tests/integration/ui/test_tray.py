@@ -78,7 +78,7 @@ def opened_urls(monkeypatch: pytest.MonkeyPatch) -> list[QUrl]:
     ],
 )
 def test_tray_icon_and_tooltip(make_ui: Callable[..., Ui], state: str, name: str) -> None:
-    """状態ごとに同梱した画像を出し分け、ヒントに「voice-paste: {状態}」を出す。"""
+    """状態ごとに同梱した画像を出し分け、ヒントに「voice-paste: {状態}」を出す（異常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -93,7 +93,7 @@ def test_tray_icon_and_tooltip(make_ui: Callable[..., Ui], state: str, name: str
 
 
 def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
-    """状態の変化の知らせで、待機中・録音中・文字起こし中のアイコンとヒントに替わる。"""
+    """状態の変化の知らせで、待機中・録音中・文字起こし中のアイコンとヒントに替わる（正常系）。"""
     # 準備
     ui = make_ui()
     tooltips: list[str] = []
@@ -122,7 +122,7 @@ def test_tray_icon_when_session_changes(make_ui: Callable[..., Ui]) -> None:
     [("recording", "録音中"), ("transcribing", "文字起こし中")],
 )
 def test_tray_icon_when_api_session(make_ui: Callable[..., Ui], state: str, tooltip: str) -> None:
-    """API から始めた録音の間も、トレイのアイコンが録音中か文字起こし中を示す。"""
+    """API から始めた録音の間も、トレイのアイコンが録音中か文字起こし中を示す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -134,7 +134,7 @@ def test_tray_icon_when_api_session(make_ui: Callable[..., Ui], state: str, tool
 
 
 def test_tray_icon_when_failed(make_ui: Callable[..., Ui]) -> None:
-    """文字起こしのエンジンを準備できなかった起動では、次の起動まで失敗のまま続く。"""
+    """文字起こしのエンジンを準備できなかった起動では、次の起動まで失敗のまま続く（異常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -149,7 +149,7 @@ def test_tray_icon_when_failed(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_tray_icon_left_click(make_ui: Callable[..., Ui]) -> None:
-    """左クリック（既定の操作）は「録音を開始」と同じ。押せないときは何もしない。"""
+    """左クリック（既定の操作）は「録音を開始」と同じ。押せないときは何もしない（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -168,7 +168,7 @@ def test_tray_icon_left_click(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_tray_icon_left_click_when_window_hidden(make_ui: Callable[..., Ui]) -> None:
-    """録音の画面を隠している間の左クリックは、「録音の画面を表示」と同じ（録音は始めない）。"""
+    """録音の画面を隠している間の左クリックは、「録音の画面を表示」と同じ（録音は始めない）（正常系）。"""
     # 準備
     ui = make_ui()
     _hide_recording(ui)
@@ -193,7 +193,7 @@ def test_tray_icon_left_click_when_window_hidden(make_ui: Callable[..., Ui]) -> 
 def test_tray_icon_left_click_when_not_hidden(
     make_ui: Callable[..., Ui], entry: str, state: str, hide_window: bool
 ) -> None:
-    """録音から届けるまでの間で、録音の画面を隠していないときの左クリックは何もしない。"""
+    """録音から届けるまでの間で、録音の画面を隠していないときの左クリックは何もしない（正常系）。"""
     # 準備
     ui = make_ui(make_settings(recording=dict(hide_window=hide_window)))
     ui.notify_state(entry, state)
@@ -214,7 +214,7 @@ def test_tray_icon_left_click_when_not_hidden(
 
 
 def test_menu_order(make_ui: Callable[..., Ui]) -> None:
-    """メニューは、録音を開始・録音の画面を表示・音声ファイルを文字に起こす…・区切り・設定…・用語集の設定…・ショートカットの設定…・設定フォルダを開く・ログフォルダを開く・履歴フォルダを開く・区切り・再起動・終了の順に並ぶ。"""
+    """メニューは、録音を開始・録音の画面を表示・音声ファイルを文字に起こす…・区切り・設定…・用語集の設定…・ショートカットの設定…・設定フォルダを開く・ログフォルダを開く・履歴フォルダを開く・区切り・再起動・終了の順に並ぶ（正常系）。"""
     # 実行
     ui = make_ui()
 
@@ -227,7 +227,7 @@ def test_menu_order(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_start_label_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """待機中は「録音を開始」の右に録音開始のホットキーを出し、押せて、太字で出す。"""
+    """待機中は「録音を開始」の右に録音開始のホットキーを出し、押せて、太字で出す（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -245,7 +245,7 @@ def test_menu_start_label_when_idle(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_start_enabled_when_busy(make_ui: Callable[..., Ui]) -> None:
-    """録音から届けるまでの間（API から始めた録音の間を含む）は「録音を開始（処理中）」にして押せず、太字を外す。"""
+    """録音から届けるまでの間（API から始めた録音の間を含む）は「録音を開始（処理中）」にして押せず、太字を外す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -260,7 +260,7 @@ def test_menu_start_enabled_when_busy(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_start_enabled_when_starting(make_ui: Callable[..., Ui]) -> None:
-    """準備中は押せない。"""
+    """準備中は押せない（正常系）。"""
     # 実行
     ui = make_ui()
 
@@ -269,7 +269,7 @@ def test_menu_start_enabled_when_starting(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_start_label_when_failed(make_ui: Callable[..., Ui]) -> None:
-    """文字起こしのエンジンを準備できなかった起動では「録音を開始（準備に失敗）」にして押せない。"""
+    """文字起こしのエンジンを準備できなかった起動では「録音を開始（準備に失敗）」にして押せない（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -283,7 +283,7 @@ def test_menu_start_label_when_failed(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_start_action(make_ui: Callable[..., Ui]) -> None:
-    """「録音を開始」を選ぶと、録音の開始（UiDeps.start）を呼ぶ。"""
+    """「録音を開始」を選ぶと、録音の開始（UiDeps.start）を呼ぶ（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -301,7 +301,7 @@ def test_menu_start_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_transcribe_audio_file_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """待機中は「音声ファイルを文字に起こす…」を押せる。"""
+    """待機中は「音声ファイルを文字に起こす…」を押せる（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -327,7 +327,7 @@ def test_menu_transcribe_audio_file_when_idle(make_ui: Callable[..., Ui]) -> Non
 def test_menu_transcribe_audio_file_when_busy(
     make_ui: Callable[..., Ui], tmp_path: Path, entry: str, state: str
 ) -> None:
-    """録音から届けるまでの間（API から始めた録音・音声ファイルの文字起こしの間を含む）は「（処理中）」を添えて押せない。音声ファイルの文字起こしの間は「録音を開始」も押せない。"""
+    """録音から届けるまでの間（API から始めた録音・音声ファイルの文字起こしの間を含む）は「（処理中）」を添えて押せない。音声ファイルの文字起こしの間は「録音を開始」も押せない（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -344,7 +344,7 @@ def test_menu_transcribe_audio_file_when_busy(
 
 
 def test_menu_transcribe_audio_file_when_starting(make_ui: Callable[..., Ui]) -> None:
-    """準備中は押せない。"""
+    """準備中は押せない（正常系）。"""
     # 実行
     ui = make_ui()
 
@@ -353,7 +353,7 @@ def test_menu_transcribe_audio_file_when_starting(make_ui: Callable[..., Ui]) ->
 
 
 def test_menu_transcribe_audio_file_when_failed(make_ui: Callable[..., Ui]) -> None:
-    """起動に失敗した起動では「（準備に失敗）」を添えて押せない。"""
+    """起動に失敗した起動では「（準備に失敗）」を添えて押せない（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -369,7 +369,7 @@ def test_menu_transcribe_audio_file_when_failed(make_ui: Callable[..., Ui]) -> N
 def test_menu_transcribe_audio_file_action(
     make_ui: Callable[..., Ui], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """押すと、履歴のフォルダを最初に開いたファイルを開くダイアログを出し、選んだ音声ファイルで文字起こしを始める。"""
+    """押すと、履歴のフォルダを最初に開いたファイルを開くダイアログを出し、選んだ音声ファイルで文字起こしを始める（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -395,7 +395,7 @@ def test_menu_transcribe_audio_file_action(
 def test_menu_transcribe_audio_file_action_when_cancelled(
     make_ui: Callable[..., Ui], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ダイアログを取り消したら、何もしない。"""
+    """ダイアログを取り消したら、何もしない（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -420,7 +420,7 @@ def _hide_recording(ui: Ui) -> None:
 
 
 def test_menu_show_window_when_hidden(make_ui: Callable[..., Ui]) -> None:
-    """隠している間は「録音の画面を表示」を押せ、既定の項目として太字で出す（「録音を開始」は太字でない）。"""
+    """隠している間は「録音の画面を表示」を押せ、既定の項目として太字で出す（「録音を開始」は太字でない）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -436,7 +436,7 @@ def test_menu_show_window_when_hidden(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_show_window_when_shown(make_ui: Callable[..., Ui]) -> None:
-    """録音の画面が出ている間は「録音の画面を表示（表示中）」にして押せず、太字を外す。"""
+    """録音の画面が出ている間は「録音の画面を表示（表示中）」にして押せず、太字を外す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -451,7 +451,7 @@ def test_menu_show_window_when_shown(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_show_window_when_hide_window_setting(make_ui: Callable[..., Ui]) -> None:
-    """画面を出さない設定の録音の間は「録音の画面を表示（画面を表示しない録音）」にして押せない。"""
+    """画面を出さない設定の録音の間は「録音の画面を表示（画面を表示しない録音）」にして押せない（正常系）。"""
     # 準備
     ui = make_ui(make_settings(recording=dict(hide_window=True)))
 
@@ -466,7 +466,7 @@ def test_menu_show_window_when_hide_window_setting(make_ui: Callable[..., Ui]) -
 
 @pytest.mark.parametrize("state", ["recording", "paused"])
 def test_menu_show_window_when_api_session(make_ui: Callable[..., Ui], state: str) -> None:
-    """API から始めた録音の間は「録音の画面を表示（画面を表示しない録音）」にして押せない。"""
+    """API から始めた録音の間は「録音の画面を表示（画面を表示しない録音）」にして押せない（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -491,7 +491,7 @@ def test_menu_show_window_when_api_session(make_ui: Callable[..., Ui], state: st
 def test_menu_show_window_when_not_recording(
     make_ui: Callable[..., Ui], entry: str | None, state: str | None
 ) -> None:
-    """待機中・文字起こし中は「録音の画面を表示（録音していません）」にして押せない。"""
+    """待機中・文字起こし中は「録音の画面を表示（録音していません）」にして押せない（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -506,7 +506,7 @@ def test_menu_show_window_when_not_recording(
 
 
 def test_menu_show_window_when_failed(make_ui: Callable[..., Ui]) -> None:
-    """文字起こしのエンジンを準備できなかった起動では「録音の画面を表示（録音していません）」にして押せない。"""
+    """文字起こしのエンジンを準備できなかった起動では「録音の画面を表示（録音していません）」にして押せない（異常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -523,7 +523,7 @@ def test_menu_show_window_when_failed(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_show_window_when_next_recording(make_ui: Callable[..., Ui]) -> None:
-    """隠すのはその回だけで、次の録音では「録音の画面を表示（表示中）」に戻る。"""
+    """隠すのはその回だけで、次の録音では「録音の画面を表示（表示中）」に戻る（正常系）。"""
     # 準備
     ui = make_ui()
     _hide_recording(ui)
@@ -537,7 +537,7 @@ def test_menu_show_window_when_next_recording(make_ui: Callable[..., Ui]) -> Non
 
 
 def test_menu_show_window_when_paused_while_hidden(make_ui: Callable[..., Ui]) -> None:
-    """隠している間に一時停止しても、押せるまま残る。"""
+    """隠している間に一時停止しても、押せるまま残る（正常系）。"""
     # 準備
     ui = make_ui()
     _hide_recording(ui)
@@ -552,7 +552,7 @@ def test_menu_show_window_when_paused_while_hidden(make_ui: Callable[..., Ui]) -
 
 
 def test_menu_show_window_action(make_ui: Callable[..., Ui]) -> None:
-    """「録音の画面を表示」を選ぶと、隠した録音の画面を戻し、項目は「（表示中）」に替わる。"""
+    """「録音の画面を表示」を選ぶと、隠した録音の画面を戻し、項目は「（表示中）」に替わる（正常系）。"""
     # 準備
     ui = make_ui()
     _hide_recording(ui)
@@ -570,7 +570,7 @@ def test_menu_show_window_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_settings_enabled_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """設定…は、待機中のほか、準備に失敗した起動でも押せる（設定を修正して再起動できるよう）。"""
+    """設定…は、待機中のほか、準備に失敗した起動でも押せる（設定を修正して再起動できるよう）（異常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -589,7 +589,7 @@ def test_menu_settings_enabled_when_idle(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_settings_enabled_when_starting(make_ui: Callable[..., Ui]) -> None:
-    """準備中（起動してから待機中か失敗になるまで）は「設定…」のまま押せない。"""
+    """準備中（起動してから待機中か失敗になるまで）は「設定…」のまま押せない（正常系）。"""
     # 実行
     ui = make_ui()
 
@@ -608,7 +608,7 @@ def test_menu_settings_enabled_when_starting(make_ui: Callable[..., Ui]) -> None
     ],
 )
 def test_menu_settings_when_busy(make_ui: Callable[..., Ui], name: str, label: str) -> None:
-    """録音から届けるまでの間（API から始めた録音の間を含む）も、設定の 3 項目は文言を変えずに押せる。"""
+    """録音から届けるまでの間（API から始めた録音の間を含む）も、設定の 3 項目は文言を変えずに押せる（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -625,7 +625,7 @@ def test_menu_settings_when_busy(make_ui: Callable[..., Ui], name: str, label: s
 def test_menu_settings_group_enabled_when_starting_or_failed(
     make_ui: Callable[..., Ui], name: str
 ) -> None:
-    """用語集の設定…・ショートカットの設定…は「設定…」と同じく、準備中は押せず、準備に失敗した起動では押せる。"""
+    """用語集の設定…・ショートカットの設定…は「設定…」と同じく、準備中は押せず、準備に失敗した起動では押せる（異常系）。"""
     # 準備
     ui = make_ui()
     enabled_while_starting = _action(ui.tray, name).isEnabled()
@@ -661,7 +661,7 @@ def _shortcut_rows(window: object) -> int:
 
 
 def test_menu_settings_glossary_action(make_ui: Callable[..., Ui]) -> None:
-    """「用語集の設定…」を選ぶと、設定画面を用語集のまとまりを選んで開く。"""
+    """「用語集の設定…」を選ぶと、設定画面を用語集のまとまりを選んで開く（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -680,7 +680,7 @@ def test_menu_settings_glossary_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_settings_glossary_action_when_minimized(make_ui: Callable[..., Ui]) -> None:
-    """設定画面が最小化していれば、新しい窓を作らずに最小化を戻し、用語集のまとまりへ切り替える。"""
+    """設定画面が最小化していれば、新しい窓を作らずに最小化を戻し、用語集のまとまりへ切り替える（正常系）。"""
     from PySide6.QtCore import Qt
 
     from voice_paste.ui.tray import TrayState
@@ -707,7 +707,7 @@ def test_menu_settings_glossary_action_when_minimized(make_ui: Callable[..., Ui]
 
 
 def test_menu_settings_shortcuts_action(make_ui: Callable[..., Ui]) -> None:
-    """「ショートカットの設定…」を選ぶと、ショートカットのまとまりを選んで開き、行を 1 つ追加する。"""
+    """「ショートカットの設定…」を選ぶと、ショートカットのまとまりを選んで開き、行を 1 つ追加する（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -726,7 +726,7 @@ def test_menu_settings_shortcuts_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_settings_shortcuts_action_when_open(make_ui: Callable[..., Ui]) -> None:
-    """設定画面が開いていれば、同じ窓でショートカットのまとまりへ切り替えて行を 1 つ追加する。"""
+    """設定画面が開いていれば、同じ窓でショートカットのまとまりへ切り替えて行を 1 つ追加する（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -751,7 +751,7 @@ def test_menu_settings_shortcuts_action_when_open(make_ui: Callable[..., Ui]) ->
 def test_menu_open_settings_folder_action(
     make_ui: Callable[..., Ui], opened_urls: list[QUrl]
 ) -> None:
-    """「設定フォルダを開く」は settings.yaml のあるフォルダをエクスプローラーで開く。"""
+    """「設定フォルダを開く」は settings.yaml のあるフォルダをエクスプローラーで開く（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -763,7 +763,7 @@ def test_menu_open_settings_folder_action(
 
 
 def test_menu_open_log_folder_action(make_ui: Callable[..., Ui], opened_urls: list[QUrl]) -> None:
-    """「ログフォルダを開く」はログのフォルダをエクスプローラーで開く。"""
+    """「ログフォルダを開く」はログのフォルダをエクスプローラーで開く（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -777,7 +777,7 @@ def test_menu_open_log_folder_action(make_ui: Callable[..., Ui], opened_urls: li
 def test_menu_open_history_folder_action(
     make_ui: Callable[..., Ui], opened_urls: list[QUrl]
 ) -> None:
-    """「履歴フォルダを開く」は、履歴の配置先のフォルダが無ければ作ってから、エクスプローラーで開く。"""
+    """「履歴フォルダを開く」は、履歴の配置先のフォルダが無ければ作ってから、エクスプローラーで開く（正常系）。"""
     # 準備
     ui = make_ui()
     assert not ui.deps.history_dir.exists()
@@ -791,7 +791,7 @@ def test_menu_open_history_folder_action(
 
 
 def test_menu_folders_when_always(make_ui: Callable[..., Ui]) -> None:
-    """設定フォルダ・ログフォルダ・履歴フォルダ・再起動・終了は、どの状態でも出して押せる。"""
+    """設定フォルダ・ログフォルダ・履歴フォルダ・再起動・終了は、どの状態でも出して押せる（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -813,7 +813,7 @@ def test_menu_folders_when_always(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_restart_action_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """待機中に「再起動」を選ぶと、すぐ再起動する。"""
+    """待機中に「再起動」を選ぶと、すぐ再起動する（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state(None)
@@ -826,7 +826,7 @@ def test_menu_restart_action_when_idle(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_menu_quit_action_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """待機中に「終了」を選ぶと、すぐ終了する。"""
+    """待機中に「終了」を選ぶと、すぐ終了する（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state(None)
@@ -843,7 +843,7 @@ def test_menu_quit_action_when_idle(make_ui: Callable[..., Ui]) -> None:
     [("menu_restart", "request_restart"), ("menu_quit", "request_quit")],
 )
 def test_menu_exit_when_busy(make_ui: Callable[..., Ui], menu: str, requested: str) -> None:
-    """処理中に「再起動」「終了」を選ぶと、アイコンはその時点で非表示にし、その回を届け終えてから行う。"""
+    """処理中に「再起動」「終了」を選ぶと、アイコンはその時点で非表示にし、その回を届け終えてから行う（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "transcribing")
@@ -862,7 +862,7 @@ def test_menu_exit_when_busy(make_ui: Callable[..., Ui], menu: str, requested: s
 
 
 def test_menu_settings_action(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
-    """「設定…」を選ぶと設定画面を出力先のまとまりを選んで開く。"""
+    """「設定…」を選ぶと設定画面を出力先のまとまりを選んで開く（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備
@@ -887,7 +887,7 @@ def test_menu_colors_when_theme(
     apply_theme_to_app: Callable[[str], None],
     theme: Literal["light", "dark"],
 ) -> None:
-    """メニューの面は color.*.surface、外側の縁は color.*.frame の色で描く（* は ui.theme で決まる明暗）。"""
+    """メニューの面は color.*.surface、外側の縁は color.*.frame の色で描く（* は ui.theme で決まる明暗）（正常系）。"""
     from voice_paste.ui.style import load_tokens
 
     # 準備

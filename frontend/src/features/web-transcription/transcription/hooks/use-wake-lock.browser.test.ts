@@ -26,6 +26,7 @@ afterEach(() => {
 
 // 有効な間は画面の消灯を防止し、無効になったら解除する（正常系）
 test("test_use_wake_lock", async () => {
+  // 準備
   const { sentinel, release } = fakeSentinel();
   const request = vi.spyOn(navigator.wakeLock, "request").mockResolvedValue(sentinel);
   const { rerender } = renderHook(({ active }) => {
@@ -35,8 +36,10 @@ test("test_use_wake_lock", async () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  // 実行
   rerender({ active: false });
 
+  // 検証
   await vi.waitFor(() => {
     expect(release).toHaveBeenCalledTimes(1);
   });
@@ -45,8 +48,10 @@ test("test_use_wake_lock", async () => {
 
 // 消灯の防止を拒否されても例外を送出せず、警告をログに残す（異常系）
 test("test_use_wake_lock_when_denied", async () => {
+  // 準備
   vi.spyOn(navigator.wakeLock, "request").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
 
+  // 実行・検証
   expect(() => renderHook(() => {
     useWakeLock(true);
   })).not.toThrow();
@@ -58,12 +63,15 @@ test("test_use_wake_lock_when_denied", async () => {
 
 // 無効なら消灯の防止を要求しない（正常系）
 test("test_use_wake_lock_when_inactive", async () => {
+  // 準備
   const request = vi.spyOn(navigator.wakeLock, "request");
 
+  // 実行
   renderHook(() => {
     useWakeLock(false);
   });
   await new Promise((resolve) => setTimeout(resolve, 50));
 
+  // 検証
   expect(request).not.toHaveBeenCalled();
 });

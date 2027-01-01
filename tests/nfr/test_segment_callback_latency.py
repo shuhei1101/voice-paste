@@ -144,7 +144,7 @@ def test_segment_callback_latency(
     receiver: CallbackReceiver,
     cut_log: _CutLog,
 ) -> None:
-    """区切ってからその区間の返送が届くまでが、どの区間も決定値以内である（実機）。"""
+    """区切ってからその区間の返送が届くまでが、どの区間も決定値以内である（正常系）。"""
     # 準備: 受信先が受け取った時刻を控えるようにし、温めに 1 文だけを流す入力でサービスを立てる
     arrivals = _ArrivalList()
     receiver.received = arrivals

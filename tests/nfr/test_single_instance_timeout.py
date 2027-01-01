@@ -83,7 +83,7 @@ def _report(name: str, waits: list[float]) -> None:
 
 
 def test_single_instance_timeout(tmp_path: Path) -> None:
-    """常駐中に同じ置き場所でもう 1 つ起動すると、前の常駐サービスが終わり、決定値以内に後のプロセスが排他を取る（実機）。"""
+    """常駐中に同じ置き場所でもう 1 つ起動すると、前の常駐サービスが終わり、決定値以内に後のプロセスが排他を取る（正常系）。"""
     # 実行: 前のプロセスが待機中の状態から、10 回入れ替える
     waits = [
         _replace_once(tmp_path / f"run{index:02d}", previous_starting=False)
@@ -97,7 +97,7 @@ def test_single_instance_timeout(tmp_path: Path) -> None:
 
 
 def test_single_instance_timeout_when_previous_starting(tmp_path: Path) -> None:
-    """前の常駐サービスがモデルの読み込み中でも、決定値以内に入れ替わり、常駐サービスが 0 個にならない（実機）。"""
+    """前の常駐サービスがモデルの読み込み中でも、決定値以内に入れ替わり、常駐サービスが 0 個にならない（正常系）。"""
     # 実行: 前のプロセスが排他を取った直後（モデルの読み込み中）から、5 回入れ替える
     waits = [
         _replace_once(tmp_path / f"run{index:02d}", previous_starting=True)

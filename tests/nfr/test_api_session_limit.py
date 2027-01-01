@@ -108,7 +108,7 @@ def test_api_session_limit_when_recording(
     receiver: CallbackReceiver,
     tmp_path: Path,
 ) -> None:
-    """録音中のまま上限時間に達した録音セッションが打ち切られ、コールバック先へ truncated が届く（実機）。"""
+    """録音中のまま上限時間に達した録音セッションが打ち切られ、コールバック先へ truncated が届く（正常系）。"""
     # 準備
     started_at = time.monotonic()
 
@@ -124,7 +124,7 @@ def test_api_session_limit_when_stopped(
     receiver: CallbackReceiver,
     tmp_path: Path,
 ) -> None:
-    """停止中のまま上限時間に達した録音セッションも打ち切られ、コールバック先へ truncated が届く（実機）。"""
+    """停止中のまま上限時間に達した録音セッションも打ち切られ、コールバック先へ truncated が届く（正常系）。"""
     # 準備
     started_at = time.monotonic()
     session = manager.start("api", callback_url=receiver.url)

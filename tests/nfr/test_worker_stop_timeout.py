@@ -47,7 +47,7 @@ def _measure_stop(client: WhisperWorkerClient) -> float:
 
 
 def test_worker_stop_timeout(tmp_path: Path) -> None:
-    """モデルを読み込んだワーカーが、標準入力を閉じてから決定値以内に終わる（実機）。"""
+    """モデルを読み込んだワーカーが、標準入力を閉じてから決定値以内に終わる（正常系）。"""
     # 準備
     client = make_worker_client(tmp_path)
     elapsed_list: list[float] = []

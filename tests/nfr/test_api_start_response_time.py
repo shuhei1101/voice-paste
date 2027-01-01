@@ -64,7 +64,7 @@ def test_api_start_response_time(
     tmp_path: Path,
     receiver: CallbackReceiver,
 ) -> None:
-    """開始 → 停止 → 完了を 50 回続け、50 回ともコールバック先に文字が届き、開始の応答が決定値以内である（実機）。"""
+    """開始 → 停止 → 完了を 50 回続け、50 回ともコールバック先に文字が届き、開始の応答が決定値以内である（正常系）。"""
     # 準備
     app = start_inprocess(
         settings=make_settings(vad_threshold=NO_SPEECH_VAD_THRESHOLD),

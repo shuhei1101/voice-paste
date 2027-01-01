@@ -52,7 +52,7 @@ def test_web_body_limit_when_under(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """上限より 1 バイト小さい本文を受け付ける（実機）。"""
+    """上限より 1 バイト小さい本文を受け付ける（正常系）。"""
     # 準備
     app = _start(start_inprocess, tmp_path, monkeypatch)
     assert app.api is not None
@@ -73,7 +73,7 @@ def test_web_body_limit_when_at_limit(
     monkeypatch: pytest.MonkeyPatch,
     chunked: bool,
 ) -> None:
-    """上限ちょうどの本文を、Content-Length を付けても付けずに chunked で送信しても断り、一時のファイルを残さない（実機）。"""
+    """上限ちょうどの本文を、Content-Length を付けても付けずに chunked で送信しても断り、一時のファイルを残さない（異常系）。"""
     # 準備
     app = _start(start_inprocess, tmp_path, monkeypatch)
     assert app.api is not None

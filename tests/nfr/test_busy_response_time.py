@@ -67,7 +67,7 @@ def test_busy_response_time(
     receiver: CallbackReceiver,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """処理中に開始を呼ぶと 409 が決定値以内に返り、2 つ目の録音が始まらない（実機）。"""
+    """処理中に開始を呼ぶと 409 が決定値以内に返り、2 つ目の録音が始まらない（異常系）。"""
     # 準備
     caplog.set_level(logging.INFO, logger=SESSION_LOGGER)
     app = start_inprocess(

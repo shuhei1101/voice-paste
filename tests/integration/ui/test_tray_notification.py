@@ -123,7 +123,7 @@ def test_tray_notification_visible_when(
     title: str,
     body: str,
 ) -> None:
-    """microphone_unavailable・transcription_failed・delivery_failed・api_unavailable・audio_file_unsupported・audio_file_transcription_failed・audio_file_delivery_failed を受けたとき、通知を 1 つ出す（表示条件）。"""
+    """microphone_unavailable・transcription_failed・delivery_failed・api_unavailable・audio_file_unsupported・audio_file_transcription_failed・audio_file_delivery_failed を受けたとき、通知を 1 つ出す（表示条件）（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -140,7 +140,7 @@ def test_tray_notification_visible_when(
 def test_tray_notification_not_visible_when(
     make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent
 ) -> None:
-    """状態の変化・処理中の知らせ・画面で扱わない知らせ（エンジンの切り戻し・設定の食い違い）では、通知を出さない。"""
+    """状態の変化・処理中の知らせ・画面で扱わない知らせ（エンジンの切り戻し・設定の食い違い）では、通知を出さない（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -163,7 +163,7 @@ def test_tray_notification_not_visible_when(
 def test_tray_notification_when_startup_failed(
     make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent, reason: str, title: str
 ) -> None:
-    """文字起こしのエンジンを準備できなかった・設定ファイルを読めなかった・貼り付けのキーを送信する仮想のキーボードを作れなかった起動のときも、通知を出す。"""
+    """文字起こしのエンジンを準備できなかった・設定ファイルを読めなかった・貼り付けのキーを送信する仮想のキーボードを作れなかった起動のときも、通知を出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -178,7 +178,7 @@ def test_tray_notification_when_startup_failed(
 def test_tray_notification_when_copy_completed(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """notify_copied でコピーの完了を受けたとき、情報のアイコンの通知を 1 つ出す（表示条件）。"""
+    """notify_copied でコピーの完了を受けたとき、情報のアイコンの通知を 1 つ出す（表示条件）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -193,7 +193,7 @@ def test_tray_notification_when_copy_completed(
 def test_tray_notification_when_glossary_preset_switched(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """ショートカットで用語集のプリセットを切り替えたとき、情報のアイコンの通知を 1 つ出す（表示条件）。"""
+    """ショートカットで用語集のプリセットを切り替えたとき、情報のアイコンの通知を 1 つ出す（表示条件）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -209,7 +209,7 @@ def test_tray_notification_when_glossary_preset_switched(
 def test_tray_notification_when_glossary_preset_not_switched(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """切り替えられなかった（settings.yaml に書き込めなかった）ときは通知を出さない（表示条件）。"""
+    """切り替えられなかった（settings.yaml に書き込めなかった）ときは通知を出さない（表示条件）（異常系）。"""
     # 準備
     ui = make_ui(switch_glossary_preset=MagicMock(return_value=False))
 
@@ -224,7 +224,7 @@ def test_tray_notification_when_glossary_preset_not_switched(
 def test_tray_notification_icon_when_failed(
     make_ui: Callable[..., Ui], shown: MagicMock, event: UiEvent
 ) -> None:
-    """失敗の通知は、今までどおり警告のアイコンで出す。"""
+    """失敗の通知は、今までどおり警告のアイコンで出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -247,7 +247,7 @@ def test_notification_title_and_body(
     title: str,
     body: str,
 ) -> None:
-    """知らせの種類ごとの見出しと、理由を 1 文で出し履歴に残っていること・次にすることを添えた本文を出す。"""
+    """知らせの種類ごとの見出しと、理由を 1 文で出し履歴に残っていること・次にすることを添えた本文を出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -263,7 +263,7 @@ def test_notification_title_and_body(
 def test_notification_title_and_body_when_copy_completed(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """コピーの完了の見出しは「コピーしました」、本文は貼り付けることと、通知を押すとコピーし直せることを固定の文で出す（起こした文字は出さない）。"""
+    """コピーの完了の見出しは「コピーしました」、本文は貼り付けることと、通知を押すとコピーし直せることを固定の文で出す（起こした文字は出さない）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -279,7 +279,7 @@ def test_notification_title_and_body_when_copy_completed(
 def test_notification_body_when_engine_fallback(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """Haas から切り戻した起動の本文は、切り戻しの文だけを出す。"""
+    """Haas から切り戻した起動の本文は、切り戻しの文だけを出す（異常系）。"""
     # 準備
     ui = make_ui()
     message = "Haas のサーバーへ接続できないため、ローカルの Whisper で起こします。"
@@ -294,7 +294,7 @@ def test_notification_body_when_engine_fallback(
 def test_notification_body_when_engine_unavailable(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """文字起こしのエンジンを準備できない起動の本文は、理由と「設定を修正して再起動してください」を出す。"""
+    """文字起こしのエンジンを準備できない起動の本文は、理由と「設定を修正して再起動してください」を出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -326,7 +326,7 @@ def test_notification_body_when_settings_invalid(
     paths: tuple[PureWindowsPath, ...],
     shown_paths: str,
 ) -> None:
-    """設定ファイルを読めない起動の本文は、理由と「{読めなかったファイルのパス} を修正して再起動してください」を出す。読めなかったファイルが複数なら「・」でつなぐ。"""
+    """設定ファイルを読めない起動の本文は、理由と「{読めなかったファイルのパス} を修正して再起動してください」を出す。読めなかったファイルが複数なら「・」でつなぐ（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -342,7 +342,7 @@ def test_notification_body_when_settings_invalid(
 def test_notification_body_when_paste_unavailable(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """貼り付けのキーを送信できない起動の本文は、理由と /dev/uinput の権限の設定の手順と「コピーのみ」を使えることを出す。"""
+    """貼り付けのキーを送信できない起動の本文は、理由と /dev/uinput の権限の設定の手順と「コピーのみ」を使えることを出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -358,7 +358,7 @@ def test_notification_body_when_paste_unavailable(
 def test_notification_title_and_body_when_engine_settings_mismatch(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """動いている Haas のサーバーが設定と違う起動の見出しと本文は、違う項目と、設定の値を使う手順を出す。"""
+    """動いている Haas のサーバーが設定と違う起動の見出しと本文は、違う項目と、設定の値を使う手順を出す（異常系）。"""
     # 準備
     ui = make_ui()
 
@@ -375,7 +375,7 @@ def test_notification_title_and_body_when_engine_settings_mismatch(
 def test_notification_title_and_body_when_glossary_preset_switched(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """用語集のプリセットの切り替えの通知の見出しと本文に、切り替えたプリセットの名前を出す。"""
+    """用語集のプリセットの切り替えの通知の見出しと本文に、切り替えたプリセットの名前を出す（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -395,7 +395,7 @@ def test_notification_title_and_body_when_glossary_preset_switched(
 def test_open_log_folder_when_clicked(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """通知を押すと（messageClicked）、ログのフォルダをエクスプローラーで開く。"""
+    """通知を押すと（messageClicked）、ログのフォルダをエクスプローラーで開く（異常系）。"""
     # 準備
     urls: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", MagicMock(side_effect=urls.append))
@@ -416,7 +416,7 @@ def test_open_log_folder_when_clicked(
 def test_open_log_folder_when_clicked_audio_file_failure(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch, event: UiEvent
 ) -> None:
-    """指定した音声ファイルの失敗の通知も、押すとログのフォルダを開く。"""
+    """指定した音声ファイルの失敗の通知も、押すとログのフォルダを開く（異常系）。"""
     # 準備
     urls: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", MagicMock(side_effect=urls.append))
@@ -434,7 +434,7 @@ def test_open_log_folder_when_clicked_audio_file_failure(
 def test_open_log_folder_when_not_clicked(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """通知を出しただけでは、フォルダを開かない（閉じると待機中のトレイに戻る）。"""
+    """通知を出しただけでは、フォルダを開かない（閉じると待機中のトレイに戻る）（異常系）。"""
     # 準備
     open_url = MagicMock()
     monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
@@ -452,7 +452,7 @@ def test_open_log_folder_when_not_clicked(
 def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """コピーの完了の通知の後に失敗の通知が出ていれば、通知を押してもコピーし直さず、ログのフォルダを開く。"""
+    """コピーの完了の通知の後に失敗の通知が出ていれば、通知を押してもコピーし直さず、ログのフォルダを開く（異常系）。"""
     # 準備
     urls: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", MagicMock(side_effect=urls.append))
@@ -471,7 +471,7 @@ def test_open_log_folder_when_clicked_after_failure_following_copy_completed(
 def test_open_log_folder_when_clicked_glossary_preset_switched(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """用語集のプリセットの切り替えの通知を押しても、ログのフォルダを開かず、もう一度コピーもしない。"""
+    """用語集のプリセットの切り替えの通知を押しても、ログのフォルダを開かず、もう一度コピーもしない（正常系）。"""
     # 準備
     open_url = MagicMock()
     monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
@@ -490,7 +490,7 @@ def test_open_log_folder_when_clicked_glossary_preset_switched(
 def test_open_log_folder_when_clicked_copy_completed(
     make_ui: Callable[..., Ui], shown: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """コピーの完了の通知を押しても、ログのフォルダは開かない。"""
+    """コピーの完了の通知を押しても、ログのフォルダは開かない（正常系）。"""
     # 準備
     open_url = MagicMock()
     monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
@@ -508,7 +508,7 @@ def test_open_log_folder_when_clicked_copy_completed(
 
 
 def test_recopy_when_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
-    """コピーの完了の通知を押すと、その通知のときに起こした文字をクリップボードへもう一度書く。"""
+    """コピーの完了の通知を押すと、その通知のときに起こした文字をクリップボードへもう一度書く（正常系）。"""
     # 準備
     ui = make_ui()
     notify_copy_completed(ui, "起こした文字")
@@ -523,7 +523,7 @@ def test_recopy_when_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> No
 def test_recopy_when_clicked_after_next_copy_completed(
     make_ui: Callable[..., Ui], shown: MagicMock
 ) -> None:
-    """コピーの完了の通知が続いたときは、最後に出した通知のときに起こした文字をもう一度コピーする。"""
+    """コピーの完了の通知が続いたときは、最後に出した通知のときに起こした文字をもう一度コピーする（正常系）。"""
     # 準備
     ui = make_ui()
     notify_copy_completed(ui, "1 回目の文字")
@@ -537,7 +537,7 @@ def test_recopy_when_clicked_after_next_copy_completed(
 
 
 def test_recopy_when_not_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
-    """通知を出しただけでは、コピーし直さない。"""
+    """通知を出しただけでは、コピーし直さない（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -550,7 +550,7 @@ def test_recopy_when_not_clicked(make_ui: Callable[..., Ui], shown: MagicMock) -
 
 
 def test_recopy_when_copy_failed(make_ui: Callable[..., Ui], shown: MagicMock) -> None:
-    """コピーし直せなければ、delivery_failed の失敗の通知（警告のアイコン）を出す。"""
+    """コピーし直せなければ、delivery_failed の失敗の通知（警告のアイコン）を出す（異常系）。"""
     # 準備
     ui = make_ui(copy=MagicMock(side_effect=DeliveryError("クリップボードに書けませんでした")))
     notify_copy_completed(ui, "起こした文字")

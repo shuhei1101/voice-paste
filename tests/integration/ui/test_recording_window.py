@@ -114,7 +114,7 @@ def _assert_inside_window(window: QWidget, button: QPushButton) -> None:
 def test_recording_window_visible_when(
     make_ui: Callable[..., Ui], entry: str, state: str, hide_window: bool, shown: bool
 ) -> None:
-    """ホットキー・トレイから始めた録音の間だけ出る。画面を出さない設定・API の録音では出さない（表示条件）。"""
+    """ホットキー・トレイから始めた録音の間だけ出る。画面を出さない設定・API の録音では出さない（表示条件）（正常系）。"""
     # 準備
     ui = make_ui(_settings(recording=dict(hide_window=hide_window)))
 
@@ -126,7 +126,7 @@ def test_recording_window_visible_when(
 
 
 def test_recording_window_visible_when_idle(make_ui: Callable[..., Ui]) -> None:
-    """待機中に戻ると閉じる（確定・取り消しで閉じる）。"""
+    """待機中に戻ると閉じる（確定・取り消しで閉じる）（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -140,7 +140,7 @@ def test_recording_window_visible_when_idle(make_ui: Callable[..., Ui]) -> None:
 
 @pytest.mark.parametrize("topmost", [True, False], ids=["topmost_on", "topmost_off"])
 def test_recording_window_does_not_take_focus(make_ui: Callable[..., Ui], topmost: bool) -> None:
-    """出したときにフォーカスを取らない。ui.topmost がオンなら最前面に残す指定を追加する（Tool・枠なし）。"""
+    """出したときにフォーカスを取らない。ui.topmost がオンなら最前面に残す指定を追加する（Tool・枠なし）（正常系）。"""
     # 準備
     ui = make_ui(_settings(ui=dict(topmost=topmost)))
 
@@ -160,7 +160,7 @@ def test_recording_window_does_not_take_focus(make_ui: Callable[..., Ui], topmos
 def test_recording_window_position_when_top_left(
     make_ui: Callable[..., Ui], follow_cursor: bool
 ) -> None:
-    """設定のモニターの作業領域の、設定の位置（左上は端から 24px）に出る。"""
+    """設定のモニターの作業領域の、設定の位置（左上は端から 24px）に出る（正常系）。"""
     # 準備
     ui = make_ui(_settings(ui=dict(position="top-left", follow_cursor=follow_cursor)))
 
@@ -175,7 +175,7 @@ def test_recording_window_position_when_top_left(
 
 
 def test_recording_window_position_when_bottom_right(make_ui: Callable[..., Ui]) -> None:
-    """右下の位置は、作業領域の右下から 24px 離れる。"""
+    """右下の位置は、作業領域の右下から 24px 離れる（正常系）。"""
     # 準備
     ui = make_ui(_settings(ui=dict(position="bottom-right")))
 
@@ -193,7 +193,7 @@ def test_recording_window_position_when_bottom_right(make_ui: Callable[..., Ui])
 
 
 def test_state_label_when_recording(make_ui: Callable[..., Ui]) -> None:
-    """録音中は、赤の点と「録音中」の文字で出す（色だけで伝えない）。"""
+    """録音中は、赤の点と「録音中」の文字で出す（色だけで伝えない）（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -204,7 +204,7 @@ def test_state_label_when_recording(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_state_label_when_paused(make_ui: Callable[..., Ui]) -> None:
-    """一時停止中は「一時停止中」の文字で出す。"""
+    """一時停止中は「一時停止中」の文字で出す（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -219,7 +219,7 @@ def test_state_label_when_paused(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_elapsed_label_when_opened(make_ui: Callable[..., Ui]) -> None:
-    """出したときに 0 から数え、1 時間未満は mm:ss の形式（00:00）で出す。"""
+    """出したときに 0 から数え、1 時間未満は mm:ss の形式（00:00）で出す（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -228,7 +228,7 @@ def test_elapsed_label_when_opened(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_elapsed_label_when_running(make_ui: Callable[..., Ui]) -> None:
-    """録音の間は経過時間が進む。"""
+    """録音の間は経過時間が進む（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -240,7 +240,7 @@ def test_elapsed_label_when_running(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_elapsed_label_when_paused(make_ui: Callable[..., Ui]) -> None:
-    """一時停止中は止めた時点のまま止まり、再開すると続きから進む。"""
+    """一時停止中は止めた時点のまま止まり、再開すると続きから進む（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     ui.advance_clock(1.2)
@@ -261,7 +261,7 @@ def test_elapsed_label_when_paused(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_elapsed_label_format_when_over_one_hour() -> None:
-    """1 時間以上は h:mm:ss の形式（1:02:37）で出す。"""
+    """1 時間以上は h:mm:ss の形式（1:02:37）で出す（正常系）。"""
     from voice_paste.ui.windows.recording_window import format_clock
 
     # 実行・検証
@@ -273,7 +273,7 @@ def test_elapsed_label_format_when_over_one_hour() -> None:
 
 
 def test_waveform_when_recording(make_ui: Callable[..., Ui]) -> None:
-    """録音中は音量を取り続け（UiDeps.level）、一時停止中は取らずに最後の表示のまま出す。"""
+    """録音中は音量を取り続け（UiDeps.level）、一時停止中は取らずに最後の表示のまま出す（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     level = ui.deps.level
@@ -294,7 +294,7 @@ def test_waveform_when_recording(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_pause_button_when_recording(make_ui: Callable[..., Ui]) -> None:
-    """録音中は一時停止のボタンだけを出し、名前の下に一時停止のホットキーを出す。"""
+    """録音中は一時停止のボタンだけを出し、名前の下に一時停止のホットキーを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -307,7 +307,7 @@ def test_pause_button_when_recording(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_resume_button_when_paused(make_ui: Callable[..., Ui]) -> None:
-    """一時停止中は、一時停止のボタンと同じ場所に再開のボタンを出し、同じホットキーを出す。"""
+    """一時停止中は、一時停止のボタンと同じ場所に再開のボタンを出し、同じホットキーを出す（正常系）。"""
     # 準備
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -323,7 +323,7 @@ def test_resume_button_when_paused(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_pause_button_action(make_ui: Callable[..., Ui]) -> None:
-    """一時停止のボタンは SessionManager.pause を、再開のボタンは resume を呼ぶ。"""
+    """一時停止のボタンは SessionManager.pause を、再開のボタンは resume を呼ぶ（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -345,7 +345,7 @@ def test_pause_button_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_cancel_button_label(make_ui: Callable[..., Ui]) -> None:
-    """取り消しのボタンは常に出し、名前の下に取り消しのホットキーを出す。"""
+    """取り消しのボタンは常に出し、名前の下に取り消しのホットキーを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -356,7 +356,7 @@ def test_cancel_button_label(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_cancel_button_action(make_ui: Callable[..., Ui]) -> None:
-    """取り消しのボタンは録音を捨て（SessionManager.cancel）、窓を閉じる。"""
+    """取り消しのボタンは録音を捨て（SessionManager.cancel）、窓を閉じる（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -374,7 +374,7 @@ def test_cancel_button_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_outputs_heading_when_outputs_on(make_ui: Callable[..., Ui]) -> None:
-    """オンの出力先があっても、見出し「確定して届ける」を出さない。"""
+    """オンの出力先があっても、見出し「確定して届ける」を出さない（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -386,7 +386,7 @@ def test_outputs_heading_when_outputs_on(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_outputs_heading_when_outputs_off(make_ui: Callable[..., Ui]) -> None:
-    """出力先が全てオフでも、見出し「確定して届ける」を出さない。"""
+    """出力先が全てオフでも、見出し「確定して届ける」を出さない（正常系）。"""
     # 実行
     ui = _opened(
         make_ui,
@@ -404,7 +404,7 @@ def test_outputs_heading_when_outputs_off(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_output_buttons_when_all_on(make_ui: Callable[..., Ui]) -> None:
-    """オンの出力先ごとに、設定の並びで 1 つずつ出し、名前の下にその出力先のホットキーを出す。"""
+    """オンの出力先ごとに、設定の並びで 1 つずつ出し、名前の下にその出力先のホットキーを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -425,7 +425,7 @@ def test_output_buttons_when_all_on(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_output_buttons_when_some_off(make_ui: Callable[..., Ui]) -> None:
-    """オフの出力先のボタンは出さない。"""
+    """オフの出力先のボタンは出さない（正常系）。"""
     # 実行
     ui = _opened(
         make_ui,
@@ -446,7 +446,7 @@ def test_output_buttons_when_some_off(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_output_buttons_primary(make_ui: Callable[..., Ui]) -> None:
-    """オンのうち一番上の出力先のボタンを、主の操作にする。"""
+    """オンのうち一番上の出力先のボタンを、主の操作にする（正常系）。"""
     # 実行（一番上の貼り付けて送信をオフにする）
     ui = _opened(
         make_ui,
@@ -467,7 +467,7 @@ def test_output_buttons_primary(make_ui: Callable[..., Ui]) -> None:
 
 @pytest.mark.parametrize("paused", [False, True], ids=["recording", "paused"])
 def test_output_button_action(make_ui: Callable[..., Ui], paused: bool) -> None:
-    """出力先のボタンはその出力先の ID で録音を確定し、窓を閉じる。一時停止中でも確定できる。"""
+    """出力先のボタンはその出力先の ID で録音を確定し、窓を閉じる。一時停止中でも確定できる（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     ui.recording_window.set_paused(paused)
@@ -510,7 +510,7 @@ def _endpoint(title: str, hotkey: str = "", *, enabled: bool = True) -> object:
 
 
 def test_presets_heading_when_presets_enabled(make_ui: Callable[..., Ui]) -> None:
-    """有効なプリセットが 1 つ以上あれば、見出し「カスタムプリセット」を出す。"""
+    """有効なプリセットが 1 つ以上あれば、見出し「カスタムプリセット」を出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _presets_settings(_browser("ChatGPT")))
 
@@ -521,7 +521,7 @@ def test_presets_heading_when_presets_enabled(make_ui: Callable[..., Ui]) -> Non
 
 
 def test_presets_heading_when_no_presets(make_ui: Callable[..., Ui]) -> None:
-    """既定（プリセットが無い）なら、見出しもボタンも出さない。"""
+    """既定（プリセットが無い）なら、見出しもボタンも出さない（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -532,7 +532,7 @@ def test_presets_heading_when_no_presets(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_presets_heading_when_all_disabled(make_ui: Callable[..., Ui]) -> None:
-    """有効なプリセットが 1 つも無ければ、見出しを出さない。"""
+    """有効なプリセットが 1 つも無ければ、見出しを出さない（正常系）。"""
     # 実行
     ui = _opened(make_ui, _presets_settings(_browser("ChatGPT", enabled=False)))
 
@@ -541,7 +541,7 @@ def test_presets_heading_when_all_disabled(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_buttons_order(make_ui: Callable[..., Ui]) -> None:
-    """有効なプリセットごとに 1 つずつ、ブラウザ添付の並び → エンドポイントへ送信の並びの順に出し、名前の下にホットキーを出す。"""
+    """有効なプリセットごとに 1 つずつ、ブラウザ添付の並び → エンドポイントへ送信の並びの順に出し、名前の下にホットキーを出す（正常系）。"""
     # 実行（設定の並びはエンドポイントが先。ボタンはブラウザ添付が先）
     ui = _opened(
         make_ui,
@@ -560,7 +560,7 @@ def test_preset_buttons_order(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_buttons_when_disabled(make_ui: Callable[..., Ui]) -> None:
-    """無効なプリセットのボタンは出さない（残りは詰めて 0 から数える）。"""
+    """無効なプリセットのボタンは出さない（残りは詰めて 0 から数える）（正常系）。"""
     # 実行
     ui = _opened(
         make_ui,
@@ -574,7 +574,7 @@ def test_preset_buttons_when_disabled(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_buttons_when_hotkey_empty(make_ui: Callable[..., Ui]) -> None:
-    """ホットキーが空のプリセットは、タイトルだけを出す。"""
+    """ホットキーが空のプリセットは、タイトルだけを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _presets_settings(_browser("ChatGPT")))
 
@@ -583,7 +583,7 @@ def test_preset_buttons_when_hotkey_empty(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_buttons_wrap(make_ui: Callable[..., Ui]) -> None:
-    """3 件ずつ横に並べ、4 件目から次の行へ折り返す（種類の境目でも行を変えない）。"""
+    """3 件ずつ横に並べ、4 件目から次の行へ折り返す（種類の境目でも行を変えない）（正常系）。"""
     # 実行（ブラウザ添付 2 件 + エンドポイントへ送信 2 件）
     ui = _opened(
         make_ui,
@@ -602,7 +602,7 @@ def test_preset_buttons_wrap(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_preset_button_when_title_is_long(make_ui: Callable[..., Ui]) -> None:
-    """タイトルはボタンの幅で … に省略し、かざすと全体を出す。ホットキーは省略しない。"""
+    """タイトルはボタンの幅で … に省略し、かざすと全体を出す。ホットキーは省略しない（正常系）。"""
     # 実行
     long_title = "とても長い名前のプリセットのタイトルをここに書く"
     ui = _opened(make_ui, _presets_settings(_browser(long_title, "<ctrl>+<alt>+1")))
@@ -618,7 +618,7 @@ def test_preset_button_when_title_is_long(make_ui: Callable[..., Ui]) -> None:
 
 @pytest.mark.parametrize("paused", [False, True], ids=["recording", "paused"])
 def test_preset_button_action(make_ui: Callable[..., Ui], paused: bool) -> None:
-    """プリセットのボタンはそのプリセットで録音を確定し、窓を閉じる。一時停止中でも確定できる。"""
+    """プリセットのボタンはそのプリセットで録音を確定し、窓を閉じる。一時停止中でも確定できる（正常系）。"""
     # 準備
     claude = _browser("Claude", url="https://claude.ai/new")
     ui = _opened(make_ui, _presets_settings(_browser("ChatGPT"), claude))
@@ -672,7 +672,7 @@ def _long_hotkeys_settings(
 def test_hotkey_buttons_key_below_name(
     styled: None, make_ui: Callable[..., Ui], button_name: str, expected_key: str
 ) -> None:
-    """長いホットキーも、名前の下のキーキャップに、ボタンの中で切れずに出す。"""
+    """長いホットキーも、名前の下のキーキャップに、ボタンの中で切れずに出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _long_hotkeys_settings())
 
@@ -683,7 +683,7 @@ def test_hotkey_buttons_key_below_name(
 def test_hotkey_buttons_key_below_name_when_paused(
     styled: None, make_ui: Callable[..., Ui]
 ) -> None:
-    """一時停止中の再開のボタンも、長いホットキーを名前の下のキーキャップに、切れずに出す。"""
+    """一時停止中の再開のボタンも、長いホットキーを名前の下のキーキャップに、切れずに出す（正常系）。"""
     # 準備
     ui = _opened(make_ui, _long_hotkeys_settings())
 
@@ -697,7 +697,7 @@ def test_hotkey_buttons_key_below_name_when_paused(
 
 
 def test_hotkey_buttons_when_hotkey_empty(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """ホットキーが空のプリセットのボタンは名前だけを出し、同じ行のボタンと高さを揃えて、名前を上下の中央に置く。"""
+    """ホットキーが空のプリセットのボタンは名前だけを出し、同じ行のボタンと高さを揃えて、名前を上下の中央に置く（正常系）。"""
     # 実行（1 つ目はホットキーあり、2 つ目は空。同じ行に並ぶ）
     ui = _opened(
         make_ui, _presets_settings(_browser("ChatGPT", "<ctrl>+<alt>+1"), _browser("Claude"))
@@ -729,7 +729,7 @@ HOTKEY_BUTTONS = [
 def test_hotkey_buttons_when_show_hotkeys_on(
     make_ui: Callable[..., Ui], button_name: str, name: str
 ) -> None:
-    """ui.show_hotkeys がオンのとき、全てのボタンが名前の下にホットキーのキーキャップを出す。"""
+    """ui.show_hotkeys がオンのとき、全てのボタンが名前の下にホットキーのキーキャップを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _long_hotkeys_settings(show_hotkeys=True))
 
@@ -743,7 +743,7 @@ def test_hotkey_buttons_when_show_hotkeys_on(
 def test_hotkey_buttons_when_show_hotkeys_off(
     make_ui: Callable[..., Ui], button_name: str, name: str
 ) -> None:
-    """ui.show_hotkeys がオフのとき、全てのボタンがホットキーを出さず、名前だけを出す。"""
+    """ui.show_hotkeys がオフのとき、全てのボタンがホットキーを出さず、名前だけを出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, _long_hotkeys_settings(show_hotkeys=False))
 
@@ -758,7 +758,7 @@ def test_hotkey_buttons_when_show_hotkeys_off(
 def test_hotkey_buttons_when_only_transcribing_show_hotkeys_off(
     make_ui: Callable[..., Ui], button_name: str, name: str
 ) -> None:
-    """文字起こし中の表示の ui.transcribing_show_hotkeys だけがオフでも、ui.show_hotkeys がオンなら全てのボタンが名前の下にホットキーのキーキャップを出す。"""
+    """文字起こし中の表示の ui.transcribing_show_hotkeys だけがオフでも、ui.show_hotkeys がオンなら全てのボタンが名前の下にホットキーのキーキャップを出す（正常系）。"""
     # 実行
     ui = _opened(
         make_ui, _long_hotkeys_settings(show_hotkeys=True, transcribing_show_hotkeys=False)
@@ -771,7 +771,7 @@ def test_hotkey_buttons_when_only_transcribing_show_hotkeys_off(
 
 
 def test_hotkey_buttons_when_show_hotkeys_off_and_paused(make_ui: Callable[..., Ui]) -> None:
-    """ui.show_hotkeys がオフのとき、一時停止中の再開のボタンもホットキーを出さず、名前だけを出す。"""
+    """ui.show_hotkeys がオフのとき、一時停止中の再開のボタンもホットキーを出さず、名前だけを出す（正常系）。"""
     # 準備
     ui = _opened(make_ui, _long_hotkeys_settings(show_hotkeys=False))
 
@@ -788,7 +788,7 @@ def test_hotkey_buttons_when_show_hotkeys_off_and_paused(make_ui: Callable[..., 
 def test_hotkey_buttons_when_show_hotkeys_off_keeps_layout(
     styled: None, make_ui: Callable[..., Ui]
 ) -> None:
-    """ui.show_hotkeys がオフのとき、名前だけのボタンは同じ行で高さが揃い、名前を上下の中央に置く。"""
+    """ui.show_hotkeys がオフのとき、名前だけのボタンは同じ行で高さが揃い、名前を上下の中央に置く（正常系）。"""
     # 実行
     ui = _opened(make_ui, _long_hotkeys_settings(show_hotkeys=False))
 
@@ -809,7 +809,7 @@ def test_hotkey_buttons_when_show_hotkeys_off_keeps_layout(
 
 
 def test_hotkey_buttons_when_show_hotkeys_off_then_reopened(make_ui: Callable[..., Ui]) -> None:
-    """ui.show_hotkeys を切り替えた後に出す録音の画面から、ボタンの出し方が変わる（再起動は要らない）。"""
+    """ui.show_hotkeys を切り替えた後に出す録音の画面から、ボタンの出し方が変わる（再起動は要らない）（正常系）。"""
     # 準備
     ui = _opened(make_ui, _long_hotkeys_settings(show_hotkeys=True))
     assert _name_and_key(find(ui.recording_window, QPushButton, "pause_button"))[1] is not None
@@ -827,7 +827,7 @@ def test_hotkey_buttons_when_show_hotkeys_off_then_reopened(make_ui: Callable[..
 
 
 def test_hotkey_buttons_height_when_in_same_row(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """一時停止と取り消しのボタンは、同じ行で同じ高さにそろい、名前とキーの 2 行が入る高さがある。"""
+    """一時停止と取り消しのボタンは、同じ行で同じ高さにそろい、名前とキーの 2 行が入る高さがある（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -842,7 +842,7 @@ def test_hotkey_buttons_height_when_in_same_row(styled: None, make_ui: Callable[
 
 
 def test_hotkey_buttons_width_when_preset_columns(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """プリセットのボタンの幅は、列ごとにいちばん広いボタンにそろう。"""
+    """プリセットのボタンの幅は、列ごとにいちばん広いボタンにそろう（正常系）。"""
     # 実行（1 列目は短いホットキーと長いホットキー）
     ui = _opened(
         make_ui,
@@ -865,7 +865,7 @@ def test_hotkey_buttons_width_when_preset_columns(styled: None, make_ui: Callabl
 
 
 def test_recording_window_width_when_narrow(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """ボタンが要る幅が既定の幅（360px）より狭いときは、窓を 360px にする。"""
+    """ボタンが要る幅が既定の幅（360px）より狭いときは、窓を 360px にする（正常系）。"""
     # 実行（出力先もプリセットも出さず、一時停止と取り消しだけ）
     ui = _opened(
         make_ui,
@@ -883,7 +883,7 @@ def test_recording_window_width_when_narrow(styled: None, make_ui: Callable[...,
 
 
 def test_recording_window_width_when_wide(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """ボタンが要る幅が既定の幅を超えるときは、その幅まで窓を広げ、ボタンを窓の端で切らない。"""
+    """ボタンが要る幅が既定の幅を超えるときは、その幅まで窓を広げ、ボタンを窓の端で切らない（正常系）。"""
     # 実行（長いホットキーのプリセットを 3 件、1 行に並べる）
     ui = _opened(
         make_ui,
@@ -903,7 +903,7 @@ def test_recording_window_width_when_wide(styled: None, make_ui: Callable[..., U
 
 
 def test_recording_window_width_when_reopened(styled: None, make_ui: Callable[..., Ui]) -> None:
-    """前の録音で広がった幅を、次の録音の窓へ持ち越さない（ボタンが要る幅へ戻す）。"""
+    """前の録音で広がった幅を、次の録音の窓へ持ち越さない（ボタンが要る幅へ戻す）（正常系）。"""
     # 準備（長いホットキーで広げて閉じる）
     ui = _opened(
         make_ui,
@@ -935,7 +935,7 @@ def test_recording_window_width_when_reopened(styled: None, make_ui: Callable[..
 
 
 def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
-    """見出しの行に、左端のつかむマーカー・状態の表示・経過時間・隠すと×のボタンを並べる。"""
+    """見出しの行に、左端のつかむマーカー・状態の表示・経過時間・隠すと×のボタンを並べる（正常系）。"""
     from voice_paste.ui.windows.recording_window import GripIcon
 
     # 実行
@@ -954,7 +954,7 @@ def test_head_row_layout(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_head_row_cursor(make_ui: Callable[..., Ui]) -> None:
-    """行にかざすと、カーソルが移動の形状になる。"""
+    """行にかざすと、カーソルが移動の形状になる（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -969,7 +969,7 @@ def test_head_row_cursor(make_ui: Callable[..., Ui]) -> None:
 def test_head_row_action(
     make_ui: Callable[..., Ui], system_move: MagicMock, label: str | None
 ) -> None:
-    """行のどこをつかんでも（状態の表示・経過時間の上を含む）、窓の移動を OS に任せる（ドラッグで窓を動かす）。"""
+    """行のどこをつかんでも（状態の表示・経過時間の上を含む）、窓の移動を OS に任せる（ドラッグで窓を動かす）（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     row = find(ui.recording_window, QWidget, "head_row")
@@ -988,7 +988,7 @@ def test_head_row_action(
 def test_head_row_action_when_buttons_pressed(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """隠す・× の上はつかめない（押しても窓の移動を始めない）。"""
+    """隠す・× の上はつかめない（押しても窓の移動を始めない）（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -1008,7 +1008,7 @@ def test_head_row_action_when_buttons_pressed(
 def test_head_row_action_does_not_stop_recording(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """動かしている間も録音と経過時間は止めない。"""
+    """動かしている間も録音と経過時間は止めない（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -1024,7 +1024,7 @@ def test_head_row_action_does_not_stop_recording(
 
 
 def test_moved_position_when_dragged(make_ui: Callable[..., Ui], system_move: MagicMock) -> None:
-    """窓を動かした回は、放した位置を返す。"""
+    """窓を動かした回は、放した位置を返す（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     window = ui.recording_window
@@ -1038,7 +1038,7 @@ def test_moved_position_when_dragged(make_ui: Callable[..., Ui], system_move: Ma
 
 
 def test_moved_position_when_not_grabbed(make_ui: Callable[..., Ui]) -> None:
-    """見出しの行をつかんでいない回は、None を返す。"""
+    """見出しの行をつかんでいない回は、None を返す（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -1049,7 +1049,7 @@ def test_moved_position_when_not_grabbed(make_ui: Callable[..., Ui]) -> None:
 def test_moved_position_when_only_pressed(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """見出しの行を押しただけで位置が変わらない回は、None を返す。"""
+    """見出しの行を押しただけで位置が変わらない回は、None を返す（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -1063,7 +1063,7 @@ def test_moved_position_when_only_pressed(
 def test_moved_position_when_shifted_after_open(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """出した後に OS が窓の位置をずらしても、つかんだだけの回は None を返す。"""
+    """出した後に OS が窓の位置をずらしても、つかんだだけの回は None を返す（正常系）。"""
     # 準備
     ui = _opened(make_ui)
     window = ui.recording_window
@@ -1077,7 +1077,7 @@ def test_moved_position_when_shifted_after_open(
 
 
 def test_moved_position_when_reopened(make_ui: Callable[..., Ui], system_move: MagicMock) -> None:
-    """動かした位置はその回だけ使い、次の録音は設定の位置に出す。"""
+    """動かした位置はその回だけ使い、次の録音は設定の位置に出す（正常系）。"""
     # 準備
     ui = _opened(make_ui, _settings(ui=dict(position="top-left")))
     window = ui.recording_window
@@ -1098,7 +1098,7 @@ def test_moved_position_when_reopened(make_ui: Callable[..., Ui], system_move: M
 
 
 def test_hide_button_label(make_ui: Callable[..., Ui]) -> None:
-    """かざすと戻し方を添えた説明を出す。録音開始と同じホットキーの出力先がある設定（既定）では、トレイのアイコンで戻す。"""
+    """かざすと戻し方を添えた説明を出す。録音開始と同じホットキーの出力先がある設定（既定）では、トレイのアイコンで戻す（正常系）。"""
     # 実行
     ui = _opened(make_ui)
 
@@ -1109,7 +1109,7 @@ def test_hide_button_label(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_hide_button_label_when_start_hotkey_is_free(make_ui: Callable[..., Ui]) -> None:
-    """録音開始と同じホットキーの出力先が無い設定では、トレイのアイコンか録音開始のホットキーで戻すと添える。"""
+    """録音開始と同じホットキーの出力先が無い設定では、トレイのアイコンか録音開始のホットキーで戻すと添える（正常系）。"""
     # 実行
     ui = _opened(make_ui, _settings(hotkeys=dict(start="<ctrl>+<alt>+r")))
 
@@ -1119,7 +1119,7 @@ def test_hide_button_label_when_start_hotkey_is_free(make_ui: Callable[..., Ui])
 
 
 def test_hide_button_action(make_ui: Callable[..., Ui]) -> None:
-    """その回だけ録音の画面を隠す。録音セッションの状態・録音は止めず、確定・一時停止・取り消しを呼ばない。"""
+    """その回だけ録音の画面を隠す。録音セッションの状態・録音は止めず、確定・一時停止・取り消しを呼ばない（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -1137,7 +1137,7 @@ def test_hide_button_action(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_hide_button_action_then_next_recording(make_ui: Callable[..., Ui]) -> None:
-    """隠すのはその回だけで、次の録音ではいつもどおり出す。"""
+    """隠すのはその回だけで、次の録音ではいつもどおり出す（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -1154,7 +1154,7 @@ def test_hide_button_action_then_next_recording(make_ui: Callable[..., Ui]) -> N
 
 
 def test_hide_button_action_when_paused_while_hidden(make_ui: Callable[..., Ui]) -> None:
-    """隠している間に一時停止しても、窓は出さない。戻すと一時停止中を示し、経過時間は一時停止した時点で止まっている。"""
+    """隠している間に一時停止しても、窓は出さない。戻すと一時停止中を示し、経過時間は一時停止した時点で止まっている（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -1179,7 +1179,7 @@ def test_hide_button_action_when_paused_while_hidden(make_ui: Callable[..., Ui])
 def test_hide_button_action_then_restore(
     make_ui: Callable[..., Ui], system_move: MagicMock
 ) -> None:
-    """隠した画面を戻すと、隠す前の位置に、経過時間と状態を保ったまま出る。窓の作りはフォーカスを取らない出し方のまま。"""
+    """隠した画面を戻すと、隠す前の位置に、経過時間と状態を保ったまま出る。窓の作りはフォーカスを取らない出し方のまま（正常系）。"""
     # 準備
     ui = make_ui()
     ui.notify_state("hotkey", "recording")
@@ -1202,7 +1202,7 @@ def test_hide_button_action_then_restore(
 
 
 def test_hide_button_action_when_hide_window_setting(make_ui: Callable[..., Ui]) -> None:
-    """画面を出さない設定の録音では、戻す操作をしても窓を出さない。"""
+    """画面を出さない設定の録音では、戻す操作をしても窓を出さない（正常系）。"""
     # 準備
     ui = make_ui(_settings(recording=dict(hide_window=True)))
     ui.notify_state("hotkey", "recording")
@@ -1218,7 +1218,7 @@ def test_hide_button_action_when_hide_window_setting(make_ui: Callable[..., Ui])
 
 
 def test_close_button_label(make_ui: Callable[..., Ui]) -> None:
-    """かざすと「取り消す」と取り消しのホットキーを添えた説明を出す。"""
+    """かざすと「取り消す」と取り消しのホットキーを添えた説明を出す（正常系）。"""
     # 実行
     ui = _opened(make_ui, fixed_hotkey_settings())
 
@@ -1229,7 +1229,7 @@ def test_close_button_label(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_close_button_action(make_ui: Callable[..., Ui]) -> None:
-    """「取り消す」のボタンと同じく録音を捨て（SessionManager.cancel）、窓を閉じる。確認は挟まない。"""
+    """「取り消す」のボタンと同じく録音を捨て（SessionManager.cancel）、窓を閉じる。確認は挟まない（正常系）。"""
     # 準備
     ui = _opened(make_ui)
 
@@ -1254,7 +1254,7 @@ def test_recording_window_colors_when_theme(
     apply_theme_to_app: Callable[[str], None],
     theme: Literal["light", "dark"],
 ) -> None:
-    """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（* は ui.theme で決まる明暗）。"""
+    """窓の面は color.*.surface、外側の縁は color.*.frame の色で描く（* は ui.theme で決まる明暗）（正常系）。"""
     from voice_paste.ui.style import load_tokens
 
     # 準備

@@ -31,7 +31,7 @@ MEASURE_LIMIT_SEC = 30.0
 
 
 def test_worker_recovery_time(tmp_path: Path) -> None:
-    """新しい構成のワーカーの起動からモデルの読み込みが終わるまでが決定値以内である（実機）。"""
+    """新しい構成のワーカーの起動からモデルの読み込みが終わるまでが決定値以内である（正常系）。"""
     # 準備
     client = make_worker_client(tmp_path)
     elapsed_list: list[float] = []

@@ -33,7 +33,7 @@ def _display_required() -> bool:
 
 
 def test_ext_inhibit_display() -> None:
-    """実機の Windows で、依頼したスレッドが終わった後も抑止が残り、解除で消える（契約テスト）。"""
+    """実機の Windows で、依頼したスレッドが終わった後も抑止が残り、解除で消える（正常系）。"""
     from voice_paste.integrations.display.adapter import inhibit_display, release_display
 
     # 準備: ほかのプロセスが画面の要求を持っていると観測できない

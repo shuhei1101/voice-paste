@@ -47,7 +47,7 @@ def _webm_of(path: Path, size_bytes: int) -> Path:
 
 
 def test_openai_audio_limit_when_over(tmp_path: Path) -> None:
-    """上限ちょうどの音声は送信し、1 バイト超える音声は送信せずに EngineError にする。"""
+    """上限ちょうどの音声は送信し、1 バイト超える音声は送信せずに EngineError にする（異常系）。"""
     from voice_paste.integrations.openai.transcriber import OpenAITranscriber
 
     # 準備: 届いた要求を控えて文字を返す送信先

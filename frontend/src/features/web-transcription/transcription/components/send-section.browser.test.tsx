@@ -16,13 +16,16 @@ beforeEach(() => {
 
 // 録音を破棄したら「録音開始」にフォーカスを戻す（正常系）
 test("test_send_section_discard_focus", async () => {
+  // 準備
   renderWithProviders(<SendSection />);
 
+  // 実行
   await userEvent.click(screen.getByRole("button", { name: "録音開始" }));
   await userEvent.click(await screen.findByRole("button", { name: "破棄" }));
   const dialog = await screen.findByRole("dialog", { name: "録音を破棄しますか" });
   await userEvent.click(within(dialog).getByRole("button", { name: "破棄" }));
 
+  // 検証
   await waitFor(() => {
     expect(screen.getByRole("button", { name: "録音開始" })).toHaveFocus();
   });

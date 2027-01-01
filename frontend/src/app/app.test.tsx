@@ -15,23 +15,29 @@ afterEach(() => {
 
 // 文字起こしの画面を表示する（正常系）
 test("test_app", () => {
+  // 準備
   vi.mocked(TranscriptionScreen).mockImplementation(() => <h1>差し替えた画面</h1>);
 
+  // 実行
   render(<App />);
 
+  // 検証
   expect(screen.getByRole("heading", { name: "差し替えた画面" })).toBeInTheDocument();
 });
 
 // 画面の描画中に例外が発生したら、代わりの画面を表示してエラーをログに残す（異常系）
 test("test_app_when_render_error", () => {
+  // 準備
   vi.mocked(TranscriptionScreen).mockImplementation(() => {
     throw new Error("boom");
   });
   // React が描画のエラーを console.error へ出すのを抑える
   vi.spyOn(console, "error").mockImplementation(() => {});
 
+  // 実行
   render(<App />);
 
+  // 検証
   expect(screen.getByRole("alert")).toHaveTextContent("画面を表示できません");
   expect(log.error).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ message: "boom" }));
 });

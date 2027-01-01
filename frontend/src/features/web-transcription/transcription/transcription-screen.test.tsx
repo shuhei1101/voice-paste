@@ -38,8 +38,10 @@ afterEach(() => {
 
 // 画面のタイトルと、音声送信・結果の見出しを表示する（正常系）
 test("test_transcription_screen", () => {
+  // 実行
   const { container } = renderWithProviders(<TranscriptionScreen />);
 
+  // 検証
   expect(screen.getByRole("heading", { name: "音声送信" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "結果" })).toBeInTheDocument();
   expect(container.querySelector('[data-element="page_title"]')).toHaveTextContent("voice-paste 文字起こし");
@@ -47,6 +49,7 @@ test("test_transcription_screen", () => {
 
 // 端末内に送信失敗の音声が残っていれば、状態と「再送信」を表示する（正常系）
 test("test_transcription_screen_restores_kept_audio", async () => {
+  // 準備
   const kept: KeptAudio = {
     blob: new Blob(["x"]),
     mime_type: "audio/webm",
@@ -57,8 +60,10 @@ test("test_transcription_screen_restores_kept_audio", async () => {
     job_id: null,
   };
   vi.mocked(loadKeptAudio).mockResolvedValue(kept);
+  // 実行
   const { container } = renderWithProviders(<TranscriptionScreen />);
 
+  // 検証
   expect(await screen.findByRole("button", { name: "再送信" })).toBeInTheDocument();
   expect(container.querySelector('[data-element="kept_state"]')).toHaveTextContent("送信失敗");
 });

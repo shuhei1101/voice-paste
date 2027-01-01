@@ -49,7 +49,7 @@ def test_web_finished_jobs_kept(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """終わったジョブが 100 件を超えると、1 件目が 404 になり、2 件目と 101 件目は done で取れる（実機）。"""
+    """終わったジョブが 100 件を超えると、1 件目が 404 になり、2 件目と 101 件目は done で取れる（異常系）。"""
     # 準備
     stub_transcription(monkeypatch, STUB_TEXT)
     app = start_inprocess(

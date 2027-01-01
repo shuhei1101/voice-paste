@@ -250,7 +250,7 @@ def _leaf_keys(settings: Settings) -> list[str]:
 
 
 def test_settings_window_title_and_width(open_window: Callable[..., Opened]) -> None:
-    """窓のタイトルは「voice-paste の設定」で、最小の幅は 720px。"""
+    """窓のタイトルは「voice-paste の設定」で、最小の幅は 720px（正常系）。"""
     # 実行
     opened = open_window()
 
@@ -260,7 +260,7 @@ def test_settings_window_title_and_width(open_window: Callable[..., Opened]) -> 
 
 
 def test_settings_window_initial_value(open_window: Callable[..., Opened]) -> None:
-    """開いたときの settings.yaml の値を欄に入れる。"""
+    """開いたときの settings.yaml の値を欄に入れる（正常系）。"""
     # 準備
     settings = make_settings(
         recording=dict(fade_sec=1.5, hide_window=True, volume_percent=35),
@@ -294,7 +294,7 @@ def test_settings_window_initial_value(open_window: Callable[..., Opened]) -> No
 
 
 def test_group_menu_initial(open_window: Callable[..., Opened]) -> None:
-    """まとまりのメニューは、ショートカット・出力先・ブラウザ添付・エンドポイントへ送信・ホットキー・録音・文字起こし・表記のヒント・用語集・ハルシネーション・画面・履歴とログ・API の順で、既定は出力先。"""
+    """まとまりのメニューは、ショートカット・出力先・ブラウザ添付・エンドポイントへ送信・ホットキー・録音・文字起こし・表記のヒント・用語集・ハルシネーション・画面・履歴とログ・API の順で、既定は出力先（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -337,7 +337,7 @@ def test_group_menu_initial(open_window: Callable[..., Opened]) -> None:
 def test_group_menu_action(
     open_window: Callable[..., Opened], row: int, shown_key: str, hidden_key: str
 ) -> None:
-    """まとまりを選ぶと、右の欄をそのまとまりに切り替える（欄はそのまとまりを選んだときだけ出る）。"""
+    """まとまりを選ぶと、右の欄をそのまとまりに切り替える（欄はそのまとまりを選んだときだけ出る）（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -388,7 +388,7 @@ def _shrink_until_vertical_scroll_bar(opened: Opened, qapp: QApplication) -> QLi
 def test_group_menu_width_when_items_fit_min_width(
     open_window: Callable[..., Opened], app_point_size: Callable[[int], None]
 ) -> None:
-    """最も長い項目が収まるときは、幅は下限の 160px のままで、横のスクロールバーを出さない。"""
+    """最も長い項目が収まるときは、幅は下限の 160px のままで、横のスクロールバーを出さない（正常系）。"""
     # 準備
     app_point_size(6)
 
@@ -405,7 +405,7 @@ def test_group_menu_width_when_items_fit_min_width(
 def test_group_menu_width_when_items_exceed_min_width(
     open_window: Callable[..., Opened], app_point_size: Callable[[int], None]
 ) -> None:
-    """最も長い項目が 160px に収まらないときだけ、項目が横のスクロールバーなしで収まる幅に広げる。"""
+    """最も長い項目が 160px に収まらないときだけ、項目が横のスクロールバーなしで収まる幅に広げる（正常系）。"""
     # 準備
     app_point_size(20)
 
@@ -421,7 +421,7 @@ def test_group_menu_width_when_items_exceed_min_width(
 def test_group_menu_width_when_vertical_scroll_bar(
     qapp: QApplication, open_window: Callable[..., Opened], app_point_size: Callable[[int], None]
 ) -> None:
-    """縦のスクロールバーが出たら、その幅も加えて広げ、項目は横のスクロールバーなしで収まる。"""
+    """縦のスクロールバーが出たら、その幅も加えて広げ、項目は横のスクロールバーなしで収まる（正常系）。"""
     # 準備: 開いたときの窓の高さでは、OS のフォントによって既に縦のスクロールバーが出ているため、
     # 全ての項目が収まる高さへ広げて、縦のスクロールバーが出ていない幅を基準にする
     app_point_size(20)
@@ -442,7 +442,7 @@ def test_group_menu_width_when_vertical_scroll_bar(
 
 
 def test_group_menu_keeps_values(open_window: Callable[..., Opened]) -> None:
-    """切り替えても入れた値は削除しない。"""
+    """切り替えても入れた値は削除しない（正常系）。"""
     # 準備
     window = open_window().window
     menu = find(window, QListWidget, "group_menu")
@@ -461,7 +461,7 @@ def test_group_menu_keeps_values(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_for_every_setting_key(open_window: Callable[..., Opened]) -> None:
-    """settings.yaml の全てのキーに、設定画面に出さないタイムアウトを除いて欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）。"""
+    """settings.yaml の全てのキーに、設定画面に出さないタイムアウトを除いて欄がある（項目を追加しても画面の修正が増えない。出力先・プリセット・用語集は、それぞれのまとまりの一覧が持つ）（正常系）。"""
 
     # 実行
     window = open_window().window
@@ -491,7 +491,7 @@ def test_field_for_every_setting_key(open_window: Callable[..., Opened]) -> None
     ],
 )
 def test_field_widget_type(open_window: Callable[..., Opened], key: str, cls: type) -> None:
-    """欄の部品は設定のモデルの型から決める（bool はチェックボックス・数値と文字は文字の欄・つまみ・選択の欄など）。"""
+    """欄の部品は設定のモデルの型から決める（bool はチェックボックス・数値と文字は文字の欄・つまみ・選択の欄など）（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -510,7 +510,7 @@ def test_field_widget_type(open_window: Callable[..., Opened], key: str, cls: ty
 def test_field_widget_type_when_literal(
     open_window: Callable[..., Opened], key: str, choices: list[str]
 ) -> None:
-    """リテラルの列挙の項目は、選択肢ごとのラジオボタンにする。"""
+    """リテラルの列挙の項目は、選択肢ごとのラジオボタンにする（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -520,7 +520,7 @@ def test_field_widget_type_when_literal(
 
 
 def test_field_engine_choices(open_window: Callable[..., Opened]) -> None:
-    """文字起こしのエンジンの選択欄は、名前（ローカルの Whisper・OpenAI API・Haas（WSL））を出し、値（local_whisper・openai・haas）を持つ。既定はローカルの Whisper。"""
+    """文字起こしのエンジンの選択欄は、名前（ローカルの Whisper・OpenAI API・Haas（WSL））を出し、値（local_whisper・openai・haas）を持つ。既定はローカルの Whisper（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -542,7 +542,7 @@ def test_field_engine_choices(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_engine_when_saved(open_window: Callable[..., Opened]) -> None:
-    """選択欄で「OpenAI API」を選んで保存すると、設定の transcription.engine は openai になる。"""
+    """選択欄で「OpenAI API」を選んで保存すると、設定の transcription.engine は openai になる（正常系）。"""
     # 準備
     opened = open_window()
     _field(opened.window, "transcription.engine", QComboBox).setCurrentIndex(1)
@@ -555,7 +555,7 @@ def test_field_engine_when_saved(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_engine_when_openai(open_window: Callable[..., Opened]) -> None:
-    """設定のエンジンが openai のときは、選択欄が「OpenAI API」を選んだ状態で開く。"""
+    """設定のエンジンが openai のときは、選択欄が「OpenAI API」を選んだ状態で開く（正常系）。"""
     # 実行
     window = open_window(make_settings(transcription=dict(engine="openai"))).window
 
@@ -564,7 +564,7 @@ def test_field_engine_when_openai(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_openai_fields(open_window: Callable[..., Opened]) -> None:
-    """「文字起こし」のまとまりの「OpenAI API」のタブに 3 つの文字の欄を出し、既定の値・再起動で反映のマーカー・補助文を出す。"""
+    """「文字起こし」のまとまりの「OpenAI API」のタブに 3 つの文字の欄を出し、既定の値・再起動で反映のマーカー・補助文を出す（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(6)
@@ -591,7 +591,7 @@ def test_field_openai_fields(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_openai_fields_when_saved(open_window: Callable[..., Opened]) -> None:
-    """OpenAI API の 3 つの欄に入れた値は、保存で設定の transcription.openai に入る。API キーの欄は無い。"""
+    """OpenAI API の 3 つの欄に入れた値は、保存で設定の transcription.openai に入る。API キーの欄は無い（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.openai.model", "whisper-1")
@@ -612,7 +612,7 @@ def test_field_openai_fields_when_saved(open_window: Callable[..., Opened]) -> N
 
 
 def test_field_haas_fields(open_window: Callable[..., Opened]) -> None:
-    """「文字起こし」のまとまりの「Haas（WSL）」のタブに欄を出し、既定の値・欄の名前・再起動で反映のマーカー・補助文を出す。"""
+    """「文字起こし」のまとまりの「Haas（WSL）」のタブに欄を出し、既定の値・欄の名前・再起動で反映のマーカー・補助文を出す（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(6)
@@ -637,7 +637,7 @@ def test_field_haas_fields(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_haas_fields_when_saved(open_window: Callable[..., Opened]) -> None:
-    """Haas の欄に入れた値は、保存で設定の transcription.haas に入る。"""
+    """Haas の欄に入れた値は、保存で設定の transcription.haas に入る（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.distribution", "Ubuntu-24.04")
@@ -652,7 +652,7 @@ def test_field_haas_fields_when_saved(open_window: Callable[..., Opened]) -> Non
 
 
 def test_field_when_hidden_keys_of_haas(open_window: Callable[..., Opened]) -> None:
-    """Haas のエンジンを使えない OS では、Haas の欄を置かない。"""
+    """Haas のエンジンを使えない OS では、Haas の欄を置かない（正常系）。"""
     from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind
 
@@ -665,7 +665,7 @@ def test_field_when_hidden_keys_of_haas(open_window: Callable[..., Opened]) -> N
 
 
 def test_input_check_when_haas_port_overlap(open_window: Callable[..., Opened]) -> None:
-    """Haas のポートが API のポートと同じ: その欄の下とエラーの一覧に出し、保存しない。"""
+    """Haas のポートが API のポートと同じ: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "api.port", "47900")
@@ -704,7 +704,7 @@ def _shown_markers(window: QWidget, prefix: str) -> list[str]:
 
 
 def test_engine_tabs_initial(open_window: Callable[..., Opened]) -> None:
-    """エンジンのタブは、ローカルの Whisper・OpenAI API・Haas（WSL）の順で、開いたときは設定のエンジンのタブを出し、そのタブのエンジンの欄だけを出す。"""
+    """エンジンのタブは、ローカルの Whisper・OpenAI API・Haas（WSL）の順で、開いたときは設定のエンジンのタブを出し、そのタブのエンジンの欄だけを出す（正常系）。"""
     # 準備
     window = open_window(make_settings(transcription=dict(engine="openai"))).window
 
@@ -721,7 +721,7 @@ def test_engine_tabs_initial(open_window: Callable[..., Opened]) -> None:
 
 
 def test_engine_tabs_action(open_window: Callable[..., Opened]) -> None:
-    """タブを選ぶとそのエンジンの欄に切り替わり、切り替えても入れた値は残る。"""
+    """タブを選ぶとそのエンジンの欄に切り替わり、切り替えても入れた値は残る（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(TRANSCRIPTION_GROUP_ROW)
@@ -739,7 +739,7 @@ def test_engine_tabs_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_engine_tabs_when_haas_hidden(open_window: Callable[..., Opened]) -> None:
-    """Haas のエンジンを使えない OS では、Haas（WSL）のタブを置かない。"""
+    """Haas のエンジンを使えない OS では、Haas（WSL）のタブを置かない（正常系）。"""
     from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind
 
@@ -751,7 +751,7 @@ def test_engine_tabs_when_haas_hidden(open_window: Callable[..., Opened]) -> Non
 
 
 def test_engine_in_use_when_engine_changed(open_window: Callable[..., Opened]) -> None:
-    """「使用中」はエンジンの選択の欄で選んでいるエンジンのタブにだけ出し、選択を変えると「使用中」だけが移り、出しているタブは替わらない。"""
+    """「使用中」はエンジンの選択の欄で選んでいるエンジンのタブにだけ出し、選択を変えると「使用中」だけが移り、出しているタブは替わらない（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(TRANSCRIPTION_GROUP_ROW)
@@ -769,7 +769,7 @@ def test_engine_in_use_when_engine_changed(open_window: Callable[..., Opened]) -
 def test_engine_error_count_when_unselected_engine_invalid(
     open_window: Callable[..., Opened],
 ) -> None:
-    """選んでいないエンジンの欄が確認に通らない: そのタブに「エラー {件数} 件」を出し、エラーの一覧の行を押すとそのタブへ切り替えて欄へフォーカスを移す。修正して保存すると件数を削除する。"""
+    """選んでいないエンジンの欄が確認に通らない: そのタブに「エラー {件数} 件」を出し、エラーの一覧の行を押すとそのタブへ切り替えて欄へフォーカスを移す。修正して保存すると件数を削除する（異常系）。"""
     # 準備
     opened = open_window()
     find(opened.window, QListWidget, "group_menu").setCurrentRow(TRANSCRIPTION_GROUP_ROW)
@@ -800,7 +800,7 @@ def test_engine_error_count_when_unselected_engine_invalid(
 
 
 def test_field_haas_tuning_fields(open_window: Callable[..., Opened]) -> None:
-    """「文字起こし」のまとまりに Haas の調整の欄を出し、既定の値・欄の名前・再起動で反映のマーカーを出す。"""
+    """「文字起こし」のまとまりに Haas の調整の欄を出し、既定の値・欄の名前・再起動で反映のマーカーを出す（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(6)
@@ -848,7 +848,7 @@ def test_field_haas_tuning_fields(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_haas_tuning_fields_when_saved(open_window: Callable[..., Opened]) -> None:
-    """Haas の調整の欄に入れた値は、保存で設定の transcription.haas に入る。"""
+    """Haas の調整の欄に入れた値は、保存で設定の transcription.haas に入る（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.device", "cuda:1")
@@ -872,7 +872,7 @@ def test_field_haas_tuning_fields_when_saved(open_window: Callable[..., Opened])
 
 
 def test_field_haas_mode_and_focus_audio(open_window: Callable[..., Opened]) -> None:
-    """Haas のタブの装置の欄の下に、フィラーの扱いと登録音声の欄をこの順で、既定の値・補助文つきで出す。"""
+    """Haas のタブの装置の欄の下に、フィラーの扱いと登録音声の欄をこの順で、既定の値・補助文つきで出す（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(TRANSCRIPTION_GROUP_ROW)
@@ -907,7 +907,7 @@ def test_field_haas_mode_and_focus_audio(open_window: Callable[..., Opened]) -> 
 def test_field_haas_mode_and_focus_audio_when_saved(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """フィラーの扱いと登録音声の値は、保存で設定に入る。登録音声のパスの前後の空白と引用符は除く。"""
+    """フィラーの扱いと登録音声の値は、保存で設定に入る。登録音声のパスの前後の空白と引用符は除く（正常系）。"""
     # 準備
     audio = write_silent_wav(tmp_path / "me.wav", 1.0)
     opened = open_window()
@@ -928,7 +928,7 @@ def test_field_haas_mode_and_focus_audio_when_saved(
 
 
 def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened]) -> None:
-    """Haas のエンジンを使えない OS では、Haas の調整の欄も置かない。"""
+    """Haas のエンジンを使えない OS では、Haas の調整の欄も置かない（正常系）。"""
     from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind
 
@@ -957,7 +957,7 @@ def test_field_when_hidden_tuning_keys_of_haas(open_window: Callable[..., Opened
 
 
 def test_input_check_when_haas_model_empty(open_window: Callable[..., Opened]) -> None:
-    """Haas のモデルが空: その欄の下とエラーの一覧に出し、保存しない。"""
+    """Haas のモデルが空: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.model", " ")
@@ -973,7 +973,7 @@ def test_input_check_when_haas_model_empty(open_window: Callable[..., Opened]) -
 
 
 def test_input_check_when_haas_device_form(open_window: Callable[..., Opened]) -> None:
-    """Haas の装置の形式が違う: その欄の下とエラーの一覧に出し、保存しない。"""
+    """Haas の装置の形式が違う: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.device", "gpu")
@@ -989,7 +989,7 @@ def test_input_check_when_haas_device_form(open_window: Callable[..., Opened]) -
 
 
 def test_input_check_when_haas_separator_too_long(open_window: Callable[..., Opened]) -> None:
-    """Haas の区切りをつなぐ文字が長い: その欄の下とエラーの一覧に出し、保存しない。"""
+    """Haas の区切りをつなぐ文字が長い: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.separator", "あいうえおかきくけこさしすせそたち")
@@ -1005,7 +1005,7 @@ def test_input_check_when_haas_separator_too_long(open_window: Callable[..., Ope
 
 
 def test_input_check_when_haas_focus_audio_relative(open_window: Callable[..., Opened]) -> None:
-    """登録音声が絶対パスでない: その欄の下とエラーの一覧に出し、保存しない。"""
+    """登録音声が絶対パスでない: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.focus_audio", "voice/me.wav")
@@ -1023,7 +1023,7 @@ def test_input_check_when_haas_focus_audio_relative(open_window: Callable[..., O
 def test_input_check_when_haas_focus_audio_missing(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """登録音声のファイルが無い: その欄の下とエラーの一覧に出し、保存しない。"""
+    """登録音声のファイルが無い: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.focus_audio", str(tmp_path / "missing.wav"))
@@ -1041,7 +1041,7 @@ def test_input_check_when_haas_focus_audio_missing(
 def test_input_check_when_haas_focus_audio_not_audio(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """登録音声を音声として読み込めない: その欄の下とエラーの一覧に出し、保存しない。"""
+    """登録音声を音声として読み込めない: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     text_file = tmp_path / "not_audio.wav"
     text_file.write_text("音声ではない", encoding="utf-8")
@@ -1064,7 +1064,7 @@ def test_input_check_when_haas_focus_audio_not_audio(
 def test_input_check_when_haas_focus_audio_length(
     open_window: Callable[..., Opened], tmp_path: Path, seconds: float
 ) -> None:
-    """登録音声が 0.5 秒より短いか 60 秒より長い: その欄の下とエラーの一覧に出し、保存しない。"""
+    """登録音声が 0.5 秒より短いか 60 秒より長い: その欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     audio = write_silent_wav(tmp_path / "me.wav", seconds)
     opened = open_window()
@@ -1083,7 +1083,7 @@ def test_input_check_when_haas_focus_audio_length(
 def test_input_check_when_haas_focus_audio_unchanged(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """登録音声の値を変えていない: ファイルが無くても確認せずに保存する。"""
+    """登録音声の値を変えていない: ファイルが無くても確認せずに保存する（正常系）。"""
     # 準備
     missing = str(tmp_path / "missing.wav")
     opened = open_window(make_settings(transcription={"haas": {"focus_audio": missing}}))
@@ -1100,7 +1100,7 @@ def test_input_check_when_haas_focus_audio_unchanged(
 def test_input_check_when_haas_focus_audio_and_other_invalid(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """ほかの欄が確認に通らない: その欄のエラーだけを出し、登録音声はまだ確認しない。"""
+    """ほかの欄が確認に通らない: その欄のエラーだけを出し、登録音声はまだ確認しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.haas.device", "gpu")
@@ -1117,7 +1117,7 @@ def test_input_check_when_haas_focus_audio_and_other_invalid(
 
 
 def test_field_name_and_key(open_window: Callable[..., Opened]) -> None:
-    """欄の名前（設定の項目の説明）と、欄の右に settings.yaml のキーを出す。"""
+    """欄の名前（設定の項目の説明）と、欄の右に settings.yaml のキーを出す（正常系）。"""
     from voice_paste.shared.settings import ApiSettings
 
     # 準備
@@ -1134,7 +1134,7 @@ def test_field_name_and_key(open_window: Callable[..., Opened]) -> None:
 
 
 def test_field_cancel_grace_sec(open_window: Callable[..., Opened]) -> None:
-    """「録音」のまとまりの録音中の音量の欄の下に、取り消しの猶予の秒数の欄を欄の名前・既定の値・補助文つきで出す。"""
+    """「録音」のまとまりの録音中の音量の欄の下に、取り消しの猶予の秒数の欄を欄の名前・既定の値・補助文つきで出す（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -1157,7 +1157,7 @@ def test_field_cancel_grace_sec(open_window: Callable[..., Opened]) -> None:
 
 
 def test_restart_badge_when_restart_field(open_window: Callable[..., Opened]) -> None:
-    """反映が restart の欄には「再起動で反映」のマーカーを出す。"""
+    """反映が restart の欄には「再起動で反映」のマーカーを出す（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -1167,7 +1167,7 @@ def test_restart_badge_when_restart_field(open_window: Callable[..., Opened]) ->
 
 
 def test_restart_badge_when_immediate_field(open_window: Callable[..., Opened]) -> None:
-    """反映が immediate の欄にはマーカーを出さない。"""
+    """反映が immediate の欄にはマーカーを出さない（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -1179,7 +1179,7 @@ def test_restart_badge_when_immediate_field(open_window: Callable[..., Opened]) 
 
 
 def test_hotkey_field_initial_value(open_window: Callable[..., Opened]) -> None:
-    """ホットキーの欄は、画面では `Ctrl+Alt+D` の形式で出す。"""
+    """ホットキーの欄は、画面では `Ctrl+Alt+D` の形式で出す（正常系）。"""
     # 実行
     window = open_window(fixed_hotkey_settings()).window
 
@@ -1192,7 +1192,7 @@ def test_hotkey_field_initial_value(open_window: Callable[..., Opened]) -> None:
     sys.platform != "win32", reason="Windows の表示名を確かめるため Windows でだけ流す"
 )
 def test_hotkey_field_initial_value_when_cmd_on_windows(open_window: Callable[..., Opened]) -> None:
-    """`<cmd>` を含むホットキーは、Windows では `Win` で出す。"""
+    """`<cmd>` を含むホットキーは、Windows では `Win` で出す（正常系）。"""
     # 準備
     settings = make_settings(
         hotkeys=dict(start="<cmd>+<alt>+d"),
@@ -1212,7 +1212,7 @@ def test_hotkey_field_initial_value_when_cmd_on_windows(open_window: Callable[..
     sys.platform == "win32", reason="Linux の表示名を確かめるため Windows では流さない"
 )
 def test_hotkey_field_initial_value_when_cmd_on_linux(open_window: Callable[..., Opened]) -> None:
-    """`<cmd>` を含むホットキーは、Linux では `Super` で出す。"""
+    """`<cmd>` を含むホットキーは、Linux では `Super` で出す（正常系）。"""
     # 準備
     settings = make_settings(
         hotkeys=dict(start="<cmd>+<alt>+d"),
@@ -1229,7 +1229,7 @@ def test_hotkey_field_initial_value_when_cmd_on_linux(open_window: Callable[...,
 
 
 def test_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
-    """ホットキーの欄で押したキーの組み合わせが入り、保存では pynput の書式（`<ctrl>+<alt>+d`）で書く。"""
+    """ホットキーの欄で押したキーの組み合わせが入り、保存では pynput の書式（`<ctrl>+<alt>+d`）で書く（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(4)
@@ -1248,7 +1248,7 @@ def test_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hotkey_field_when_modifier_only(open_window: Callable[..., Opened]) -> None:
-    """修飾キーだけでは、組み合わせに入れない。"""
+    """修飾キーだけでは、組み合わせに入れない（正常系）。"""
     # 準備
     window = open_window(fixed_hotkey_settings()).window
     find(window, QListWidget, "group_menu").setCurrentRow(4)
@@ -1261,7 +1261,7 @@ def test_hotkey_field_when_modifier_only(open_window: Callable[..., Opened]) -> 
 
 
 def test_hotkey_field_when_tab(open_window: Callable[..., Opened]) -> None:
-    """Tab は欄の移動に残し、組み合わせに入れない。"""
+    """Tab は欄の移動に残し、組み合わせに入れない（正常系）。"""
     # 準備
     window = open_window(fixed_hotkey_settings()).window
     find(window, QListWidget, "group_menu").setCurrentRow(4)
@@ -1274,7 +1274,7 @@ def test_hotkey_field_when_tab(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hotkey_field_when_escape(open_window: Callable[..., Opened]) -> None:
-    """Esc は画面の取り消しに残し、組み合わせに入れない（欄を変えていなければ画面を閉じる）。"""
+    """Esc は画面の取り消しに残し、組み合わせに入れない（欄を変えていなければ画面を閉じる）（正常系）。"""
     # 準備
     opened = open_window(fixed_hotkey_settings())
     find(opened.window, QListWidget, "group_menu").setCurrentRow(4)
@@ -1320,7 +1320,7 @@ def _settings_with_presets() -> Settings:
 def test_preset_list_when_visible(
     open_window: Callable[..., Opened], row: int, kind: str, other: str
 ) -> None:
-    """プリセットの一覧は、その種類のタブを選んだときだけ出る（もう一方の種類の一覧は出ない）。"""
+    """プリセットの一覧は、その種類のタブを選んだときだけ出る（もう一方の種類の一覧は出ない）（正常系）。"""
     # 準備
     window = open_window().window
     assert not _panel(window, kind).isVisible()
@@ -1340,7 +1340,7 @@ def test_preset_list_when_visible(
 def test_preset_empty_when_no_presets(
     open_window: Callable[..., Opened], kind: str, name: str
 ) -> None:
-    """プリセットが 1 件も無いタブには、追加すると録音の画面にボタンが出ることを伝える案内を出す。"""
+    """プリセットが 1 件も無いタブには、追加すると録音の画面にボタンが出ることを伝える案内を出す（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -1356,7 +1356,7 @@ def test_preset_empty_when_no_presets(
 
 
 def test_preset_list_initial_value(open_window: Callable[..., Opened]) -> None:
-    """プリセットの一覧は、そのタブの種類のプリセットを設定の並びで 1 件ずつ並べ、案内は出さない。"""
+    """プリセットの一覧は、そのタブの種類のプリセットを設定の並びで 1 件ずつ並べ、案内は出さない（正常系）。"""
     # 実行
     window = open_window(_settings_with_presets()).window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
@@ -1379,7 +1379,7 @@ def test_preset_list_initial_value(open_window: Callable[..., Opened]) -> None:
 
 
 def test_preset_enabled_switch(open_window: Callable[..., Opened]) -> None:
-    """有効の切り替えは、今の状態を文字（有効 / 無効）でも出し、追加したプリセットはオン。"""
+    """有効の切り替えは、今の状態を文字（有効 / 無効）でも出し、追加したプリセットはオン（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
@@ -1399,7 +1399,7 @@ def test_preset_enabled_switch(open_window: Callable[..., Opened]) -> None:
 
 
 def test_preset_authorization_field(open_window: Callable[..., Opened]) -> None:
-    """Authorization の欄は伏せ字で、入れた文字を出さない。ブラウザ添付には出ない。"""
+    """Authorization の欄は伏せ字で、入れた文字を出さない。ブラウザ添付には出ない（正常系）。"""
     # 準備
     window = open_window(_settings_with_presets()).window
     find(window, QListWidget, "group_menu").setCurrentRow(3)
@@ -1413,7 +1413,7 @@ def test_preset_authorization_field(open_window: Callable[..., Opened]) -> None:
 
 
 def test_add_preset_button_action(open_window: Callable[..., Opened]) -> None:
-    """「プリセット追加」は、そのタブの一覧の末尾に空のプリセット（有効、ブラウザ添付は Enter まで送信がオン）を追加し、タイトルの欄へフォーカスを移す。"""
+    """「プリセット追加」は、そのタブの一覧の末尾に空のプリセット（有効、ブラウザ添付は Enter まで送信がオン）を追加し、タイトルの欄へフォーカスを移す（正常系）。"""
     # 準備
     window = open_window(_settings_with_presets()).window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
@@ -1431,7 +1431,7 @@ def test_add_preset_button_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_preset_move_buttons_action(open_window: Callable[..., Opened]) -> None:
-    """上へ・下へは、同じタブの中でプリセットを 1 つ動かす。先頭の上へ・末尾の下へは押せない。"""
+    """上へ・下へは、同じタブの中でプリセットを 1 つ動かす。先頭の上へ・末尾の下へは押せない（正常系）。"""
     # 準備
     window = open_window(_settings_with_presets()).window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
@@ -1454,7 +1454,7 @@ def test_preset_move_buttons_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None:
-    """削除ボタンは、プリセットを一覧から削除する（保存するまで settings.yaml には書かない）。最後の 1 件を削除すると案内が出る。"""
+    """削除ボタンは、プリセットを一覧から削除する（保存するまで settings.yaml には書かない）。最後の 1 件を削除すると案内が出る（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     window = opened.window
@@ -1473,7 +1473,7 @@ def test_preset_remove_button_action(open_window: Callable[..., Opened]) -> None
 
 
 def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
-    """プリセットのホットキーの欄は、押した組み合わせが入り、保存では pynput の書式で書く。「空にする」で空に戻せる。"""
+    """プリセットのホットキーの欄は、押した組み合わせが入り、保存では pynput の書式で書く。「空にする」で空に戻せる（正常系）。"""
     # 準備
     window = open_window().window
     find(window, QListWidget, "group_menu").setCurrentRow(2)
@@ -1505,7 +1505,7 @@ def test_preset_hotkey_field_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_preset_options_fields(open_window: Callable[..., Opened]) -> None:
-    """タブのオプションの欄は、その種類のタブにだけ出る。補助文を欄の下に出す。"""
+    """タブのオプションの欄は、その種類のタブにだけ出る。補助文を欄の下に出す（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -1521,7 +1521,7 @@ def test_preset_options_fields(open_window: Callable[..., Opened]) -> None:
 
 
 def test_save_collects_presets_in_tab_order(open_window: Callable[..., Opened]) -> None:
-    """保存では、ブラウザ添付のタブの並び → エンドポイントへ送信のタブの並びの順に 1 つの一覧にして書く。"""
+    """保存では、ブラウザ添付のタブの並び → エンドポイントへ送信のタブの並びの順に 1 つの一覧にして書く（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     mock_of(opened.deps.save_settings).return_value = False
@@ -1544,7 +1544,7 @@ def test_save_collects_presets_in_tab_order(open_window: Callable[..., Opened]) 
 
 
 def test_restart_notice_when_restart_field_changed(open_window: Callable[..., Opened]) -> None:
-    """反映が restart の欄を開いたときの値から変えると、件数つきの再起動のメッセージと「保存して再起動」を出す。"""
+    """反映が restart の欄を開いたときの値から変えると、件数つきの再起動のメッセージと「保存して再起動」を出す（正常系）。"""
     # 準備
     window = open_window().window
     notice = find(window, QLabel, "restart_notice")
@@ -1563,7 +1563,7 @@ def test_restart_notice_when_restart_field_changed(open_window: Callable[..., Op
 
 
 def test_restart_notice_when_two_fields_changed(open_window: Callable[..., Opened]) -> None:
-    """変えた「再起動で反映」の欄の数を、知らせの件数に出す。"""
+    """変えた「再起動で反映」の欄の数を、知らせの件数に出す（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -1576,7 +1576,7 @@ def test_restart_notice_when_two_fields_changed(open_window: Callable[..., Opene
 
 
 def test_restart_notice_when_reverted(open_window: Callable[..., Opened]) -> None:
-    """開いたときの値へ戻すと、知らせと「保存して再起動」を隠す。"""
+    """開いたときの値へ戻すと、知らせと「保存して再起動」を隠す（正常系）。"""
     # 準備
     window = open_window().window
     original = _field(window, RESTART_KEY, QLineEdit).text()
@@ -1591,7 +1591,7 @@ def test_restart_notice_when_reverted(open_window: Callable[..., Opened]) -> Non
 
 
 def test_restart_notice_when_immediate_field_changed(open_window: Callable[..., Opened]) -> None:
-    """反映が immediate の欄を変えても、再起動のメッセージは出さない。"""
+    """反映が immediate の欄を変えても、再起動のメッセージは出さない（正常系）。"""
     # 準備
     window = open_window().window
 
@@ -1604,7 +1604,7 @@ def test_restart_notice_when_immediate_field_changed(open_window: Callable[..., 
 
 
 def test_save_and_restart_button_action(open_window: Callable[..., Opened]) -> None:
-    """「保存して再起動」は確かめて書き、設定画面を閉じて再起動を頼む。"""
+    """「保存して再起動」は確かめて書き、設定画面を閉じて再起動を頼む（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "12")
@@ -1624,7 +1624,7 @@ def test_save_and_restart_button_action(open_window: Callable[..., Opened]) -> N
 
 
 def test_save_and_restart_button_when_invalid(open_window: Callable[..., Opened]) -> None:
-    """確かめに通らなければ書かず、再起動も頼まず、エラーの一覧を出す。"""
+    """確かめに通らなければ書かず、再起動も頼まず、エラーの一覧を出す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "abc")
@@ -1648,7 +1648,7 @@ def _settings_with_small_model() -> Settings:
 
 
 def test_reset_dialog_content(open_window: Callable[..., Opened]) -> None:
-    """「既定に戻す」を押すと確認を出す。見出し・本文・ボタンの文言が合い、最初のフォーカスと Esc は「設定画面へ戻る」。"""
+    """「既定に戻す」を押すと確認を出す。見出し・本文・ボタンの文言が合い、最初のフォーカスと Esc は「設定画面へ戻る」（正常系）。"""
     # 準備
     opened = open_window()
     seen: dict[str, object] = {}
@@ -1689,7 +1689,7 @@ def test_reset_dialog_content(open_window: Callable[..., Opened]) -> None:
 
 
 def test_reset_dialog_when_back(open_window: Callable[..., Opened]) -> None:
-    """「設定画面へ戻る」はダイアログだけを閉じ、変えた値を残した設定画面へ戻る。書かない。"""
+    """「設定画面へ戻る」はダイアログだけを閉じ、変えた値を残した設定画面へ戻る。書かない（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.75")
@@ -1707,7 +1707,7 @@ def test_reset_dialog_when_back(open_window: Callable[..., Opened]) -> None:
 
 
 def test_reset_dialog_when_reset(open_window: Callable[..., Opened]) -> None:
-    """「既定に戻す」は settings.yaml から全てのキーを外し、設定画面に戻って既定の値を欄に入れる。"""
+    """「既定に戻す」は settings.yaml から全てのキーを外し、設定画面に戻って既定の値を欄に入れる（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.75")
@@ -1728,7 +1728,7 @@ def test_reset_dialog_when_reset(open_window: Callable[..., Opened]) -> None:
 def test_reset_dialog_when_local_settings(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """「既定に戻す」は settings.yaml から全てのキーを外し、settings.local.yaml にあるキーはその値を欄に入れる。"""
+    """「既定に戻す」は settings.yaml から全てのキーを外し、settings.local.yaml にあるキーはその値を欄に入れる（正常系）。"""
     import dataclasses
     from functools import partial
 
@@ -1778,7 +1778,7 @@ def test_reset_dialog_when_local_settings(
 
 
 def test_reset_notice_when_restart_setting_changed(open_window: Callable[..., Opened]) -> None:
-    """既定に戻して「再起動で反映」の設定の値が変わったとき、件数つきの知らせと「今すぐ再起動」を出す。"""
+    """既定に戻して「再起動で反映」の設定の値が変わったとき、件数つきの知らせと「今すぐ再起動」を出す（正常系）。"""
     # 準備
     opened = open_window(_settings_with_small_model())
     driver = ModalDriver()
@@ -1799,7 +1799,7 @@ def test_reset_notice_when_restart_setting_changed(open_window: Callable[..., Op
 
 
 def test_reset_notice_when_no_restart_setting_changed(open_window: Callable[..., Opened]) -> None:
-    """既定に戻しても「再起動で反映」の設定が変わらなければ、知らせを出さない。"""
+    """既定に戻しても「再起動で反映」の設定が変わらなければ、知らせを出さない（正常系）。"""
     # 準備
     opened = open_window()
     driver = ModalDriver()
@@ -1815,7 +1815,7 @@ def test_reset_notice_when_no_restart_setting_changed(open_window: Callable[...,
 
 
 def test_reset_notice_when_field_changed(open_window: Callable[..., Opened]) -> None:
-    """欄を変えると、既定に戻したメッセージと「今すぐ再起動」を削除する。"""
+    """欄を変えると、既定に戻したメッセージと「今すぐ再起動」を削除する（正常系）。"""
     # 準備
     opened = open_window(_settings_with_small_model())
     driver = ModalDriver()
@@ -1832,7 +1832,7 @@ def test_reset_notice_when_field_changed(open_window: Callable[..., Opened]) -> 
 
 
 def test_restart_now_button_action(open_window: Callable[..., Opened]) -> None:
-    """「今すぐ再起動」は設定画面を閉じて再起動を頼む。"""
+    """「今すぐ再起動」は設定画面を閉じて再起動を頼む（正常系）。"""
     # 準備
     opened = open_window(_settings_with_small_model())
     driver = ModalDriver()
@@ -1853,7 +1853,7 @@ def test_restart_now_button_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_cancel_button_when_unchanged(open_window: Callable[..., Opened]) -> None:
-    """欄を変えていなければ、確認を出さずに設定画面を閉じる。書かない。"""
+    """欄を変えていなければ、確認を出さずに設定画面を閉じる。書かない（正常系）。"""
     # 準備
     opened = open_window()
 
@@ -1868,7 +1868,7 @@ def test_cancel_button_when_unchanged(open_window: Callable[..., Opened]) -> Non
 
 
 def test_discard_dialog_content(open_window: Callable[..., Opened]) -> None:
-    """欄を変えたまま「キャンセル」を押すと確認を出す。件数つきの本文で、最初のフォーカスと Esc は「設定画面へ戻る」。"""
+    """欄を変えたまま「キャンセル」を押すと確認を出す。件数つきの本文で、最初のフォーカスと Esc は「設定画面へ戻る」（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
@@ -1907,7 +1907,7 @@ def test_discard_dialog_content(open_window: Callable[..., Opened]) -> None:
 
 
 def test_discard_dialog_when_discard(open_window: Callable[..., Opened]) -> None:
-    """「捨てて閉じる」はダイアログと設定画面を閉じる。settings.yaml は書かない。"""
+    """「捨てて閉じる」はダイアログと設定画面を閉じる。settings.yaml は書かない（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
@@ -1925,7 +1925,7 @@ def test_discard_dialog_when_discard(open_window: Callable[..., Opened]) -> None
 
 
 def test_discard_dialog_when_back(open_window: Callable[..., Opened]) -> None:
-    """「設定画面へ戻る」はダイアログだけを閉じ、変えた値を残した設定画面へ戻る。"""
+    """「設定画面へ戻る」はダイアログだけを閉じ、変えた値を残した設定画面へ戻る（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
@@ -1943,7 +1943,7 @@ def test_discard_dialog_when_back(open_window: Callable[..., Opened]) -> None:
 
 
 def test_discard_dialog_when_escape_in_dialog(open_window: Callable[..., Opened]) -> None:
-    """確認の Esc は「設定画面へ戻る」と同じで、設定画面は開いたまま。"""
+    """確認の Esc は「設定画面へ戻る」と同じで、設定画面は開いたまま（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
@@ -1968,7 +1968,7 @@ def test_discard_dialog_when_escape_in_dialog(open_window: Callable[..., Opened]
 
 @pytest.mark.parametrize("route", ["escape_key", "window_close"])
 def test_discard_dialog_when_closed_by(open_window: Callable[..., Opened], route: str) -> None:
-    """Esc・窓の閉じるも「キャンセル」と同じ（変えていなければ閉じ、変えていれば確認を出す）。"""
+    """Esc・窓の閉じるも「キャンセル」と同じ（変えていなければ閉じ、変えていれば確認を出す）（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.0")
@@ -1987,7 +1987,7 @@ def test_discard_dialog_when_closed_by(open_window: Callable[..., Opened], route
 
 
 def test_discard_dialog_when_unchanged_by_window_close(open_window: Callable[..., Opened]) -> None:
-    """変えていなければ、窓の閉じるで確認を出さずに閉じる。"""
+    """変えていなければ、窓の閉じるで確認を出さずに閉じる（正常系）。"""
     # 準備
     opened = open_window()
 
@@ -2003,7 +2003,7 @@ def test_discard_dialog_when_unchanged_by_window_close(open_window: Callable[...
 
 
 def test_enter_modifiers_when_visible(open_window: Callable[..., Opened]) -> None:
-    """「出力先」のまとまりに、欄の名前「Enter と一緒に押す修飾キー」と、その下の行に「Ctrl」「Alt」「Shift」のチェックボックスを横に並べる。"""
+    """「出力先」のまとまりに、欄の名前「Enter と一緒に押す修飾キー」と、その下の行に「Ctrl」「Alt」「Shift」のチェックボックスを横に並べる（正常系）。"""
     # 実行
     window = open_window().window
 
@@ -2025,7 +2025,7 @@ def test_enter_modifiers_when_visible(open_window: Callable[..., Opened]) -> Non
 
 
 def test_enter_modifiers_when_initial_value(open_window: Callable[..., Opened]) -> None:
-    """開いたときの settings.yaml の修飾キーだけをオンにして開く（既定は全てオフ）。"""
+    """開いたときの settings.yaml の修飾キーだけをオンにして開く（既定は全てオフ）（正常系）。"""
     # 準備
     settings = make_settings(
         outputs=[
@@ -2075,7 +2075,7 @@ THEME_GROUP_ROW = 10
 def test_ui_theme_field_initial_value(
     open_window: Callable[..., Opened], theme: str, checked: str
 ) -> None:
-    """「画面」のまとまりの先頭に「画面の明暗」があり、今の ui.theme のボタンが選ばれている。"""
+    """「画面」のまとまりの先頭に「画面の明暗」があり、今の ui.theme のボタンが選ばれている（正常系）。"""
     # 準備
     window = open_window(make_settings(ui=dict(theme=theme))).window
 
@@ -2095,7 +2095,7 @@ def test_ui_theme_field_initial_value(
 def test_ui_theme_field_action(
     make_ui: Callable[..., Ui], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """別の値を選んで保存すると settings.yaml の ui.theme が書き換わり、再起動せずに明暗を当て直す（再起動のマーカーは出ない）。"""
+    """別の値を選んで保存すると settings.yaml の ui.theme が書き換わり、再起動せずに明暗を当て直す（再起動のマーカーは出ない）（正常系）。"""
     from functools import partial
 
     from voice_paste.main import apply_settings
@@ -2156,7 +2156,7 @@ TRANSCRIBING_SHOW_HOTKEYS_LABEL = "文字起こし中の表示のボタンにホ
 def test_ui_show_hotkeys_field_initial_value(
     open_window: Callable[..., Opened], show_hotkeys: bool
 ) -> None:
-    """「画面」のまとまりの末尾に、欄の名前が「録音の画面のボタンにホットキーを表示するか」のチェックボックスがあり、今の ui.show_hotkeys の値になっている（再起動のマーカーは出ない）。"""
+    """「画面」のまとまりの末尾に、欄の名前が「録音の画面のボタンにホットキーを表示するか」のチェックボックスがあり、今の ui.show_hotkeys の値になっている（再起動のマーカーは出ない）（正常系）。"""
     # 準備
     window = open_window(make_settings(ui=dict(show_hotkeys=show_hotkeys))).window
 
@@ -2172,7 +2172,7 @@ def test_ui_show_hotkeys_field_initial_value(
 
 
 def test_ui_show_hotkeys_field_action(make_ui: Callable[..., Ui], tmp_path: Path) -> None:
-    """チェックを外して保存すると settings.yaml の ui.show_hotkeys が false に書き換わり、再起動せずに効く（再起動のマーカーは出ない）。"""
+    """チェックを外して保存すると settings.yaml の ui.show_hotkeys が false に書き換わり、再起動せずに効く（再起動のマーカーは出ない）（正常系）。"""
     from functools import partial
 
     from voice_paste.main import apply_settings
@@ -2220,7 +2220,7 @@ def test_ui_show_hotkeys_field_action(make_ui: Callable[..., Ui], tmp_path: Path
 def test_ui_transcribing_show_hotkeys_field_initial_value(
     open_window: Callable[..., Opened], transcribing_show_hotkeys: bool
 ) -> None:
-    """「画面」のまとまりの末尾の ui.show_hotkeys の次に、欄の名前が「文字起こし中の表示のボタンにホットキーを表示するか」のチェックボックスがあり、今の ui.transcribing_show_hotkeys の値になっている（再起動のマーカーは出ない）。"""
+    """「画面」のまとまりの末尾の ui.show_hotkeys の次に、欄の名前が「文字起こし中の表示のボタンにホットキーを表示するか」のチェックボックスがあり、今の ui.transcribing_show_hotkeys の値になっている（再起動のマーカーは出ない）（正常系）。"""
     # 準備: 録音の画面の値とは逆にして、欄が自分のキーの値を出すことを確かめる
     window = open_window(
         make_settings(
@@ -2245,7 +2245,7 @@ def test_ui_transcribing_show_hotkeys_field_initial_value(
 def test_ui_transcribing_show_hotkeys_field_action(
     make_ui: Callable[..., Ui], tmp_path: Path
 ) -> None:
-    """チェックを外して保存すると settings.yaml の ui.transcribing_show_hotkeys だけが false に書き換わり、再起動せずに効く（再起動のマーカーは出ない）。"""
+    """チェックを外して保存すると settings.yaml の ui.transcribing_show_hotkeys だけが false に書き換わり、再起動せずに効く（再起動のマーカーは出ない）（正常系）。"""
     from functools import partial
 
     from voice_paste.main import apply_settings
@@ -2293,7 +2293,7 @@ def test_ui_transcribing_show_hotkeys_field_action(
 
 
 def test_save_button_action(open_window: Callable[..., Opened]) -> None:
-    """「保存」は確かめて書き、設定画面を開いたまま保存したメッセージを出す。入れた値は保つ。"""
+    """「保存」は確かめて書き、設定画面を開いたまま保存したメッセージを出す。入れた値は保つ（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.25")
@@ -2312,7 +2312,7 @@ def test_save_button_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_save_button_when_enter_modifiers(open_window: Callable[..., Opened]) -> None:
-    """オンにした修飾キーを、列挙の並び（Ctrl・Alt・Shift）で settings.yaml の enter_modifiers に書く。"""
+    """オンにした修飾キーを、列挙の並び（Ctrl・Alt・Shift）で settings.yaml の enter_modifiers に書く（正常系）。"""
     # 準備（Shift → Ctrl の順にオンにする）
     opened = open_window()
     _field(opened.window, "outputs[0].enter_modifiers_shift", QCheckBox).setChecked(True)
@@ -2331,7 +2331,7 @@ def test_save_button_when_enter_modifiers(open_window: Callable[..., Opened]) ->
 
 
 def test_save_button_when_default(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """既定のままでも保存できる（録音の開始と「貼り付けて送信」が同じホットキーなのは重なりにしない。用語集は今の 1 件を一覧に書き、「既定」のプリセットがそれだけを使う構成で書く。書き戻す CSV は無い）。"""
+    """既定のままでも保存できる（録音の開始と「貼り付けて送信」が同じホットキーなのは重なりにしない。用語集は今の 1 件を一覧に書き、「既定」のプリセットがそれだけを使う構成で書く。書き戻す CSV は無い）（正常系）。"""
     from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
 
     # 準備
@@ -2350,7 +2350,7 @@ def test_save_button_when_default(open_window: Callable[..., Opened], tmp_path: 
 
 
 def test_field_when_hidden_keys(open_window: Callable[..., Opened]) -> None:
-    """出さない設定のキー（Linux の録音中の音量）は欄を置かず、保存しても settings.yaml のその値を変えない。"""
+    """出さない設定のキー（Linux の録音中の音量）は欄を置かず、保存しても settings.yaml のその値を変えない（正常系）。"""
     # 準備: 既定と違う音量の値の設定を、音量のキーを出さない UiDeps で開く
     settings = make_settings(recording=dict(lower_volume=False, volume_percent=40, fade_sec=1.5))
     opened = open_window(settings, hidden_setting_keys=frozenset(VOLUME_KEYS))
@@ -2424,7 +2424,7 @@ def test_field_keep_display_on_when_linux(open_window: Callable[..., Opened]) ->
 
 
 def test_field_when_hidden_keys_of_linux(open_window: Callable[..., Opened]) -> None:
-    """動いている OS で使えない機能（Linux の録音中の音量と外の端末のブラウザの機能）とエンジン（Haas）の設定のキーは欄を置かず、保存しても settings.yaml のその値を変えない。"""
+    """動いている OS で使えない機能（Linux の録音中の音量と外の端末のブラウザの機能）とエンジン（Haas）の設定のキーは欄を置かず、保存しても settings.yaml のその値を変えない（正常系）。"""
     from voice_paste.features.transcription.registry import hidden_engine_setting_keys
     from voice_paste.shared.os_kind import OsKind, hidden_setting_keys, unavailable_features
 
@@ -2454,7 +2454,7 @@ def test_field_when_hidden_keys_of_linux(open_window: Callable[..., Opened]) -> 
 
 
 def test_save_button_when_invalid(open_window: Callable[..., Opened]) -> None:
-    """確かめに通らなければ書かず、エラーの一覧と欄の下のエラーを出し、入れた値は削除しない。"""
+    """確かめに通らなければ書かず、エラーの一覧と欄の下のエラーを出し、入れた値は削除しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "abc")
@@ -2470,7 +2470,7 @@ def test_save_button_when_invalid(open_window: Callable[..., Opened]) -> None:
 
 
 def test_save_button_when_fixed_after_invalid(open_window: Callable[..., Opened]) -> None:
-    """修正して保存し直すと、前の保存で出したエラーの一覧と欄の下のエラーを削除し、保存したメッセージを出す。"""
+    """修正して保存し直すと、前の保存で出したエラーの一覧と欄の下のエラーを削除し、保存したメッセージを出す（異常系）。"""
     from PySide6.QtCore import QEvent
     from PySide6.QtWidgets import QApplication
 
@@ -2515,7 +2515,7 @@ def _saved_notice(window: QWidget) -> QLabel:
 
 
 def test_saved_notice_when_saved(open_window: Callable[..., Opened]) -> None:
-    """ホットキーも「再起動で反映」の欄も変えていない保存では、「保存しました。」だけを出す。"""
+    """ホットキーも「再起動で反映」の欄も変えていない保存では、「保存しました。」だけを出す（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.25")
@@ -2542,7 +2542,7 @@ def test_saved_notice_when_saved(open_window: Callable[..., Opened]) -> None:
 def test_saved_notice_when_hotkey_changed(
     open_window: Callable[..., Opened], row: int, key: str
 ) -> None:
-    """録音のホットキーか出力先の確定のホットキーを変えた保存でも、「保存しました。」だけを出す（保存した時点で張り直す）。"""
+    """録音のホットキーか出力先の確定のホットキーを変えた保存でも、「保存しました。」だけを出す（保存した時点で張り直す）（正常系）。"""
     # 準備
     opened = open_window()
     find(opened.window, QListWidget, "group_menu").setCurrentRow(row)
@@ -2557,7 +2557,7 @@ def test_saved_notice_when_hotkey_changed(
 
 
 def test_saved_notice_when_paste_key_changed(open_window: Callable[..., Opened]) -> None:
-    """貼り付けに送信するキーだけを変えた保存では、「保存しました。」だけを出す。"""
+    """貼り付けに送信するキーだけを変えた保存では、「保存しました。」だけを出す（正常系）。"""
     # 準備
     opened = open_window()
     find(opened.window, QListWidget, "group_menu").setCurrentRow(HOTKEY_GROUP_ROW)
@@ -2571,7 +2571,7 @@ def test_saved_notice_when_paste_key_changed(open_window: Callable[..., Opened])
 
 
 def test_saved_notice_when_restart_field_changed(open_window: Callable[..., Opened]) -> None:
-    """「再起動で反映」の欄を変えた保存では、件数と再起動するまで前の値で動くことを出し、「今すぐ再起動」を右に出す。再起動のメッセージと「保存して再起動」は隠す。"""
+    """「再起動で反映」の欄を変えた保存では、件数と再起動するまで前の値で動くことを出し、「今すぐ再起動」を右に出す。再起動のメッセージと「保存して再起動」は隠す（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "12")
@@ -2594,7 +2594,7 @@ def test_saved_notice_when_restart_field_changed(open_window: Callable[..., Open
 def test_saved_notice_when_hotkey_and_restart_field_changed(
     open_window: Callable[..., Opened],
 ) -> None:
-    """ホットキーと「再起動で反映」の欄をどちらも変えた保存では、再起動の文だけを続ける。"""
+    """ホットキーと「再起動で反映」の欄をどちらも変えた保存では、再起動の文だけを続ける（正常系）。"""
     # 準備
     opened = open_window()
     find(opened.window, QListWidget, "group_menu").setCurrentRow(HOTKEY_GROUP_ROW)
@@ -2612,7 +2612,7 @@ def test_saved_notice_when_hotkey_and_restart_field_changed(
 
 
 def test_saved_notice_when_saved_twice(open_window: Callable[..., Opened]) -> None:
-    """続けて 2 回保存しても、「再起動で反映」の件数は開いたときの値から数える。"""
+    """続けて 2 回保存しても、「再起動で反映」の件数は開いたときの値から数える（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "12")
@@ -2630,7 +2630,7 @@ def test_saved_notice_when_saved_twice(open_window: Callable[..., Opened]) -> No
 
 
 def test_saved_notice_when_field_changed(open_window: Callable[..., Opened]) -> None:
-    """保存の後に欄を変えると、保存したメッセージと「今すぐ再起動」を削除し、再起動のメッセージと「保存して再起動」を開いたときの値から数え直して出す。"""
+    """保存の後に欄を変えると、保存したメッセージと「今すぐ再起動」を削除し、再起動のメッセージと「保存して再起動」を開いたときの値から数え直して出す（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "12")
@@ -2648,7 +2648,7 @@ def test_saved_notice_when_field_changed(open_window: Callable[..., Opened]) -> 
 
 
 def test_restart_now_button_when_saved(open_window: Callable[..., Opened]) -> None:
-    """「再起動で反映」の欄を保存した後の「今すぐ再起動」は、設定画面を閉じて再起動を頼む。"""
+    """「再起動で反映」の欄を保存した後の「今すぐ再起動」は、設定画面を閉じて再起動を頼む（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "12")
@@ -2664,7 +2664,7 @@ def test_restart_now_button_when_saved(open_window: Callable[..., Opened]) -> No
 
 
 def test_cancel_button_when_saved(open_window: Callable[..., Opened]) -> None:
-    """保存の後に欄を変えずに「キャンセル」を押すと、確認を出さずに設定画面を閉じる。"""
+    """保存の後に欄を変えずに「キャンセル」を押すと、確認を出さずに設定画面を閉じる（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.25")
@@ -2681,7 +2681,7 @@ def test_cancel_button_when_saved(open_window: Callable[..., Opened]) -> None:
 
 
 def test_cancel_button_when_changed_after_save(open_window: Callable[..., Opened]) -> None:
-    """保存の後に欄を変えて「キャンセル」を押すと、保存した値から変えた件数で確認を出す。"""
+    """保存の後に欄を変えて「キャンセル」を押すと、保存した値から変えた件数で確認を出す（正常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "1.25")
@@ -2710,7 +2710,7 @@ def test_cancel_button_when_changed_after_save(open_window: Callable[..., Opened
 
 
 def test_error_summary_when_editing(open_window: Callable[..., Opened]) -> None:
-    """入力の途中では、エラーの一覧を出さない（保存を押したときだけ）。"""
+    """入力の途中では、エラーの一覧を出さない（保存を押したときだけ）（異常系）。"""
     # 実行
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "abc")
@@ -2720,7 +2720,7 @@ def test_error_summary_when_editing(open_window: Callable[..., Opened]) -> None:
 
 
 def test_error_summary_when_invalid(open_window: Callable[..., Opened]) -> None:
-    """確かめに通らない欄があれば、件数つきの見出しと欄ごとのエラーを並べ、フォーカスを一覧へ移す。"""
+    """確かめに通らない欄があれば、件数つきの見出しと欄ごとのエラーを並べ、フォーカスを一覧へ移す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "abc")
@@ -2739,7 +2739,7 @@ def test_error_summary_when_invalid(open_window: Callable[..., Opened]) -> None:
 
 
 def test_error_summary_row_action(open_window: Callable[..., Opened]) -> None:
-    """一覧の各行はその欄へのリンクで、押すとその欄のまとまりへ切り替えて欄へフォーカスを移す。"""
+    """一覧の各行はその欄へのリンクで、押すとその欄のまとまりへ切り替えて欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, IMMEDIATE_KEY, "abc")
@@ -2763,7 +2763,7 @@ def test_error_summary_row_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_input_check_when_not_number(open_window: Callable[..., Opened]) -> None:
-    """数値の欄に数値でない文字: 「数値を入れてください（例: {既定の値}）。」をその欄の下とエラーの一覧に出す。"""
+    """数値の欄に数値でない文字: 「数値を入れてください（例: {既定の値}）。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "outputs[0].enter_delay_sec", "abc")
@@ -2790,7 +2790,7 @@ def test_input_check_when_not_number(open_window: Callable[..., Opened]) -> None
 def test_input_check_when_out_of_range(
     open_window: Callable[..., Opened], key: str, value: str, message: str
 ) -> None:
-    """範囲の外の数値: 「{最小}〜{最大} の値を入れてください。」（上限が無ければ「{最小} 以上の値を入れてください。」）を出す。"""
+    """範囲の外の数値: 「{最小}〜{最大} の値を入れてください。」（上限が無ければ「{最小} 以上の値を入れてください。」）を出す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, key, value)
@@ -2804,7 +2804,7 @@ def test_input_check_when_out_of_range(
 
 
 def test_input_check_when_hotkey_overlap(open_window: Callable[..., Opened]) -> None:
-    """ほかのホットキーの欄と同じ組み合わせ: 「「{重なった欄の名前}」と同じホットキーです。別のキーにしてください。」を出す。"""
+    """ほかのホットキーの欄と同じ組み合わせ: 「「{重なった欄の名前}」と同じホットキーです。別のキーにしてください。」を出す（異常系）。"""
     # 準備
     opened = open_window(fixed_hotkey_settings())
     find(opened.window, QListWidget, "group_menu").setCurrentRow(4)
@@ -2826,7 +2826,7 @@ def test_input_check_when_hotkey_overlap(open_window: Callable[..., Opened]) -> 
 
 
 def test_input_check_when_preset_title_empty(open_window: Callable[..., Opened]) -> None:
-    """プリセットのタイトルが空: 「タイトルを入れてください。」をその欄の下とエラーの一覧に出す。"""
+    """プリセットのタイトルが空: 「タイトルを入れてください。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = open_window()
     _add_preset(opened.window, "browser", "", "https://chatgpt.com")
@@ -2854,7 +2854,7 @@ def test_input_check_when_preset_title_empty(open_window: Callable[..., Opened])
 def test_input_check_when_preset_url_invalid(
     open_window: Callable[..., Opened], url: str, message: str
 ) -> None:
-    """プリセットの URL が空・http:// か https:// で始まらない: それぞれの文言をその欄の下とエラーの一覧に出す。"""
+    """プリセットの URL が空・http:// か https:// で始まらない: それぞれの文言をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = open_window()
     _add_preset(opened.window, "endpoint", "受信先", url)
@@ -2878,7 +2878,7 @@ def test_input_check_when_preset_url_invalid(
 def test_input_check_when_openai_base_url_invalid(
     open_window: Callable[..., Opened], url: str, message: str
 ) -> None:
-    """OpenAI API の URL が空・http:// か https:// で始まらない: それぞれの文言をその欄の下とエラーの一覧に出し、保存しない。"""
+    """OpenAI API の URL が空・http:// か https:// で始まらない: それぞれの文言をその欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "transcription.openai.base_url", url)
@@ -2901,7 +2901,7 @@ def test_input_check_when_openai_base_url_invalid(
 def test_input_check_when_web_origin_not_form(
     open_window: Callable[..., Opened], button: str
 ) -> None:
-    """外の端末に許す Origin に形式の違う行: 違う行を読点でつないだ文言をその欄の下とエラーの一覧に出し、保存しない。"""
+    """外の端末に許す Origin に形式の違う行: 違う行を読点でつないだ文言をその欄の下とエラーの一覧に出し、保存しない（異常系）。"""
     # 準備（形式の違う 2 行と合う 1 行）
     opened = open_window()
     _field(opened.window, "api.allowed_web_origins", QPlainTextEdit).setPlainText(
@@ -2925,7 +2925,7 @@ def test_input_check_when_web_origin_not_form(
 
 
 def test_input_check_when_preset_hotkey_overlap(open_window: Callable[..., Opened]) -> None:
-    """プリセットのホットキーが、ほかのプリセットと同じ: 「プリセット「{タイトル}」と同じキーです。別のキーにしてください。」を出す。種類をまたぐときは種類も添える。"""
+    """プリセットのホットキーが、ほかのプリセットと同じ: 「プリセット「{タイトル}」と同じキーです。別のキーにしてください。」を出す。種類をまたぐときは種類も添える（異常系）。"""
     # 準備
     opened = open_window()
     for kind, title in (("browser", "ChatGPT"), ("endpoint", "受信先")):
@@ -2949,7 +2949,7 @@ def test_input_check_when_preset_hotkey_overlap(open_window: Callable[..., Opene
 
 
 def test_input_check_when_timeout_out_of_range(open_window: Callable[..., Opened]) -> None:
-    """エンドポイントへ送信のタイムアウトが 0.5〜600 の外: 「0.5〜600 の値を入れてください。」を出す。"""
+    """エンドポイントへ送信のタイムアウトが 0.5〜600 の外: 「0.5〜600 の値を入れてください。」を出す（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, "preset_options.endpoint.timeout_sec", "601")
@@ -2966,7 +2966,7 @@ def test_input_check_when_timeout_out_of_range(open_window: Callable[..., Opened
 
 
 def test_error_summary_row_action_when_preset(open_window: Callable[..., Opened]) -> None:
-    """プリセットの欄の行を押すと、その種類のタブへ切り替えて欄へフォーカスを移す。"""
+    """プリセットの欄の行を押すと、その種類のタブへ切り替えて欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = open_window()
     _add_preset(opened.window, "endpoint", "受信先", "")
@@ -2987,7 +2987,7 @@ def test_error_summary_row_action_when_preset(open_window: Callable[..., Opened]
 
 
 def test_input_check_when_hotkey_unreadable(open_window: Callable[..., Opened]) -> None:
-    """pynput が読めない組み合わせ: 「ホットキーを受け付けられませんでした（{理由}）。別のキーにしてください。」をエラーの一覧に出す。"""
+    """pynput が読めない組み合わせ: 「ホットキーを受け付けられませんでした（{理由}）。別のキーにしてください。」をエラーの一覧に出す（異常系）。"""
     from voice_paste.shared.errors import HotkeyError
 
     # 準備
@@ -3010,7 +3010,7 @@ def test_input_check_when_hotkey_unreadable(open_window: Callable[..., Opened]) 
 
 @pytest.mark.parametrize("button", ["save_button", "save_and_restart_button"])
 def test_input_check_trigger(open_window: Callable[..., Opened], button: str) -> None:
-    """検証は保存・保存して再起動のボタンのクリックで行う。"""
+    """検証は保存・保存して再起動のボタンのクリックで行う（異常系）。"""
     # 準備
     opened = open_window()
     _set_text(opened.window, RESTART_KEY, "abc")
@@ -3128,7 +3128,7 @@ def _entry_checks(window: QWidget) -> list[bool]:
 
 
 def test_glossary_list_when_visible(open_window: Callable[..., Opened]) -> None:
-    """用語集の一覧は、用語集のまとまりを選んだときだけ出る。見出しは「用語集の一覧」。"""
+    """用語集の一覧は、用語集のまとまりを選んだときだけ出る。見出しは「用語集の一覧」（正常系）。"""
     # 準備
     window = open_window().window
     list_frame = find(window, QFrame, "glossary_list")
@@ -3145,7 +3145,7 @@ def test_glossary_list_when_visible(open_window: Callable[..., Opened]) -> None:
 
 
 def test_glossary_list_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """一覧は settings.yaml の glossaries の並びで 1 行ずつ出し、列は「名前」「使うプリセット」「行」と削除ボタン。"""
+    """一覧は settings.yaml の glossaries の並びで 1 行ずつ出し、列は「名前」「使うプリセット」「行」と削除ボタン（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -3164,7 +3164,7 @@ def test_glossary_list_initial_value(open_window: Callable[..., Opened], tmp_pat
 def test_glossary_list_when_glossaries_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """glossaries が空なら、glossary_path の CSV を 1 件目にし、名前を CSV のファイル名から拡張子を除いたものにする。"""
+    """glossaries が空なら、glossary_path の CSV を 1 件目にし、名前を CSV のファイル名から拡張子を除いたものにする（正常系）。"""
     from voice_paste.features.correction import read_glossary_rows, resolve_glossaries
 
     # 準備
@@ -3239,7 +3239,7 @@ def _preset_count(window: QWidget, number: int) -> str:
 
 
 def test_glossary_preset_list_when_visible(open_window: Callable[..., Opened]) -> None:
-    """用語集のプリセットの一覧は、用語集のまとまりを選んだときだけ出る。見出しは「用語集のプリセット」。"""
+    """用語集のプリセットの一覧は、用語集のまとまりを選んだときだけ出る。見出しは「用語集のプリセット」（正常系）。"""
     # 準備
     window = open_window().window
     list_frame = find(window, QFrame, "glossary_preset_list")
@@ -3259,7 +3259,7 @@ def test_glossary_preset_list_when_visible(open_window: Callable[..., Opened]) -
 def test_glossary_preset_list_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """一覧は settings.yaml の glossary_presets の並びで 1 行ずつ出し、列は「補正に使う」「名前」「用語集」と削除ボタン。"""
+    """一覧は settings.yaml の glossary_presets の並びで 1 行ずつ出し、列は「補正に使う」「名前」「用語集」と削除ボタン（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3286,7 +3286,7 @@ def test_glossary_preset_list_initial_value(
 def test_glossary_preset_list_when_presets_empty(
     open_window: Callable[..., Opened], tmp_path: Path, active: str | None, used: list[str]
 ) -> None:
-    """glossary_presets が空なら、active_glossary の用語集だけを使う「既定」の 1 件を出す（無い・一覧に無ければ 1 つ目の用語集）。保存でこのキーを削除して、プリセットの構成で書く。"""
+    """glossary_presets が空なら、active_glossary の用語集だけを使う「既定」の 1 件を出す（無い・一覧に無ければ 1 つ目の用語集）。保存でこのキーを削除して、プリセットの構成で書く（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, active=active)
 
@@ -3314,7 +3314,7 @@ def test_glossary_preset_list_when_presets_empty(
 def test_glossary_preset_active_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path, active: str | None, checked: list[bool]
 ) -> None:
-    """補正に使うプリセットは、settings.yaml の active_glossary_preset の名前のプリセット。キーが無い・一覧に無ければ 1 件目。"""
+    """補正に使うプリセットは、settings.yaml の active_glossary_preset の名前のプリセット。キーが無い・一覧に無ければ 1 件目（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset=active
@@ -3329,7 +3329,7 @@ def test_glossary_preset_active_initial_value(
 def test_glossary_preset_active_accessible_name_when_unnamed(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """名前が空のプリセットの読み上げの名前は「名前未入力のプリセットを補正に使う」。"""
+    """名前が空のプリセットの読み上げの名前は「名前未入力のプリセットを補正に使う」（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3342,7 +3342,7 @@ def test_glossary_preset_active_accessible_name_when_unnamed(
 
 
 def test_glossary_preset_active_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """補正に使うプリセットは 1 つだけ選べ、選ぶと削除ボタンの扱いが入れ替わり、保存で active_glossary_preset に書く。"""
+    """補正に使うプリセットは 1 つだけ選べ、選ぶと削除ボタンの扱いが入れ替わり、保存で active_glossary_preset に書く（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3365,7 +3365,7 @@ def test_glossary_preset_active_action(open_window: Callable[..., Opened], tmp_p
 def test_glossary_preset_pick_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """設定画面を開いたときは、補正に使うプリセットの使う用語集の表を出し、その 1 つ目の用語集の行の表を出している。"""
+    """設定画面を開いたときは、補正に使うプリセットの使う用語集の表を出し、その 1 つ目の用語集の行の表を出している（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3378,7 +3378,7 @@ def test_glossary_preset_pick_initial_value(
 
 
 def test_glossary_preset_pick_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """名前のボタンを押すと、そのプリセットの使う用語集の表を下に出す。切り替えても入れた値は削除しない。"""
+    """名前のボタンを押すと、そのプリセットの使う用語集の表を下に出す。切り替えても入れた値は削除しない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QLineEdit, "glossary_preset_name_0").setText("変えた名前")
@@ -3396,7 +3396,7 @@ def test_glossary_preset_pick_action(open_window: Callable[..., Opened], tmp_pat
 def test_glossary_preset_pick_when_name_unnamed_or_long(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """名前が空なら「名前未入力のプリセット」、長い名前は 1 行に収めて末尾を省く。"""
+    """名前が空なら「名前未入力のプリセット」、長い名前は 1 行に収めて末尾を省く（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3420,7 +3420,7 @@ def test_glossary_preset_pick_when_name_unnamed_or_long(
 def test_glossary_preset_count_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の数は「{数} 件」。"""
+    """用語集の数は「{数} 件」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3430,7 +3430,7 @@ def test_glossary_preset_count_initial_value(
 
 
 def test_glossary_preset_count_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """使う用語集を追加・外すたびに数え直す。"""
+    """使う用語集を追加・外すたびに数え直す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3445,7 +3445,7 @@ def test_glossary_preset_count_action(open_window: Callable[..., Opened], tmp_pa
 
 
 def test_glossary_preset_remove_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """プリセットを一覧から削除する。用語集は削除せず、保存するまで settings.yaml に書かない。"""
+    """プリセットを一覧から削除する。用語集は削除せず、保存するまで settings.yaml に書かない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3463,7 +3463,7 @@ def test_glossary_preset_remove_action(open_window: Callable[..., Opened], tmp_p
 def test_glossary_preset_remove_when_cancelled(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """削除した後にキャンセルで閉じれば、settings.yaml には書かない。"""
+    """削除した後にキャンセルで閉じれば、settings.yaml には書かない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "glossary_preset_remove_1")
@@ -3482,7 +3482,7 @@ def test_glossary_preset_remove_when_cancelled(
 def test_glossary_preset_remove_when_active(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """補正に使うプリセットの削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップを出す。"""
+    """補正に使うプリセットの削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップを出す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     button = find(opened.window, QPushButton, "glossary_preset_remove_0")
@@ -3501,7 +3501,7 @@ def test_glossary_preset_remove_when_active(
 def test_glossary_preset_remove_when_shown(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集の表を出しているプリセットを削除したら、補正に使うプリセットの表を出す。"""
+    """使う用語集の表を出しているプリセットを削除したら、補正に使うプリセットの表を出す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "glossary_preset_pick_1")
@@ -3517,7 +3517,7 @@ def test_glossary_preset_remove_when_shown(
 def test_glossary_preset_remove_accessible_name(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """削除ボタンの読み上げの名前は「{名前}を削除」（名前が空なら「名前未入力のプリセットを削除」）。"""
+    """削除ボタンの読み上げの名前は「{名前}を削除」（名前が空なら「名前未入力のプリセットを削除」）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3539,7 +3539,7 @@ def test_glossary_preset_remove_accessible_name(
 def test_add_glossary_preset_button_action(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集が無く名前が空のプリセットを末尾に追加し、その表を出して名前の欄へフォーカスを移す。補正に使うプリセットは変えない。"""
+    """使う用語集が無く名前が空のプリセットを末尾に追加し、その表を出して名前の欄へフォーカスを移す。補正に使うプリセットは変えない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     assert find(opened.window, QPushButton, "add_glossary_preset_button").text() == "プリセット追加"
@@ -3559,7 +3559,7 @@ def test_add_glossary_preset_button_action(
 def test_add_glossary_preset_button_when_saved(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """追加したプリセットは、保存で一覧の末尾に、使う用語集の無い状態で書く。"""
+    """追加したプリセットは、保存で一覧の末尾に、使う用語集の無い状態で書く（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "add_glossary_preset_button")
@@ -3578,7 +3578,7 @@ def test_add_glossary_preset_button_when_saved(
 def test_glossary_preset_name_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """名前の欄はプリセットの名前で、見出しは「プリセット「{名前}」で使う用語集」。プレースホルダは「例: 会議」。"""
+    """名前の欄はプリセットの名前で、見出しは「プリセット「{名前}」で使う用語集」。プレースホルダは「例: 会議」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3591,7 +3591,7 @@ def test_glossary_preset_name_initial_value(
 
 
 def test_glossary_preset_name_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """入れた名前を、一覧の名前のボタンと見出しにすぐ出す（空なら「名前未入力のプリセット」）。"""
+    """入れた名前を、一覧の名前のボタンと見出しにすぐ出す（空なら「名前未入力のプリセット」）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     name_edit = find(opened.window, QLineEdit, "glossary_preset_name_0")
@@ -3609,7 +3609,7 @@ def test_glossary_preset_name_action(open_window: Callable[..., Opened], tmp_pat
 def test_glossary_preset_name_when_saved(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """保存では名前の前後の空白を除く。補正に使うプリセットの名前を変えても、補正に使うプリセットのまま。"""
+    """保存では名前の前後の空白を除く。補正に使うプリセットの名前を変えても、補正に使うプリセットのまま（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QLineEdit, "glossary_preset_name_0").setText("  議事録  ")
@@ -3628,7 +3628,7 @@ def test_glossary_preset_name_when_saved(
 def test_glossary_preset_glossaries_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集の表は、プリセットが使う用語集を当てる順に並べ、列は「順」「用語集」「行」と外すボタン。"""
+    """使う用語集の表は、プリセットが使う用語集を当てる順に並べ、列は「順」「用語集」「行」と外すボタン（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3648,7 +3648,7 @@ def test_glossary_preset_glossaries_initial_value(
 def test_glossary_preset_glossaries_when_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集が 0 件のプリセットでは、表を出さず、代わりに文を出す。"""
+    """使う用語集が 0 件のプリセットでは、表を出さず、代わりに文を出す（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=[("空", []), ("既定", ["yogo"])]
@@ -3666,7 +3666,7 @@ def test_glossary_preset_glossaries_when_empty(
 def test_glossary_preset_glossary_grip_action(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """つまみを掴んで下へ離すと、行をそこへ動かして順の列を振り直す。保存で、並べた順に書く。"""
+    """つまみを掴んで下へ離すと、行をそこへ動かして順の列を振り直す。保存で、並べた順に書く（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3699,7 +3699,7 @@ def test_glossary_preset_glossary_grip_when_alt_arrow(
     key: Qt.Key,
     expected: list[str],
 ) -> None:
-    """行の外すボタンにフォーカスして Alt+↑ / Alt+↓ を押すと、行を 1 つ動かす（先頭の上・末尾の下へは動かさない）。"""
+    """行の外すボタンにフォーカスして Alt+↑ / Alt+↓ を押すと、行を 1 つ動かす（先頭の上・末尾の下へは動かさない）（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3719,7 +3719,7 @@ def test_glossary_preset_glossary_grip_when_alt_arrow(
 def test_glossary_preset_glossary_remove_action(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集をこのプリセットから外す。用語集そのものは削除せず、追加する用語集の選択肢へ戻す。"""
+    """用語集をこのプリセットから外す。用語集そのものは削除せず、追加する用語集の選択肢へ戻す（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3740,7 +3740,7 @@ def test_glossary_preset_glossary_remove_action(
 def test_glossary_preset_glossary_remove_accessible_name(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """外すボタンの読み上げの名前は「{用語集}を外す」、つまみは「{用語集}を動かす」。"""
+    """外すボタンの読み上げの名前は「{用語集}を外す」、つまみは「{用語集}を動かす」（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3758,7 +3758,7 @@ def test_glossary_preset_glossary_remove_accessible_name(
 def test_glossary_preset_glossaries_empty_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集が 0 件のときの文は「使う用語集がありません。このプリセットでは何も置き換えません。」。1 件以上あれば出さない。"""
+    """使う用語集が 0 件のときの文は「使う用語集がありません。このプリセットでは何も置き換えません。」。1 件以上あれば出さない（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=[("空", []), ("既定", ["yogo"])]
@@ -3778,7 +3778,7 @@ def test_glossary_preset_glossaries_empty_initial_value(
 def test_glossary_preset_glossary_select_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """追加する用語集の選択は、このプリセットがまだ使っていない用語集を用語集の一覧の順に並べる。既定は 1 件目。"""
+    """追加する用語集の選択は、このプリセットがまだ使っていない用語集を用語集の一覧の順に並べる。既定は 1 件目（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=[("空", []), ("既定", ["yogo"])]
@@ -3795,7 +3795,7 @@ def test_glossary_preset_glossary_select_initial_value(
 def test_glossary_preset_glossary_add_action(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """選んだ用語集を使う用語集の表の末尾に追加し、選択肢から除く。保存で、追加した順に書く。"""
+    """選んだ用語集を使う用語集の表の末尾に追加し、選択肢から除く。保存で、追加した順に書く（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=[("空", [])], active_preset="空"
@@ -3815,7 +3815,7 @@ def test_glossary_preset_glossary_add_action(
 def test_glossary_preset_glossary_select_when_unnamed_glossary(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """追加しただけで名前が空の用語集は、どのプリセットの使う用語集にも入らず、選択肢に「（名前未入力）」で出る。"""
+    """追加しただけで名前が空の用語集は、どのプリセットの使う用語集にも入らず、選択肢に「（名前未入力）」で出る（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3833,7 +3833,7 @@ def test_glossary_preset_glossary_select_when_unnamed_glossary(
 def test_glossary_preset_glossaries_all_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の一覧の全てを使っているときは、追加する用語集の選択と追加ボタンの代わりに「全ての用語集を使っています。」を出す。"""
+    """用語集の一覧の全てを使っているときは、追加する用語集の選択と追加ボタンの代わりに「全ての用語集を使っています。」を出す（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3855,7 +3855,7 @@ def test_glossary_preset_glossaries_all_initial_value(
 def test_glossary_preset_rule_note_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """使う用語集の決まりの凡例は、当てる順と並べ替えの操作を示し、使う用語集の表の下端に出す。"""
+    """使う用語集の決まりの凡例は、当てる順と並べ替えの操作を示し、使う用語集の表の下端に出す（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3876,7 +3876,7 @@ def test_glossary_preset_rule_note_initial_value(
 def test_glossary_presets_using_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集を使っているプリセットの名前を、プリセットの一覧の順に「・」で結んで出す。どのプリセットも使っていなければ「なし」。"""
+    """用語集を使っているプリセットの名前を、プリセットの一覧の順に「・」で結んで出す。どのプリセットも使っていなければ「なし」（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window,
@@ -3891,7 +3891,7 @@ def test_glossary_presets_using_initial_value(
 
 
 def test_glossary_presets_using_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """プリセットに用語集を追加・外す、プリセットの名前を変えると、使うプリセットの表示も変わる。"""
+    """プリセットに用語集を追加・外す、プリセットの名前を変えると、使うプリセットの表示も変わる（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3910,7 +3910,7 @@ def test_glossary_presets_using_action(open_window: Callable[..., Opened], tmp_p
 def test_glossary_list_note_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の一覧の決まりは「削除した用語集は、使っているプリセットからも外れる。」で、用語集追加のボタンの右に出す。"""
+    """用語集の一覧の決まりは「削除した用語集は、使っているプリセットからも外れる。」で、用語集追加のボタンの右に出す（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
 
@@ -3926,7 +3926,7 @@ def test_glossary_list_note_initial_value(
 def test_glossary_remove_when_used_by_presets(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集を削除すると、その用語集を使っているプリセットの使う用語集からも外れる。"""
+    """用語集を削除すると、その用語集を使っているプリセットの使う用語集からも外れる（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset="会議"
@@ -3946,7 +3946,7 @@ def test_glossary_remove_when_used_by_presets(
 
 
 def test_glossary_pick_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """設定画面を開いたときは、補正に使うプリセットの 1 つ目の用語集の名前の欄と行の表を出している。"""
+    """設定画面を開いたときは、補正に使うプリセットの 1 つ目の用語集の名前の欄と行の表を出している（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=[("既定", ["会議用"])])
 
@@ -3957,7 +3957,7 @@ def test_glossary_pick_initial_value(open_window: Callable[..., Opened], tmp_pat
 
 
 def test_glossary_pick_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """名前のボタンを押すと、その用語集の名前の欄と行の表を下に出す。切り替えても入れた値は削除しない。"""
+    """名前のボタンを押すと、その用語集の名前の欄と行の表を下に出す。切り替えても入れた値は削除しない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")[0].setText("変えた")
@@ -3977,7 +3977,7 @@ def test_glossary_pick_action(open_window: Callable[..., Opened], tmp_path: Path
 def test_glossary_pick_when_name_unnamed_or_long(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """名前が空なら「（名前未入力）」、長い名前は 1 行に収めて末尾を省く。"""
+    """名前が空なら「（名前未入力）」、長い名前は 1 行に収めて末尾を省く（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -3999,7 +3999,7 @@ def test_glossary_pick_when_name_unnamed_or_long(
 
 
 def test_glossary_count_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """行の数は「{行の数} 行（オン {オンの行の数}）」。"""
+    """行の数は「{行の数} 行（オン {オンの行の数}）」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4009,7 +4009,7 @@ def test_glossary_count_initial_value(open_window: Callable[..., Opened], tmp_pa
 
 
 def test_glossary_count_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """行を追加・削除し、オンとオフを切り替えるたびに数え直す（追加した両方が空の行も数える）。"""
+    """行を追加・削除し、オンとオフを切り替えるたびに数え直す（追加した両方が空の行も数える）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4023,7 +4023,7 @@ def test_glossary_count_action(open_window: Callable[..., Opened], tmp_path: Pat
 
 
 def test_glossary_count_when_unreadable(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """CSV を読めなかった用語集の行の数は「読めません」。"""
+    """CSV を読めなかった用語集の行の数は「読めません」（異常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV})
 
@@ -4035,7 +4035,7 @@ def test_glossary_count_when_unreadable(open_window: Callable[..., Opened], tmp_
 
 
 def test_glossary_remove_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """用語集を一覧から削除する。CSV のファイルは削除せず、保存するまで settings.yaml に書かず、キャンセルで戻せる。"""
+    """用語集を一覧から削除する。CSV のファイルは削除せず、保存するまで settings.yaml に書かず、キャンセルで戻せる（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4053,7 +4053,7 @@ def test_glossary_remove_action(open_window: Callable[..., Opened], tmp_path: Pa
 
 
 def test_glossary_remove_when_cancelled(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """削除した後にキャンセルで閉じれば、settings.yaml には書かない。"""
+    """削除した後にキャンセルで閉じれば、settings.yaml には書かない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "glossary_remove_1")
@@ -4070,7 +4070,7 @@ def test_glossary_remove_when_cancelled(open_window: Callable[..., Opened], tmp_
 
 
 def test_glossary_remove_when_last(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """最後の 1 件の用語集の削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップ「最後の用語集は削除できません」を出す。"""
+    """最後の 1 件の用語集の削除ボタンは、薄くして押しても削除せず、フォーカスは受けてツールチップ「最後の用語集は削除できません」を出す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS})
     button = find(opened.window, QPushButton, "glossary_remove_0")
@@ -4087,7 +4087,7 @@ def test_glossary_remove_when_last(open_window: Callable[..., Opened], tmp_path:
 
 
 def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """用語集が 2 件以上あるときは、どの用語集の削除ボタンも押せる（補正に使うプリセットが使う用語集も削除できる）。"""
+    """用語集が 2 件以上あるときは、どの用語集の削除ボタンも押せる（補正に使うプリセットが使う用語集も削除できる）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4106,7 +4106,7 @@ def test_glossary_remove_when_two(open_window: Callable[..., Opened], tmp_path: 
 
 
 def test_glossary_remove_when_shown(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """行の表を出している用語集を削除したら、補正に使う用語集の行の表を出す。"""
+    """行の表を出している用語集を削除したら、補正に使う用語集の行の表を出す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "glossary_pick_1")
@@ -4121,7 +4121,7 @@ def test_glossary_remove_when_shown(open_window: Callable[..., Opened], tmp_path
 def test_glossary_remove_accessible_name(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """削除ボタンの読み上げの名前は「{名前}を削除」（名前が空なら「名前未入力の用語集を削除」）。"""
+    """削除ボタンの読み上げの名前は「{名前}を削除」（名前が空なら「名前未入力の用語集を削除」）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4162,7 +4162,7 @@ def _discard_message(count: int) -> str:
 def test_discard_body_when_glossary_added(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集を 1 つ追加すると、変えた件数は 1 件。"""
+    """用語集を 1 つ追加すると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "add_glossary_button")
@@ -4177,7 +4177,7 @@ def test_discard_body_when_glossary_added(
 def test_discard_body_when_glossary_removed(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集を 1 つ削除すると、変えた件数は 1 件。"""
+    """用語集を 1 つ削除すると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "glossary_remove_1")
@@ -4192,7 +4192,7 @@ def test_discard_body_when_glossary_removed(
 def test_discard_body_when_glossary_renamed(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の名前だけを変えると、変えた件数は 1 件。"""
+    """用語集の名前だけを変えると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "glossary_pick_1")
@@ -4208,7 +4208,7 @@ def test_discard_body_when_glossary_renamed(
 def test_discard_body_when_rows_changed_twice(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """1 つの用語集の行を 2 か所変えても、変えた件数は 1 件。"""
+    """1 つの用語集の行を 2 か所変えても、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     wrong_edits = _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")
@@ -4225,7 +4225,7 @@ def test_discard_body_when_rows_changed_twice(
 def test_discard_body_when_rows_changed_in_two_glossaries(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """2 つの用語集の行をそれぞれ変えると、変えた件数は 2 件。"""
+    """2 つの用語集の行をそれぞれ変えると、変えた件数は 2 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")[0].setText("変えた1")
@@ -4242,7 +4242,7 @@ def test_discard_body_when_rows_changed_in_two_glossaries(
 def test_discard_body_when_active_switched(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """補正に使うプリセットを切り替えると、変えた件数は 1 件。"""
+    """補正に使うプリセットを切り替えると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QRadioButton, "glossary_preset_active_1").click()
@@ -4257,7 +4257,7 @@ def test_discard_body_when_active_switched(
 def test_discard_body_when_active_renamed(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """補正に使うプリセットの名前だけを変えると、変えた件数は 1 件（切り替えとして数えない）。"""
+    """補正に使うプリセットの名前だけを変えると、変えた件数は 1 件（切り替えとして数えない）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QLineEdit, "glossary_preset_name_0").setText("改名")
@@ -4272,7 +4272,7 @@ def test_discard_body_when_active_renamed(
 def test_discard_body_when_added_and_active(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """プリセットを追加してそのプリセットを補正に使うと、変えた件数は 2 件。"""
+    """プリセットを追加してそのプリセットを補正に使うと、変えた件数は 2 件（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "add_glossary_preset_button")
@@ -4288,7 +4288,7 @@ def test_discard_body_when_added_and_active(
 def test_discard_body_when_glossary_renamed_and_used_by_preset(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """プリセットが使う用語集の名前だけを変えると、変えた件数は 1 件（プリセットの変更として数えない）。"""
+    """プリセットが使う用語集の名前だけを変えると、変えた件数は 1 件（プリセットの変更として数えない）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QLineEdit, "glossary_name_0").setText("改名")
@@ -4348,7 +4348,7 @@ def test_discard_body_when_preset_changed(
     active_preset: str,
     operation: Callable[[QWidget], None],
 ) -> None:
-    """プリセットを追加する・削除する・名前を変える、使う用語集を追加する・外す・動かすのどれでも、変えた件数は 1 件。"""
+    """プリセットを追加する・削除する・名前を変える、使う用語集を追加する・外す・動かすのどれでも、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS, active_preset=active_preset
@@ -4366,7 +4366,7 @@ def test_discard_body_when_preset_changed(
 
 
 def test_add_glossary_button_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """名前が空で行の無い用語集を末尾に追加し、その行の表を出して名前の欄へフォーカスを移す。どのプリセットの使う用語集にも入れない。"""
+    """名前が空で行の無い用語集を末尾に追加し、その行の表を出して名前の欄へフォーカスを移す。どのプリセットの使う用語集にも入れない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     assert find(opened.window, QPushButton, "add_glossary_button").text() == "用語集追加"
@@ -4385,7 +4385,7 @@ def test_add_glossary_button_action(open_window: Callable[..., Opened], tmp_path
 
 
 def test_add_glossary_button_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """追加した用語集は、保存で一覧に書き、CSV は設定ファイルと同じフォルダの glossaries の下に作る（書き戻しに渡す）。"""
+    """追加した用語集は、保存で一覧に書き、CSV は設定ファイルと同じフォルダの glossaries の下に作る（書き戻しに渡す）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "add_glossary_button")
@@ -4406,7 +4406,7 @@ def test_add_glossary_button_when_saved(open_window: Callable[..., Opened], tmp_
 
 
 def test_glossary_name_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """名前の欄は用語集の名前で、見出しは「用語集「{名前}」の行」。プレースホルダは「例: 会議用」。"""
+    """名前の欄は用語集の名前で、見出しは「用語集「{名前}」の行」。プレースホルダは「例: 会議用」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4418,7 +4418,7 @@ def test_glossary_name_initial_value(open_window: Callable[..., Opened], tmp_pat
 
 
 def test_glossary_name_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """入れた名前を、一覧の名前のボタンと行の見出しにも出す（空なら「（名前未入力）」）。"""
+    """入れた名前を、一覧の名前のボタンと行の見出しにも出す（空なら「（名前未入力）」）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     name_edit = find(opened.window, QLineEdit, "glossary_name_0")
@@ -4436,7 +4436,7 @@ def test_glossary_name_action(open_window: Callable[..., Opened], tmp_path: Path
 
 
 def test_glossary_name_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """保存では名前の前後の空白を除き、その用語集を使うプリセットも新しい名前で書く。名前だけ変えた用語集の CSV は書き戻さない。"""
+    """保存では名前の前後の空白を除き、その用語集を使うプリセットも新しい名前で書く。名前だけ変えた用語集の CSV は書き戻さない（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_name_0").setText("  議事録  ")
@@ -4455,7 +4455,7 @@ def test_glossary_name_when_saved(open_window: Callable[..., Opened], tmp_path: 
 
 
 def test_glossary_entries_when_visible(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """行の表は、行の表を出している用語集に行が 1 つ以上あるときだけ出す。行が 1 つも無ければ代わりに文を出す。"""
+    """行の表は、行の表を出している用語集に行が 1 つ以上あるときだけ出す。行が 1 つも無ければ代わりに文を出す（正常系）。"""
     # 準備
     header_only = "誤変換,正しい表記\n"
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "空": header_only})
@@ -4475,7 +4475,7 @@ def test_glossary_entries_when_visible(open_window: Callable[..., Opened], tmp_p
 def test_glossary_entries_empty_position(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """行が無いときの文は、誤変換を削除する行の説明の下に出す（行が 0 の用語集で、説明が上に出る）。"""
+    """行が無いときの文は、誤変換を削除する行の説明の下に出す（行が 0 の用語集で、説明が上に出る）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, {"空": "誤変換,正しい表記\n"})
 
@@ -4509,7 +4509,7 @@ def _detail_order(window: QWidget, *names: str) -> list[str]:
 def test_glossary_delete_note_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換を削除する行の説明は「正しい表記を空にすると、誤変換を削除する。」で、名前の欄の下・行の表の上に出す。"""
+    """誤変換を削除する行の説明は「正しい表記を空にすると、誤変換を削除する。」で、名前の欄の下・行の表の上に出す（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4525,7 +4525,7 @@ def test_glossary_delete_note_initial_value(
 def test_glossary_delete_note_when_unreadable(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """CSV を読めなかった用語集の行の表を出しているときは、誤変換を削除する行の説明を出さない。読めた用語集へ戻れば出す。"""
+    """CSV を読めなかった用語集の行の表を出しているときは、誤変換を削除する行の説明を出さない。読めた用語集へ戻れば出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV})
 
@@ -4544,7 +4544,7 @@ def test_glossary_delete_note_when_unreadable(
 def test_glossary_entry_on_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """行のオン・オフは CSV の値（列 `使う` が 0 の行がオフ。列が無い行はオン）。読み上げの名前は「{何行目か} 行目を補正に使う」。"""
+    """行のオン・オフは CSV の値（列 `使う` が 0 の行がオフ。列が無い行はオン）。読み上げの名前は「{何行目か} 行目を補正に使う」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4557,7 +4557,7 @@ def test_glossary_entry_on_initial_value(
 
 
 def test_glossary_entry_on_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """切り替えると、オフの行の文字を薄くして取り消し線を引き（色だけで伝えない）、保存で CSV の行のオン・オフに書き戻す。"""
+    """切り替えると、オフの行の文字を薄くして取り消し線を引き（色だけで伝えない）、保存で CSV の行のオン・オフに書き戻す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     wrong_edits = _widgets(opened.window, QLineEdit, "glossary_entry_wrong_")
@@ -4587,7 +4587,7 @@ def test_glossary_entry_on_action(open_window: Callable[..., Opened], tmp_path: 
 def test_glossary_entry_fields_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換と正しい表記の欄は CSV の値。読み上げの名前は「{何行目か} 行目の誤変換」「{何行目か} 行目の正しい表記」。"""
+    """誤変換と正しい表記の欄は CSV の値。読み上げの名前は「{何行目か} 行目の誤変換」「{何行目か} 行目の正しい表記」（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4602,7 +4602,7 @@ def test_glossary_entry_fields_initial_value(
 def test_glossary_entry_fields_when_saved(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """保存では前後の空白を除いて、行を変えた用語集の CSV の行へ書き戻す（行を変えていない用語集は書き戻さない）。"""
+    """保存では前後の空白を除いて、行を変えた用語集の CSV の行へ書き戻す（行を変えていない用語集は書き戻さない）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_entry_wrong_0").setText("  くろーど  ")
@@ -4624,7 +4624,7 @@ def test_glossary_entry_fields_when_saved(
 
 
 def test_glossary_entry_remove_action(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """行を表から削除する。保存するまで CSV には書かず、保存で削除した行を除いて書き戻す。"""
+    """行を表から削除する。保存するまで CSV には書かず、保存で削除した行を除いて書き戻す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     assert (
@@ -4657,7 +4657,7 @@ def test_glossary_entry_remove_action(open_window: Callable[..., Opened], tmp_pa
 def test_add_glossary_entry_button_action(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換と正しい表記が空でオンの行を表の末尾に追加し、その行の誤変換の欄へフォーカスを移す。"""
+    """誤変換と正しい表記が空でオンの行を表の末尾に追加し、その行の誤変換の欄へフォーカスを移す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     assert find(opened.window, QPushButton, "add_glossary_entry_button").text() == "行追加"
@@ -4678,7 +4678,7 @@ def test_add_glossary_entry_button_action(
 def test_add_glossary_entry_button_when_added_glossary(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """追加した用語集でも行を追加できる。"""
+    """追加した用語集でも行を追加できる（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "add_glossary_button")
@@ -4696,7 +4696,7 @@ def test_add_glossary_entry_button_when_added_glossary(
 
 
 def test_glossary_legend_initial_value(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """補正の決まりの凡例は、用語集のまとまりを選んだときに出す。"""
+    """補正の決まりの凡例は、用語集のまとまりを選んだときに出す（正常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
 
@@ -4726,7 +4726,7 @@ def test_glossary_legend_initial_value(open_window: Callable[..., Opened], tmp_p
 def test_glossary_unreadable_initial_value(
     open_window: Callable[..., Opened], tmp_path: Path, content: str | bytes, reason: str
 ) -> None:
-    """CSV を読めなかった用語集は、設定画面を開き、行の表の代わりに読めなかったことと理由を出す。行を追加ボタンは使えない。"""
+    """CSV を読めなかった用語集は、設定画面を開き、行の表の代わりに読めなかったことと理由を出す。行を追加ボタンは使えない（異常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": content})
     _click(opened.window, "glossary_pick_1")
@@ -4743,7 +4743,7 @@ def test_glossary_unreadable_initial_value(
 def test_glossary_unreadable_when_cannot_open(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """開けない CSV（フォルダが置いてある）の理由は「ファイルを開けません（{OS のエラー}）」。"""
+    """開けない CSV（フォルダが置いてある）の理由は「ファイルを開けません（{OS のエラー}）」（異常系）。"""
     # 準備
     (tmp_path / "壊れた.csv").mkdir()
 
@@ -4759,7 +4759,7 @@ def test_glossary_unreadable_when_cannot_open(
 def test_glossary_unreadable_when_readable(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """読めた用語集の行の表を出しているときは、読めない用語集のメッセージを出さない。"""
+    """読めた用語集の行の表を出しているときは、読めない用語集のメッセージを出さない（異常系）。"""
     # 実行
     opened = _open_glossaries(open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV})
 
@@ -4768,7 +4768,7 @@ def test_glossary_unreadable_when_readable(
 
 
 def test_glossary_unreadable_when_saved(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """読めない用語集も、名前を変える・プリセットの使う用語集に追加する・一覧から削除することはできる。保存してもその CSV には触れない。"""
+    """読めない用語集も、名前を変える・プリセットの使う用語集に追加する・一覧から削除することはできる。保存してもその CSV には触れない（異常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window, tmp_path, {"yogo": CSV_FIVE_ROWS, "壊れた": SJIS_CSV, "予備": CSV_TWO_ROWS}
@@ -4795,7 +4795,7 @@ def test_glossary_unreadable_when_saved(open_window: Callable[..., Opened], tmp_
 def test_input_check_when_glossary_name_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の名前が空: 「名前を入れてください。」をその欄の下とエラーの一覧に出す。"""
+    """用語集の名前が空: 「名前を入れてください。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_name_0").setText("   ")
@@ -4812,7 +4812,7 @@ def test_input_check_when_glossary_name_empty(
 def test_input_check_when_glossary_name_overlap(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """ほかの用語集と同じ名前: 一覧で後ろにある側の欄の下に「用語集「{名前}」と同じ名前です。別の名前にしてください。」、エラーの一覧には「用語集「{名前}」と同じ名前です」を出す。"""
+    """ほかの用語集と同じ名前: 一覧で後ろにある側の欄の下に「用語集「{名前}」と同じ名前です。別の名前にしてください。」、エラーの一覧には「用語集「{名前}」と同じ名前です」を出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "glossary_pick_1")
@@ -4834,7 +4834,7 @@ def test_input_check_when_glossary_name_overlap(
 def test_input_check_when_glossary_preset_name_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集のプリセットの名前が空: 「名前を入れてください。」をその欄の下とエラーの一覧に出す。"""
+    """用語集のプリセットの名前が空: 「名前を入れてください。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     find(opened.window, QLineEdit, "glossary_preset_name_0").setText("   ")
@@ -4851,7 +4851,7 @@ def test_input_check_when_glossary_preset_name_empty(
 def test_input_check_when_glossary_preset_name_overlap(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """ほかの用語集のプリセットと同じ名前（大文字と小文字は区別する）: 一覧で後ろにある側の欄の下とエラーの一覧に「用語集のプリセット「{名前}」と同じ名前です。別の名前にしてください。」を出す。"""
+    """ほかの用語集のプリセットと同じ名前（大文字と小文字は区別する）: 一覧で後ろにある側の欄の下とエラーの一覧に「用語集のプリセット「{名前}」と同じ名前です。別の名前にしてください。」を出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "glossary_preset_pick_1")
@@ -4870,7 +4870,7 @@ def test_input_check_when_glossary_preset_name_overlap(
 def test_input_check_when_glossary_preset_name_differs_in_case(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """大文字と小文字だけが違う名前は、重なりにしない。"""
+    """大文字と小文字だけが違う名前は、重なりにしない（正常系）。"""
     # 準備
     opened = _open_glossaries(
         open_window,
@@ -4890,7 +4890,7 @@ def test_input_check_when_glossary_preset_name_differs_in_case(
 def test_input_check_when_glossary_preset_name_empty_and_overlap(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """空の名前と重なる名前が同じ保存にあれば、両方をエラーの一覧に出し、重なりの行を押すとそのプリセットの名前の欄へ移る。"""
+    """空の名前と重なる名前が同じ保存にあれば、両方をエラーの一覧に出し、重なりの行を押すとそのプリセットの名前の欄へ移る（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=[("既定", ["yogo"])])
     add_preset = find(opened.window, QPushButton, "add_glossary_preset_button")
@@ -4922,7 +4922,7 @@ def test_input_check_when_glossary_preset_name_empty_and_overlap(
 def test_input_check_when_glossary_preset_uses_unknown_glossary(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """一覧に無い用語集の名前を持つプリセットは、画面を開くときに外して出す（保存の確かめは断らない）。"""
+    """一覧に無い用語集の名前を持つプリセットは、画面を開くときに外して出す（保存の確かめは断らない）（正常系）。"""
     # 実行
     opened = _open_glossaries(
         open_window, tmp_path, TWO_GLOSSARIES, presets=[("既定", ["削除した用語集", "yogo"])]
@@ -4937,7 +4937,7 @@ def test_input_check_when_glossary_preset_uses_unknown_glossary(
 def test_input_check_when_glossary_entry_wrong_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換が空で、同じ行の正しい表記が空でない行: 誤変換の欄の下とエラーの一覧に「誤変換を入れてください。」を出す。"""
+    """誤変換が空で、同じ行の正しい表記が空でない行: 誤変換の欄の下とエラーの一覧に「誤変換を入れてください。」を出す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_entry_wrong_1").setText("")
@@ -4955,7 +4955,7 @@ def test_input_check_when_glossary_entry_wrong_empty(
 def test_input_check_when_glossary_entry_right_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換が入っていて正しい表記が空の行は違反にせず、エラーを出さずに保存して、空のまま書き戻す（誤変換を削除する行）。"""
+    """誤変換が入っていて正しい表記が空の行は違反にせず、エラーを出さずに保存して、空のまま書き戻す（誤変換を削除する行）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_entry_right_1").setText("")
@@ -4978,7 +4978,7 @@ def test_input_check_when_glossary_entry_right_empty(
 def test_input_check_when_glossary_entry_in_unused_glossary_or_off_row(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """補正に使わない用語集の行も、オフの行も確かめる。"""
+    """補正に使わない用語集の行も、オフの行も確かめる（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_entry_wrong_2").setText("")
@@ -4998,7 +4998,7 @@ def test_input_check_when_glossary_entry_in_unused_glossary_or_off_row(
 def test_input_check_when_glossary_entry_both_empty(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """誤変換と正しい表記が両方空の行は違反にせず、保存で捨てる（追加しただけの空の行は CSV の行を変えない）。"""
+    """誤変換と正しい表記が両方空の行は違反にせず、保存で捨てる（追加しただけの空の行は CSV の行を変えない）（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     _click(opened.window, "add_glossary_entry_button")
@@ -5015,7 +5015,7 @@ def test_input_check_when_glossary_entry_both_empty(
 def test_error_summary_row_action_when_glossary(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の欄の行を押すと、用語集のまとまりへ切り替えて、その用語集の行の表を出して欄へフォーカスを移す。"""
+    """用語集の欄の行を押すと、用語集のまとまりへ切り替えて、その用語集の行の表を出して欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES)
     find(opened.window, QLineEdit, "glossary_name_0").setText("")
@@ -5048,7 +5048,7 @@ def test_error_summary_row_action_when_glossary(
 def test_save_button_when_glossary_changed(
     open_window: Callable[..., Opened], tmp_path: Path
 ) -> None:
-    """用語集の一覧・用語集のプリセット・補正に使うプリセット・行を、保存で settings.yaml と CSV へ書く。行を変えた用語集の CSV だけを書き戻しに渡す。"""
+    """用語集の一覧・用語集のプリセット・補正に使うプリセット・行を、保存で settings.yaml と CSV へ書く。行を変えた用語集の CSV だけを書き戻しに渡す（正常系）。"""
     # 準備
     opened = _open_glossaries(open_window, tmp_path, TWO_GLOSSARIES, presets=TWO_PRESETS)
     _click(opened.window, "glossary_pick_1")
@@ -5073,7 +5073,7 @@ def test_save_button_when_glossary_changed(
 
 
 def test_reset_dialog_when_glossaries(open_window: Callable[..., Opened], tmp_path: Path) -> None:
-    """「既定に戻す」は、用語集の一覧を設定ファイルと同じフォルダの yogo.csv の 1 件に戻し、それを使う「既定」のプリセットに戻す。用語集の CSV は削除せず、書き換えない。"""
+    """「既定に戻す」は、用語集の一覧を設定ファイルと同じフォルダの yogo.csv の 1 件に戻し、それを使う「既定」のプリセットに戻す。用語集の CSV は削除せず、書き換えない（正常系）。"""
     from voice_paste.shared.settings import GlossaryPresetSettings, GlossarySettings
 
     # 準備（既定に戻したあとに引き直す一覧は、yogo.csv の 1 件と、それを使う「既定」の 1 件）
@@ -5155,7 +5155,7 @@ def _hint_over_message(length: int) -> str:
 
 
 def test_hint_group_when_visible(open_window: Callable[..., Opened]) -> None:
-    """表記のヒントのまとまりを選ぶと、説明・有効なヒントの長さ・案内・追加するボタン・補足が出る。ほかのまとまりを選ぶと出ない。"""
+    """表記のヒントのまとまりを選ぶと、説明・有効なヒントの長さ・案内・追加するボタン・補足が出る。ほかのまとまりを選ぶと出ない（正常系）。"""
     # 準備
     opened = open_window()
 
@@ -5180,7 +5180,7 @@ def test_hint_group_when_visible(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_empty_when_no_presets(open_window: Callable[..., Opened]) -> None:
-    """プリセットが 1 件も無いときは、無い間はヒントを渡さないことを伝える案内を出し、長さは 0。"""
+    """プリセットが 1 件も無いときは、無い間はヒントを渡さないことを伝える案内を出し、長さは 0（正常系）。"""
     # 実行
     opened = _open_hints(open_window)
 
@@ -5195,7 +5195,7 @@ def test_hint_preset_empty_when_no_presets(open_window: Callable[..., Opened]) -
 
 
 def test_hint_preset_empty_when_presets_exist(open_window: Callable[..., Opened]) -> None:
-    """プリセットがあるときは案内を出さない。"""
+    """プリセットがあるときは案内を出さない（正常系）。"""
     # 実行
     opened = _open_hints(open_window, ("開発", ["voice-paste"], True))
 
@@ -5207,7 +5207,7 @@ def test_hint_preset_empty_when_presets_exist(open_window: Callable[..., Opened]
 
 
 def test_hint_preset_list_initial_value(open_window: Callable[..., Opened]) -> None:
-    """settings.yaml の hint_presets の並びのとおりに、名前・語・有効かを出す。"""
+    """settings.yaml の hint_presets の並びのとおりに、名前・語・有効かを出す（正常系）。"""
     # 実行
     opened = _open_hints(
         open_window, ("開発", ["voice-paste", "Whisper"], True), ("会議", ["議事録"], False)
@@ -5228,7 +5228,7 @@ def test_hint_preset_list_initial_value(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_preset_list_when_not_in_settings(open_window: Callable[..., Opened]) -> None:
-    """hint_presets のキーが無い今の設定でも開け、プリセットは空。"""
+    """hint_presets のキーが無い今の設定でも開け、プリセットは空（正常系）。"""
     # 実行
     opened = _open_hints(open_window)
 
@@ -5240,7 +5240,7 @@ def test_hint_preset_list_when_not_in_settings(open_window: Callable[..., Opened
 
 
 def test_hint_preset_enabled_initial_value(open_window: Callable[..., Opened]) -> None:
-    """切り替えの右に今の状態を文字で出し、読み上げの名前は「{名前}を有効にする」（名前が空なら「プリセット {何件目か} 件目を有効にする」）。"""
+    """切り替えの右に今の状態を文字で出し、読み上げの名前は「{名前}を有効にする」（名前が空なら「プリセット {何件目か} 件目を有効にする」）（正常系）。"""
     # 実行
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], False))
     find(opened.window, QLineEdit, "hint_preset_name_1").setText("")
@@ -5255,7 +5255,7 @@ def test_hint_preset_enabled_initial_value(open_window: Callable[..., Opened]) -
 
 
 def test_hint_preset_enabled_action(open_window: Callable[..., Opened]) -> None:
-    """切り替えると文字が替わり、無効のプリセットの語は有効なヒントの長さに数えない。無効の語の欄は薄くして取り消し線を引く（編集はできる）。"""
+    """切り替えると文字が替わり、無効のプリセットの語は有効なヒントの長さに数えない。無効の語の欄は薄くして取り消し線を引く（編集はできる）（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True), ("会議", ["議事録"], False))
     window = opened.window
@@ -5276,7 +5276,7 @@ def test_hint_preset_enabled_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_enabled_when_saved(open_window: Callable[..., Opened]) -> None:
-    """保存で hint_presets の enabled に書く。"""
+    """保存で hint_presets の enabled に書く（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], False))
     find(opened.window, QCheckBox, "hint_preset_enabled_0").click()
@@ -5296,7 +5296,7 @@ def test_hint_preset_enabled_when_saved(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_length_when_words_changed(open_window: Callable[..., Opened]) -> None:
-    """語を書き換える・追加する・削除するたびに、有効なプリセットの語を読点でつないだ長さを数え直す（語の間の読点も数える）。"""
+    """語を書き換える・追加する・削除するたびに、有効なプリセットの語を読点でつないだ長さを数え直す（語の間の読点も数える）（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True))
     window = opened.window
@@ -5313,7 +5313,7 @@ def test_hint_length_when_words_changed(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_length_when_at_limit(open_window: Callable[..., Opened]) -> None:
-    """上限ちょうど（222 バイト）は超過の文字を添えず、保存できる。"""
+    """上限ちょうど（222 バイト）は超過の文字を添えず、保存できる（正常系）。"""
     # 準備
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES)
     opened = _open_hints(open_window, ("開発", [word], True))
@@ -5327,7 +5327,7 @@ def test_hint_length_when_at_limit(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_length_when_over(open_window: Callable[..., Opened]) -> None:
-    """上限を超えたら、超過したバイト数を文字で添える（色だけで伝えない）。入力の途中でエラー文は出さない。"""
+    """上限を超えたら、超過したバイト数を文字で添える（色だけで伝えない）。入力の途中でエラー文は出さない（異常系）。"""
     # 準備
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 1)
     opened = _open_hints(open_window, ("開発", ["a"], True))
@@ -5342,7 +5342,7 @@ def test_hint_length_when_over(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_length_when_words_have_surrounding_spaces(open_window: Callable[..., Opened]) -> None:
-    """語の前後の空白は、保存の確かめと同じく除いて数える（欄の文字をそのまま数えて、保存の判定とずれない）。"""
+    """語の前後の空白は、保存の確かめと同じく除いて数える（欄の文字をそのまま数えて、保存の判定とずれない）（正常系）。"""
     # 準備（語の前後に空白を追加して、そのまま数えると 222 バイトを超えるが、除くと上限ちょうど）
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES)
     opened = _open_hints(open_window, ("開発", [word], True))
@@ -5362,7 +5362,7 @@ def test_hint_length_when_words_have_surrounding_spaces(open_window: Callable[..
 
 
 def test_hint_preset_size_initial_value(open_window: Callable[..., Opened]) -> None:
-    """プリセットごとに「{語の数} 語・{長さ} バイト」を出す（そのプリセットの語だけを読点でつないだ長さ。無効のプリセットでも出す）。"""
+    """プリセットごとに「{語の数} 語・{長さ} バイト」を出す（そのプリセットの語だけを読点でつないだ長さ。無効のプリセットでも出す）（正常系）。"""
     # 実行
     opened = _open_hints(open_window, ("開発", ["abc", "de"], True), ("会議", ["議事録"], False))
 
@@ -5372,7 +5372,7 @@ def test_hint_preset_size_initial_value(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_preset_size_action(open_window: Callable[..., Opened]) -> None:
-    """単語を追加する・書き換える・削除するたびに数え直す。単語の前後の空白は除いて数える。"""
+    """単語を追加する・書き換える・削除するたびに数え直す。単語の前後の空白は除いて数える（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True))
     window = opened.window
@@ -5389,7 +5389,7 @@ def test_hint_preset_size_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_name_action(open_window: Callable[..., Opened]) -> None:
-    """入れた名前をまとまりの頭にも出す（空なら「（名前未入力）」、長ければ末尾を省く）。操作の読み上げの名前も入れた名前に合わせる。"""
+    """入れた名前をまとまりの頭にも出す（空なら「（名前未入力）」、長ければ末尾を省く）。操作の読み上げの名前も入れた名前に合わせる（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     window = opened.window
@@ -5418,7 +5418,7 @@ def test_hint_preset_name_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_move_action(open_window: Callable[..., Opened]) -> None:
-    """上へ・下へで並びを入れ替える（語をつなぐ順もこの順）。先頭の上へと末尾の下へは押せない。"""
+    """上へ・下へで並びを入れ替える（語をつなぐ順もこの順）。先頭の上へと末尾の下へは押せない（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("A", ["a"], True), ("B", ["b"], True), ("C", ["c"], True))
     window = opened.window
@@ -5452,7 +5452,7 @@ def test_hint_preset_move_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_remove_action(open_window: Callable[..., Opened]) -> None:
-    """削除すると一覧から外して長さを数え直す。保存するまで settings.yaml には書かず、キャンセルで戻せる。"""
+    """削除すると一覧から外して長さを数え直す。保存するまで settings.yaml には書かず、キャンセルで戻せる（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True), ("会議", ["de"], True))
     window = opened.window
@@ -5468,7 +5468,7 @@ def test_hint_preset_remove_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_remove_when_last(open_window: Callable[..., Opened]) -> None:
-    """最後の 1 件を削除すると案内が出て、保存すると hint_presets は空になる。"""
+    """最後の 1 件を削除すると案内が出て、保存すると hint_presets は空になる（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["abc"], True))
 
@@ -5484,7 +5484,7 @@ def test_hint_preset_remove_when_last(open_window: Callable[..., Opened]) -> Non
 
 
 def test_hint_preset_add_action(open_window: Callable[..., Opened]) -> None:
-    """名前と語が空で有効のプリセットを末尾に追加し、名前の欄へフォーカスを移す。追加して語を入れただけで効く。"""
+    """名前と語が空で有効のプリセットを末尾に追加し、名前の欄へフォーカスを移す。追加して語を入れただけで効く（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     window = opened.window
@@ -5504,7 +5504,7 @@ def test_hint_preset_add_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_preset_add_when_saved(open_window: Callable[..., Opened]) -> None:
-    """追加した名前と語は、保存で hint_presets に書く。"""
+    """追加した名前と語は、保存で hint_presets に書く（正常系）。"""
     # 準備
     opened = _open_hints(open_window)
     _click(opened.window, "hint_preset_add")
@@ -5527,7 +5527,7 @@ def test_hint_preset_add_when_saved(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_words_empty_when_no_words(open_window: Callable[..., Opened]) -> None:
-    """単語が 1 つも無いプリセットは、単語の欄の代わりに単語が無いことを伝える。単語を追加すると消える。"""
+    """単語が 1 つも無いプリセットは、単語の欄の代わりに単語が無いことを伝える。単語を追加すると消える（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", [], True))
     window = opened.window
@@ -5544,7 +5544,7 @@ def test_hint_words_empty_when_no_words(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_word_add_action(open_window: Callable[..., Opened]) -> None:
-    """「単語追加」は、空の単語の欄をそのプリセットの単語の末尾に追加し、その欄へフォーカスを移す。"""
+    """「単語追加」は、空の単語の欄をそのプリセットの単語の末尾に追加し、その欄へフォーカスを移す（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     assert find(opened.window, QPushButton, "hint_word_add_1").text() == "単語追加"
@@ -5558,7 +5558,7 @@ def test_hint_word_add_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_word_remove_action(open_window: Callable[..., Opened]) -> None:
-    """単語を 1 つ削除する。読み上げの名前とツールチップは「{何つ目か} つ目の単語を削除」。"""
+    """単語を 1 つ削除する。読み上げの名前とツールチップは「{何つ目か} つ目の単語を削除」（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b", "c"], True))
     assert (
@@ -5579,7 +5579,7 @@ def test_hint_word_remove_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_words_when_narrow_window(open_window: Callable[..., Opened]) -> None:
-    """語の欄・読みの欄・削除ボタンを 1 行に並べ、窓の幅によらず上から下が語の順になる。"""
+    """語の欄・読みの欄・削除ボタンを 1 行に並べ、窓の幅によらず上から下が語の順になる（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b", "c", "d"], True))
     window = opened.window
@@ -5616,7 +5616,7 @@ def _open_readings(open_window: Callable[..., Opened]) -> Opened:
 
 
 def test_hint_reading_initial_value(open_window: Callable[..., Opened]) -> None:
-    """単語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い単語は空。読み上げの名前は「{何つ目か} つ目の単語の読み」。"""
+    """単語の欄の右に読みの欄を出し、設定の読みを入れる。読みの無い単語は空。読み上げの名前は「{何つ目か} つ目の単語の読み」（正常系）。"""
     # 実行
     window = _open_readings(open_window).window
 
@@ -5629,7 +5629,7 @@ def test_hint_reading_initial_value(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_words_head_when_words_exist(open_window: Callable[..., Opened]) -> None:
-    """単語があるプリセットに、単語と読みの列の見出しを出し、左端を欄に合わせる。"""
+    """単語があるプリセットに、単語と読みの列の見出しを出し、左端を欄に合わせる（正常系）。"""
     # 実行
     window = _open_readings(open_window).window
 
@@ -5646,7 +5646,7 @@ def test_hint_words_head_when_words_exist(open_window: Callable[..., Opened]) ->
 
 
 def test_hint_words_head_when_no_words(open_window: Callable[..., Opened]) -> None:
-    """語が無いプリセットでは、列の見出しを出さない。"""
+    """語が無いプリセットでは、列の見出しを出さない（正常系）。"""
     # 実行
     opened = _open_hints(open_window, ("開発", [], True))
 
@@ -5655,7 +5655,7 @@ def test_hint_words_head_when_no_words(open_window: Callable[..., Opened]) -> No
 
 
 def test_hint_reading_when_saved(open_window: Callable[..., Opened]) -> None:
-    """読みの欄に入れた値は、前後の空白を除いて語と同じ並びで保存する。"""
+    """読みの欄に入れた値は、前後の空白を除いて語と同じ並びで保存する（正常系）。"""
     # 準備
     opened = _open_readings(open_window)
     find(opened.window, QLineEdit, "hint_reading_0_1").setText(" ギットハブ ")
@@ -5669,7 +5669,7 @@ def test_hint_reading_when_saved(open_window: Callable[..., Opened]) -> None:
 
 
 def test_hint_reading_when_all_empty(open_window: Callable[..., Opened]) -> None:
-    """全ての語の読みが空なら、空の一覧で保存する。"""
+    """全ての語の読みが空なら、空の一覧で保存する（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b"], True))
 
@@ -5682,7 +5682,7 @@ def test_hint_reading_when_all_empty(open_window: Callable[..., Opened]) -> None
 
 
 def test_hint_reading_when_word_removed(open_window: Callable[..., Opened]) -> None:
-    """語を削除すると、その語の読みも消え、残りの語の読みは残る。"""
+    """語を削除すると、その語の読みも消え、残りの語の読みは残る（正常系）。"""
     # 準備
     opened = _open_readings(open_window)
 
@@ -5695,7 +5695,7 @@ def test_hint_reading_when_word_removed(open_window: Callable[..., Opened]) -> N
 
 
 def test_hint_reading_when_word_added(open_window: Callable[..., Opened]) -> None:
-    """単語を追加すると、読みの欄も空で増える。"""
+    """単語を追加すると、読みの欄も空で増える（正常系）。"""
     # 準備
     opened = _open_readings(open_window)
 
@@ -5710,7 +5710,7 @@ def test_hint_reading_when_word_added(open_window: Callable[..., Opened]) -> Non
 
 
 def test_input_check_when_hint_reading_not_kana(open_window: Callable[..., Opened]) -> None:
-    """読みにかな以外の文字が入っている: その欄の下とエラーの一覧に出す。"""
+    """読みにかな以外の文字が入っている: その欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = _open_readings(open_window)
     find(opened.window, QLineEdit, "hint_reading_0_1").setText("github")
@@ -5727,7 +5727,7 @@ def test_input_check_when_hint_reading_not_kana(open_window: Callable[..., Opene
 
 
 def test_error_summary_row_action_when_hint_reading(open_window: Callable[..., Opened]) -> None:
-    """読みの欄の行を押すと、表記のヒントのまとまりへ切り替えて、その読みの欄へフォーカスを移す。"""
+    """読みの欄の行を押すと、表記のヒントのまとまりへ切り替えて、その読みの欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_readings(open_window)
     find(opened.window, QLineEdit, "hint_reading_0_1").setText("github")
@@ -5748,7 +5748,7 @@ def test_error_summary_row_action_when_hint_reading(open_window: Callable[..., O
 
 
 def test_input_check_when_hint_reading_conflict(open_window: Callable[..., Opened]) -> None:
-    """同じ単語に違う読み: 後ろの単語の読みの欄の下とエラーの一覧に出す。"""
+    """同じ単語に違う読み: 後ろの単語の読みの欄の下とエラーの一覧に出す（異常系）。"""
     from voice_paste.shared.settings import HintPresetSettings
 
     # 準備
@@ -5767,7 +5767,7 @@ def test_input_check_when_hint_reading_conflict(open_window: Callable[..., Opene
 
 
 def test_input_check_when_hint_too_long(open_window: Callable[..., Opened]) -> None:
-    """有効なヒントが 222 バイトを超える: 長さの行の下とエラーの一覧に出す。無効のプリセットの語は数えない。"""
+    """有効なヒントが 222 バイトを超える: 長さの行の下とエラーの一覧に出す。無効のプリセットの語は数えない（異常系）。"""
     # 準備
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 1)
     opened = _open_hints(open_window, ("開発", ["a"], True))
@@ -5787,7 +5787,7 @@ def test_input_check_when_hint_too_long(open_window: Callable[..., Opened]) -> N
 def test_input_check_when_hint_too_long_in_disabled_preset(
     open_window: Callable[..., Opened],
 ) -> None:
-    """無効のプリセットの語は長さに数えないので、長くても保存できる。"""
+    """無効のプリセットの語は長さに数えないので、長くても保存できる（正常系）。"""
     # 準備
     word = "あ" * (HINT_LIMIT_BYTES // JAPANESE_CHAR_BYTES + 10)
     opened = _open_hints(open_window, ("開発", ["abc"], True), ("会議", [word], False))
@@ -5800,7 +5800,7 @@ def test_input_check_when_hint_too_long_in_disabled_preset(
 
 
 def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) -> None:
-    """空の単語（前後の空白を除いて）: 「単語を入れるか、この欄を削除してください。」をその欄の下とエラーの一覧に出す。無効のプリセットの単語も確かめる。"""
+    """空の単語（前後の空白を除いて）: 「単語を入れるか、この欄を削除してください。」をその欄の下とエラーの一覧に出す。無効のプリセットの単語も確かめる（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "b"], False))
     find(opened.window, QLineEdit, "hint_word_0_1").setText("  ")
@@ -5819,7 +5819,7 @@ def test_input_check_when_hint_word_empty(open_window: Callable[..., Opened]) ->
 def test_input_check_when_hint_word_has_separator(
     open_window: Callable[..., Opened], word: str
 ) -> None:
-    """読点（、）・句点（。）・改行を含む単語: 「読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。」を出す。"""
+    """読点（、）・句点（。）・改行を含む単語: 「読点（、）・句点（。）・改行は入れられません。単語を分けて追加してください。」を出す（異常系）。"""
     # 準備（改行は 1 行の欄に入れられないため、欄の文字を直接差し替える）
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText(word)
@@ -5835,7 +5835,7 @@ def test_input_check_when_hint_word_has_separator(
 
 
 def test_input_check_when_hint_preset_name_empty(open_window: Callable[..., Opened]) -> None:
-    """名前が空（前後の空白を除いて）: 「名前を入れてください。」をその欄の下とエラーの一覧に出す。"""
+    """名前が空（前後の空白を除いて）: 「名前を入れてください。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_preset_name_0").setText("   ")
@@ -5850,7 +5850,7 @@ def test_input_check_when_hint_preset_name_empty(open_window: Callable[..., Open
 
 
 def test_input_check_when_hint_preset_name_overlap(open_window: Callable[..., Opened]) -> None:
-    """ほかのヒントのプリセットと同じ名前（前後の空白を除いて比べる）: 一覧で後ろにある側の欄の下に「別の名前にしてください。」まで、エラーの一覧にはそれを添えずに出す。"""
+    """ほかのヒントのプリセットと同じ名前（前後の空白を除いて比べる）: 一覧で後ろにある側の欄の下に「別の名前にしてください。」まで、エラーの一覧にはそれを添えずに出す（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_preset_name_1").setText(" 開発 ")
@@ -5867,7 +5867,7 @@ def test_input_check_when_hint_preset_name_overlap(open_window: Callable[..., Op
 
 
 def test_input_check_when_hint_errors_counted(open_window: Callable[..., Opened]) -> None:
-    """エラーの一覧の見出しは、修正する欄の件数を数える。"""
+    """エラーの一覧の見出しは、修正する欄の件数を数える（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "x"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_word_0_1").setText("")
@@ -5881,7 +5881,7 @@ def test_input_check_when_hint_errors_counted(open_window: Callable[..., Opened]
 
 
 def test_input_check_when_hint_errors_cleared(open_window: Callable[..., Opened]) -> None:
-    """修正して保存し直すと、前のエラーは消える。"""
+    """修正して保存し直すと、前のエラーは消える（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "x"], True))
     find(opened.window, QLineEdit, "hint_word_0_1").setText("")
@@ -5897,7 +5897,7 @@ def test_input_check_when_hint_errors_cleared(open_window: Callable[..., Opened]
 
 
 def test_error_summary_row_action_when_hint_length(open_window: Callable[..., Opened]) -> None:
-    """有効なヒントの長さの行を押すと、表記のヒントのまとまりへ切り替えて長さの行へフォーカスを移す。"""
+    """有効なヒントの長さの行を押すと、表記のヒントのまとまりへ切り替えて長さの行へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText(
@@ -5920,7 +5920,7 @@ def test_error_summary_row_action_when_hint_length(open_window: Callable[..., Op
 
 
 def test_error_summary_row_action_when_hint_word(open_window: Callable[..., Opened]) -> None:
-    """語の欄の行を押すと、表記のヒントのまとまりへ切り替えて、その語の欄へフォーカスを移す。"""
+    """語の欄の行を押すと、表記のヒントのまとまりへ切り替えて、その語の欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a", "x"], True))
     find(opened.window, QLineEdit, "hint_word_0_1").setText("")
@@ -5944,7 +5944,7 @@ def test_error_summary_row_action_when_hint_word(open_window: Callable[..., Open
 
 
 def test_save_button_when_hint_changed(open_window: Callable[..., Opened]) -> None:
-    """表記のヒントを変えて保存すると、再起動せずに効く値（immediate）として書き、窓を開いたまま保存したメッセージを出す。再起動のメッセージは出さない。"""
+    """表記のヒントを変えて保存すると、再起動せずに効く値（immediate）として書き、窓を開いたまま保存したメッセージを出す。再起動のメッセージは出さない（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText("b")
@@ -5963,7 +5963,7 @@ def test_save_button_when_hint_changed(open_window: Callable[..., Opened]) -> No
 
 
 def test_cancel_button_when_hint_changed(open_window: Callable[..., Opened]) -> None:
-    """表記のヒントを変えてキャンセルすると、変えた値を捨てる確認を出し、捨てると settings.yaml には書かない。"""
+    """表記のヒントを変えてキャンセルすると、変えた値を捨てる確認を出し、捨てると settings.yaml には書かない（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText("b")
@@ -5980,7 +5980,7 @@ def test_cancel_button_when_hint_changed(open_window: Callable[..., Opened]) -> 
 
 
 def test_reset_dialog_when_hint_presets(open_window: Callable[..., Opened]) -> None:
-    """「既定に戻す」は、表記のヒントのプリセットを空にする。"""
+    """「既定に戻す」は、表記のヒントのプリセットを空にする（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     driver = ModalDriver()
@@ -6001,7 +6001,7 @@ def test_reset_dialog_when_hint_presets(open_window: Callable[..., Opened]) -> N
 
 
 def test_discard_body_when_hint_preset_added(open_window: Callable[..., Opened]) -> None:
-    """プリセットを 1 つ追加すると、変えた件数は 1 件。"""
+    """プリセットを 1 つ追加すると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True))
     _click(opened.window, "hint_preset_add")
@@ -6014,7 +6014,7 @@ def test_discard_body_when_hint_preset_added(open_window: Callable[..., Opened])
 
 
 def test_discard_body_when_hint_preset_removed(open_window: Callable[..., Opened]) -> None:
-    """プリセットを 1 つ削除すると、変えた件数は 1 件。"""
+    """プリセットを 1 つ削除すると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     _click(opened.window, "hint_preset_remove_0")
@@ -6027,7 +6027,7 @@ def test_discard_body_when_hint_preset_removed(open_window: Callable[..., Opened
 
 
 def test_discard_body_when_hint_preset_renamed_twice(open_window: Callable[..., Opened]) -> None:
-    """1 つのプリセットの名前を 2 回変えても、変えた件数は 1 件。"""
+    """1 つのプリセットの名前を 2 回変えても、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_preset_name_0").setText("改名1")
@@ -6041,7 +6041,7 @@ def test_discard_body_when_hint_preset_renamed_twice(open_window: Callable[..., 
 
 
 def test_discard_body_when_hint_word_changed(open_window: Callable[..., Opened]) -> None:
-    """プリセットの語を変えると、変えた件数は 1 件。"""
+    """プリセットの語を変えると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText("変えた")
@@ -6054,7 +6054,7 @@ def test_discard_body_when_hint_word_changed(open_window: Callable[..., Opened])
 
 
 def test_discard_body_when_hint_preset_toggled(open_window: Callable[..., Opened]) -> None:
-    """プリセットの有効を切り替えると、変えた件数は 1 件。"""
+    """プリセットの有効を切り替えると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QCheckBox, "hint_preset_enabled_0").click()
@@ -6067,7 +6067,7 @@ def test_discard_body_when_hint_preset_toggled(open_window: Callable[..., Opened
 
 
 def test_discard_body_when_hint_preset_moved(open_window: Callable[..., Opened]) -> None:
-    """プリセットを並べ替えると、変えた件数は並べ替えの 1 件。"""
+    """プリセットを並べ替えると、変えた件数は並べ替えの 1 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     _click(opened.window, "hint_preset_down_0")
@@ -6080,7 +6080,7 @@ def test_discard_body_when_hint_preset_moved(open_window: Callable[..., Opened])
 
 
 def test_discard_body_when_two_hint_presets_changed(open_window: Callable[..., Opened]) -> None:
-    """2 つのプリセットを変えると、変えた件数は 2 件。"""
+    """2 つのプリセットを変えると、変えた件数は 2 件（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText("変えた1")
@@ -6096,7 +6096,7 @@ def test_discard_body_when_two_hint_presets_changed(open_window: Callable[..., O
 def test_discard_body_when_hint_preset_removed_from_middle(
     open_window: Callable[..., Opened],
 ) -> None:
-    """途中のプリセットを削除すると、変えた件数は削除した 1 件（残ったプリセットの順は並べ替えに数えない）。"""
+    """途中のプリセットを削除すると、変えた件数は削除した 1 件（残ったプリセットの順は並べ替えに数えない）（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("A", ["a"], True), ("B", ["b"], True), ("C", ["c"], True))
     _click(opened.window, "hint_preset_remove_1")
@@ -6111,7 +6111,7 @@ def test_discard_body_when_hint_preset_removed_from_middle(
 def test_discard_body_when_hint_preset_moved_after_saved(
     open_window: Callable[..., Opened],
 ) -> None:
-    """保存してから並べ替えると、変えた件数は並べ替えの 1 件（保存で変えた分は数えない）。"""
+    """保存してから並べ替えると、変えた件数は並べ替えの 1 件（保存で変えた分は数えない）（正常系）。"""
     # 準備
     opened = _open_hints(open_window, ("開発", ["a"], True), ("会議", ["b"], True))
     find(opened.window, QLineEdit, "hint_word_0_0").setText("変えた")
@@ -6193,7 +6193,7 @@ def _alt_key(window: QWidget, number: int, key_code: Qt.Key) -> None:
 
 
 def test_edge_phrase_group_when_visible(open_window: Callable[..., Opened]) -> None:
-    """ハルシネーションのまとまりを選ぶと、説明・凡例・行追加ボタンが出る。ほかのまとまりを選ぶと出ない。"""
+    """ハルシネーションのまとまりを選ぶと、説明・凡例・行追加ボタンが出る。ほかのまとまりを選ぶと出ない（正常系）。"""
     # 準備
     opened = open_window()
 
@@ -6216,7 +6216,7 @@ def test_edge_phrase_group_when_visible(open_window: Callable[..., Opened]) -> N
 
 
 def test_edge_phrase_list_initial_value(open_window: Callable[..., Opened]) -> None:
-    """settings.yaml の edge_phrases の値と並びのとおりに、文言と位置を出す。読み上げの表の名前は「文頭・文末から削除する文言（上の行から順に当てる）」。"""
+    """settings.yaml の edge_phrases の値と並びのとおりに、文言と位置を出す。読み上げの表の名前は「文頭・文末から削除する文言（上の行から順に当てる）」（正常系）。"""
     # 実行
     opened = _open_edge(
         open_window, ("えーと", "start"), ("ありがとうございました", "both"), ("字幕*", "end")
@@ -6236,7 +6236,7 @@ def test_edge_phrase_list_initial_value(open_window: Callable[..., Opened]) -> N
 
 
 def test_edge_phrase_list_when_not_in_settings(open_window: Callable[..., Opened]) -> None:
-    """edge_phrases のキーが無い今の設定では、既定の 3 行（全て文末）を出す。"""
+    """edge_phrases のキーが無い今の設定では、既定の 3 行（全て文末）を出す（正常系）。"""
     # 実行
     opened = open_window()
     find(opened.window, QListWidget, "group_menu").setCurrentRow(EDGE_GROUP_ROW)
@@ -6251,7 +6251,7 @@ def test_edge_phrase_list_when_not_in_settings(open_window: Callable[..., Opened
 
 
 def test_edge_phrase_list_when_narrow_window(open_window: Callable[..., Opened]) -> None:
-    """幅が広いときは 1 行を横 1 列に組んで列の見出しを出し、狭いときは上下 2 つの並び（上に文言の欄、下に位置と削除ボタン）に組んで見出しを隠す。"""
+    """幅が広いときは 1 行を横 1 列に組んで列の見出しを出し、狭いときは上下 2 つの並び（上に文言の欄、下に位置と削除ボタン）に組んで見出しを隠す（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("えーと", "start"), ("字幕*", "end"))
     window = opened.window
@@ -6280,7 +6280,7 @@ def test_edge_phrase_list_when_narrow_window(open_window: Callable[..., Opened])
 
 
 def test_edge_phrase_empty_when_no_phrases(open_window: Callable[..., Opened]) -> None:
-    """行が 1 つも無いときは、一覧の代わりに、無い間は何も削除しないことを伝える文を出す。"""
+    """行が 1 つも無いときは、一覧の代わりに、無い間は何も削除しないことを伝える文を出す（正常系）。"""
     # 実行
     opened = _open_edge(open_window)
 
@@ -6294,7 +6294,7 @@ def test_edge_phrase_empty_when_no_phrases(open_window: Callable[..., Opened]) -
 
 
 def test_edge_phrase_empty_when_phrases_exist(open_window: Callable[..., Opened]) -> None:
-    """行があるときは、空の文を出さない。"""
+    """行があるときは、空の文を出さない（正常系）。"""
     # 実行
     opened = _open_edge(open_window, ("えーと", "start"))
 
@@ -6307,7 +6307,7 @@ def test_edge_phrase_empty_when_phrases_exist(open_window: Callable[..., Opened]
 
 
 def test_edge_phrase_grip_does_not_take_focus(open_window: Callable[..., Opened]) -> None:
-    """つまみはフォーカスを受けず、マウスを重ねるとツールチップ「掴んで動かす」を出す。"""
+    """つまみはフォーカスを受けず、マウスを重ねるとツールチップ「掴んで動かす」を出す（正常系）。"""
     # 実行
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
 
@@ -6318,7 +6318,7 @@ def test_edge_phrase_grip_does_not_take_focus(open_window: Callable[..., Opened]
 
 
 def test_edge_phrase_grip_action_when_dropped_below(open_window: Callable[..., Opened]) -> None:
-    """つまみを掴んで下の行より下で離すと、その位置へ行が動く。保存するまで settings.yaml には書かない。"""
+    """つまみを掴んで下の行より下で離すと、その位置へ行が動く。保存するまで settings.yaml には書かない（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "start"), ("B", "end"), ("C", "both"))
     window = opened.window
@@ -6333,7 +6333,7 @@ def test_edge_phrase_grip_action_when_dropped_below(open_window: Callable[..., O
 
 
 def test_edge_phrase_grip_action_when_dropped_above(open_window: Callable[..., Opened]) -> None:
-    """3 行目のつまみを、1 行目の中心より上で離すと、先頭へ動く。"""
+    """3 行目のつまみを、1 行目の中心より上で離すと、先頭へ動く（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
     window = opened.window
@@ -6348,7 +6348,7 @@ def test_edge_phrase_grip_action_when_dropped_above(open_window: Callable[..., O
 def test_edge_phrase_grip_action_when_dropped_in_between(
     open_window: Callable[..., Opened],
 ) -> None:
-    """1 行目のつまみを、2 行目と 3 行目の間で離すと、2 行目の次へ動く。"""
+    """1 行目のつまみを、2 行目と 3 行目の間で離すと、2 行目の次へ動く（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
     window = opened.window
@@ -6364,7 +6364,7 @@ def test_edge_phrase_grip_action_when_dropped_in_between(
 def test_edge_phrase_grip_action_when_dropped_on_own_row(
     open_window: Callable[..., Opened],
 ) -> None:
-    """自分の行の上で離すと、動かさない。変えた件数も増やさない。"""
+    """自分の行の上で離すと、動かさない。変えた件数も増やさない（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
     window = opened.window
@@ -6382,7 +6382,7 @@ def test_edge_phrase_grip_action_when_dropped_on_own_row(
 
 
 def test_edge_phrase_text_action_when_alt_up(open_window: Callable[..., Opened]) -> None:
-    """文言の欄で Alt+↑ を押すと行が 1 つ上へ動き、フォーカスは動かした行の文言の欄に残る。"""
+    """文言の欄で Alt+↑ を押すと行が 1 つ上へ動き、フォーカスは動かした行の文言の欄に残る（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "start"), ("B", "end"), ("C", "both"))
     window = opened.window
@@ -6397,7 +6397,7 @@ def test_edge_phrase_text_action_when_alt_up(open_window: Callable[..., Opened])
 
 
 def test_edge_phrase_text_action_when_alt_down(open_window: Callable[..., Opened]) -> None:
-    """文言の欄で Alt+↓ を押すと行が 1 つ下へ動き、フォーカスは動かした行の文言の欄に残る。"""
+    """文言の欄で Alt+↓ を押すと行が 1 つ下へ動き、フォーカスは動かした行の文言の欄に残る（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
     window = opened.window
@@ -6411,7 +6411,7 @@ def test_edge_phrase_text_action_when_alt_down(open_window: Callable[..., Opened
 
 
 def test_edge_phrase_text_action_when_alt_at_edge(open_window: Callable[..., Opened]) -> None:
-    """先頭で Alt+↑、末尾で Alt+↓ を押しても何も動かない。"""
+    """先頭で Alt+↑、末尾で Alt+↓ を押しても何も動かない（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
     window = opened.window
@@ -6426,7 +6426,7 @@ def test_edge_phrase_text_action_when_alt_at_edge(open_window: Callable[..., Ope
 
 
 def test_edge_phrase_text_action_when_typed(open_window: Callable[..., Opened]) -> None:
-    """Alt を押さない矢印は欄の入力として働き、行は動かない。"""
+    """Alt を押さない矢印は欄の入力として働き、行は動かない（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
     window = opened.window
@@ -6444,7 +6444,7 @@ def test_edge_phrase_text_action_when_typed(open_window: Callable[..., Opened]) 
 
 
 def test_edge_phrase_position_options(open_window: Callable[..., Opened]) -> None:
-    """位置の選択の選択肢は、文頭・文末・両方の順に並ぶ。"""
+    """位置の選択の選択肢は、文頭・文末・両方の順に並ぶ（正常系）。"""
     # 実行
     opened = _open_edge(open_window, ("A", "end"))
 
@@ -6454,7 +6454,7 @@ def test_edge_phrase_position_options(open_window: Callable[..., Opened]) -> Non
 
 
 def test_edge_phrase_position_action(open_window: Callable[..., Opened]) -> None:
-    """位置を選び直すと、保存で edge_phrases の position に start・end・both として書く。"""
+    """位置を選び直すと、保存で edge_phrases の position に start・end・both として書く（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"), ("C", "end"))
     find(opened.window, QComboBox, "edge_phrase_position_0").setCurrentText("文頭")
@@ -6472,7 +6472,7 @@ def test_edge_phrase_position_action(open_window: Callable[..., Opened]) -> None
 
 
 def test_edge_phrase_remove_action(open_window: Callable[..., Opened]) -> None:
-    """削除すると一覧から外す。保存するまで settings.yaml には書かない。"""
+    """削除すると一覧から外す。保存するまで settings.yaml には書かない（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "start"), ("B", "end"), ("C", "both"))
     window = opened.window
@@ -6490,7 +6490,7 @@ def test_edge_phrase_remove_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_edge_phrase_remove_when_cancelled(open_window: Callable[..., Opened]) -> None:
-    """削除してからキャンセルして捨てると、settings.yaml には書かず、開き直すと削除する前の行が出る。"""
+    """削除してからキャンセルして捨てると、settings.yaml には書かず、開き直すと削除する前の行が出る（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
     _click(opened.window, "edge_phrase_remove_0")
@@ -6510,7 +6510,7 @@ def test_edge_phrase_remove_when_cancelled(open_window: Callable[..., Opened]) -
 
 
 def test_edge_phrase_remove_when_last(open_window: Callable[..., Opened]) -> None:
-    """最後の 1 行を削除すると空の文が出て、保存すると edge_phrases は空になる。"""
+    """最後の 1 行を削除すると空の文が出て、保存すると edge_phrases は空になる（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
 
@@ -6527,7 +6527,7 @@ def test_edge_phrase_remove_when_last(open_window: Callable[..., Opened]) -> Non
 
 
 def test_add_edge_phrase_button_action(open_window: Callable[..., Opened]) -> None:
-    """文言が空で位置が文末の行を末尾に追加し、その行の文言の欄へフォーカスを移す。"""
+    """文言が空で位置が文末の行を末尾に追加し、その行の文言の欄へフォーカスを移す（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "start"))
     window = opened.window
@@ -6542,7 +6542,7 @@ def test_add_edge_phrase_button_action(open_window: Callable[..., Opened]) -> No
 
 
 def test_add_edge_phrase_button_when_no_phrases(open_window: Callable[..., Opened]) -> None:
-    """行が 1 つも無いときに追加すると、空の文を隠して 1 行目が出る。"""
+    """行が 1 つも無いときに追加すると、空の文を隠して 1 行目が出る（正常系）。"""
     # 準備
     opened = _open_edge(open_window)
 
@@ -6558,7 +6558,7 @@ def test_add_edge_phrase_button_when_no_phrases(open_window: Callable[..., Opene
 
 
 def test_save_button_when_edge_phrases_changed(open_window: Callable[..., Opened]) -> None:
-    """一覧の順に edge_phrases を書く。文言が空の行は捨て、前後の空白は除く。再起動せずに効く値として書き、窓を開いたまま保存したメッセージを出す。"""
+    """一覧の順に edge_phrases を書く。文言が空の行は捨て、前後の空白は除く。再起動せずに効く値として書き、窓を開いたまま保存したメッセージを出す（正常系）。"""
     # 準備（「お疲れ様でした」（文頭）を追加して先頭へ動かし、空の行を追加したままにして、「ありがとうございました」の行を削除する）
     opened = _open_edge(
         open_window,
@@ -6593,7 +6593,7 @@ def test_save_button_when_edge_phrases_changed(open_window: Callable[..., Opened
 
 
 def test_reset_dialog_when_edge_phrases(open_window: Callable[..., Opened]) -> None:
-    """「既定に戻す」は、文頭・文末から削除する文言を既定の 3 行（全て文末）に戻す。"""
+    """「既定に戻す」は、文頭・文末から削除する文言を既定の 3 行（全て文末）に戻す（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("えーと", "start"))
     driver = ModalDriver()
@@ -6621,7 +6621,7 @@ WILDCARD_ONLY_MESSAGE = (
 
 
 def test_input_check_when_edge_phrase_wildcard_only(open_window: Callable[..., Opened]) -> None:
-    """`*` だけの文言: 保存を止め、欄の下とエラーの一覧（「ハルシネーションの {n} 行目の文言」）に文言を出す。"""
+    """`*` だけの文言: 保存を止め、欄の下とエラーの一覧（「ハルシネーションの {n} 行目の文言」）に文言を出す（異常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_1").setText("*")
@@ -6639,7 +6639,7 @@ def test_input_check_when_edge_phrase_wildcard_only(open_window: Callable[..., O
 def test_input_check_when_edge_phrase_wildcard_only_with_spaces(
     open_window: Callable[..., Opened],
 ) -> None:
-    """前後に空白のある `*` だけの文言も止める。"""
+    """前後に空白のある `*` だけの文言も止める（異常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_0").setText("  *  ")
@@ -6655,7 +6655,7 @@ def test_input_check_when_edge_phrase_wildcard_only_with_spaces(
 def test_input_check_when_edge_phrase_wildcard_with_text(
     open_window: Callable[..., Opened],
 ) -> None:
-    """`*` を含む文言は止めない（文言を持つ `*` は書ける）。"""
+    """`*` を含む文言は止めない（文言を持つ `*` は書ける）（正常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_0").setText("字幕*")
@@ -6668,7 +6668,7 @@ def test_input_check_when_edge_phrase_wildcard_with_text(
 
 
 def test_input_check_when_edge_phrase_fixed(open_window: Callable[..., Opened]) -> None:
-    """修正して保存し直すと、書く。"""
+    """修正して保存し直すと、書く（異常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_0").setText("*")
@@ -6684,7 +6684,7 @@ def test_input_check_when_edge_phrase_fixed(open_window: Callable[..., Opened]) 
 
 
 def test_error_summary_row_action_when_edge_phrase(open_window: Callable[..., Opened]) -> None:
-    """エラーの一覧の行を押すと、ハルシネーションのまとまりへ切り替えて、その行の文言の欄へフォーカスを移す。"""
+    """エラーの一覧の行を押すと、ハルシネーションのまとまりへ切り替えて、その行の文言の欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_edge(open_window, ("A", "end"), ("B", "end"))
     find(opened.window, QLineEdit, "edge_phrase_text_1").setText("*")
@@ -6747,7 +6747,7 @@ def _press_preset_hotkey(window: QWidget, kind: str, number: int) -> None:
 
 
 def test_discard_body_when_preset_added(open_window: Callable[..., Opened]) -> None:
-    """プリセットを 1 つ追加すると、変えた件数は 1 件（タイトルと URL を入れても 1 件）。"""
+    """プリセットを 1 つ追加すると、変えた件数は 1 件（タイトルと URL を入れても 1 件）（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6761,7 +6761,7 @@ def test_discard_body_when_preset_added(open_window: Callable[..., Opened]) -> N
 
 
 def test_discard_body_when_preset_removed(open_window: Callable[..., Opened]) -> None:
-    """プリセットを 1 つ削除すると、変えた件数は 1 件。"""
+    """プリセットを 1 つ削除すると、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6775,7 +6775,7 @@ def test_discard_body_when_preset_removed(open_window: Callable[..., Opened]) ->
 
 
 def test_discard_body_when_preset_changed_twice(open_window: Callable[..., Opened]) -> None:
-    """1 つのプリセットの項目を 2 つ（タイトルと URL）変えても、変えた件数は 1 件。"""
+    """1 つのプリセットの項目を 2 つ（タイトルと URL）変えても、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6792,7 +6792,7 @@ def test_discard_body_when_preset_changed_twice(open_window: Callable[..., Opene
 def test_discard_body_when_preset_hotkey_and_send_enter_changed(
     open_window: Callable[..., Opened],
 ) -> None:
-    """ブラウザ添付の 1 つのプリセットのホットキーと Enter まで送信を変えても、変えた件数は 1 件。"""
+    """ブラウザ添付の 1 つのプリセットのホットキーと Enter まで送信を変えても、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6809,7 +6809,7 @@ def test_discard_body_when_preset_hotkey_and_send_enter_changed(
 def test_discard_body_when_preset_hotkey_and_authorization_changed(
     open_window: Callable[..., Opened],
 ) -> None:
-    """エンドポイントへ送信の 1 つのプリセットのホットキーと Authorization を変えても、変えた件数は 1 件。"""
+    """エンドポイントへ送信の 1 つのプリセットのホットキーと Authorization を変えても、変えた件数は 1 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "endpoint")
@@ -6824,7 +6824,7 @@ def test_discard_body_when_preset_hotkey_and_authorization_changed(
 
 
 def test_discard_body_when_preset_moved(open_window: Callable[..., Opened]) -> None:
-    """プリセットを並べ替える（2 件のうち下を上へ）と、変えた件数は並べ替えの 1 件。"""
+    """プリセットを並べ替える（2 件のうち下を上へ）と、変えた件数は並べ替えの 1 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6838,7 +6838,7 @@ def test_discard_body_when_preset_moved(open_window: Callable[..., Opened]) -> N
 
 
 def test_discard_body_when_two_presets_changed(open_window: Callable[..., Opened]) -> None:
-    """2 つのプリセットの項目を 1 つずつ変えると、変えた件数は 2 件。"""
+    """2 つのプリセットの項目を 1 つずつ変えると、変えた件数は 2 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6853,7 +6853,7 @@ def test_discard_body_when_two_presets_changed(open_window: Callable[..., Opened
 
 
 def test_discard_body_when_preset_removed_from_middle(open_window: Callable[..., Opened]) -> None:
-    """3 件のうち途中のプリセットを削除すると、変えた件数は削除した 1 件（残ったプリセットの順は並べ替えに数えない）。"""
+    """3 件のうち途中のプリセットを削除すると、変えた件数は削除した 1 件（残ったプリセットの順は並べ替えに数えない）（正常系）。"""
     # 準備
     opened = open_window(_three_browser_presets())
     _select_kind(opened.window, "browser")
@@ -6867,7 +6867,7 @@ def test_discard_body_when_preset_removed_from_middle(open_window: Callable[...,
 
 
 def test_discard_body_when_presets_changed_in_two_kinds(open_window: Callable[..., Opened]) -> None:
-    """ブラウザ添付とエンドポイントへ送信のタブで 1 つずつプリセットを変えると、変えた件数は 2 件。"""
+    """ブラウザ添付とエンドポイントへ送信のタブで 1 つずつプリセットを変えると、変えた件数は 2 件（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6883,7 +6883,7 @@ def test_discard_body_when_presets_changed_in_two_kinds(open_window: Callable[..
 
 
 def test_discard_body_when_preset_moved_after_saved(open_window: Callable[..., Opened]) -> None:
-    """保存してから並べ替えると、変えた件数は並べ替えの 1 件（保存で変えた分は数えない）。"""
+    """保存してから並べ替えると、変えた件数は並べ替えの 1 件（保存で変えた分は数えない）（正常系）。"""
     # 準備
     opened = open_window(_settings_with_presets())
     _select_kind(opened.window, "browser")
@@ -6945,7 +6945,7 @@ def _shortcut_presets(window: QWidget) -> list[QComboBox]:
 
 
 def test_shortcut_head_when_visible(open_window: Callable[..., Opened]) -> None:
-    """見出しの行は、ショートカットのまとまりを選んだとき、スクロールせずに見える位置に見出しと「行追加」を出す。"""
+    """見出しの行は、ショートカットのまとまりを選んだとき、スクロールせずに見える位置に見出しと「行追加」を出す（正常系）。"""
     # 実行
     opened = _open_shortcuts(open_window)
 
@@ -6960,7 +6960,7 @@ def test_shortcut_head_when_visible(open_window: Callable[..., Opened]) -> None:
 
 
 def test_shortcut_head_when_other_group(open_window: Callable[..., Opened]) -> None:
-    """ほかのまとまりを選んでいる間は、見出しの行を出さない。"""
+    """ほかのまとまりを選んでいる間は、見出しの行を出さない（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window)
 
@@ -6972,7 +6972,7 @@ def test_shortcut_head_when_other_group(open_window: Callable[..., Opened]) -> N
 
 
 def test_shortcut_empty_when_no_rows(open_window: Callable[..., Opened]) -> None:
-    """行が 1 つも無いときは、一覧の代わりに「ショートカットはありません。」を出す。"""
+    """行が 1 つも無いときは、一覧の代わりに「ショートカットはありません。」を出す（正常系）。"""
     # 実行
     opened = _open_shortcuts(open_window)
 
@@ -6984,7 +6984,7 @@ def test_shortcut_empty_when_no_rows(open_window: Callable[..., Opened]) -> None
 
 
 def test_shortcut_list_initial_value(open_window: Callable[..., Opened]) -> None:
-    """一覧は設定の行を並びのまま出し、キーの欄に組み合わせ、選択に切り替える用語集のプリセットを入れる。"""
+    """一覧は設定の行を並びのまま出し、キーの欄に組み合わせ、選択に切り替える用語集のプリセットを入れる（正常系）。"""
     # 実行
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議"), ("<ctrl>+<alt>+2", "既定")])
 
@@ -7005,7 +7005,7 @@ def test_shortcut_list_initial_value(open_window: Callable[..., Opened]) -> None
 
 
 def test_shortcut_row_accessible_names(open_window: Callable[..., Opened]) -> None:
-    """行の欄とボタンの読み上げの名前は、何行目かで呼ぶ（削除ボタンはツールチップも同じ）。"""
+    """行の欄とボタンの読み上げの名前は、何行目かで呼ぶ（削除ボタンはツールチップも同じ）（正常系）。"""
     # 実行
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議"), ("<ctrl>+<alt>+2", "既定")])
 
@@ -7024,7 +7024,7 @@ def test_shortcut_row_accessible_names(open_window: Callable[..., Opened]) -> No
 
 
 def test_shortcut_hotkey_action(open_window: Callable[..., Opened]) -> None:
-    """キーの欄を押して組み合わせを押すと、その組み合わせが入り、保存でその行のキーになる。"""
+    """キーの欄を押して組み合わせを押すと、その組み合わせが入り、保存でその行のキーになる（正常系）。"""
     from voice_paste.shared.settings import GlossaryPresetHotkeySettings
 
     # 準備
@@ -7045,7 +7045,7 @@ def test_shortcut_hotkey_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_shortcut_preset_options(open_window: Callable[..., Opened]) -> None:
-    """選択肢は用語集のプリセットの一覧の名前で、画面で追加・名前を変えたプリセットも保存の前から選べる。"""
+    """選択肢は用語集のプリセットの一覧の名前で、画面で追加・名前を変えたプリセットも保存の前から選べる（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議")])
     find(opened.window, QListWidget, "group_menu").setCurrentRow(GLOSSARY_GROUP_ROW)
@@ -7062,7 +7062,7 @@ def test_shortcut_preset_options(open_window: Callable[..., Opened]) -> None:
 
 
 def test_shortcut_preset_when_renamed(open_window: Callable[..., Opened]) -> None:
-    """切り替える先のプリセットの名前を画面で変えると、行は新しい名前を指し、保存でもその名前になる。"""
+    """切り替える先のプリセットの名前を画面で変えると、行は新しい名前を指し、保存でもその名前になる（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議")])
     find(opened.window, QListWidget, "group_menu").setCurrentRow(GLOSSARY_GROUP_ROW)
@@ -7080,7 +7080,7 @@ def test_shortcut_preset_when_renamed(open_window: Callable[..., Opened]) -> Non
 
 
 def test_shortcut_preset_action(open_window: Callable[..., Opened]) -> None:
-    """選択でプリセットを選ぶと、保存でその行の切り替える先になる。"""
+    """選択でプリセットを選ぶと、保存でその行の切り替える先になる（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議")])
 
@@ -7094,7 +7094,7 @@ def test_shortcut_preset_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_shortcut_remove_action(open_window: Callable[..., Opened]) -> None:
-    """削除ボタンを押すとその行を一覧から削除し、行が無くなれば「ショートカットはありません。」を出す。"""
+    """削除ボタンを押すとその行を一覧から削除し、行が無くなれば「ショートカットはありません。」を出す（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議")])
 
@@ -7109,7 +7109,7 @@ def test_shortcut_remove_action(open_window: Callable[..., Opened]) -> None:
 
 
 def test_add_shortcut_button_action(open_window: Callable[..., Opened]) -> None:
-    """行追加は末尾に行を 1 つ追加してキーの欄へフォーカスを移す。キーは OS の初期値、プリセットは補正に使うプリセット、行の背景は追加した行の色。"""
+    """行追加は末尾に行を 1 つ追加してキーの欄へフォーカスを移す。キーは OS の初期値、プリセットは補正に使うプリセット、行の背景は追加した行の色（正常系）。"""
     from voice_paste.shared.os_kind import CURRENT_OS
     from voice_paste.ui.windows.settings_shortcuts import SHORTCUT_DEFAULT_HOTKEYS
     from voice_paste.ui.windows.settings_window import format_hotkey
@@ -7135,7 +7135,7 @@ def test_add_shortcut_button_action(open_window: Callable[..., Opened]) -> None:
 def test_add_shortcut_button_action_when_default_key_used(
     open_window: Callable[..., Opened],
 ) -> None:
-    """初期値のキーをほかの行が使用していれば、追加した行のキーは空にする。"""
+    """初期値のキーをほかの行が使用していれば、追加した行のキーは空にする（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window)
     _click(opened.window, "add_shortcut_button")
@@ -7148,7 +7148,7 @@ def test_add_shortcut_button_action_when_default_key_used(
 
 
 def test_add_shortcut_button_action_when_saved(open_window: Callable[..., Opened]) -> None:
-    """追加した行を保存すると、行の背景を通常の行に戻す。"""
+    """追加した行を保存すると、行の背景を通常の行に戻す（正常系）。"""
     # 準備
     opened = _open_shortcuts(open_window)
     _click(opened.window, "add_shortcut_button")
@@ -7162,7 +7162,7 @@ def test_add_shortcut_button_action_when_saved(open_window: Callable[..., Opened
 
 
 def test_input_check_when_shortcut_hotkey_empty(open_window: Callable[..., Opened]) -> None:
-    """ショートカットのキーが空: 「キーの組み合わせを押してください。」をその欄の下とエラーの一覧に出す。"""
+    """ショートカットのキーが空: 「キーの組み合わせを押してください。」をその欄の下とエラーの一覧に出す（異常系）。"""
     # 準備（2 行目は初期値のキーを 1 行目が使用しているため空）
     opened = _open_shortcuts(open_window)
     _click(opened.window, "add_shortcut_button")
@@ -7179,7 +7179,7 @@ def test_input_check_when_shortcut_hotkey_empty(open_window: Callable[..., Opene
 
 
 def test_input_check_when_shortcut_hotkey_overlap(open_window: Callable[..., Opened]) -> None:
-    """ほかのホットキーの欄と同じ組み合わせ: 「「{重なった欄の名前}」と同じホットキーです。別のキーにしてください。」を出す。"""
+    """ほかのホットキーの欄と同じ組み合わせ: 「「{重なった欄の名前}」と同じホットキーです。別のキーにしてください。」を出す（異常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+z", "会議")])
 
@@ -7194,7 +7194,7 @@ def test_input_check_when_shortcut_hotkey_overlap(open_window: Callable[..., Ope
 
 
 def test_input_check_when_shortcut_rows_overlap(open_window: Callable[..., Opened]) -> None:
-    """ほかのショートカットの行と同じ組み合わせ: 「ショートカット {何行目か} 行目と同じホットキーです。別のキーにしてください。」を出す。"""
+    """ほかのショートカットの行と同じ組み合わせ: 「ショートカット {何行目か} 行目と同じホットキーです。別のキーにしてください。」を出す（異常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+1", "会議"), ("<ctrl>+<alt>+1", "既定")])
 
@@ -7208,7 +7208,7 @@ def test_input_check_when_shortcut_rows_overlap(open_window: Callable[..., Opene
 
 
 def test_error_summary_row_action_when_shortcut(open_window: Callable[..., Opened]) -> None:
-    """エラーの一覧のショートカットの行を押すと、ショートカットのまとまりへ切り替えてその行のキーの欄へフォーカスを移す。"""
+    """エラーの一覧のショートカットの行を押すと、ショートカットのまとまりへ切り替えてその行のキーの欄へフォーカスを移す（異常系）。"""
     # 準備
     opened = _open_shortcuts(open_window, [("<ctrl>+<alt>+z", "会議")])
     _click(opened.window, "save_button")
@@ -7233,7 +7233,7 @@ def test_error_summary_row_action_when_shortcut(open_window: Callable[..., Opene
 
 @pytest.mark.parametrize("route", ["save_and_restart", "cancel", "window_close"])
 def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -> None:
-    """開いている間もホットキーの受付を止めず、どの経路で閉じても入力待ちを戻す（伝える状態にする）。"""
+    """開いている間もホットキーの受付を止めず、どの経路で閉じても入力待ちを戻す（伝える状態にする）（正常系）。"""
     # 準備
     ui = make_ui()
 
@@ -7257,7 +7257,7 @@ def test_settings_window_keeps_hotkeys(make_ui: Callable[..., Ui], route: str) -
 
 
 def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui]) -> None:
-    """ホットキーの欄を押すと入力待ちに入り、組み合わせが入ると抜ける（入力待ちの間だけホットキーを伝えない）。"""
+    """ホットキーの欄を押すと入力待ちに入り、組み合わせが入ると抜ける（入力待ちの間だけホットキーを伝えない）（正常系）。"""
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
@@ -7283,7 +7283,7 @@ def test_settings_window_when_hotkey_field_capturing(make_ui: Callable[..., Ui])
 
 
 def test_settings_window_when_saved(make_ui: Callable[..., Ui]) -> None:
-    """「保存」で、設定画面を開いたまま新しい設定でホットキーの受付を張り直す。"""
+    """「保存」で、設定画面を開いたまま新しい設定でホットキーの受付を張り直す（正常系）。"""
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
@@ -7300,7 +7300,7 @@ def test_settings_window_when_saved(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_settings_window_when_opened_twice(make_ui: Callable[..., Ui]) -> None:
-    """開いていれば、新しく開かず前面に出すだけにする。"""
+    """開いていれば、新しく開かず前面に出すだけにする（正常系）。"""
     # 準備
     ui = make_ui()
     ui.controller.open_settings()
@@ -7317,7 +7317,7 @@ def test_settings_window_when_opened_twice(make_ui: Callable[..., Ui]) -> None:
 
 
 def test_settings_window_when_recording(make_ui: Callable[..., Ui]) -> None:
-    """設定画面を開いたまま、トレイから録音を始められる（設定画面は閉じない）。"""
+    """設定画面を開いたまま、トレイから録音を始められる（設定画面は閉じない）（正常系）。"""
     from voice_paste.ui.tray import TrayState
 
     # 準備

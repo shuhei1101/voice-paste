@@ -114,7 +114,7 @@ def _keep_volume(_ratio: float, _duration_sec: float) -> float:
 
 
 def test_paste_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """録音を止めてから貼り付けのキーを押す直前までの中央値が決定値以下である（実機）。"""
+    """録音を止めてから貼り付けのキーを押す直前までの中央値が決定値以下である（正常系）。"""
     import voice_paste.main as main_module
     from voice_paste.shared.constants import resolve_app_paths
     from voice_paste.shared.os_kind import CURRENT_OS, detect_display_session, unavailable_features

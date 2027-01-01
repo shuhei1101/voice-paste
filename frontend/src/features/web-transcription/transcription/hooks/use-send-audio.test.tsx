@@ -62,11 +62,14 @@ afterEach(() => {
 
 // ファイルの送信を受け付けられたら、結果を追加して送信中の状態を解除する（正常系）
 test("test_use_send_audio_send_file", async () => {
+  // 準備
   upload(202, "j1");
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.sendFile(new File(["x"], "a.mp3", { type: "audio/mpeg" })));
 
+  // 検証
   const state = useTranscriptionStore.getState();
   expect(state.results[0]).toMatchObject({ jobId: "j1", source: "a.mp3" });
   expect(state.fileSending).toBeNull();
@@ -74,24 +77,30 @@ test("test_use_send_audio_send_file", async () => {
 
 // 上限に達する大きさのファイルは、送信せずにエラーを表示する（異常系）
 test("test_use_send_audio_send_file_when_too_large", async () => {
+  // 準備
   const file = new File(["x"], "big.wav", { type: "audio/wav" });
   Object.defineProperty(file, "size", { value: BODY_LIMIT_BYTES });
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.sendFile(file));
 
+  // 検証
   expect(uploadAudio).not.toHaveBeenCalled();
   expect(useTranscriptionStore.getState().sendError?.title).toBe("ファイルサイズ超過");
 });
 
 // プリセットが削除済みなら、音声を残して選択を「設定に従う」に戻し、一覧を再取得する（異常系）
 test("test_use_send_audio_send_recorded_when_preset_not_found", async () => {
+  // 準備
   useTranscriptionStore.setState({ selectedPreset: "会議" });
   upload(400, null);
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.sendRecorded(recorded));
 
+  // 検証
   const state = useTranscriptionStore.getState();
   expect(state.kept?.state).toBe("preset_not_found");
   expect(state.selectedPreset).toBe("");
@@ -103,12 +112,15 @@ test("test_use_send_audio_send_recorded_when_preset_not_found", async () => {
 
 // エンジンが非対応のオプションなら、音声を残してエラーを表示し、エンジンの情報を再取得する（異常系）
 test("test_use_send_audio_send_recorded_when_option_unsupported", async () => {
+  // 準備
   useTranscriptionStore.setState({ diarize: true });
   upload(422, null, JSON.stringify({ detail: "diarize is not supported" }));
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.sendRecorded(recorded));
 
+  // 検証
   const state = useTranscriptionStore.getState();
   expect(state.kept?.state).toBe("option_unsupported");
   expect(state.sendError?.title).toBe("非対応のオプション");
@@ -119,11 +131,14 @@ test("test_use_send_audio_send_recorded_when_option_unsupported", async () => {
 
 // 録音の送信に失敗したら、送信失敗の状態で音声を残し、端末内に保存済みであることを表示する（異常系）
 test("test_use_send_audio_send_recorded_when_failed", async () => {
+  // 準備
   upload(0, null);
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.sendRecorded(recorded));
 
+  // 検証
   const state = useTranscriptionStore.getState();
   expect(state.kept?.state).toBe("send_failed");
   expect(state.sendError?.body).toContain("音声は端末内に保存済み。");
@@ -131,6 +146,7 @@ test("test_use_send_audio_send_recorded_when_failed", async () => {
 
 // 残っている音声の再送信を受け付けられたら、以前の結果を新規の結果に置き換える（正常系）
 test("test_use_send_audio_resend_kept", async () => {
+  // 準備
   const kept: KeptAudio = {
     blob: recorded.blob,
     mime_type: recorded.mimeType,
@@ -155,8 +171,10 @@ test("test_use_send_audio_resend_kept", async () => {
   upload(202, "j1");
   const { result } = await renderReady();
 
+  // 実行
   await act(() => result.current.send.resendKept());
 
+  // 検証
   const state = useTranscriptionStore.getState();
   const jobIds = state.results.map((r) => r.jobId);
   expect(jobIds).not.toContain("j0");

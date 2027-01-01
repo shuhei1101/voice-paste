@@ -101,7 +101,7 @@ def test_continuous_session_limit(
     session: tuple[SessionManager, InProcessApi],
     receiver: CallbackReceiver,
 ) -> None:
-    """完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く（実機）。"""
+    """完了が来ないまま上限時間に達した連続録音が打ち切られ、コールバック先へ truncated と区間の数が届く（正常系）。"""
     # 準備
     manager, api = session
     started_at = time.monotonic()

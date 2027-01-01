@@ -1785,6 +1785,17 @@ files:
       - topic:testing
       - topic:単体テスト
       - topic:ログ
+  - path: "unit/support/test_function_format.py"
+    name: "テスト関数の書式の検査の単体テスト"
+    description: "Python のテスト関数の書式の検査の単体テストを受け持ち、docstring の末尾の違反の条件を変更するときに参照する。"
+    tags:
+      - topic:testing
+      - topic:単体テスト
+      - topic:lint
+      - topic:書式
+    related:
+      - to: tests/support/function_format.py
+        type: tests
   - path: "unit/voice_paste/conftest.py"
     name: "常駐アプリの単体テストの共通のフィクスチャ"
     description: "単一インスタンスの排他などを差し替える常駐アプリの単体テストの共通のフィクスチャを受け持ち、常駐アプリの単体テストの前提を変えるときに参照する。"

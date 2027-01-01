@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+TESTS_ROOT = Path(__file__).resolve().parents[1]
+"""検査するテストのフォルダ。"""
+
 
 class Violation(NamedTuple):
     """docstring の末尾に区分が無いテスト関数。"""

@@ -902,6 +902,20 @@ files:
       - topic:web
       - tool:vitest
       - tool:mantine
+  - path: "frontend/src/testing/require-test-sections.test.ts"
+    name: "テストの区切りのコメントを検査する ESLint の規則の単体テスト"
+    description: "テストの区切りのコメントを検査する ESLint の規則の単体テストを受け持ち、区切りとして扱うコメントと違反の条件を変更するときに参照する。"
+    tags:
+      - topic:lint
+      - topic:テスト
+      - topic:単体テスト
+      - topic:コメント
+      - topic:web
+      - tool:eslint
+      - tool:vitest
+    related:
+      - to: frontend/src/testing/require-test-sections.ts
+        type: tests
   - path: "frontend/src/testing/require-test-sections.ts"
     name: "テストの区切りのコメントを検査する ESLint の規則"
     description: "テストの関数内が、準備・実行・検証の順のコメントで区切られているかを検査する ESLint の規則を受け持ち、区切りのコメントの検査を変更するときに参照する。"
@@ -942,6 +956,19 @@ files:
       - topic:web
       - tool:vitest
       - tool:jsdom
+  - path: "frontend/src/testing/test-definition.test.ts"
+    name: "テストの定義かの判定の単体テスト"
+    description: "構文木の式が test・it によるテストの定義かの判定の単体テストを受け持ち、検査の対象にするテストの記載方法を変更するときに参照する。"
+    tags:
+      - topic:lint
+      - topic:テスト
+      - topic:単体テスト
+      - topic:web
+      - tool:eslint
+      - tool:vitest
+    related:
+      - to: frontend/src/testing/test-definition.ts
+        type: tests
   - path: "frontend/src/testing/test-definition.ts"
     name: "テストの定義かの判定"
     description: "構文木の式が test・it によるテストの定義かの判定を受け持ち、テストを検査する ESLint の規則の対象を変更するときに参照する。"

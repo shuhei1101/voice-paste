@@ -20,15 +20,6 @@ new RuleTester().run("requireTestSummary", requireTestSummary, {
       name: "test_require_test_summary_when_nested",
       code: "describe('a', () => {\n  // 空なら 0 を返却する（正常系）\n  test('b', () => {});\n});",
     },
-    // 準備処理・グループ化・fixture の定義は、コメントが無くても違反にしない（正常系）
-    ...["beforeAll", "beforeEach", "afterAll", "afterEach", "aroundAll", "aroundEach", "describe", "suite"].map((name) => ({
-      name: `test_require_test_summary_when_${name}`,
-      code: `test.${name}(() => {});`,
-    })),
-    ...["extend", "override", "scoped"].map((name) => ({
-      name: `test_require_test_summary_when_${name}`,
-      code: `test.${name}({ a: 1 });`,
-    })),
     // テスト以外の呼び出しは、コメントが無くても違反にしない（正常系）
     { name: "test_require_test_summary_when_other_call", code: "setup();\nclient.test('a');" },
   ],
@@ -63,13 +54,5 @@ new RuleTester().run("requireTestSummary", requireTestSummary, {
       code: "// （正常系）空なら 0 を返却する\ntest('a', () => {});",
       errors: [{ messageId: "missingKind" }],
     },
-    // it と、only・each などを付けたテストも検査する（異常系）
-    ...["it", "test.only", "it.skip", "test.each([1])", "test.each`a`", "test.skipIf(true)", "test.concurrent.each([1])"].map(
-      (callee) => ({
-        name: `test_require_test_summary_when_${callee}`,
-        code: `${callee}('a', () => {});`,
-        errors: [{ messageId: "missingSummary" }],
-      }),
-    ),
   ],
 });

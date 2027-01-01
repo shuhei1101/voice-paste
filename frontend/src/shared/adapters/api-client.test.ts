@@ -176,7 +176,7 @@ describe("uploadAudio", () => {
     vi.stubGlobal("XMLHttpRequest", FakeXhr);
   });
 
-  // 有効なオプションのみを付けて音声を送信し、進捗とジョブの ID を返却する（正常系）
+  // 有効なオプションのみを付けて音声を送信し、進捗を通知して、ステータスとジョブの ID を返却する（正常系）
   test("test_upload_audio", async () => {
     FakeXhr.respond = (xhr) => {
       xhr.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 } as ProgressEvent);

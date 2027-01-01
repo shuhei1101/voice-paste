@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(RecordingWaveform).mockClear();
 });
 
-// 録音中は、経過時間と残り時間を通常の色で表示する（正常系）
+// 録音中は、経過時間を表示し、残り時間を補足の色で表示する（正常系）
 test("test_recorder_panel", () => {
   useTranscriptionStore.setState({ recording: { status: "recording", elapsedSec: 65 } });
   const { container } = renderPanel();

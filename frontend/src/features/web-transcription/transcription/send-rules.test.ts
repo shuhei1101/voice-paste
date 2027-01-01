@@ -97,7 +97,7 @@ test("test_preset_not_found_body_when_file", () => {
   expect(body.endsWith("ファイルをもう一度選択してください。")).toBe(true);
 });
 
-// 応答の詳細に含まれる非対応のオプションのみを返却する（正常系）
+// 応答の詳細に含まれる非対応のオプションのみを返却する（異常系）
 test("test_unsupported_options", () => {
   expect(
     unsupportedOptions(JSON.stringify({ detail: "line_breaks is not supported" }), {
@@ -112,7 +112,7 @@ test("test_unsupported_options_when_not_json", () => {
   expect(unsupportedOptions("Bad", { diarize: true, lineBreaks: false })).toEqual(["diarize"]);
 });
 
-// 非対応のオプションの名前をつなぎ、録った音声が未送信であることを本文に含める（正常系）
+// 非対応のオプションの名前をつなぎ、録った音声が未送信であることを本文に含める（異常系）
 test("test_option_unsupported_error", () => {
   const error = optionUnsupportedError(["diarize", "line_breaks"], null);
 

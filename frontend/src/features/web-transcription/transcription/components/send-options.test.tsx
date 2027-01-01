@@ -48,7 +48,7 @@ test("test_send_options", async () => {
   expect(useTranscriptionStore.getState().selectedPreset).toBe("医療");
 });
 
-// プリセットの一覧の取得に失敗したら「設定に従う」に戻し、選択欄に関連付けた通知を表示する（異常系）
+// プリセットの一覧の取得に失敗したら、選択欄に「設定に従う」を表示し、選択欄に関連付けた通知を表示する（異常系）
 test("test_send_options_when_presets_failed", async () => {
   useTranscriptionStore.setState({ selectedPreset: "会議" });
   queryFns.presets.mockRejectedValue(new Error("503"));

@@ -1685,6 +1685,13 @@ files:
       - topic:testing
       - topic:コールバック
       - tool:openai
+  - path: "support/function_format.py"
+    name: "テスト関数の書式の検査"
+    description: "Python のテスト関数の docstring が（正常系）か（異常系）で終わるかの検査を受け持ち、テスト関数の書式の検査を変更するときに参照する。"
+    tags:
+      - topic:testing
+      - topic:lint
+      - topic:書式
   - path: "support/inprocess.py"
     name: "常駐アプリを pytest のプロセスの中で動かす補助"
     description: "常駐アプリを pytest のプロセスの中で配線し、録音の入力を WAV に差し替えて動かす非機能要件テストの補助を受け持ち、非機能要件テストの組み立てを変えるときに参照する。"

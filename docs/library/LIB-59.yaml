@@ -10,6 +10,8 @@ used_in:
   - eslint-suppressions.json
   - package.json
   - frontend/src/testing/require-test-summary.ts
+  - frontend/src/testing/require-test-sections.ts
+  - frontend/src/testing/test-definition.ts
 upstream: eslint/eslint
 license: MIT（商用利用可）
 official_url: https://eslint.org/
@@ -22,6 +24,9 @@ verification:
     - 型の注釈のみを含む `.ts` の規則を、Node.js 24 の `eslint.config.mjs` から変換なしで読み込める
     - `RuleTester` は、Vitest の `globals: true`・`environment: "jsdom"` で、ケースごとに 1 件のテストになる
     - `getTokenBefore` は、コメントを指定すると、その前にあるコメント以外のトークンを返却する
+
+    PR [#478](https://github.com/shuhei1101/voice-paste/pull/478) の作業ツリーで、区切りのコメントを検査する規則の試作を同じバージョンで実行して測定した。
+    - `getCommentsInside` は、ノードの中のコメントを記載順に返却する。入れ子の関数の中・行末・ブロックのコメントを含み、ノードの前後のコメントを含まない
   date: '2027-01-01'
 version:
   current: 10.13.0
@@ -61,6 +66,11 @@ catalogs:
         purpose: コメントと同じ行にコードがあるかを判定するため、前にあるトークンを取得する
         verification_state: verified
         verified_at: '2027-01-01T23:06:00+09:00'
+      - name: context.sourceCode.getCommentsInside
+        kind: 関数
+        purpose: ノードの範囲の中にある全てのコメントを取得する
+        verification_state: verified
+        verified_at: '2027-01-01T23:29:00+09:00'
   - name: 設定
     version: 10.13.0
     entries:

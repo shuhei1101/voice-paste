@@ -940,7 +940,7 @@ entries:
           - test
       - type: folder
         name: support
-        contents: テストの層をまたいで共有する起動と fixture の部品と、Mock・JSON の値を参照する補助
+        contents: テストの層をまたいで共有する起動と fixture の部品と、Mock・JSON の値を参照する補助と、テスト関数の書式の検査
         content_types:
           - test
   - type: folder

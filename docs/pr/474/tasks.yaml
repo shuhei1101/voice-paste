@@ -80,14 +80,18 @@ tasks:
     updated_by: planner
     updated_at: '2027-01-01T13:50:54.380930+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: コメントを検査する ESLint の規則の配置先・規則のテスト方法・規則の定義
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:24.968956+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: TP-1（ESLint の検査内容）と LAY-1（ESLint の設定の説明と、規則のファイルを追加する場合の行）
+    status: done
+    note: TP-1・LAY-1・LIB-54・LIB-59・files.yml。設計の工程で修正した
+    updated_by: planner
+    updated_at: '2027-01-01T13:55:24.968956+00:00'
   - process: 単体テスト作成
     status: todo
-    note: ESLint の規則の単体テスト。モジュール構成設計で手動確認の案に決定した場合は対象外にする
+    note: '`frontend/scripts/require-test-summary.test.ts`（ESLint の規則の単体テスト）と、`vite.config.ts` の `node` のプロジェクトの追加'
   - process: 実装
     status: todo
   - process: 結合テスト作成

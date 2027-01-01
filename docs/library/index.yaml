@@ -116,3 +116,5 @@ items:
     summary: GitHub Actions のジョブに Node.js を入れる
   - page: LIB-58.yaml
     summary: MCP サーバーを常駐アプリの API に組み込む
+  - page: LIB-59.yaml
+    summary: 外部の端末の画面のコードと、テスト直前のコメントを検査する

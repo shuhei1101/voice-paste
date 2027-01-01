@@ -45,8 +45,8 @@ catalogs:
     entries:
       - name: test.projects
         kind: 設定
-        purpose: jsdom のプロジェクトと、ブラウザーのプロジェクトを並べる
-        description: "jsdom は `exclude` に、ブラウザーは `include` に `**/*.browser.test.ts` を指定する。"
+        purpose: jsdom・ブラウザー・Node.js のプロジェクトを並べる
+        description: "jsdom は `exclude` に、ブラウザーは `include` に `**/*.browser.test.ts` を指定する。Node.js は `include` に `scripts/**/*.test.ts` を指定する。"
         verification_state: docs_only
       - name: test.browser
         kind: 設定

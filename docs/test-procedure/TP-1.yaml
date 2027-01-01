@@ -259,6 +259,7 @@ layers:
       - `tsc`: 型
       - ESLint: Mantine の部品への余白以外の style props・テーマのキー以外を指定した余白の style props
       - ESLint: `style` への値の直書き・import の向き・テーマの `cursorType` が `pointer` であること
+      - ESLint: テストの直前の行に、末尾が（正常系）か（異常系）のコメントがあること
       - Stylelint: CSS Modules の色・px の直書きとテーマに無い CSS 変数
 
       コミットした Vite のビルドの出力（`src/voice_paste/server/web/`）と、
@@ -346,7 +347,8 @@ layers:
     description: |-
       Vitest で実行する（`npm test` は `vitest run`）。
       `frontend/src/` の `*.test.ts`・`*.test.tsx` を jsdom で、
-      `*.browser.test.ts` を Playwright の headless の Chromium で実行する（`vite.config.ts` の `test.projects`）。
+      `*.browser.test.ts` を Playwright の headless の Chromium で、
+      `frontend/scripts/` の `*.test.ts` を Node.js で実行する（`vite.config.ts` の `test.projects`）。
     prerequisites:
       - リポジトリの直下で `npm ci` を実行して依存を入れておく
       - ブラウザーのプロジェクトが開く Chromium を `npx playwright install chromium` で入れておく（ランナーは workflow が入れる）

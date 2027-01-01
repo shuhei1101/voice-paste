@@ -108,7 +108,7 @@ files:
       - tool:toml
   - path: "eslint.config.mjs"
     name: "外の端末の画面の lint の設定"
-    description: "外の端末の画面（frontend/）の ESLint の規則（typescript-eslint の strictTypeChecked と switch の網羅・型の断定、style props を余白のテーマのキーに限る検査・style への値の直書き・enum の禁止と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
+    description: "外の端末の画面（frontend/）の ESLint の規則（typescript-eslint の strictTypeChecked と switch の網羅・型の断定、style props を余白のテーマのキーに限る検査・style への値の直書き・enum の禁止・テスト直前のコメントの検査と、eslint-plugin-boundaries による import の向き）を受け持ち、フロントエンドの lint を変えるときに参照する。"
     tags:
       - topic:lint
       - tool:eslint
@@ -133,6 +133,15 @@ files:
       - topic:画面
       - topic:web
       - tool:vite
+  - path: "frontend/scripts/require-test-summary.ts"
+    name: "テスト直前のコメントを検査する ESLint の規則"
+    description: "テストの直前に、概要と正常系・異常系の区分を持つコメントがあるかを検査する ESLint の規則を受け持ち、テストのコメントの検査を変更するときに参照する。"
+    tags:
+      - topic:lint
+      - topic:testing
+      - topic:コメント
+      - topic:web
+      - tool:eslint
   - path: "frontend/scripts/write-theme-css.ts"
     name: "テーマの CSS 変数の書き出し"
     description: "テーマから Mantine の CSS 変数の一覧を書き出し、Stylelint が無い CSS 変数の参照を検知できるようにする。テーマの CSS 変数の書き出しを変えるときに参照する。"

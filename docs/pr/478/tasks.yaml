@@ -89,7 +89,7 @@ tasks:
     note: TP-1・LAY-1・LIB-59・files.yml・tests/files.yml
   - process: 単体テスト作成
     status: todo
-    note: Python の検査と ESLint の規則の単体テスト
+    note: '`tests/unit/support/test_function_format.py`・`frontend/src/testing/require-test-sections.test.ts`・`frontend/src/testing/test-definition.test.ts`'
   - process: 実装
     status: todo
   - process: 結合テスト作成

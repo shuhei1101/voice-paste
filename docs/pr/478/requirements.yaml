@@ -19,7 +19,7 @@ docs:
     updated_at: '2027-01-01T14:31:16.197019+00:00'
   - page: files.yml
     new: false
-    change: 区切りのコメントの規則・規則のテスト・共有するテストの判定の行を追加する
+    change: 区切りのコメントの規則とテストの判定（`test-definition.ts`）の行、それぞれの単体テスト（`require-test-sections.test.ts`・`test-definition.test.ts`）の行を追加する
     status: todo
   - page: tests/files.yml
     new: false

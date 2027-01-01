@@ -15,14 +15,13 @@ license: MIT（商用利用可）
 official_url: https://eslint.org/
 docs_url: https://eslint.org/docs/latest/extend/custom-rules
 verification:
-  state: 未確認
+  state: 済
   detail: |-
     PR [#474](https://github.com/shuhei1101/voice-paste/pull/474) の作業ツリーで、独自の規則の試作を ESLint 10.13.0 で実行して測定した。
     - `getCommentsBefore` は、文の前のコメントを記載順に返却する。空行を挟んだコメントと、前の文の行末のコメントも含む
     - 型の注釈のみを含む `.ts` の規則を、Node.js 24 の `eslint.config.mjs` から変換なしで読み込める
     - `RuleTester` は、Vitest の `globals: true`・`environment: "jsdom"` で、ケースごとに 1 件のテストになる
-
-    ほかの API は確認していない。
+    - `getTokenBefore` は、コメントを指定すると、その前にあるコメント以外のトークンを返却する
   date: '2027-01-01'
 version:
   current: 10.13.0
@@ -57,6 +56,11 @@ catalogs:
         purpose: 規則に違反しないコードと違反するコードを並べ、報告される違反を確認する
         verification_state: verified
         verified_at: '2027-01-01T22:53:00+09:00'
+      - name: context.sourceCode.getTokenBefore
+        kind: 関数
+        purpose: コメントと同じ行にコードがあるかを判定するため、前にあるトークンを取得する
+        verification_state: verified
+        verified_at: '2027-01-01T23:06:00+09:00'
   - name: 設定
     version: 10.13.0
     entries:

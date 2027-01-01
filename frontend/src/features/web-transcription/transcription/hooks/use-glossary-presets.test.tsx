@@ -19,6 +19,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 選択していたプリセットが一覧に無ければ、選択を「設定に従う」に戻して保存する（正常系）
 test("test_use_glossary_presets_when_missing", async () => {
   localStorage.setItem("voice-paste.glossary_preset", "旧会議");
   useTranscriptionStore.setState({ selectedPreset: "旧会議" });
@@ -32,6 +33,7 @@ test("test_use_glossary_presets_when_missing", async () => {
   expect(localStorage.getItem("voice-paste.glossary_preset")).toBe("");
 });
 
+// 一覧の取得に失敗しても、選択していたプリセットを変更しない（異常系）
 test("test_use_glossary_presets_when_failed", async () => {
   useTranscriptionStore.setState({ selectedPreset: "会議" });
   vi.mocked(fetchGlossaryPresets).mockRejectedValue(new ApiError(500));

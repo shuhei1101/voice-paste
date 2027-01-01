@@ -24,10 +24,12 @@ beforeEach(async () => {
   });
 });
 
+// 保存した音声が無ければ null を返却する（正常系）
 test("test_load_kept_audio_when_empty", async () => {
   await expect(loadKeptAudio()).resolves.toBeNull();
 });
 
+// 続けて保存したら、最後の 1 件のみを返却する（正常系）
 test("test_save_kept_audio", async () => {
   await saveKeptAudio(kept("j1"));
   await saveKeptAudio(kept("j2"));
@@ -37,6 +39,7 @@ test("test_save_kept_audio", async () => {
   expect(await loaded?.blob.text()).toBe("j2");
 });
 
+// 削除したら、読み込みで null を返却する（正常系）
 test("test_delete_kept_audio", async () => {
   await saveKeptAudio(kept("j1"));
 

@@ -24,6 +24,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 有効な間は画面の消灯を防止し、無効になったら解除する（正常系）
 test("test_use_wake_lock", async () => {
   const { sentinel, release } = fakeSentinel();
   const request = vi.spyOn(navigator.wakeLock, "request").mockResolvedValue(sentinel);
@@ -42,6 +43,7 @@ test("test_use_wake_lock", async () => {
   expect(request).toHaveBeenCalledWith("screen");
 });
 
+// 消灯の防止を拒否されても例外を送出せず、警告をログに残す（異常系）
 test("test_use_wake_lock_when_denied", async () => {
   vi.spyOn(navigator.wakeLock, "request").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
 
@@ -54,6 +56,7 @@ test("test_use_wake_lock_when_denied", async () => {
   });
 });
 
+// 無効なら消灯の防止を要求しない（正常系）
 test("test_use_wake_lock_when_inactive", async () => {
   const request = vi.spyOn(navigator.wakeLock, "request");
 

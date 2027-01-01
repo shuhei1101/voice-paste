@@ -34,6 +34,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 進捗を報告するエンジンの文字起こし中は、進捗の割合とバーを表示する（正常系）
 test("test_result_item_when_running", () => {
   const { container } = renderWithProviders(
     <ResultItem entry={entry({ state: "running", text: null, reportsProgress: true, progress: 30 })} position={1} onDelete={vi.fn()} />,
@@ -45,6 +46,7 @@ test("test_result_item_when_running", () => {
   expect(element(container, "result_progress")).not.toBeNull();
 });
 
+// 進捗を報告しないエンジンの文字起こし中は、進捗の割合とバーを表示しない（正常系）
 test("test_result_item_when_running_without_progress", () => {
   const { container } = renderWithProviders(
     <ResultItem entry={entry({ state: "running", text: null, reportsProgress: false, progress: 30 })} position={1} onDelete={vi.fn()} />,
@@ -54,6 +56,7 @@ test("test_result_item_when_running_without_progress", () => {
   expect(element(container, "result_progress")).toBeNull();
 });
 
+// 「コピー」で起こした文字をクリップボードへ書き込み、コピーの完了を表示する（正常系）
 test("test_result_item_copy", async () => {
   const user = userEvent.setup();
   const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
@@ -65,6 +68,7 @@ test("test_result_item_copy", async () => {
   expect(await screen.findByText("コピーしました")).toBeInTheDocument();
 });
 
+// クリップボードへの書き込みを拒否されたら、コピーのボタンの下にエラーを表示する（異常系）
 test("test_result_item_copy_when_denied", async () => {
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("denied", "NotAllowedError"));
@@ -95,6 +99,7 @@ test("test_result_item_copy_after_denied", async () => {
   expect(element(container, "copy_error")).toBeNull();
 });
 
+// 文字起こしに失敗した結果は、失敗の詳細を表示し、コピーのボタンを表示しない（異常系）
 test("test_result_item_when_failed", () => {
   const { container } = renderWithProviders(
     <ResultItem entry={entry({ state: "failed", text: null, error: "CUDA out of memory" })} position={1} onDelete={vi.fn()} />,
@@ -105,6 +110,7 @@ test("test_result_item_when_failed", () => {
   expect(screen.queryByRole("button", { name: /コピー/ })).toBeNull();
 });
 
+// 起こした文字が空なら「文字なし」と表示する（正常系）
 test("test_result_item_when_empty_text", () => {
   const { container } = renderWithProviders(<ResultItem entry={entry({ text: "" })} position={1} onDelete={vi.fn()} />);
 

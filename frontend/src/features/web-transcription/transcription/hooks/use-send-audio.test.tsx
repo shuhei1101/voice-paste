@@ -60,6 +60,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// ファイルの送信を受け付けられたら、結果を追加して送信中の状態を解除する（正常系）
 test("test_use_send_audio_send_file", async () => {
   upload(202, "j1");
   const { result } = await renderReady();
@@ -71,6 +72,7 @@ test("test_use_send_audio_send_file", async () => {
   expect(state.fileSending).toBeNull();
 });
 
+// 上限に達する大きさのファイルは、送信せずにエラーを表示する（異常系）
 test("test_use_send_audio_send_file_when_too_large", async () => {
   const file = new File(["x"], "big.wav", { type: "audio/wav" });
   Object.defineProperty(file, "size", { value: BODY_LIMIT_BYTES });
@@ -82,6 +84,7 @@ test("test_use_send_audio_send_file_when_too_large", async () => {
   expect(useTranscriptionStore.getState().sendError?.title).toBe("ファイルサイズ超過");
 });
 
+// プリセットが削除済みなら、音声を残して選択を「設定に従う」に戻し、一覧を再取得する（異常系）
 test("test_use_send_audio_send_recorded_when_preset_not_found", async () => {
   useTranscriptionStore.setState({ selectedPreset: "会議" });
   upload(400, null);
@@ -98,6 +101,7 @@ test("test_use_send_audio_send_recorded_when_preset_not_found", async () => {
   });
 });
 
+// エンジンが非対応のオプションなら、音声を残してエラーを表示し、エンジンの情報を再取得する（異常系）
 test("test_use_send_audio_send_recorded_when_option_unsupported", async () => {
   useTranscriptionStore.setState({ diarize: true });
   upload(422, null, JSON.stringify({ detail: "diarize is not supported" }));
@@ -113,6 +117,7 @@ test("test_use_send_audio_send_recorded_when_option_unsupported", async () => {
   });
 });
 
+// 録音の送信に失敗したら、送信失敗の状態で音声を残し、端末内に保存済みであることを表示する（異常系）
 test("test_use_send_audio_send_recorded_when_failed", async () => {
   upload(0, null);
   const { result } = await renderReady();
@@ -124,6 +129,7 @@ test("test_use_send_audio_send_recorded_when_failed", async () => {
   expect(state.sendError?.body).toContain("音声は端末内に保存済み。");
 });
 
+// 残っている音声の再送信を受け付けられたら、以前の結果を新規の結果に置き換える（正常系）
 test("test_use_send_audio_resend_kept", async () => {
   const kept: KeptAudio = {
     blob: recorded.blob,

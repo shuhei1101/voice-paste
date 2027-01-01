@@ -9,6 +9,7 @@ afterEach(() => {
 });
 
 describe("readStorage", () => {
+  // ストレージの読み取りで例外が発生したら null を返却する（異常系）
   test("test_read_storage_when_throws", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new DOMException("denied", "SecurityError");
@@ -19,12 +20,14 @@ describe("readStorage", () => {
 });
 
 describe("writeStorage", () => {
+  // 書き込んだ値を読み取れる（正常系）
   test("test_write_storage", () => {
     writeStorage("k", "1");
 
     expect(readStorage("k")).toBe("1");
   });
 
+  // 容量の超過で書き込めなくても例外を送出せず、警告をログに残す（異常系）
   test("test_write_storage_when_quota_exceeded", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");

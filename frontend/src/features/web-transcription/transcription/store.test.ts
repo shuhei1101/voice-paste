@@ -44,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+// 選択したプリセットをストアと端末に保存する（正常系）
 test("test_select_preset", () => {
   useTranscriptionStore.getState().selectPreset("会議");
 
@@ -51,18 +52,21 @@ test("test_select_preset", () => {
   expect(localStorage.getItem("voice-paste.glossary_preset")).toBe("会議");
 });
 
+// 話者分離の無効を端末に「0」で保存する（正常系）
 test("test_set_diarize", () => {
   useTranscriptionStore.getState().setDiarize(false);
 
   expect(localStorage.getItem("voice-paste.diarize")).toBe("0");
 });
 
+// 画面を暗くしない設定の有効を端末に「1」で保存する（正常系）
 test("test_set_keep_screen_on", () => {
   useTranscriptionStore.getState().setKeepScreenOn(true);
 
   expect(localStorage.getItem("voice-paste.keep_screen_on")).toBe("1");
 });
 
+// 端末内の音声の状態を、ストアと端末の両方で更新する（正常系）
 test("test_update_kept", async () => {
   useTranscriptionStore.setState({ kept: kept("sending", null) });
 
@@ -72,6 +76,7 @@ test("test_update_kept", async () => {
   expect(saveKeptAudio).toHaveBeenCalledWith(expect.objectContaining({ state: "sent", job_id: "j1" }));
 });
 
+// 上限の 10 件で結果を追加したら、先頭に待機中で追加し、最も古い結果を削除する（正常系）
 test("test_add_result_when_full", () => {
   const results = Array.from({ length: 10 }, (_, i) => entry(`j${String(i)}`));
   useTranscriptionStore.setState({ results });
@@ -85,6 +90,7 @@ test("test_add_result_when_full", () => {
   expect(after.map((r) => r.jobId)).not.toContain("j9");
 });
 
+// 完了した結果の状態と起こした文字を、ストアと端末に保存する（正常系）
 test("test_apply_job_status_when_done", async () => {
   useTranscriptionStore.setState({ results: [entry("j1")] });
 
@@ -99,6 +105,7 @@ test("test_apply_job_status_when_done", async () => {
   expect(storedResults()).toEqual([expect.objectContaining({ job_id: "j1", state: "done", text: "こんにちは" })]);
 });
 
+// 失敗した結果は端末に保存せず、送信元の音声を文字起こし前に戻す（異常系）
 test("test_apply_job_status_when_failed", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "running")], kept: kept("sent", "j1") });
 
@@ -111,6 +118,7 @@ test("test_apply_job_status_when_failed", async () => {
   expect(storedResults().map((r) => r.job_id)).not.toContain("j1");
 });
 
+// サーバーに無いジョブは、結果消失の状態にする（異常系）
 test("test_apply_job_status_when_not_found", async () => {
   useTranscriptionStore.setState({ results: [entry("j1")] });
 
@@ -119,6 +127,7 @@ test("test_apply_job_status_when_not_found", async () => {
   expect(useTranscriptionStore.getState().results[0]?.state).toBe("not_found");
 });
 
+// 指定した結果のみを、ストアと端末から削除する（正常系）
 test("test_remove_result", () => {
   useTranscriptionStore.setState({ results: [entry("j1"), entry("j2")] });
 

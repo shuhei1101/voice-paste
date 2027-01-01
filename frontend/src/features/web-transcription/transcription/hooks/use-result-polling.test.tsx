@@ -50,6 +50,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 待機中の結果の状態を 2 秒ごとに取得し、完了を反映する（正常系）
 test("test_use_result_polling", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "queued")] });
   vi.mocked(fetchJobStatus).mockResolvedValue(job("j1", "done"));
@@ -64,6 +65,7 @@ test("test_use_result_polling", async () => {
   expect(useTranscriptionStore.getState().results[0]?.state).toBe("done");
 });
 
+// 1 件の取得がサーバーのエラーになっても、状態を維持してほかの結果を更新する（異常系）
 test("test_use_result_polling_when_server_error", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "queued"), entry("j2", "queued")] });
   vi.mocked(fetchJobStatus).mockImplementation((jobId: string) =>
@@ -80,6 +82,7 @@ test("test_use_result_polling_when_server_error", async () => {
   expect(second?.state).toBe("running");
 });
 
+// 終わっていない結果が無ければ、状態を取得しない（正常系）
 test("test_use_result_polling_when_no_pending", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "done")] });
   renderHookWithProviders(() => {

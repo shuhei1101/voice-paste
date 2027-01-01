@@ -36,6 +36,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// 画面のタイトルと、音声送信・結果の見出しを表示する（正常系）
 test("test_transcription_screen", () => {
   const { container } = renderWithProviders(<TranscriptionScreen />);
 
@@ -44,6 +45,7 @@ test("test_transcription_screen", () => {
   expect(container.querySelector('[data-element="page_title"]')).toHaveTextContent("voice-paste 文字起こし");
 });
 
+// 端末内に送信失敗の音声が残っていれば、状態と「再送信」を表示する（正常系）
 test("test_transcription_screen_restores_kept_audio", async () => {
   const kept: KeptAudio = {
     blob: new Blob(["x"]),

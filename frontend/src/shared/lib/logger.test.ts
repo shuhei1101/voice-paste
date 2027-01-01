@@ -5,6 +5,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// 時刻・レベル・出力元・メッセージ・補足の情報を JSON の 1 行で出力する（正常系）
 test("test_logger_create", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-03-01T15:04:05.000Z"));
@@ -18,6 +19,7 @@ test("test_logger_create", () => {
   );
 });
 
+// 補足の情報の Error は、名前とメッセージに変換して出力する（正常系）
 test("test_logger_when_ctx_has_error", () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
 

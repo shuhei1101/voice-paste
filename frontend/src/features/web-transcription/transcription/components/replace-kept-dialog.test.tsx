@@ -22,6 +22,7 @@ function renderDialog() {
   return props;
 }
 
+// 置換する音声の日時と長さを表示し、「置換して録音」で置換の処理を呼ぶ（正常系）
 test("test_replace_kept_dialog", async () => {
   const user = userEvent.setup();
   const props = renderDialog();
@@ -34,6 +35,7 @@ test("test_replace_kept_dialog", async () => {
   expect(props.onConfirm).toHaveBeenCalledTimes(1);
 });
 
+// 「キャンセル」で閉じる処理を呼ぶ（正常系）
 test("test_replace_kept_dialog_cancel", async () => {
   const user = userEvent.setup();
   const props = renderDialog();

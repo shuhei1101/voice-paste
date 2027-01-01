@@ -24,6 +24,7 @@ beforeEach(() => {
   useTranscriptionStore.setState(initialState());
 });
 
+// 結果が無ければ、0 件と保存の上限を表示し、一覧を表示しない（正常系）
 test("test_results_section_when_empty", () => {
   renderWithProviders(<ResultsSection />);
 
@@ -32,6 +33,7 @@ test("test_results_section_when_empty", () => {
   expect(screen.queryByRole("list")).toBeNull();
 });
 
+// 結果の件数と、件数分の一覧を表示する（正常系）
 test("test_results_section", () => {
   useTranscriptionStore.setState({ results: [entry("j1", "一つ目"), entry("j2", "二つ目")] });
 
@@ -56,6 +58,7 @@ test("test_results_section_region_names", () => {
   expect(regions[1]).toHaveAccessibleName("3 件目の起こした文字");
 });
 
+// 確認で削除を選択したら、対象の結果のみを削除してダイアログを閉じる（正常系）
 test("test_results_section_delete", async () => {
   useTranscriptionStore.setState({ results: [entry("j1", "一つ目"), entry("j2", "二つ目")] });
   const user = userEvent.setup();
